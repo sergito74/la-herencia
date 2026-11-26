@@ -74,15 +74,23 @@ def _procesar_bna(contenido: bytes) -> dict:
     movimientos = []
     for row_idx in range(header_row_index + 1, sheet.nrows):
         fecha_cell = sheet.cell(row_idx, 0)
-        if fecha_cell.ctype == xlrd.XL_CELL_EMPTY:
+        fecha_vacia = fecha_cell.ctype == xlrd.XL_CELL_EMPTY
+        comprobante = str(sheet.cell_value(row_idx, 1)).strip() or None
+        concepto = str(sheet.cell_value(row_idx, 2)).strip() or None
+        importe = _parse_importe_arg(sheet.cell_value(row_idx, 3))
+        # Se salta solo la fila separadora realmente vacía (sin fecha ni datos).
+        # Una fila con importe/concepto pero sin fecha NO se descarta: entra con
+        # `fecha=None` para contarse como incompleta (FR-006), igual que una
+        # fecha inválida.
+        if fecha_vacia and comprobante is None and concepto is None and importe is None:
             continue
-        fecha = _xldate_to_date(fecha_cell.value, book.datemode)
+        fecha = None if fecha_vacia else _xldate_to_date(fecha_cell.value, book.datemode)
         movimientos.append(
             {
                 "fecha": fecha,
-                "comprobante": str(sheet.cell_value(row_idx, 1)).strip() or None,
-                "concepto": str(sheet.cell_value(row_idx, 2)).strip() or None,
-                "importe": _parse_importe_arg(sheet.cell_value(row_idx, 3)),
+                "comprobante": comprobante,
+                "concepto": concepto,
+                "importe": importe,
                 "saldo": _parse_importe_arg(sheet.cell_value(row_idx, 4)),
             }
         )
@@ -177,18 +185,30 @@ def _procesar_galicia(contenido: bytes) -> dict:
 
     movimientos = []
     for row in rows:
-        if row[index["Fecha"]] is None:
-            continue
         fecha_valor = row[index["Fecha"]]
+        descripcion_valor = row[index["Descripción"]]
+        debitos_valor = row[index["Débitos"]]
+        creditos_valor = row[index["Créditos"]]
+        # Se salta solo la fila separadora realmente vacía (sin fecha ni datos).
+        # Una fila con importe/descripción pero sin fecha NO se descarta: entra
+        # con `fecha=None` para contarse como incompleta (FR-006), igual que una
+        # fecha inválida.
+        if (
+            fecha_valor is None
+            and descripcion_valor is None
+            and debitos_valor is None
+            and creditos_valor is None
+        ):
+            continue
         fecha = normalizar_fecha(fecha_valor)
         comprobante_col = index.get("Número de Comprobante")
         comprobante_valor = row[comprobante_col] if comprobante_col is not None else None
         movimientos.append(
             {
                 "fecha": fecha,
-                "descripcion": row[index["Descripción"]],
-                "debitos": row[index["Débitos"]],
-                "creditos": row[index["Créditos"]],
+                "descripcion": descripcion_valor,
+                "debitos": debitos_valor,
+                "creditos": creditos_valor,
                 "numeroComprobante": (
                     str(comprobante_valor) if comprobante_valor is not None else None
                 ),

@@ -199,3 +199,49 @@ def test_tec006_existente_con_hora_del_ultimo_dia_es_duplicado(monkeypatch):
     monkeypatch.setattr(confirmacion_carga, "fetch_all", lambda *a, **k: [existente])
     fila = {"fecha": date(2026, 11, 29), "importe": -50.0, "concepto": "COMISION", "comprobante": "1"}
     assert confirmacion_carga.detectar_duplicados("bna", [fila]) == [True]
+
+
+# --- T031 / FR-006: fecha vacía con datos cuenta como incompleta ----------------------
+
+
+def test_t031_galicia_fila_con_importe_y_fecha_vacia_es_incompleta(monkeypatch):
+    """FR-006: una fila con datos (importe/descripción) pero fecha vacía debe
+    contarse como incompleta, igual que una fecha inválida; no debe
+    descartarse en silencio antes de contabilizarla (T031)."""
+    contenido = _xlsx_galicia([date(2026, 11, 28), "31/02/2026", None])
+    monkeypatch.setattr(confirmacion_carga, "fetch_all", lambda *a, **k: [])
+    preview = confirmacion_carga.previsualizar_confirmacion("galicia", "g.xlsx", contenido)
+    movimientos = preview["movimientosPrevisualizados"]
+    assert len(movimientos) == 3
+    assert [m["fecha"] for m in movimientos] == [date(2026, 11, 28), None, None]
+    estados = [m["estado"] for m in movimientos]
+    assert estados == ["nuevo", "omitidoIncompleto", "omitidoIncompleto"]
+    assert preview["resumen"] == {
+        "nuevos": 1,
+        "omitidosDuplicado": 0,
+        "omitidosIncompletos": 2,
+        "total": 3,
+    }
+
+
+def test_t031_galicia_fila_separadora_vacia_se_sigue_salteando():
+    """Se preserva el tratamiento de la fila separadora realmente vacía (sin
+    fecha ni datos): esa sí se descarta antes de contabilizarla."""
+    import io
+
+    import openpyxl
+
+    from src.features.tesoreria import excel_import
+
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "Movimientos"
+    ws.append(["Fecha", "Descripción", "Débitos", "Créditos", "Saldo", "Número de Comprobante"])
+    ws.append([date(2026, 11, 28), "MOV REAL", 10.0, None, 0.0, None])
+    ws.append([None, None, None, None, None, None])  # separador realmente vacío
+    buf = io.BytesIO()
+    wb.save(buf)
+
+    preview = excel_import.validar_y_previsualizar("g.xlsx", buf.getvalue())
+    assert len(preview["movimientosPrevisualizados"]) == 1
+    assert preview["movimientosPrevisualizados"][0]["fecha"] == date(2026, 11, 28)
