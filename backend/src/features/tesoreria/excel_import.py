@@ -95,15 +95,43 @@ def _procesar_bna(contenido: bytes) -> dict:
     }
 
 
+_FORMATOS_FECHA_TEXTO = ("%d/%m/%Y", "%d/%m/%y", "%Y-%m-%d")
+
+
+def normalizar_fecha(valor) -> date | None:
+    """TEC-005: única normalización de fecha para validación, vista previa y confirmación.
+
+    Devuelve el día calendario (sin hora: se guarda a medianoche) o `None`
+    si el valor no es una fecha válida; `None` hace que la fila cuente como
+    incompleta (FR-006). Acepta celda fecha/hora, `date`, texto "dd/mm/aaaa",
+    "dd/mm/aa" e ISO con o sin hora (`2026-11-28T17:42:13`, `2026-11-28 17:42`).
+    """
+    if valor is None:
+        return None
+    if isinstance(valor, datetime):
+        return valor.date()
+    if isinstance(valor, date):
+        return valor
+    if not isinstance(valor, str):
+        return None
+    texto = valor.strip()
+    if not texto:
+        return None
+    for formato in _FORMATOS_FECHA_TEXTO:
+        try:
+            return datetime.strptime(texto, formato).date()
+        except ValueError:
+            continue
+    try:
+        return datetime.fromisoformat(texto).date()
+    except ValueError:
+        return None
+
+
 def _xldate_to_date(value: float | str, datemode: int) -> date | None:
     if isinstance(value, str):
         # 19/11/2026: el Nación ahora manda la fecha como texto "dd/mm/aaaa".
-        for formato in ("%d/%m/%Y", "%d/%m/%y", "%Y-%m-%d"):
-            try:
-                return datetime.strptime(value.strip(), formato).date()
-            except ValueError:
-                continue
-        return None
+        return normalizar_fecha(value)
     try:
         return xlrd.xldate_as_datetime(value, datemode).date()
     except (ValueError, TypeError):
@@ -152,7 +180,7 @@ def _procesar_galicia(contenido: bytes) -> dict:
         if row[index["Fecha"]] is None:
             continue
         fecha_valor = row[index["Fecha"]]
-        fecha = fecha_valor.date() if isinstance(fecha_valor, datetime) else fecha_valor
+        fecha = normalizar_fecha(fecha_valor)
         comprobante_col = index.get("Número de Comprobante")
         comprobante_valor = row[comprobante_col] if comprobante_col is not None else None
         movimientos.append(

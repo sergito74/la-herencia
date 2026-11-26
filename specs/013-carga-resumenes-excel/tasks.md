@@ -115,6 +115,19 @@ Web app existente: `backend/src/`, `frontend/src/` — mismo layout que 003-teso
 
 ---
 
+## Phase 7: Correcciones de auditoría TEC-004/005/006 (26/11/2026)
+
+**Origen**: `auditoria/HALLAZGOS.md` (commit auditado `f3a5bcc`). TEC-007 (comprobante Excel vs PDF, espera decisión de Sergio) y TEC-008 (forma del HTTP 422) quedan fuera de este tramo; se preserva la regla vigente de comparar sin comprobante.
+
+- [X] T026 [TEC-005] `excel_import.normalizar_fecha`: normalización común (celda fecha/hora, texto ISO con hora, dd/mm/aaaa) usada por Galicia y BNA; fecha inválida → `None` → fila incompleta
+- [X] T027 [TEC-005] `schemas.MovimientoGalicia.fecha` tolera filas históricas con hora (día original, HTTP 200), sin migrar datos
+- [X] T028 [TEC-006] `confirmacion_carga._rango_existentes`: `>=` primer día y `<` medianoche siguiente al último; 31/12/9999 sin límite superior
+- [X] T029 [TEC-004] `connection.bank_statement_import_transaction(banco)` (applock por banco, generaliza el patrón 026) y `confirmar_carga` con lectura + inserción + carga + vínculos en la misma transacción; segundo plano después del `COMMIT`
+- [X] T030 Tests unitarios (`backend/tests/test_tesoreria_confirmacion_carga.py`) y de integración con dos sesiones SQL reales en LocalDB privada (`backend/tests/localdb/test_carga_resumenes_013_localdb.py`); evidencia en `validation.md`
+- [ ] T031 Verificación independiente de Codex sobre el commit (datos frescos en LocalDB y pantalla de carga con conteos de vista previa y confirmación)
+
+---
+
 ## Dependencies & Execution Order
 
 ### Phase Dependencies

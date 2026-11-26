@@ -48,6 +48,37 @@ def reconciliation_transaction():
     Recurso fijo, sin SQL externo. Serializa solo las confirmaciones; las
     lecturas normales siguen independientes. La transacción exterior es dueña.
     """
+    with _applock_transaction(
+        "LaHerencia:conciliacion-documental", "Otra conciliación está en curso. Volvé a intentar."
+    ):
+        yield
+
+
+# TEC-004 (013): un recurso fijo por banco; nunca se arma con datos del usuario.
+_RECURSOS_CARGA_RESUMEN = {
+    "bna": "LaHerencia:carga-resumen:bna",
+    "galicia": "LaHerencia:carga-resumen:galicia",
+}
+
+
+@contextmanager
+def bank_statement_import_transaction(banco: str):
+    """013/TEC-004: detección de duplicados + inserción + carga + vínculos atómicos.
+
+    Toma `sp_getapplock` exclusivo por banco *antes* de leer los existentes,
+    y comparte la conexión/transacción (vía `_reconciliation_connection`) con
+    `fetch_all` y `execute_write_transaction`. Dos confirmaciones del mismo
+    banco se serializan; bancos distintos no se bloquean entre sí.
+    """
+    recurso = _RECURSOS_CARGA_RESUMEN.get(banco)
+    if recurso is None:
+        raise ValueError(f"Banco desconocido: {banco}")
+    with _applock_transaction(recurso, "Otra carga de este banco está en curso. Volvé a intentar."):
+        yield
+
+
+@contextmanager
+def _applock_transaction(recurso: str, mensaje_ocupado: str, timeout_ms: int = 10000):
     _assert_target_is_wc()
     if _reconciliation_connection.get() is not None:
         yield
@@ -73,15 +104,15 @@ def reconciliation_transaction():
         cursor.execute("BEGIN TRANSACTION")
         cursor.execute(
             "SET NOCOUNT ON; DECLARE @r int; EXEC @r = sys.sp_getapplock "
-            "@Resource=N'LaHerencia:conciliacion-documental', "
-            "@LockMode='Exclusive', @LockOwner='Transaction', "
-            "@LockTimeout=10000; SELECT @r"
+            "@Resource=?, @LockMode='Exclusive', @LockOwner='Transaction', "
+            "@LockTimeout=?; SELECT @r",
+            (recurso, timeout_ms),
         )
         while cursor.description is None:
             if not cursor.nextset():
-                raise RuntimeError("El bloqueo de conciliación no devolvió resultado.")
+                raise RuntimeError("El bloqueo no devolvió resultado.")
         if cursor.fetchone()[0] < 0:
-            raise ValueError("Otra conciliación está en curso. Volvé a intentar.")
+            raise ValueError(mensaje_ocupado)
         token = _reconciliation_connection.set(conn)
         yield
         cursor.execute("COMMIT TRANSACTION")

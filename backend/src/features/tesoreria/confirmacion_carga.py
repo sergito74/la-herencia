@@ -15,9 +15,14 @@ only against the date range actually present in the uploaded file.
 from __future__ import annotations
 
 import re
-from datetime import date
+from datetime import date, datetime, timedelta
 
-from src.db.connection import execute_write_transaction, fetch_all, fetch_one
+from src.db.connection import (
+    bank_statement_import_transaction,
+    execute_write_transaction,
+    fetch_all,
+    fetch_one,
+)
 from src.features.tesoreria import excel_import
 
 _ESPACIOS_RE = re.compile(r"\s+")
@@ -97,26 +102,42 @@ def _es_completa(banco: str, fila: dict) -> bool:
     return fila.get("debitos") is not None or fila.get("creditos") is not None
 
 
+def _rango_existentes(fechas: list[date]) -> tuple[datetime, datetime | None]:
+    """TEC-006: [primer día 00:00, día siguiente al último 00:00).
+
+    Con `BETWEEN desde AND hasta` un movimiento ya guardado con hora en el
+    último día (p. ej. 15:20) quedaba afuera y se volvía a insertar. Para el
+    31/12/9999 no existe medianoche siguiente: sin límite superior."""
+    desde, hasta = min(fechas), max(fechas)
+    inicio = datetime(desde.year, desde.month, desde.day)
+    if hasta >= date.max:
+        return inicio, None
+    return inicio, datetime(hasta.year, hasta.month, hasta.day) + timedelta(days=1)
+
+
 def _existentes_del_rango(banco: str, movimientos: list[dict]) -> list[dict]:
-    fechas = [m["fecha"] for m in movimientos if m.get("fecha") is not None]
+    fechas = [_norm_fecha(m["fecha"]) for m in movimientos if m.get("fecha") is not None]
     if not fechas:
         return []
-    desde, hasta = min(fechas), max(fechas)
+    inicio, fin = _rango_existentes(fechas)
+    columna = "[Fecha / Hora Mov#]" if banco == "bna" else "Fecha"
+    filtro = f"{columna} >= ?" + (f" AND {columna} < ?" if fin is not None else "")
+    params = (inicio, fin) if fin is not None else (inicio,)
     if banco == "bna":
-        sql = """
+        sql = f"""
             SELECT [Fecha / Hora Mov#] AS fecha, Importe AS importe,
                    Concepto AS concepto, [Nro# Comprobante] AS comprobante
             FROM dbo.[Movimientos BNA]
-            WHERE [Fecha / Hora Mov#] BETWEEN ? AND ?
+            WHERE {filtro}
         """
     else:
-        sql = """
+        sql = f"""
             SELECT Fecha AS fecha, [Débitos] AS debitos, [Créditos] AS creditos,
                    [Descripción] AS descripcion, [Número de Comprobante] AS numeroComprobante
             FROM dbo.[Movimientos Galicia]
-            WHERE Fecha BETWEEN ? AND ?
+            WHERE {filtro}
         """
-    return fetch_all(sql, (desde, hasta))
+    return fetch_all(sql, params)
 
 
 def detectar_duplicados(banco: str, movimientos: list[dict]) -> list[bool]:
@@ -247,6 +268,21 @@ def confirmar_carga(banco: str, filename: str, contenido: bytes) -> dict:
         return {"valido": False, "errores": preview["errores"]}
 
     movimientos = preview["movimientosPrevisualizados"]
+    # TEC-004: el bloqueo por banco se toma ANTES de leer los existentes, y la
+    # lectura, los INSERT de movimientos, la carga y los vínculos usan la misma
+    # conexión y transacción. Una segunda confirmación simultánea del mismo
+    # banco espera y ve los movimientos ya confirmados por la primera.
+    with bank_statement_import_transaction(banco):
+        resultado = _confirmar_en_transaccion(banco, filename, movimientos)
+
+    # Recién con la transacción confirmada (19/11/2026: Ley 25.413 se concilia sola).
+    from src.features.tesoreria import auto_conciliacion
+
+    auto_conciliacion.conciliar_en_segundo_plano()
+    return resultado
+
+
+def _confirmar_en_transaccion(banco: str, filename: str, movimientos: list[dict]) -> dict:
     completos_idx = [i for i, m in enumerate(movimientos) if _es_completa(banco, m)]
     duplicados = detectar_duplicados(banco, [movimientos[i] for i in completos_idx])
     duplicado_por_idx = dict(zip(completos_idx, duplicados, strict=True))
@@ -297,10 +333,6 @@ def confirmar_carga(banco: str, filename: str, contenido: bytes) -> dict:
 
     resultados = execute_write_transaction(statements)
     id_carga = resultados[n]
-
-    from src.features.tesoreria import auto_conciliacion  # 19/11/2026: Ley 25.413 se concilia sola
-
-    auto_conciliacion.conciliar_en_segundo_plano()
     return {
         "valido": True,
         "banco": banco,

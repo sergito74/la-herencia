@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from datetime import date, datetime
 
-from pydantic import BaseModel
+from pydantic import BaseModel, field_validator
 
 MEDIOS = (
     "bna",
@@ -44,6 +44,12 @@ class MovimientoBNA(BaseModel):
 class MovimientoGalicia(BaseModel):
     idMovimiento: int
     fecha: date | None = None
+
+    @field_validator("fecha", mode="before")
+    @classmethod
+    def _fecha_sin_hora(cls, valor):
+        """TEC-005: filas históricas guardadas con hora conservan su día (no HTTP 500)."""
+        return valor.date() if isinstance(valor, datetime) else valor
     descripcion: str | None = None
     debitos: float | None = None
     creditos: float | None = None
