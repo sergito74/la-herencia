@@ -1,4 +1,4 @@
-import { apiGet, apiPost, apiPut } from "@/services/apiClient";
+import { apiGet, apiPost, apiPutForm } from "@/services/apiClient";
 
 export type VistaGanaderia = "ejercicio" | "campania";
 export type MonedaGanaderia = "USD" | "ARS";
@@ -208,9 +208,15 @@ export function leerPreciosCierre(anio: number): Promise<LecturaPrecios> {
   return apiPost<LecturaPrecios>(`/api/ganaderia/cierre/${anio}/precios/leer`, {});
 }
 
+/** Corrige o da de alta a mano un precio de cierre. Sin lectura previa, `respaldo` (el adjunto) es obligatorio. */
 export function corregirPrecioCierre(anio: number, idCategoria: number, precioKg: number, fechaDato: string,
-  motivo: string): Promise<{ ok: boolean }> {
-  return apiPut<{ ok: boolean }>(`/api/ganaderia/cierre/${anio}/precios/${idCategoria}`, { precioKg, fechaDato, motivo });
+  motivo: string, respaldo?: File | null): Promise<{ ok: boolean }> {
+  const form = new FormData();
+  form.append("precioKg", String(precioKg));
+  form.append("fechaDato", fechaDato);
+  if (motivo.trim()) form.append("motivo", motivo.trim());
+  if (respaldo) form.append("respaldo", respaldo);
+  return apiPutForm<{ ok: boolean }>(`/api/ganaderia/cierre/${anio}/precios/${idCategoria}`, form);
 }
 
 export function confirmarCierre(anio: number, huellaStock: string): Promise<{ idValuacion: number; estado: string }> {

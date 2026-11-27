@@ -254,9 +254,60 @@ def mapas_vigentes() -> list[dict]:
         "JOIN dbo.GanCategoria c ON c.IdCategoria = m.IdCategoria WHERE m.Fuente <> 'Manual' ORDER BY c.Orden")
 
 
+def firma_insumos(mapas: list[dict], kg_por_categoria: dict[int, float | None]) -> str:
+    """FR-024: firma estable de los insumos decisorios (mapeo de fuentes y kg/cabeza por categoría).
+
+    Se calcula antes de descargar las páginas y se vuelve a calcular bajo el bloqueo; si cambió, la lectura
+    descargada quedó obsoleta y no debe grabarse. El kg se redondea para no reaccionar al ruido de punto flotante.
+    """
+    import json
+
+    m = sorted(mapas, key=lambda x: x.get("idCategoria") or 0)
+    kg = {str(k): (None if v is None else round(float(v), 3)) for k, v in kg_por_categoria.items()}
+    return json.dumps({"mapas": m, "kg": kg}, sort_keys=True, default=str)
+
+
+def _mismo_precio(actual: dict, p: dict, id_fuente: int | None) -> bool:
+    """¿El precio vigente leído ya es idéntico al recién calculado? (misma fuente, rango e importes)."""
+    def eq(a, b, nd):
+        if a is None or b is None:
+            return a is None and b is None
+        return round(float(a), nd) == round(float(b), nd)
+
+    return (actual["f"] == id_fuente and (actual["rp"] or None) == (p["rangoPeso"] or None)
+            and eq(actual["pk"], p["precioKg"], 4) and eq(actual["pc"], p["precioCabeza"], 2))
+
+
+def _huella_importacion(ejercicio: int, lectura: dict) -> str:
+    """Clave de idempotencia por ejercicio y contenido: las huellas SHA-256 de las páginas leídas.
+
+    No depende del orden de descarga (se ordenan) ni del kg/mapeo (que el router revalida bajo el bloqueo antes
+    de llamar). Un cambio real en una página cambia su huella; el mismo HTML en otro ejercicio da otra clave.
+    """
+    from src.features.ganaderia import importaciones
+
+    return importaciones.huella(
+        (f"{ejercicio}\n" + "\n".join(sorted(f["huella"] for f in lectura["fuentes"]))).encode())
+
+
 def guardar_lectura(ejercicio: int, lectura: dict, usuario: str | None) -> dict:
-    """Graba fuentes y precios leídos. No pisa precios corregidos a mano. Llamar con el bloqueo tomado."""
+    """Graba fuentes y precios leídos. No pisa precios corregidos a mano. Llamar con el bloqueo tomado.
+
+    FR-026/TEC-015: releer las mismas páginas es idempotente. Lo primero bajo el bloqueo es consultar la huella por
+    ejercicio y contenido en `GanImportacion`: si esa lectura ya se grabó, se devuelve su respuesta original con
+    `idImportacion` y `reprocesado = True` *antes de cualquier escritura*, así una relectura —incluso después de leer
+    otra página distinta o de una corrección a mano— nunca vuelve a pisar precios. La primera vez se graba todo
+    (dedup del respaldo por `Huella`, sin fila de precio nueva si la vigente ya es idéntica) y se devuelve
+    `reprocesado = False` con el `idImportacion` recién creado. El mismo HTML en otro ejercicio es otra importación.
+    """
     from src.db.connection import execute_write_transaction, fetch_all, fetch_one
+    from src.features.ganaderia import importaciones
+
+    himport = _huella_importacion(ejercicio, lectura)
+    original = importaciones.buscar_original("Precios", himport)
+    if original is not None:
+        # Esta misma lectura (ejercicio + contenido) ya quedó grabada: no se escribe nada.
+        return original
 
     ids_fuente: dict[str, int] = {}
     for f in lectura["fuentes"]:
@@ -272,21 +323,44 @@ def guardar_lectura(ejercicio: int, lectura: dict, usuario: str | None) -> dict:
             (f["fuente"], f["url"], lectura["desde"], lectura["hasta"], datetime.now(), f["huella"], f["contenido"], usuario))])[0]
     manuales = {r["c"] for r in fetch_all("SELECT IdCategoria c FROM dbo.GanPrecioCierre WHERE Ejercicio = ? AND Vigente = 1 "
                                           "AND CorregidoAMano = 1", (ejercicio,))}
-    grabados = []
+    vigentes = {r["c"]: r for r in fetch_all(
+        "SELECT IdCategoria c, IdFuente f, PrecioKg pk, PrecioCabeza pc, RangoPeso rp FROM dbo.GanPrecioCierre "
+        "WHERE Ejercicio = ? AND Vigente = 1 AND CorregidoAMano = 0", (ejercicio,))}
+    leidos, nuevos = [], set()
     for p in lectura["precios"]:
         if p["idCategoria"] in manuales:
             continue
+        leidos.append(p["categoria"])
         clave = p["fuente"] if p["fuente"] in ("Cañuelas", "ESyC-Toros") else f"ESyC:{p['subcategoria']}"
+        id_fuente = ids_fuente.get(clave)
+        actual = vigentes.get(p["idCategoria"])
+        if actual and _mismo_precio(actual, p, id_fuente):
+            continue  # ya está vigente idéntico: no se crea una fila nueva (idempotente)
         execute_write_transaction([
             ("UPDATE dbo.GanPrecioCierre SET Vigente = 0 WHERE Ejercicio = ? AND IdCategoria = ? AND Vigente = 1",
              (ejercicio, p["idCategoria"])),
             ("INSERT INTO dbo.GanPrecioCierre (Ejercicio, IdCategoria, RangoPeso, PrecioKg, PrecioCabeza, FechaDato, IdFuente, "
              "Usuario) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
              (ejercicio, p["idCategoria"], p["rangoPeso"], p["precioKg"], p["precioCabeza"], p["fechaDato"],
-              ids_fuente.get(clave), usuario)),
+              id_fuente, usuario)),
         ])
-        grabados.append(p["categoria"])
-    return {"leidos": grabados, "conservadosManuales": len(manuales), "noLeidos": lectura["noLeidos"]}
+        nuevos.add(p["categoria"])
+    resultado = {"leidos": leidos, "conservadosManuales": len(manuales), "noLeidos": lectura["noLeidos"]}
+    filas, i = [], 0
+    for p in lectura["precios"]:
+        i += 1
+        if p["idCategoria"] in manuales:
+            filas.append({"fila": i, "estado": "existente", "fundamento": "Precio cargado a mano, se conserva"})
+        elif p["categoria"] in nuevos:
+            filas.append({"fila": i, "estado": "nueva", "fundamento": "Precio leído de la página"})
+        else:
+            filas.append({"fila": i, "estado": "existente", "fundamento": "Ya estaba vigente con el mismo valor"})
+    for n in lectura["noLeidos"]:
+        i += 1
+        filas.append({"fila": i, "estado": "incompleta", "fundamento": n["mensaje"]})
+    id_importacion = execute_write_transaction(
+        [importaciones.statement_registro("Precios", himport, None, filas, resultado, usuario)])[0]
+    return {**resultado, "idImportacion": id_importacion, "reprocesado": False}
 
 
 def corregir_precio(ejercicio: int, id_categoria: int, precio_kg: float, fecha_dato: date, motivo: str | None,

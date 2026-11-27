@@ -74,8 +74,42 @@ def test_precio_manual_sin_motivo_es_422(monkeypatch):
         raise ValueError("Para corregir un precio leído de la página, indicá el motivo.")
 
     monkeypatch.setattr(precios_cierre, "corregir_precio", corregir)
-    r = _cliente().put("/api/ganaderia/cierre/2025/precios/11", json={"precioKg": 300, "fechaDato": "2026-03-31"})
+    r = _cliente().put("/api/ganaderia/cierre/2025/precios/11", data={"precioKg": "300", "fechaDato": "2026-03-31"})
     assert r.status_code == 422 and "motivo" in r.json()["detail"]
+
+
+def test_alta_manual_con_adjunto_pasa_el_respaldo(monkeypatch):
+    """TEC-014: la pantalla da de alta un precio sin lectura adjuntando el respaldo; la ruta lo entrega al repo."""
+    recibido = {}
+
+    def corregir(ejercicio, id_categoria, precio_kg, fecha_dato, motivo, respaldo, nombre, usuario):
+        recibido.update(precio=precio_kg, respaldo=respaldo, nombre=nombre, motivo=motivo)
+
+    monkeypatch.setattr(precios_cierre, "corregir_precio", corregir)
+    r = _cliente().put("/api/ganaderia/cierre/2025/precios/11", data={"precioKg": "450", "fechaDato": "2026-03-31"},
+                       files={"respaldo": ("captura.pdf", b"%PDF captura", "application/pdf")})
+    assert r.status_code == 200
+    assert recibido["precio"] == 450 and recibido["respaldo"] == b"%PDF captura" and recibido["nombre"] == "captura.pdf"
+
+
+def test_alta_manual_sin_respaldo_es_422(monkeypatch):
+    def corregir(*a, **k):
+        raise ValueError("Sin lectura de la página, adjuntá el respaldo del precio.")
+
+    monkeypatch.setattr(precios_cierre, "corregir_precio", corregir)
+    r = _cliente().put("/api/ganaderia/cierre/2025/precios/11", data={"precioKg": "450", "fechaDato": "2026-03-31"})
+    assert r.status_code == 422 and "respaldo" in r.json()["detail"]
+
+
+def test_respaldo_demasiado_grande_es_422(monkeypatch):
+    """El adjunto se limita a 10 MB: un respaldo mayor se rechaza sin persistir contenido truncado."""
+    llamado = []
+    monkeypatch.setattr(precios_cierre, "corregir_precio", lambda *a, **k: llamado.append(True))
+    grande = b"x" * (10 * 1024 * 1024 + 5)
+    r = _cliente().put("/api/ganaderia/cierre/2025/precios/11", data={"precioKg": "450", "fechaDato": "2026-03-31"},
+                       files={"respaldo": ("grande.pdf", grande, "application/pdf")})
+    assert r.status_code == 422 and "10 MB" in r.json()["detail"]
+    assert not llamado  # no se intentó grabar contenido truncado
 
 
 def test_leer_precios_informa_no_leidos(monkeypatch):

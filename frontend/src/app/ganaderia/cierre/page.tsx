@@ -154,7 +154,14 @@ function CorregirPrecio({ anio, categoria, onCerrar, onListo }: {
   const [precio, setPrecio] = useState<number | null>(categoria.precioKg);
   const [fecha, setFecha] = useState(`${anio + 1}-03-31`);
   const [motivo, setMotivo] = useState("");
-  const guardar = useMutation({ mutationFn: () => corregirPrecioCierre(anio, categoria.idCategoria, precio ?? 0, fecha, motivo), onSuccess: onListo });
+  const [respaldo, setRespaldo] = useState<File | null>(null);
+  // Sin un precio leído de la página (fuente nula) hay que adjuntar el respaldo; si ya fue leído, alcanza el motivo.
+  const sinLectura = !categoria.fuente;
+  const guardar = useMutation({
+    mutationFn: () => corregirPrecioCierre(anio, categoria.idCategoria, precio ?? 0, fecha, motivo, respaldo),
+    onSuccess: onListo,
+  });
+  const falta = !precio || (sinLectura ? !respaldo : !motivo.trim());
   return (
     <SideDrawer open title={`Precio de ${categoria.categoria}`} onClose={onCerrar}>
       <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); guardar.mutate(); }}>
@@ -162,11 +169,15 @@ function CorregirPrecio({ anio, categoria, onCerrar, onListo }: {
           <NumberInput value={precio} onChange={setPrecio} maxDecimales={2} className={inputCls} required /></label>
         <label className="block text-sm">Fecha del precio
           <input type="date" className={inputCls} value={fecha} onChange={(e) => setFecha(e.target.value)} required /></label>
-        <label className="block text-sm">Motivo
+        <label className="block text-sm">Motivo{!sinLectura ? " (obligatorio)" : ""}
           <input className={inputCls} value={motivo} onChange={(e) => setMotivo(e.target.value)}
-            placeholder="Por qué se cambia el precio leído" /></label>
+            placeholder={sinLectura ? "Opcional" : "Por qué se cambia el precio leído"} /></label>
+        <label className="block text-sm">Respaldo{sinLectura ? " (obligatorio)" : " (opcional)"}
+          <input type="file" className={inputCls} onChange={(e) => setRespaldo(e.target.files?.[0] ?? null)} />
+          {sinLectura && <span className="text-ink-secondary">Sin lectura de la página, adjuntá el comprobante del precio.</span>}
+        </label>
         {guardar.isError && <p className="text-sm text-danger">{guardar.error instanceof ApiError ? guardar.error.message : "No se pudo guardar."}</p>}
-        <button type="submit" disabled={guardar.isPending || !precio} className="h-8 rounded-sm bg-finance px-3 text-sm text-white">Guardar</button>
+        <button type="submit" disabled={guardar.isPending || falta} className="h-8 rounded-sm bg-finance px-3 text-sm text-white disabled:opacity-50">Guardar</button>
       </form>
     </SideDrawer>
   );

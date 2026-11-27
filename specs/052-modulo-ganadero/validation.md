@@ -1,5 +1,15 @@
 # Validación del módulo 052
 
+## Reverificación de TEC-013 a TEC-015 · 27/11/2026
+
+En el incremento de correcciones sobre `37f7ec6`, Codex verificó 10 pruebas en LocalDB privada y 141 controles focalizados sin red ni ODBC con el usuario simulado. El control HTTP independiente confirmó lectura con mapeo real, alta con adjunto y rechazo sin respaldo o por tamaño, respuesta original al repetir una lectura y conservación del precio vigente en A→B→A. Verificó también el 409 sin escrituras si cambia el peso durante la descarga. Chromium comprobó los recorridos de administrador y lectura con API interceptada. [Control HTTP](../../auditoria/052-precios-reverificacion.py) · [Pantalla](../../auditoria/052-cierre-pantalla.cjs).
+
+`npm run build` aprobó en una copia aislada del frontend y generó 63 páginas. Se observó un aviso de dependencias de React en `CuentaCorriente.tsx`, ajeno al recorrido. Se cierra T063 para valuación. T090 abarca los próximos incrementos y T088 queda pendiente de aplicación autorizada en producción.
+
+## Verificación independiente · `37f7ec6` · 27/11/2026
+
+Codex ejecutó 8 pruebas en LocalDB privada, 136 controles focalizados sin ODBC ni red con usuario simulado, dos confirmaciones HTTP concurrentes y el recorrido de pantalla con API interceptada. El cierre histórico, reversión y reconfirmación se comprobaron con datos sintéticos. T063 y T090 permanecen abiertas por la lectura HTTP de precios, el respaldo manual y la relectura idempotente. [Evidencia y cobertura FR-024–FR-027](../../auditoria/052-e2-37f7ec6.md).
+
 ## Etapa 2 · Base (T043–T049) · 27/11/2026 · Claude Code, pendiente de verificación de Codex (T090)
 
 **Versión:** `main` sobre `25d50b8` (commit de este tramo: ver `git log`). Solo datos sintéticos en la instancia LocalDB privada `LaHerencia052E2`, con archivos en `%TEMP%\laherencia-localdb-052-LaHerencia052E2`. No se aplicó nada en WC: el DDL y los roles se aplican en T088, con backup.

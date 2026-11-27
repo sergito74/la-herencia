@@ -138,11 +138,15 @@ def test_t062_guardar_lectura_releer_y_corregir_a_mano(localdb):
         r = pc.guardar_lectura(2022, _lectura_2023(), "prueba")
     assert sorted(r["leidos"]) == ["Terneras", "Vacas"]
     assert _sql("SELECT COUNT(*) FROM dbo.GanPrecioCierreFuente")[0][0] == 2
-    # Releer la misma página: no duplica el respaldo; el precio queda uno solo vigente.
+    assert _sql("SELECT COUNT(*) FROM dbo.GanImportacion WHERE Tipo = 'Precios'")[0][0] == 1  # FR-026: registro trazable
+    # Releer la misma página (TEC-015): idempotente. No duplica el respaldo, no crea filas de precio nuevas (el total
+    # queda en 2, no 4) y no agrega otro registro de importación.
     with ganaderia_transaction("valuacion", 2022):
         pc.guardar_lectura(2022, _lectura_2023(), "prueba")
     assert _sql("SELECT COUNT(*) FROM dbo.GanPrecioCierreFuente")[0][0] == 2
+    assert _sql("SELECT COUNT(*) FROM dbo.GanPrecioCierre")[0][0] == 2
     assert _sql("SELECT COUNT(*) FROM dbo.GanPrecioCierre WHERE Vigente = 1")[0][0] == 2
+    assert _sql("SELECT COUNT(*) FROM dbo.GanImportacion WHERE Tipo = 'Precios'")[0][0] == 1
     # Corregir un precio leído exige motivo; corregido, una relectura no lo pisa.
     vacas = _id("Vacas")
     with pytest.raises(ValueError, match="motivo"):
@@ -152,7 +156,10 @@ def test_t062_guardar_lectura_releer_y_corregir_a_mano(localdb):
         pc.corregir_precio(2022, vacas, 300.0, date(2023, 3, 31), "remate propio", None, None, "prueba")
     with ganaderia_transaction("valuacion", 2022):
         r = pc.guardar_lectura(2022, _lectura_2023(), "prueba")
-    assert r["leidos"] == ["Terneras"] and r["conservadosManuales"] == 1
+    # Relectura idéntica (misma huella) tras la corrección a mano: se devuelve la importación original sin reprocesar,
+    # sin escrituras, y el precio corregido a mano queda intacto (no se pisa).
+    assert r["reprocesado"] is True and sorted(r["leidos"]) == ["Terneras", "Vacas"]
+    assert _sql("SELECT COUNT(*) FROM dbo.GanImportacion WHERE Tipo = 'Precios'")[0][0] == 1
     assert float(_sql("SELECT PrecioKg FROM dbo.GanPrecioCierre WHERE Vigente = 1 AND IdCategoria = ?", (vacas,))[0][0]) == 300.0
     # Sin lectura previa, la carga manual exige respaldo.
     toros = _id("Toros")
@@ -162,6 +169,105 @@ def test_t062_guardar_lectura_releer_y_corregir_a_mano(localdb):
     with ganaderia_transaction("valuacion", 2022):
         pc.corregir_precio(2022, toros, 450.0, date(2023, 3, 31), None, b"%PDF captura", "captura.pdf", "prueba")
     assert _sql("SELECT COUNT(*) FROM dbo.GanPrecioCierreFuente WHERE Fuente = 'Manual'")[0][0] == 1
+
+
+def test_t062_cambio_real_de_fuente_regraba_y_otro_ejercicio_es_otra_importacion(localdb):
+    import hashlib
+
+    from src.db.connection import ganaderia_transaction
+    from src.features.ganaderia import precios_cierre as pc
+
+    _aplicar(localdb)
+    with ganaderia_transaction("valuacion", 2022):
+        pc.guardar_lectura(2022, _lectura_2023(), "prueba")
+    # Mismo HTML pero otro ejercicio: otra importación con sus propias filas de precio (no colisiona por la huella).
+    with ganaderia_transaction("valuacion", 2023):
+        pc.guardar_lectura(2023, _lectura_2023(), "prueba")
+    assert _sql("SELECT COUNT(*) FROM dbo.GanImportacion WHERE Tipo = 'Precios'")[0][0] == 2
+    assert _sql("SELECT COUNT(DISTINCT Ejercicio) FROM dbo.GanPrecioCierre")[0][0] == 2
+    # Cambio real en la página de Cañuelas: nueva huella y nuevo precio ⇒ se regraba esa categoría y hay otra importación.
+    lec = _lectura_2023()
+    f = next(x for x in lec["fuentes"] if x["fuente"] == "Cañuelas")
+    f["contenido"] = f["contenido"] + b"<!-- cambio -->"
+    f["huella"] = hashlib.sha256(f["contenido"]).hexdigest()
+    next(p for p in lec["precios"] if p["categoria"] == "Vacas")["precioKg"] += 10
+    with ganaderia_transaction("valuacion", 2022):
+        r = pc.guardar_lectura(2022, lec, "prueba")
+    vacas = _id("Vacas")
+    assert "Vacas" in r["leidos"]
+    assert _sql("SELECT COUNT(*) FROM dbo.GanPrecioCierre WHERE Ejercicio = 2022 AND IdCategoria = ?", (vacas,))[0][0] == 2
+    assert _sql("SELECT COUNT(*) FROM dbo.GanPrecioCierre WHERE Ejercicio = 2022 AND Vigente = 1 AND IdCategoria = ?", (vacas,))[0][0] == 1
+    assert _sql("SELECT COUNT(*) FROM dbo.GanImportacion WHERE Tipo = 'Precios'")[0][0] == 3
+
+
+def _lectura_variante():
+    """Lectura "B": mismo mapeo pero contenido distinto en Cañuelas (otra huella ⇒ otra importación) y otro precio."""
+    import hashlib
+
+    from src.features.ganaderia import precios_cierre as pc
+
+    lec = _lectura_2023()
+    f = next(x for x in lec["fuentes"] if x["fuente"] == "Cañuelas")
+    f["contenido"] = f["contenido"] + b"<!-- B -->"
+    f["huella"] = hashlib.sha256(f["contenido"]).hexdigest()
+    next(p for p in lec["precios"] if p["categoria"] == "Vacas")["precioKg"] += 25
+    next(p for p in lec["precios"] if p["categoria"] == "Terneras")["precioKg"] += 7
+    assert pc._huella_importacion(2022, lec) != pc._huella_importacion(2022, _lectura_2023())
+    return lec
+
+
+def test_t062_idempotencia_por_huella_AA_Amanual_ABA(localdb):
+    """TEC-015/FR-026 exactos: A→A, A→corrección manual→A y A→B→A. Se verifican vigentes, IDs, payload y conteos."""
+    from src.db.connection import ganaderia_transaction
+    from src.features.ganaderia import precios_cierre as pc
+
+    _aplicar(localdb)
+    vacas, terneras = _id("Vacas"), _id("Terneras")
+
+    def leer(lectura):
+        with ganaderia_transaction("valuacion", 2022):
+            return pc.guardar_lectura(2022, lectura, "prueba")
+
+    def vigente(cat):
+        return _sql("SELECT PrecioKg, IdPrecio FROM dbo.GanPrecioCierre WHERE Vigente = 1 AND IdCategoria = ?", (cat,))[0]
+
+    def counts():
+        return tuple(_sql(f"SELECT COUNT(*) FROM dbo.{t}")[0][0] for t in (
+            "GanPrecioCierre", "GanPrecioCierreFuente", "GanImportacion"))
+
+    # --- A → A: la primera graba con reprocesado=False; la segunda devuelve la misma importación sin tocar nada.
+    primera = leer(_lectura_2023())
+    assert primera["reprocesado"] is False and isinstance(primera["idImportacion"], int)
+    estado0, precio0_vacas = counts(), float(vigente(vacas)[0])
+    repetida = leer(_lectura_2023())
+    assert repetida["reprocesado"] is True and repetida["idImportacion"] == primera["idImportacion"]
+    assert {k: v for k, v in repetida.items() if k not in ("reprocesado", "idImportacion")} == \
+           {k: v for k, v in primera.items() if k not in ("reprocesado", "idImportacion")}
+    assert counts() == estado0 and float(vigente(vacas)[0]) == precio0_vacas
+
+    # --- A → corrección manual → A: la relectura idéntica no pisa el precio corregido a mano ni escribe.
+    with ganaderia_transaction("valuacion", 2022):
+        pc.corregir_precio(2022, vacas, 333.0, date(2023, 3, 31), "remate propio", None, None, "prueba")
+    estado_manual = counts()
+    tras_manual = leer(_lectura_2023())
+    assert tras_manual["reprocesado"] is True and tras_manual["idImportacion"] == primera["idImportacion"]
+    assert counts() == estado_manual and float(vigente(vacas)[0]) == 333.0
+    assert _sql("SELECT CorregidoAMano FROM dbo.GanPrecioCierre WHERE Vigente = 1 AND IdCategoria = ?", (vacas,))[0][0] == 1
+
+    # --- A → B → A: B (otro contenido) cambia el precio de Terneras y es otra importación; releer A NO lo revierte.
+    terneras_a = float(vigente(terneras)[0])
+    b = leer(_lectura_variante())
+    assert b["reprocesado"] is False and b["idImportacion"] != primera["idImportacion"]
+    precio_b_terneras, id_b_terneras = float(vigente(terneras)[0]), vigente(terneras)[1]
+    assert precio_b_terneras == round(terneras_a + 7, 4)  # B efectivamente regrabó Terneras
+    estado_b = counts()
+    vuelta_a = leer(_lectura_2023())
+    assert vuelta_a["reprocesado"] is True and vuelta_a["idImportacion"] == primera["idImportacion"]
+    # Releer A no vuelve a escribir: vigentes y conteos quedan como tras B (no se revierte a los valores de A).
+    assert counts() == estado_b
+    assert float(vigente(terneras)[0]) == precio_b_terneras and vigente(terneras)[1] == id_b_terneras
+    assert float(vigente(vacas)[0]) == 333.0  # la corrección a mano sigue en pie
+    assert _sql("SELECT COUNT(*) FROM dbo.GanImportacion WHERE Tipo = 'Precios'")[0][0] == 2
 
 
 def _borrador(cabezas=10, id_categoria=None):

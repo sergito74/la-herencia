@@ -178,6 +178,13 @@ _FORBIDDEN_KEYWORDS = (
 # remaining bare INTO is the SELECT INTO form.
 _SELECT_INTO_RE = re.compile(r"\bINTO\b")
 
+# Match forbidden keywords only as whole words. A plain substring test flags
+# legitimate column/alias names that happen to contain a keyword (e.g.
+# `FuenteAlternativa`/`SubcategoriaAlternativa` contain "ALTER"), yet never
+# relaxes the real guard: `ALTER TABLE`, `UPDATE x`, etc. still match because
+# the keyword stands as its own word (bug found 2026-11-27, hallazgo TEC-013).
+_FORBIDDEN_RE = re.compile(r"\b(?:" + "|".join(_FORBIDDEN_KEYWORDS) + r")\b")
+
 
 def _assert_read_only(sql: str) -> None:
     """Defensive guard: refuse to run anything that isn't a SELECT.
@@ -189,9 +196,9 @@ def _assert_read_only(sql: str) -> None:
     normalized = sql.strip().upper()
     if not normalized.startswith("SELECT") and not normalized.startswith("WITH"):
         raise ValueError("Only SELECT statements are allowed through this connection")
-    for keyword in _FORBIDDEN_KEYWORDS:
-        if keyword in normalized:
-            raise ValueError(f"Forbidden keyword '{keyword}' detected in query")
+    forbidden = _FORBIDDEN_RE.search(normalized)
+    if forbidden:
+        raise ValueError(f"Forbidden keyword '{forbidden.group(0)}' detected in query")
     if _SELECT_INTO_RE.search(normalized):
         raise ValueError("SELECT INTO is not allowed through this connection")
     if ";" in sql.strip().rstrip(";"):

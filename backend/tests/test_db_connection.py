@@ -42,6 +42,18 @@ def test_execute_write_rejects_multiple_statements(monkeypatch):
         connection.execute_write("UPDATE dbo.Foo SET Bar = 1; UPDATE dbo.Foo SET Baz = 2", ())
 
 
+def test_assert_read_only_allows_columns_containing_keyword_substrings():
+    # TEC-013: "FuenteAlternativa"/"SubcategoriaAlternativa" contienen "ALTER" como subcadena, pero son columnas válidas.
+    connection._assert_read_only(
+        "SELECT m.FuenteAlternativa, m.SubcategoriaAlternativa, c.Updated FROM dbo.GanPrecioFuenteMapa m")
+
+
+def test_assert_read_only_still_rejects_real_ddl_as_whole_word():
+    for sql in ("SELECT 1 WHERE 1=1 ALTER TABLE x", "SELECT 1; DROP TABLE x", "UPDATE x SET y = 1"):
+        with pytest.raises(ValueError):
+            connection._assert_read_only(sql)
+
+
 def test_execute_insert_returning_id_refuses_target_laherencia(monkeypatch):
     monkeypatch.setattr(connection, "DATABASE", "LaHerencia")
     with pytest.raises(RuntimeError, match="LaHerencia"):

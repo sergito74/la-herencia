@@ -84,12 +84,13 @@ Las escrituras van en una transacción con bloqueo (FR-024). Los mensajes de err
 Devuelve la valuación vigente (`estado`, `origen`) o el borrador calculado: `{categorias: [{categoria, cabezas, kgCab, kgEstimado, precioKg, fuente, fechaDato, corregido, valorNeto, valorUSD}], pctGastosVenta, tcBna, produccionUSD, tenenciaUSD, diferenciaInventario, huellaStock, avisos: []}`.
 
 ### POST /api/ganaderia/cierre/{ejercicio}/precios/leer (admin)
-- Lee Cañuelas y ESyC y guarda el respaldo.
+- Lee Cañuelas y ESyC y guarda el respaldo. La descarga ocurre fuera del bloqueo; los insumos (mapeo y kg/cabeza) se revalidan bajo el bloqueo (FR-024) y si cambiaron devuelve **409** («volvé a leer»), sin tocar la red.
+- Releer las mismas páginas es idempotente (FR-026/TEC-015): no duplica el respaldo, no crea filas de precio nuevas si la vigente ya es idéntica y registra la lectura una sola vez por ejercicio y contenido en `GanImportacion`.
 - **Respuesta:** `{leidos: [...], noLeidos: [{categoria, mensaje}]}`. Una página que no se pudo leer no es un error HTTP; viene en `noLeidos`.
 
 ### PUT /api/ganaderia/cierre/{ejercicio}/precios/{idCategoria} (admin)
-- **Body:** `{precioKg, fechaDato, motivo, respaldo?}`.
-- Exige motivo si corrige un precio leído, y respaldo si no hay lectura.
+- **Body:** `multipart/form-data` con `precioKg`, `fechaDato`, `motivo?` y `respaldo?` (archivo adjunto).
+- Exige motivo si corrige un precio leído, y respaldo (adjunto) si no hay lectura previa. Sin respaldo cuando falta la lectura: **422**.
 
 ### POST /api/ganaderia/cierre/{ejercicio}/confirmar (admin)
 - **Body:** `{huellaStock}`.

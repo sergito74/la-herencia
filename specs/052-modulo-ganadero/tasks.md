@@ -261,7 +261,7 @@ Hay un commit y un push por cada bloque verificado.
   - control negativo sin bloqueo → 2;
   - huella vieja → 409;
   - fallo inducido al guardar el detalle → nada persistido.
-- [ ] T063 (27/11/2026: quickstart E2 §1–§3 cubiertos por pruebas automáticas (fixtures y LocalDB); falta el recorrido en pantalla.) [US3] Correr quickstart E2 §1 a §3, registrar en `validation.md` y hacer commit local "052 E2 valuación". Queda T090 para Codex.
+- [x] T063 [US3] Quickstart E2 §1 a §3 verificado con pruebas offline, LocalDB privada, Chromium con API interceptada y `npm run build` en copia aislada. Evidencia en `validation.md`. T090 continúa para los demás incrementos de E2.
 
 ## Phase 10: US4 · Sanidad (P2)
 **Goal:** el plan sanitario, los frascos y las aplicaciones descuentan stock en Ganadería. Los trabajos veterinarios, los observados y las actas quedan registrados con sus avisos.
@@ -347,6 +347,8 @@ Hay un commit y un push por cada bloque verificado.
 - [ ] T088 Aplicar en WC, en este orden, solo con un backup verificado: el DDL de T045, los roles de T049 y los cierres históricos de T060. Verificar que los saldos de las cuentas no cambien (SC-005) y reiniciar con el launcher.
 - [ ] T089 Actualizar la memoria (`project_modulo_ganadero_052.md`) y dejar un traspaso en `specs/052-modulo-ganadero/traspaso-<fecha>.md`.
 - [ ] T090 Verificación independiente de Codex de cada commit E2 (datos frescos en LocalDB y pantallas). Se cierra solo con su evidencia.
+  - Verificado el incremento hasta `37f7ec6` el 27/11/2026. Queda abierta por TEC-013–TEC-015. [Evidencia independiente](../../auditoria/052-e2-37f7ec6.md).
+  - Correcciones TEC-013–TEC-015 verificadas en cambios locales sobre `37f7ec6`: 10 pruebas LocalDB, 141 focalizadas sin red/ODBC, control HTTP y pantalla. Falta registrar el commit de este incremento y verificar los siguientes tramos de E2. [Reverificación](../../auditoria/ESTADO_AUDITORIA.md#ganadería--etapa-2-de-la-spec-052).
 
 ## Dependencies E2
 - **Phase 7 → Phase 8:** las dos fases de base bloquean todo lo demás.

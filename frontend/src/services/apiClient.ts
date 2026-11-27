@@ -152,6 +152,15 @@ export async function apiPostForm<T>(path: string, form: FormData): Promise<T> {
   return (await leerRespuesta(response)) as T;
 }
 
+/** PUT multipart (subida de archivos), con la misma sesión y manejo de errores que `apiPut`. */
+export async function apiPutForm<T>(path: string, form: FormData): Promise<T> {
+  const response = await fetch(new URL(path, API_BASE_URL).toString(), { method: "PUT", body: form, credentials: "include" });
+  if (!response.ok) {
+    throw await errorDeRespuesta(response);
+  }
+  return (await leerRespuesta(response)) as T;
+}
+
 /** PUT helper — ver nota en el encabezado del módulo (solo para `WC`). */
 export async function apiPut<T>(
   path: string,

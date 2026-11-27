@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Request, UploadFile
 from pydantic import BaseModel
 from starlette.concurrency import run_in_threadpool
 
@@ -287,39 +287,58 @@ async def get_cierre(ejercicio: int) -> dict:
 async def post_leer_precios(ejercicio: int, request: Request) -> dict:
     anio = _ejercicio(ejercicio)
 
+    def insumos(fecha):
+        """Insumos decisorios de la lectura: mapeo de fuentes y kg/cabeza por categoría (FR-024)."""
+        from src.db.connection import fetch_all
+
+        kg = {f["idCategoria"]: (f["kg"] / f["cabezas"]) for f in
+              valuacion.agrupar_stock(stock.stock(fecha, None, "propia")["categorias"])}
+        cats = {c["i"]: float(c["p"] or 0) for c in fetch_all("SELECT IdCategoria i, PesoTipicoKg p FROM dbo.GanCategoria")}
+        mapas = precios_cierre.mapas_vigentes()
+        return mapas, {m["idCategoria"]: kg.get(m["idCategoria"]) or cats.get(m["idCategoria"]) for m in mapas}
+
     def leer():
         from src.db.connection import ganaderia_transaction
 
         fecha = valuacion.fecha_cierre(anio)
-        kg = {f["idCategoria"]: (f["kg"] / f["cabezas"]) for f in
-              valuacion.agrupar_stock(stock.stock(fecha, None, "propia")["categorias"])}
-        from src.db.connection import fetch_all
-
-        cats = {c["i"]: float(c["p"] or 0) for c in fetch_all("SELECT IdCategoria i, PesoTipicoKg p FROM dbo.GanCategoria")}
-        mapas = precios_cierre.mapas_vigentes()
-        kg_mapa = {m["idCategoria"]: kg.get(m["idCategoria"]) or cats.get(m["idCategoria"]) for m in mapas}
+        mapas, kg_mapa = insumos(fecha)
+        firma = precios_cierre.firma_insumos(mapas, kg_mapa)
         lectura = precios_cierre.leer(fecha, mapas, kg_mapa)  # red: fuera del bloqueo
         with ganaderia_transaction("valuacion", anio):
+            # FR-024: revalidar bajo el bloqueo los insumos usados antes de descargar, sin tocar la red.
+            if precios_cierre.firma_insumos(*insumos(fecha)) != firma:
+                raise ValueError("Cambió el stock o el mapeo de fuentes mientras se leían los precios. Volvé a leer.")
             return precios_cierre.guardar_lectura(anio, lectura, usuario_actual(request))
 
-    return await run_in_threadpool(leer)
-
-
-class PrecioManualIn(BaseModel):
-    precioKg: float
-    fechaDato: date
-    motivo: str | None = None
+    try:
+        return await run_in_threadpool(leer)
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
 
 
 @router.put("/cierre/{ejercicio}/precios/{id_categoria}", dependencies=[Depends(exigir_admin)])
-async def put_precio(ejercicio: int, id_categoria: int, body: PrecioManualIn, request: Request) -> dict:
+async def put_precio(ejercicio: int, id_categoria: int, request: Request, precioKg: float = Form(...),
+                     fechaDato: date = Form(...), motivo: str | None = Form(None),
+                     respaldo: UploadFile | None = File(None)) -> dict:
+    """Corrección o alta manual de un precio de cierre (T054, TEC-014).
+
+    Con un precio leído de la página alcanza el motivo; sin lectura previa el respaldo adjunto es obligatorio.
+    """
     anio = _ejercicio(ejercicio)
+    limite = 10 * 1024 * 1024
+    contenido = await respaldo.read(limite + 1) if respaldo is not None else None
+    nombre = respaldo.filename if respaldo is not None else None
+    if respaldo is not None:
+        await respaldo.close()
+    if contenido is not None and len(contenido) > limite:
+        # Se leyó límite+1: si sobrepasa, el contenido quedaría truncado. No se persiste a medias.
+        raise HTTPException(status_code=422, detail="El respaldo supera el máximo de 10 MB.")
 
     def corregir():
         from src.db.connection import ganaderia_transaction
 
         with ganaderia_transaction("valuacion", anio):
-            precios_cierre.corregir_precio(anio, id_categoria, body.precioKg, body.fechaDato, body.motivo, None, None,
+            precios_cierre.corregir_precio(anio, id_categoria, precioKg, fechaDato, motivo, contenido, nombre,
                                            usuario_actual(request))
 
     try:
