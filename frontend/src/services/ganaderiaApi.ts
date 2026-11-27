@@ -1,4 +1,4 @@
-import { apiGet, apiPost } from "@/services/apiClient";
+import { apiGet, apiPost, apiPut } from "@/services/apiClient";
 
 export type VistaGanaderia = "ejercicio" | "campania";
 export type MonedaGanaderia = "USD" | "ARS";
@@ -150,3 +150,69 @@ export const fetchReservas = (fecha: string) =>
 
 export const registrarConsumoReserva = (id: number, c: { fecha: string; porcentaje: number; motivo?: string }) =>
   apiPost<{ ok: boolean }>("/api/ganaderia/reservas/" + id + "/consumos", c);
+
+
+// ---------- 052 E2 · Valuación al cierre (US3) ----------
+
+export interface CategoriaCierre {
+  idCategoria: number;
+  categoria: string;
+  cabezas: number;
+  kgCab: number;
+  kgEstimado: boolean;
+  precioKg: number | null;
+  fuente: string | null;
+  fechaDato?: string | null;
+  corregido?: boolean;
+  valorBruto: number | null;
+  valorNeto: number | null;
+  valorUSD: number | null;
+}
+
+export interface ValuacionVigente {
+  valor: number;
+  estado: "Confirmada" | "AReconfirmar";
+  origen: "Calculada" | "InformadoEstudio";
+  fecha: string;
+}
+
+export interface CierreGanadero {
+  ejercicio: string;
+  fechaCierre: string;
+  categorias: CategoriaCierre[];
+  faltanPrecios: string[];
+  pctGastosVenta: number;
+  tcBna: number | null;
+  valorBruto: number;
+  valorNeto: number;
+  valorUSD: number;
+  produccionUSD: number | null;
+  tenenciaUSD: number | null;
+  huellaStock: string;
+  avisos: string[];
+  vigente: ValuacionVigente | null;
+}
+
+export interface LecturaPrecios {
+  leidos: string[];
+  conservadosManuales: number;
+  noLeidos: { categoria: string; mensaje: string }[];
+}
+
+/** `anio` = año de inicio del ejercicio (2025 = 2025/26). */
+export function fetchCierre(anio: number): Promise<CierreGanadero> {
+  return apiGet<CierreGanadero>(`/api/ganaderia/cierre/${anio}`);
+}
+
+export function leerPreciosCierre(anio: number): Promise<LecturaPrecios> {
+  return apiPost<LecturaPrecios>(`/api/ganaderia/cierre/${anio}/precios/leer`, {});
+}
+
+export function corregirPrecioCierre(anio: number, idCategoria: number, precioKg: number, fechaDato: string,
+  motivo: string): Promise<{ ok: boolean }> {
+  return apiPut<{ ok: boolean }>(`/api/ganaderia/cierre/${anio}/precios/${idCategoria}`, { precioKg, fechaDato, motivo });
+}
+
+export function confirmarCierre(anio: number, huellaStock: string): Promise<{ idValuacion: number; estado: string }> {
+  return apiPost<{ idValuacion: number; estado: string }>(`/api/ganaderia/cierre/${anio}/confirmar`, { huellaStock });
+}

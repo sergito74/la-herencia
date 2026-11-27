@@ -81,3 +81,20 @@ $env:LA_HERENCIA_LOCALDB_052 = "LaHerencia052E2"; python -m pytest -q tests/loca
 **Contrato:** `{ejercicio}` es el año de inicio (2025 = 2025/26), porque la barra de la etiqueta daba 404. `GET /resultado` agrega `valuacion: "confirmada" | "estimada"` por período.
 
 **Limitación:** el resultado por campo (San Pedro / La Herencia) sigue con la valuación estimada; la confirmada es del total de los campos.
+
+## Etapa 2 · Valuación, tercer tramo (T060, T061) · 27/11/2026 · Claude Code, pendiente de verificación de Codex
+
+**Cierres históricos (T060):**
+- **Mails al Estudio** (Outlook, solo lectura):
+  - 10/08/2023: precios por cabeza al 31/03/2023, con el PDF de precios.
+  - 28/07/2021: solo cabezas al 31/03/2021 (La Herencia 369 + San Pedro 58 = 427), sin precios. Ese cierre queda "estimado".
+- **Simulación en WC** (solo lectura): % de gastos 2022/23 = 3,93 %, TC 208,19. Bruto informado $ 62.332.500 y neto de gastos **$ 59.884.063,89**. Por decisión de Sergio, los períodos quedan comparables.
+- **LocalDB:** graba como Confirmada/InformadoEstudio con el respaldo; la lectura devuelve el neto; un segundo `grabar` se rechaza ("no se pisa"); el cierre informado no entra en "a reconfirmar".
+- **No aplicado en WC:** depende de T088 (DDL E2 con backup).
+
+**Pantalla (T061):**
+- `/ganaderia/cierre` muestra las categorías con precio, fuente, fecha y si fue corregido; leer precios (con aviso de no leídos), corrección con motivo, confirmar, estado y producción/tenencia.
+- `npx tsc --noEmit` sin errores.
+- **Sin recorrido en el navegador:** las tablas E2 no están en WC.
+
+**LocalDB:** 8 aprobadas.

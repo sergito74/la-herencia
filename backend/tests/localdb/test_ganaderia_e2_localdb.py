@@ -281,3 +281,27 @@ def test_t062_lectura_confirmada_y_a_reconfirmar(localdb):
     v.confirmar_cierre(2022, b9["huellaStock"], "prueba", borrador_fn=lambda e: b9)
     assert _sql("SELECT COUNT(*) FROM dbo.GanValuacionCierre")[0][0] == 2
     assert _sql("SELECT Estado FROM dbo.GanValuacionCierre WHERE Vigente = 1")[0][0] == "Confirmada"
+
+
+# --- T060: cierre histórico informado al Estudio ------------------------------------------------------
+
+def test_t060_cierre_historico_descuenta_gastos_y_no_pisa_confirmado(localdb):
+    from scripts import ganaderia_valuaciones_historicas_20261127 as h
+    from src.features.ganaderia import valuacion as v
+
+    _aplicar(localdb)
+    ids = {r[0]: r[1] for r in _sql("SELECT Nombre, IdCategoria FROM dbo.GanCategoria")}
+    val = h.armar(2022, ids, 0.0393, 208.19)
+    assert val["valorBruto"] == 62_332_500.0  # lo informado al Estudio
+    assert val["valorNeto"] == round(sum(r["valorNeto"] for r in val["renglones"]), 2)
+    assert round(val["valorNeto"], 0) == round(62_332_500 * (1 - 0.0393), 0)
+    id_val = h.grabar(val, date(2023, 3, 31), "prueba")
+    fila = _sql("SELECT Estado, Origen, Respaldo FROM dbo.GanValuacionCierre WHERE IdValuacion = ?", (id_val,))[0]
+    assert (fila[0], fila[1]) == ("Confirmada", "InformadoEstudio") and "10/08/2023" in fila[2]
+    leida = v.valuacion_confirmada(date(2023, 3, 31))
+    assert leida["origen"] == "InformadoEstudio" and leida["valor"] == val["valorNeto"]
+    with pytest.raises(ValueError, match="no se pisa"):
+        h.grabar(val, date(2023, 3, 31), "prueba")
+    assert _sql("SELECT COUNT(*) FROM dbo.GanValuacionCierre")[0][0] == 1
+    # El informado no entra en "a reconfirmar" (no tiene huella de stock: sus cabezas son las informadas).
+    assert v.revisar_reconfirmar(stock_fn=lambda f: []) == []

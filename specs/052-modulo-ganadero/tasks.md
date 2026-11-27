@@ -244,12 +244,12 @@ Hay un commit y un push por cada bloque verificado.
 - [x] T057 (Hecho: grupo de control "Valuación" con `revisar_reconfirmar`.) [US3] Control "valuación a reconfirmar" en `backend/src/features/ganaderia/controles.py`: un movimiento con fecha ≤ cierre que cambia la huella pasa la valuación a `AReconfirmar`, sin borrarla.
 - [x] T058 (Hecho: el resultado usa la confirmada en el total de los campos y expone `valuacion` por período.) [US3] `backend/src/features/ganaderia/resultado.py`: usar la valuación confirmada si existe y exponer `valuacion: "confirmada" | "estimada"` por ejercicio. Prueba: invariante producción + tenencia = diferencia de inventario.
 - [x] T059 (Hecho: 7 pruebas de contrato; `{ejercicio}` = año de inicio.) [US3] Endpoints del contrato "Valuación al cierre" en `backend/src/features/ganaderia/router.py`: `GET cierre/{ejercicio}`, `POST precios/leer`, `PUT precios/{categoria}` y `POST confirmar`. Tests de contrato en `backend/tests/ganaderia/test_api_cierre.py`.
-- [ ] T060 [US3] Script `backend/scripts/ganaderia_valuaciones_historicas_20261127.py`:
+- [x] T060 (Hecho 27/11/2026: solo el cierre 31/03/2023 tiene precios informados (mail del 10/08/2023); el del 31/03/2021 informa solo cabezas y queda estimado. Simulación en WC (solo lectura): bruto $ 62.332.500, gastos 3,93 %, neto $ 59.884.063,89. Probado con SQL real en LocalDB; no pisa un cierre confirmado. Sin aplicar en WC: va en T088.) [US3] Script `backend/scripts/ganaderia_valuaciones_historicas_20261127.py`:
   - lee por COM de Outlook, solo lectura, los mails con valuación informada al Estudio (p. ej. el del 10/08/2023);
   - arma `GanValuacionCierre` con `Origen = InformadoEstudio` y su respaldo, con los precios informados (sin recalcularlos) **menos el % de gastos de venta del ejercicio**, como cualquier cierre (Sergio, 27/11/2026: períodos comparables);
   - simula por defecto y graba con `--aplicar`, previo backup;
   - lista los cierres que quedan "estimada".
-- [ ] T061 [US3] Pantalla `frontend/src/app/ganaderia/cierre/page.tsx`:
+- [x] T061 (Hecho 27/11/2026: pantalla `/ganaderia/cierre` y menú; `tsc` sin errores. Sin recorrido en el navegador: necesita las tablas E2 en WC (T088) o un backend contra LocalDB; queda para T063/T090.) [US3] Pantalla `frontend/src/app/ganaderia/cierre/page.tsx`:
   - precios por categoría con fuente, fecha y "corregido";
   - botón "Leer precios" con el aviso de no leídos y la carga manual;
   - borrador con valor neto, producción, tenencia y diferencia;
@@ -261,7 +261,7 @@ Hay un commit y un push por cada bloque verificado.
   - control negativo sin bloqueo → 2;
   - huella vieja → 409;
   - fallo inducido al guardar el detalle → nada persistido.
-- [ ] T063 [US3] Correr quickstart E2 §1 a §3, registrar en `validation.md` y hacer commit local "052 E2 valuación". Queda T090 para Codex.
+- [ ] T063 (27/11/2026: quickstart E2 §1–§3 cubiertos por pruebas automáticas (fixtures y LocalDB); falta el recorrido en pantalla.) [US3] Correr quickstart E2 §1 a §3, registrar en `validation.md` y hacer commit local "052 E2 valuación". Queda T090 para Codex.
 
 ## Phase 10: US4 · Sanidad (P2)
 **Goal:** el plan sanitario, los frascos y las aplicaciones descuentan stock en Ganadería. Los trabajos veterinarios, los observados y las actas quedan registrados con sus avisos.

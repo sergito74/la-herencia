@@ -159,6 +159,7 @@ const NAV_ITEMS: NavItem[] = [
     submenu: [
       { href: "/ganaderia/resultado", label: "Resultado ganadero", grupo: "Gestión" },
       { href: "/ganaderia/stock", label: "Stock de hacienda" },
+      { href: "/ganaderia/cierre", label: "Valuación al cierre" },
       { href: "/ganaderia/controles", label: "Controles" },
       { href: "/ganaderia/configuracion", label: "Configuración" },
       { href: "/finanzas/flujo-caja-rubro?centro=Ganaderia", label: "Flujo de caja (reparto aproximado)" },
