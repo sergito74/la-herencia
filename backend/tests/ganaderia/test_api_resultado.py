@@ -48,7 +48,8 @@ def test_forma_de_la_respuesta(monkeypatch):
     assert {"vista", "moneda", "conversion", "periodos", "grupos", "filas", "indicadores", "avisos"} <= set(d)
     assert d["vista"] == "ejercicio" and d["moneda"] == "ARS"
     assert [p["clave"] for p in d["periodos"]] == ["2024/25", "2025/26"]
-    assert d["periodos"][1] == {"clave": "2025/26", "desde": "2025-04-01", "hasta": "2026-03-31", "sinInventario": False}
+    assert d["periodos"][1] == {"clave": "2025/26", "desde": "2025-04-01", "hasta": "2026-03-31", "sinInventario": False,
+                                "valuacion": "estimada"}
     fila = next(f for f in d["filas"] if f["rubro"] == "Terneros (A)")
     assert fila["grupo"] == "Ventas" and fila["abreDetalle"] is True
     ind = d["indicadores"]["2025/26"]

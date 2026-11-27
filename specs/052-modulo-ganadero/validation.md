@@ -47,7 +47,6 @@ python -m pytest -q --ignore=tests/localdb
 
 **Limitaciones:**
 - El % de gastos de venta es el total del ejercicio (confirmado por Sergio el 27/11/2026; FR-008 actualizada).
-- Precios corregidos a mano (T054) y confirmación (T056) sin prueba con SQL real todavía (T062).
 
 ### Toritos reproductores (27/11/2026)
 - Las pruebas de `test_precios_cierre.py` dan 10 aprobadas.
@@ -55,3 +54,30 @@ python -m pytest -q --ignore=tests/localdb
 - Sin ventas de reproductores (03/2023), cae a MEJ EyB × 350 kg = $ 155.750, con el aviso en el detalle.
 - Sin ninguna fuente, va a carga manual.
 - Raza confirmada por Sergio: Aberdeen Angus general, negro o colorado, promediados por cabezas vendidas (prueba propia). Pedigrí y PC. no entran.
+
+## Etapa 2 · Valuación, segundo tramo (T054, T056–T059, T062) · 27/11/2026 · Claude Code, pendiente de verificación de Codex
+
+**Comandos** (desde `backend/`):
+
+```
+python -m pytest -q tests/ganaderia
+$env:LA_HERENCIA_LOCALDB_052 = "LaHerencia052E2"; python -m pytest -q tests/localdb/test_ganaderia_e2_localdb.py
+```
+
+**Resultados:** las pruebas de Ganadería dan 98 aprobadas; LocalDB, 7 aprobadas, repetido 5 veces con el mismo resultado.
+
+| Caso (SQL real, instancia privada) | Resultado |
+|---|---|
+| Guardar lectura de marzo 2023 (Cañuelas + ESyC) | 2 respaldos, 2 precios vigentes |
+| Releer la misma página | No duplica el respaldo; sigue un solo precio vigente por categoría |
+| Corregir un precio leído sin motivo | Rechazado. Con motivo se graba, y una relectura no lo pisa |
+| Carga manual sin lectura ni respaldo | Rechazada. Con respaldo (PDF) se graba como fuente "Manual" |
+| Dos confirmaciones simultáneas (barrera antes del bloqueo, dos sesiones) | 1 confirmada y la otra "ya confirmada" (409); 1 cabecera y 1 renglón |
+| Control negativo sin bloqueo | Nunca da el 409: reemplazo silencioso de la primera o error crudo del índice único, según cómo se crucen las sesiones |
+| Fallo en un renglón (FK inválida) | No queda nada grabado; el bloqueo queda libre |
+| Leer la valuación confirmada | Coincide con lo confirmado |
+| Cambian las cabezas al cierre | Pasa a "a reconfirmar" sin borrarse; se puede volver a confirmar y la anterior queda como historia |
+
+**Contrato:** `{ejercicio}` es el año de inicio (2025 = 2025/26), porque la barra de la etiqueta daba 404. `GET /resultado` agrega `valuacion: "confirmada" | "estimada"` por período.
+
+**Limitación:** el resultado por campo (San Pedro / La Herencia) sigue con la valuación estimada; la confirmada es del total de los campos.

@@ -9,7 +9,8 @@ from pydantic import BaseModel
 from starlette.concurrency import run_in_threadpool
 
 from src.features.boveda.router import exigir_admin, usuario_actual
-from src.features.ganaderia import configuracion, controles, costos, periodos, reservas, resultado, stock, superficie
+from src.features.ganaderia import (configuracion, controles, costos, periodos, precios_cierre, reservas, resultado,
+                                    stock, superficie, valuacion)
 
 router = APIRouter(prefix="/api/ganaderia", tags=["ganaderia"])
 
@@ -262,3 +263,87 @@ async def delete_configuracion(seccion: str, id_fila: int) -> dict:
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     return {"ok": True}
+
+
+# ---------- Valuación al cierre (052 E2, US3, T059) ----------
+
+def _ejercicio(anio: int) -> int:
+    """El ejercicio va como su año de inicio (2025 = 2025/26): una barra en la ruta no viaja bien."""
+    if not 2000 <= anio <= 2100:
+        raise HTTPException(status_code=422, detail="Ejercicio inválido")
+    return anio
+
+
+@router.get("/cierre/{ejercicio}")
+async def get_cierre(ejercicio: int) -> dict:
+    """Borrador calculado, con la valuación vigente (si hay) para comparar."""
+    anio = _ejercicio(ejercicio)
+    b = await run_in_threadpool(valuacion.borrador_cierre, anio)
+    vigente = await run_in_threadpool(valuacion.valuacion_confirmada, valuacion.fecha_cierre(anio))
+    return {**b, "ejercicio": periodos.etiqueta(anio), "vigente": vigente}
+
+
+@router.post("/cierre/{ejercicio}/precios/leer", dependencies=[Depends(exigir_admin)])
+async def post_leer_precios(ejercicio: int, request: Request) -> dict:
+    anio = _ejercicio(ejercicio)
+
+    def leer():
+        from src.db.connection import ganaderia_transaction
+
+        fecha = valuacion.fecha_cierre(anio)
+        kg = {f["idCategoria"]: (f["kg"] / f["cabezas"]) for f in
+              valuacion.agrupar_stock(stock.stock(fecha, None, "propia")["categorias"])}
+        from src.db.connection import fetch_all
+
+        cats = {c["i"]: float(c["p"] or 0) for c in fetch_all("SELECT IdCategoria i, PesoTipicoKg p FROM dbo.GanCategoria")}
+        mapas = precios_cierre.mapas_vigentes()
+        kg_mapa = {m["idCategoria"]: kg.get(m["idCategoria"]) or cats.get(m["idCategoria"]) for m in mapas}
+        lectura = precios_cierre.leer(fecha, mapas, kg_mapa)  # red: fuera del bloqueo
+        with ganaderia_transaction("valuacion", anio):
+            return precios_cierre.guardar_lectura(anio, lectura, usuario_actual(request))
+
+    return await run_in_threadpool(leer)
+
+
+class PrecioManualIn(BaseModel):
+    precioKg: float
+    fechaDato: date
+    motivo: str | None = None
+
+
+@router.put("/cierre/{ejercicio}/precios/{id_categoria}", dependencies=[Depends(exigir_admin)])
+async def put_precio(ejercicio: int, id_categoria: int, body: PrecioManualIn, request: Request) -> dict:
+    anio = _ejercicio(ejercicio)
+
+    def corregir():
+        from src.db.connection import ganaderia_transaction
+
+        with ganaderia_transaction("valuacion", anio):
+            precios_cierre.corregir_precio(anio, id_categoria, body.precioKg, body.fechaDato, body.motivo, None, None,
+                                           usuario_actual(request))
+
+    try:
+        await run_in_threadpool(corregir)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return {"ok": True}
+
+
+class ConfirmarCierreIn(BaseModel):
+    huellaStock: str
+
+
+@router.post("/cierre/{ejercicio}/confirmar", dependencies=[Depends(exigir_admin)])
+async def post_confirmar_cierre(ejercicio: int, body: ConfirmarCierreIn, request: Request) -> dict:
+    anio = _ejercicio(ejercicio)
+    try:
+        r = await run_in_threadpool(valuacion.confirmar_cierre, anio, body.huellaStock, usuario_actual(request))
+    except valuacion.CierreDesactualizado as exc:
+        raise HTTPException(status_code=409, detail={"mensaje": str(exc), "diferencias": exc.diferencias}) from exc
+    except valuacion.YaConfirmada as exc:
+        raise HTTPException(status_code=409, detail={"mensaje": str(exc), "diferencias": []}) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    controles.invalidar()
+    costos.invalidar()
+    return r

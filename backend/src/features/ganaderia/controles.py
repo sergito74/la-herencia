@@ -240,8 +240,24 @@ def _forrajes(hoy: date) -> list[dict]:
         for c in forrajes.cosechas_sin_destino()]
 
 
+# ---------- Valuación (052 E2, T057) ----------
+
+def _valuacion(hoy: date) -> list[dict]:
+    from src.features.ganaderia import periodos, valuacion
+
+    try:
+        afectadas = valuacion.revisar_reconfirmar()
+    except Exception:  # tablas de la etapa 2 todavía no aplicadas
+        return []
+    return [_caso("valuacion_a_reconfirmar", v["id"],
+                  f"Cierre {periodos.etiqueta(v['ejercicio'])}: el stock al {str(v['fecha'])[8:10]}/{str(v['fecha'])[5:7]}/"
+                  f"{str(v['fecha'])[:4]} cambió después de confirmar la valuación. Revisala y volvé a confirmarla.",
+                  "/ganaderia/cierre") for v in afectadas]
+
+
 GRUPOS = [("Ventas", lambda h: _ventas()), ("Consignatarios", _consignatarios), ("Stock", _stock),
-          ("Pastaje", _pastaje), ("Imputación", lambda h: _imputacion()), ("Forrajes", _forrajes)]
+          ("Pastaje", _pastaje), ("Imputación", lambda h: _imputacion()), ("Forrajes", _forrajes),
+          ("Valuación", _valuacion)]
 
 
 def aceptados() -> list[dict]:

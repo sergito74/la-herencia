@@ -233,17 +233,17 @@ Hay un commit y un push por cada bloque verificado.
   - toro usado = 500 kg de novillo;
   - una falla de lectura se devuelve en `noLeidos`, con un mensaje de negocio.
 - [x] T053 (Hecho: 7 pruebas con fixtures, sin red.) [P] [US3] Tests de lectores con los fixtures, sin red, en `backend/tests/ganaderia/test_precios_cierre.py`: lectura, relectura sin duplicar el respaldo y formato cambiado → `noLeidos`.
-- [ ] T054 (Código hecho 27/11/2026 con pruebas unitarias; falta la prueba con SQL real en LocalDB, T062.) [US3] Carga o corrección manual del precio en `precios_cierre.py`: exige `motivo` si corrige un precio leído y `respaldo` si no hay lectura; marca `CorregidoAMano`. Sin `IdFuente` no se puede confirmar.
+- [x] T054 (Hecho 27/11/2026: probado con SQL real en LocalDB, T062.) [US3] Carga o corrección manual del precio en `precios_cierre.py`: exige `motivo` si corrige un precio leído y `respaldo` si no hay lectura; marca `CorregidoAMano`. Sin `IdFuente` no se puede confirmar.
 - [x] T055 (Hecho: `armar_cierre`/`borrador_cierre`; % de gastos total del ejercicio, ver limitación en validation.md.) [US3] Extender `backend/src/features/ganaderia/valuacion.py` con `borrador_cierre(ejercicio)`:
   - cabezas propias al 31/03, kg/cab con `KgEstimado` y precio con su fuente;
   - % de gastos de las ventas reales (por categoría con ≥ 5 ventas; si no, total);
   - valor neto en pesos y en US$ (BNA del 31/03, FR-016);
   - producción y tenencia en US$ (R12);
   - `HuellaStock`.
-- [ ] T056 (Código hecho 27/11/2026 con pruebas unitarias; falta la prueba con SQL real en LocalDB, T062.) [US3] `confirmar_cierre(ejercicio, huella)` en `valuacion.py`, dentro de `ganaderia_transaction("valuacion", ejercicio)`: relee el stock, compara la huella (si difiere, 409 con las diferencias), exige precio con fuente en cada categoría (si falta, 422) y guarda la cabecera y el detalle como `Confirmada`.
-- [ ] T057 [US3] Control "valuación a reconfirmar" en `backend/src/features/ganaderia/controles.py`: un movimiento con fecha ≤ cierre que cambia la huella pasa la valuación a `AReconfirmar`, sin borrarla.
-- [ ] T058 [US3] `backend/src/features/ganaderia/resultado.py`: usar la valuación confirmada si existe y exponer `valuacion: "confirmada" | "estimada"` por ejercicio. Prueba: invariante producción + tenencia = diferencia de inventario.
-- [ ] T059 [US3] Endpoints del contrato "Valuación al cierre" en `backend/src/features/ganaderia/router.py`: `GET cierre/{ejercicio}`, `POST precios/leer`, `PUT precios/{categoria}` y `POST confirmar`. Tests de contrato en `backend/tests/ganaderia/test_api_cierre.py`.
+- [x] T056 (Hecho 27/11/2026: además rechaza confirmar dos veces (409 "ya confirmada"); probado con SQL real, T062.) [US3] `confirmar_cierre(ejercicio, huella)` en `valuacion.py`, dentro de `ganaderia_transaction("valuacion", ejercicio)`: relee el stock, compara la huella (si difiere, 409 con las diferencias), exige precio con fuente en cada categoría (si falta, 422) y guarda la cabecera y el detalle como `Confirmada`.
+- [x] T057 (Hecho: grupo de control "Valuación" con `revisar_reconfirmar`.) [US3] Control "valuación a reconfirmar" en `backend/src/features/ganaderia/controles.py`: un movimiento con fecha ≤ cierre que cambia la huella pasa la valuación a `AReconfirmar`, sin borrarla.
+- [x] T058 (Hecho: el resultado usa la confirmada en el total de los campos y expone `valuacion` por período.) [US3] `backend/src/features/ganaderia/resultado.py`: usar la valuación confirmada si existe y exponer `valuacion: "confirmada" | "estimada"` por ejercicio. Prueba: invariante producción + tenencia = diferencia de inventario.
+- [x] T059 (Hecho: 7 pruebas de contrato; `{ejercicio}` = año de inicio.) [US3] Endpoints del contrato "Valuación al cierre" en `backend/src/features/ganaderia/router.py`: `GET cierre/{ejercicio}`, `POST precios/leer`, `PUT precios/{categoria}` y `POST confirmar`. Tests de contrato en `backend/tests/ganaderia/test_api_cierre.py`.
 - [ ] T060 [US3] Script `backend/scripts/ganaderia_valuaciones_historicas_20261127.py`:
   - lee por COM de Outlook, solo lectura, los mails con valuación informada al Estudio (p. ej. el del 10/08/2023);
   - arma `GanValuacionCierre` con `Origen = InformadoEstudio` y su respaldo, con los precios informados (sin recalcularlos) **menos el % de gastos de venta del ejercicio**, como cualquier cierre (Sergio, 27/11/2026: períodos comparables);
@@ -256,7 +256,7 @@ Hay un commit y un push por cada bloque verificado.
   - confirmar, y el estado "a reconfirmar".
 
   Nada interno en pantalla y formato numérico local. Agregar al menú Ganadería en `NavHeader.tsx`.
-- [ ] T062 [US3] LocalDB (en T044), con dos sesiones reales y una barrera antes del bloqueo:
+- [x] T062 (Hecho: 5 pruebas con SQL real y dos sesiones, control negativo y reversión; 5 de 5 corridas.) [US3] LocalDB (en T044), con dos sesiones reales y una barrera antes del bloqueo:
   - dos confirmaciones del mismo ejercicio → 1 confirmada y un 409;
   - control negativo sin bloqueo → 2;
   - huella vieja → 409;

@@ -100,3 +100,184 @@ def test_t045_restricciones(localdb):
         for _ in range(2):
             _sql("INSERT INTO dbo.GanPrecioCierreFuente (Fuente, FechaDesde, FechaHasta, FechaLectura, Huella, Contenido) "
                  "VALUES ('Cañuelas', '2026-03-01', '2026-03-31', SYSDATETIME(), REPLICATE('a', 64), 0x00)")
+
+
+# --- T062: valuación al cierre con SQL real ---------------------------------------------------------
+
+import threading  # noqa: E402
+import time  # noqa: E402
+from contextlib import contextmanager  # noqa: E402
+from datetime import date  # noqa: E402
+from pathlib import Path  # noqa: E402
+
+FIX = Path(__file__).resolve().parents[1] / "ganaderia" / "fixtures"
+
+
+def _id(nombre: str) -> int:
+    return _sql("SELECT IdCategoria FROM dbo.GanCategoria WHERE Nombre = ?", (nombre,))[0][0]
+
+
+def _lectura_2023():
+    from src.features.ganaderia import precios_cierre as pc
+
+    mapas = [{"idCategoria": _id("Vacas"), "categoria": "Vacas", "fuente": "Cañuelas", "subcategoria": "VACAS Buenas",
+              "kgFijo": None},
+             {"idCategoria": _id("Terneras"), "categoria": "Terneras", "fuente": "ESyC", "subcategoria": "Terneras",
+              "kgFijo": None}]
+    return pc.leer(date(2023, 3, 31), mapas, {_id("Vacas"): 480, _id("Terneras"): 190},
+                   lambda d, h: ("canuelas", (FIX / "canuelas_ruca_202303.html").read_bytes()),
+                   lambda m, d, h: ("esyc", (FIX / f"esyc_{m}_202303.html").read_bytes()))
+
+
+def test_t062_guardar_lectura_releer_y_corregir_a_mano(localdb):
+    from src.db.connection import ganaderia_transaction
+    from src.features.ganaderia import precios_cierre as pc
+
+    _aplicar(localdb)
+    with ganaderia_transaction("valuacion", 2022):
+        r = pc.guardar_lectura(2022, _lectura_2023(), "prueba")
+    assert sorted(r["leidos"]) == ["Terneras", "Vacas"]
+    assert _sql("SELECT COUNT(*) FROM dbo.GanPrecioCierreFuente")[0][0] == 2
+    # Releer la misma página: no duplica el respaldo; el precio queda uno solo vigente.
+    with ganaderia_transaction("valuacion", 2022):
+        pc.guardar_lectura(2022, _lectura_2023(), "prueba")
+    assert _sql("SELECT COUNT(*) FROM dbo.GanPrecioCierreFuente")[0][0] == 2
+    assert _sql("SELECT COUNT(*) FROM dbo.GanPrecioCierre WHERE Vigente = 1")[0][0] == 2
+    # Corregir un precio leído exige motivo; corregido, una relectura no lo pisa.
+    vacas = _id("Vacas")
+    with pytest.raises(ValueError, match="motivo"):
+        with ganaderia_transaction("valuacion", 2022):
+            pc.corregir_precio(2022, vacas, 300.0, date(2023, 3, 31), None, None, None, "prueba")
+    with ganaderia_transaction("valuacion", 2022):
+        pc.corregir_precio(2022, vacas, 300.0, date(2023, 3, 31), "remate propio", None, None, "prueba")
+    with ganaderia_transaction("valuacion", 2022):
+        r = pc.guardar_lectura(2022, _lectura_2023(), "prueba")
+    assert r["leidos"] == ["Terneras"] and r["conservadosManuales"] == 1
+    assert float(_sql("SELECT PrecioKg FROM dbo.GanPrecioCierre WHERE Vigente = 1 AND IdCategoria = ?", (vacas,))[0][0]) == 300.0
+    # Sin lectura previa, la carga manual exige respaldo.
+    toros = _id("Toros")
+    with pytest.raises(ValueError, match="respaldo"):
+        with ganaderia_transaction("valuacion", 2022):
+            pc.corregir_precio(2022, toros, 450.0, date(2023, 3, 31), "x", None, None, "prueba")
+    with ganaderia_transaction("valuacion", 2022):
+        pc.corregir_precio(2022, toros, 450.0, date(2023, 3, 31), None, b"%PDF captura", "captura.pdf", "prueba")
+    assert _sql("SELECT COUNT(*) FROM dbo.GanPrecioCierreFuente WHERE Fuente = 'Manual'")[0][0] == 1
+
+
+def _borrador(cabezas=10, id_categoria=None):
+    from src.features.ganaderia import valuacion as v
+
+    cat = id_categoria or _id("Vacas")
+    stock = [{"idCategoria": cat, "categoria": "Vacas", "orden": 41, "cabezas": cabezas, "kg": cabezas * 480.0,
+              "kgEstimado": False}]
+    b = v.armar_cierre(stock, {cat: {"precioKg": 290.0, "idPrecio": None, "fuente": "Cañuelas"}}, 0.05, 200.0, None)
+    return {**b, "fechaCierre": "2023-03-31"}
+
+
+@pytest.fixture
+def barrera(monkeypatch):
+    """Dos confirmaciones arrancan juntas ANTES del bloqueo; el borrador tarda 1 s para abrir la ventana."""
+    from src.db import connection
+
+    b = threading.Barrier(2, timeout=20)
+    real = connection.ganaderia_transaction
+
+    @contextmanager
+    def tx(op, ejercicio=None):
+        b.wait()
+        with real(op, ejercicio):
+            yield
+
+    monkeypatch.setattr(connection, "ganaderia_transaction", tx)
+    return b
+
+
+def _dos_confirmaciones():
+    from src.features.ganaderia import valuacion as v
+
+    b0 = _borrador()
+    resultados, errores = [], []
+
+    def lento(e):
+        time.sleep(1.0)
+        return b0
+
+    def run():
+        try:
+            resultados.append(v.confirmar_cierre(2022, b0["huellaStock"], "prueba", borrador_fn=lento))
+        except Exception as exc:
+            errores.append(exc)
+
+    hilos = [threading.Thread(target=run) for _ in range(2)]
+    for h in hilos:
+        h.start()
+    for h in hilos:
+        h.join(30)
+    return resultados, errores
+
+
+def test_t062_dos_confirmaciones_simultaneas_una_confirma_otra_409(localdb, barrera):
+    from src.features.ganaderia import valuacion as v
+
+    _aplicar(localdb)
+    resultados, errores = _dos_confirmaciones()
+    assert len(resultados) == 1 and len(errores) == 1 and isinstance(errores[0], v.YaConfirmada)
+    assert _sql("SELECT COUNT(*) FROM dbo.GanValuacionCierre")[0][0] == 1
+    assert _sql("SELECT COUNT(*) FROM dbo.GanValuacionCierreDetalle")[0][0] == 1
+
+
+def test_t062_control_sin_bloqueo_reemplaza_en_silencio(localdb, monkeypatch):
+    """Control negativo: sin el bloqueo, las dos pasan el control de "ya confirmada"; la segunda espera a la primera,
+    la desactiva y graba la suya. Dos confirmaciones "exitosas" y la primera reemplazada sin aviso: el bloqueo es
+    lo que convierte la segunda en un 409."""
+    from src.db import connection
+
+    _aplicar(localdb)
+    b = threading.Barrier(2, timeout=20)
+
+    @contextmanager
+    def sin_bloqueo(op, ejercicio=None):
+        b.wait()
+        yield
+
+    monkeypatch.setattr(connection, "ganaderia_transaction", sin_bloqueo)
+    from src.features.ganaderia import valuacion as v
+
+    resultados, errores = _dos_confirmaciones()
+    # Según cómo se crucen las sesiones: reemplazo silencioso (2 "exitosas") o error crudo del índice único.
+    # Nunca el aviso claro de "ya confirmada", que solo da el bloqueo.
+    assert not any(isinstance(e, v.YaConfirmada) for e in errores)
+    assert len(resultados) == 2 or (len(resultados) == 1 and isinstance(errores[0], pyodbc.IntegrityError))
+    assert _sql("SELECT COUNT(*) FROM dbo.GanValuacionCierre WHERE Vigente = 1")[0][0] == 1
+
+
+def test_t062_fallo_en_un_renglon_revierte_toda_la_confirmacion(localdb):
+    from src.features.ganaderia import valuacion as v
+
+    _aplicar(localdb)
+    malo = _borrador(id_categoria=999999)  # categoría inexistente: falla la FK del renglón
+    with pytest.raises(pyodbc.IntegrityError):
+        v.confirmar_cierre(2022, malo["huellaStock"], "prueba", borrador_fn=lambda e: malo)
+    assert _sql("SELECT COUNT(*) FROM dbo.GanValuacionCierre")[0][0] == 0
+    assert _sql("SELECT APPLOCK_TEST('public', 'LaHerencia:ganaderia:valuacion:2022', 'Exclusive', 'Session')")[0][0] == 1
+
+
+def test_t062_lectura_confirmada_y_a_reconfirmar(localdb):
+    from src.features.ganaderia import valuacion as v
+
+    _aplicar(localdb)
+    b = _borrador()
+    v.confirmar_cierre(2022, b["huellaStock"], "prueba", borrador_fn=lambda e: b)
+    conf = v.valuacion_confirmada(date(2023, 3, 31))
+    assert conf["confirmada"] and conf["valor"] == b["valorNeto"] and conf["items"][0]["cabezas"] == 10
+    # Mismo stock: sigue confirmada. Cambia el stock al cierre: pasa a reconfirmar, sin borrarse.
+    assert v.revisar_reconfirmar(stock_fn=lambda f: _borrador()["categorias"]) == []
+    afect = v.revisar_reconfirmar(stock_fn=lambda f: _borrador(cabezas=9)["categorias"])
+    assert len(afect) == 1
+    assert _sql("SELECT Estado FROM dbo.GanValuacionCierre WHERE Vigente = 1")[0][0] == "AReconfirmar"
+    assert v.valuacion_confirmada(date(2023, 3, 31))["estado"] == "AReconfirmar"
+    # A reconfirmar sí se puede volver a confirmar; la anterior queda como historia.
+    b9 = _borrador(cabezas=9)
+    v.confirmar_cierre(2022, b9["huellaStock"], "prueba", borrador_fn=lambda e: b9)
+    assert _sql("SELECT COUNT(*) FROM dbo.GanValuacionCierre")[0][0] == 2
+    assert _sql("SELECT Estado FROM dbo.GanValuacionCierre WHERE Vigente = 1")[0][0] == "Confirmada"

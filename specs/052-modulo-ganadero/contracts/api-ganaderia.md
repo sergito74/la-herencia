@@ -78,6 +78,8 @@ Las escrituras van en una transacción con bloqueo (FR-024). Los mensajes de err
 - **422:** falta un dato.
 
 ## Valuación al cierre
+`{ejercicio}` es el **año de inicio** del ejercicio (2025 = 2025/26), un entero entre 2000 y 2100. Se cambió de la etiqueta "2025/26" porque la barra no viaja bien en la ruta (27/11/2026).
+
 ### GET /api/ganaderia/cierre/{ejercicio}
 Devuelve la valuación vigente (`estado`, `origen`) o el borrador calculado: `{categorias: [{categoria, cabezas, kgCab, kgEstimado, precioKg, fuente, fechaDato, corregido, valorNeto, valorUSD}], pctGastosVenta, tcBna, produccionUSD, tenenciaUSD, diferenciaInventario, huellaStock, avisos: []}`.
 
@@ -85,7 +87,7 @@ Devuelve la valuación vigente (`estado`, `origen`) o el borrador calculado: `{c
 - Lee Cañuelas y ESyC y guarda el respaldo.
 - **Respuesta:** `{leidos: [...], noLeidos: [{categoria, mensaje}]}`. Una página que no se pudo leer no es un error HTTP; viene en `noLeidos`.
 
-### PUT /api/ganaderia/cierre/{ejercicio}/precios/{categoria} (admin)
+### PUT /api/ganaderia/cierre/{ejercicio}/precios/{idCategoria} (admin)
 - **Body:** `{precioKg, fechaDato, motivo, respaldo?}`.
 - Exige motivo si corrige un precio leído, y respaldo si no hay lectura.
 
@@ -95,7 +97,7 @@ Devuelve la valuación vigente (`estado`, `origen`) o el borrador calculado: `{c
 | Respuesta | Cuándo |
 |---|---|
 | 200 | valuación confirmada |
-| 409 | las cabezas cambiaron desde la vista previa; vienen las diferencias |
+| 409 | las cabezas cambiaron desde la vista previa (vienen las diferencias), o la valuación ya está confirmada (solo se reconfirma si quedó "a reconfirmar") |
 | 422 | falta precio con fuente en alguna categoría |
 
 ## Sanidad

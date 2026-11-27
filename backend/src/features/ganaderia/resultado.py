@@ -109,6 +109,18 @@ def _mapa_rubros() -> dict[int, dict]:
         "WHERE IdRubro IS NOT NULL")}
 
 
+def _valuacion_confirmada(fecha):
+    try:
+        return valuacion.valuacion_confirmada(fecha)
+    except Exception:  # tablas de la etapa 2 todavía no aplicadas: sigue la estimada
+        return None
+
+
+def _rotulo(cual: str, v: dict) -> str:
+    estado = "confirmado" if v.get("confirmada") else "estimado"
+    return f"Stock al {cual} ({estado})"
+
+
 def periodo(anio: int, vista: str = "ejercicio", forrajes_cache: list | None = None,
             establecimiento: int | None = None) -> dict:
     """Celdas {(grupo, rubro): {pesos, usd, detalle: [...]}} e indicadores de un período."""
@@ -170,16 +182,20 @@ def periodo(anio: int, vista: str = "ejercicio", forrajes_cache: list | None = N
 
     inv = None
     if vista == "ejercicio":
-        ini = valuacion.valuacion(desde - timedelta(days=1), establecimiento, pct_gastos(anio - 1, establecimiento))
-        fin = valuacion.valuacion(hasta, establecimiento, pct_gastos(anio, establecimiento))
+        # 052 T058: la valuación confirmada al cierre reemplaza a la estimada (solo para el total de los campos).
+        conf = (lambda f: None) if establecimiento else _valuacion_confirmada
+        ini = conf(desde - timedelta(days=1)) or valuacion.valuacion(desde - timedelta(days=1), establecimiento,
+                                                                     pct_gastos(anio - 1, establecimiento))
+        fin = conf(hasta) or valuacion.valuacion(hasta, establecimiento, pct_gastos(anio, establecimiento))
         if ini and fin:
             inv = {"inicio": ini, "cierre": fin}
-            for rubro, v, signo in (("Stock al cierre (estimado)", fin, 1), ("Stock al inicio (estimado)", ini, -1)):
+            for rubro, v, signo in ((_rotulo("cierre", fin), fin, 1), (_rotulo("inicio", ini), ini, -1)):
                 fecha = v["fecha"]
                 for it in v["items"]:
                     suma("Inventario", rubro, signo * it["valor"], signo * _usd(it["valor"], fecha),
                          {"fecha": fecha, "documento": f"{it['cabezas']} {it['categoria']}",
-                          "contacto": f"{it['kgCabeza']:.0f} kg × ${it['precioKg']:,.2f}/kg (INMAG × {it['coeficiente']})"
+                          "contacto": f"{it['kgCabeza']:.0f} kg × ${it['precioKg']:,.2f}/kg "
+                                      + ("(valuación confirmada)" if v.get("confirmada") else f"(INMAG × {it['coeficiente']})")
                                       + (f" · {it['regla']}" if it["regla"] else "")
                                       + f" − {v['pctGastos'] * 100:.1f}% gastos de venta",
                           "importe": round(signo * it["valor"], 2), "enlace": "/ganaderia/stock"})
@@ -305,7 +321,10 @@ def resultado(desde: int, hasta: int, vista: str = "ejercicio", moneda: str = "U
                      "entre campos se valúan como el inventario.") if establecimiento else None, "conversion": FUENTE if moneda == "USD" else None,
             "periodos": [{"clave": periodos.etiqueta(a), "desde": str(periodos.rango(a, vista)[0]),
                           "hasta": str(periodos.rango(a, vista)[1]),
-                          "sinInventario": not datos[a]["inventario"]} for a in anios],
+                          "sinInventario": not datos[a]["inventario"],
+                          "valuacion": ("confirmada" if datos[a]["inventario"]
+                                        and datos[a]["inventario"]["cierre"].get("confirmada") else "estimada")}
+                         for a in anios],
             "grupos": [{"grupo": g, "titulo": TITULOS[g], "signo": _signo(g)} for g in GRUPOS],
             "filas": filas, "indicadores": indicadores, "avisos": avisos}
 

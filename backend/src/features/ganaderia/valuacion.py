@@ -16,7 +16,7 @@ import bisect
 import statistics
 import time
 from collections import defaultdict
-from datetime import date
+from datetime import date, datetime
 
 MIN_VENTAS = 5
 _cache: dict = {}
@@ -277,11 +277,21 @@ class CierreDesactualizado(Exception):
         self.diferencias = diferencias
 
 
+class YaConfirmada(Exception):
+    """Ya hay una valuación confirmada vigente para el ejercicio (HTTP 409). Solo se reconfirma si quedó a reconfirmar."""
+
+
 def confirmar_cierre(ejercicio: int, huella: str, usuario: str | None, borrador_fn=None) -> dict:
     """T056 (FR-024): relee, compara la huella, exige precio con fuente y graba Confirmada, todo con el bloqueo."""
     from src.db.connection import execute_write_transaction, ganaderia_transaction
 
+    from src.db.connection import fetch_one
+
     with ganaderia_transaction("valuacion", ejercicio):
+        vigente = fetch_one("SELECT Estado AS estado FROM dbo.GanValuacionCierre WHERE Ejercicio = ? AND Vigente = 1",
+                            (ejercicio,))
+        if vigente and vigente["estado"] == "Confirmada":
+            raise YaConfirmada("La valuación de este cierre ya está confirmada.")
         b = (borrador_fn or borrador_cierre)(ejercicio)
         if b["huellaStock"] != huella:
             raise CierreDesactualizado([{"categoria": c["categoria"], "cabezas": c["cabezas"]} for c in b["categorias"]])
@@ -302,3 +312,50 @@ def confirmar_cierre(ejercicio: int, huella: str, usuario: str | None, borrador_
                  c["valorBruto"], c["valorNeto"], c["valorUSD"])))
         res = execute_write_transaction(stmts)
     return {"idValuacion": res[1], "estado": "Confirmada", "categorias": len(b["categorias"]), "valorNeto": b["valorNeto"]}
+
+
+def valuacion_confirmada(fecha: date) -> dict | None:
+    """T058: la valuación vigente confirmada (o a reconfirmar) con cierre en `fecha`, con la forma de `valuacion()`."""
+    from src.db.connection import fetch_all
+
+    filas = fetch_all(
+        "SELECT v.IdValuacion AS id, v.Estado AS estado, v.Origen AS origen, v.PctGastosVenta AS pct, "
+        "d.IdCategoria AS idCategoria, c.Nombre AS categoria, c.CoefEV AS coefEv, d.Cabezas AS cabezas, d.KgCab AS kgCab, "
+        "d.PrecioKg AS precioKg, d.ValorNeto AS valorNeto FROM dbo.GanValuacionCierre v "
+        "JOIN dbo.GanValuacionCierreDetalle d ON d.IdValuacion = v.IdValuacion "
+        "JOIN dbo.GanCategoria c ON c.IdCategoria = d.IdCategoria "
+        "WHERE v.Vigente = 1 AND v.Estado IN ('Confirmada', 'AReconfirmar') AND v.FechaCierre = ? ORDER BY c.Orden",
+        (fecha,))
+    if not filas:
+        return None
+    items = [{"categoria": f["categoria"], "cabezas": int(f["cabezas"]), "kgCabeza": float(f["kgCab"] or 0),
+              "precioKg": float(f["precioKg"] or 0), "valor": float(f["valorNeto"]), "coeficiente": None, "regla": None}
+             for f in filas]
+    return {"valor": round(sum(i["valor"] for i in items), 2),
+            "kg": round(sum(i["cabezas"] * i["kgCabeza"] for i in items), 1),
+            "ev": round(sum(int(f["cabezas"]) * float(f["coefEv"] or 0) for f in filas), 1),
+            "items": items, "fecha": fecha.isoformat(), "pctGastos": float(filas[0]["pct"] or 0),
+            "confirmada": True, "estado": filas[0]["estado"], "origen": filas[0]["origen"]}
+
+
+def revisar_reconfirmar(stock_fn=None) -> list[dict]:
+    """T057: si el stock al cierre de una valuación confirmada cambió (movimientos con fecha <= cierre cargados
+    después), la pasa a 'AReconfirmar' sin borrarla. Devuelve las valuaciones en ese estado."""
+    from src.db.connection import execute_write, fetch_all
+    from src.features.ganaderia import stock
+
+    stock_fn = stock_fn or (lambda f: agrupar_stock(stock.stock(f, None, "propia")["categorias"]))
+    afectadas = []
+    for v in fetch_all("SELECT IdValuacion AS id, Ejercicio AS ejercicio, FechaCierre AS fecha, HuellaStock AS huella, "
+                       "Estado AS estado FROM dbo.GanValuacionCierre WHERE Vigente = 1 "
+                       "AND Estado IN ('Confirmada', 'AReconfirmar') AND Origen = 'Calculada'"):
+        fecha = v["fecha"] if isinstance(v["fecha"], date) else date.fromisoformat(str(v["fecha"])[:10])
+        if isinstance(fecha, datetime):
+            fecha = fecha.date()
+        cambio = huella_stock(stock_fn(fecha)) != v["huella"]
+        if cambio and v["estado"] == "Confirmada":
+            execute_write("UPDATE dbo.GanValuacionCierre SET Estado = 'AReconfirmar' WHERE IdValuacion = ? "
+                          "AND Estado = 'Confirmada'", (v["id"],))
+        if cambio:
+            afectadas.append({**v, "estado": "AReconfirmar"})
+    return afectadas

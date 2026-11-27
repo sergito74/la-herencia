@@ -77,6 +77,7 @@ def sin_bloqueo_real(monkeypatch):
 
     monkeypatch.setattr(connection, "ganaderia_transaction", tx)
     monkeypatch.setattr(connection, "execute_write_transaction", lambda st: escritos.append(st) or [1, 99])
+    monkeypatch.setattr(connection, "fetch_one", lambda *a, **k: None)  # sin valuación vigente
     return escritos
 
 
@@ -102,3 +103,12 @@ def test_confirmar_graba_cabecera_y_detalle(sin_bloqueo_real):
     r = v.confirmar_cierre(2022, b["huellaStock"], "sergio", borrador_fn=lambda e: b)
     assert r["idValuacion"] == 99 and r["categorias"] == 6
     assert len(sin_bloqueo_real[0]) == 2 + 6  # baja la anterior, cabecera y 6 renglones
+
+
+def test_no_confirma_dos_veces_el_mismo_cierre(sin_bloqueo_real, monkeypatch):
+    from src.db import connection
+
+    monkeypatch.setattr(connection, "fetch_one", lambda *a, **k: {"estado": "Confirmada"})
+    with pytest.raises(v.YaConfirmada):
+        v.confirmar_cierre(2022, "h", "sergio", borrador_fn=lambda e: pytest.fail("no debe recalcular"))
+    assert sin_bloqueo_real == []
