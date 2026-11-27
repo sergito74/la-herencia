@@ -88,14 +88,39 @@ Decisiones verificadas contra el código y la base WC por los agentes del 25/11/
   - Se guarda la página leída como respaldo en `GanPrecioCierreFuente` (bytes + SHA-256 + URL + fecha y hora de lectura).
 - **Rationale:** el lector y su página ya funcionan en el sistema (039, `IndiceNovillo`).
 - **Alternatives considered:** usar el coeficiente sobre INMAG de la etapa 1. Queda como sugerencia visible al revisar, no como precio confirmado.
-- **A verificar en la primera tarea:** el código exacto de la página de precios por categoría (`haciinfo0000xx`), con un HTML guardado como fixture.
+- **Relevamiento T051 (27/11/2026, hecho):**
+  - **Página:** `https://www.mercadoagroganadero.com.ar/dll/hacienda1.dll/haciinfo000002`, "Precios por Categoría (Clasificación Ruca)". POST `txtFechaIni`/`txtFechaFin` (dd/mm/aaaa), HTML en latin-1. Por fila: categoría, mínimo, máximo, promedio, **mediana**, cabezas, importe, kg y kg/cab.
+  - **Método de Sergio:** su PDF "Precios Hacienda Marzo 2023.pdf", adjunto al mail al Estudio del 10/08/2023, es esta página para **todo el mes de marzo**. Se reproduce número por número.
+  - **Regla:** la **mediana del mes de cierre**, con estas categorías:
+    - Vacas = "VACAS Buenas" (290 en 03/2023);
+    - Vaquillonas = "VAQUILLONAS EyB M.270/390" (490);
+    - Toritos = "MEJ EyB" (445);
+    - Toros = 500 kg × "NOVILLOS Mest.EyB 491/520" (450 → $ 225.000).
+
+    El mapeo es configurable por categoría.
+  - **Vigencia:** la página sigue publicando (03/2025 y 11/2026 leídos).
+  - **Descartadas:** la página `haciinfo000502` (categorías RESOL-2018-32) no es la que usó Sergio, y la `haciinfo000015`/`000013` es el índice de arrendamiento.
+  - **Fixtures:** `backend/tests/ganaderia/fixtures/canuelas_ruca_202303.html` y `canuelas_ruca_202503.html`.
+- **Valores informados al Estudio (31/03/2023):** son por cabeza y **sin descontar gastos de venta**: vacas 260 × $ 139.200, vaquillonas 57 × $ 161.700, terneras 69 × $ 87.800, terneros 59 × $ 101.000, toritos 8 × $ 163.300 y toros 16 × $ 225.000; total $ 62.332.500. El cierre histórico se carga así (R12). Los cierres nuevos siguen FR-008: valor neto de realización, con el % de gastos.
 
 ## R11. Precios de ESyC para terneros y terneras (FR-008)
 - **Decision:**
   - Lector de la publicación pública de resultados de los remates feria de Entre Surcos y Corrales, para el remate más cercano anterior al cierre, con precio por rango de peso.
   - Si el formato es PDF, se lee con pdfplumber, que ya se usa en el proyecto. Se guarda el respaldo como en R10.
   - Si no hay publicación o el formato cambia, la pantalla lo dice en palabras de negocio ("No se pudo leer el precio de ESyC: cargalo a mano") y pide precio + fecha + respaldo adjunto.
-- **Riesgo:** formato desconocido. La primera tarea de la parte de valuación es un relevamiento acotado de la página pública. Si no es legible de forma estable, se informa a Sergio y queda la carga manual, que la spec ya prevé.
+- **Relevamiento T050 (27/11/2026):**
+  - **Lo que usó Sergio:** en el PDF de 03/2023, ESyC publica "Precio Terneras", "Precio Terneros" y "Precio Vientres" por rango de peso, con promedio por kilo y **promedio por bulto (cabeza)**. Sergio tomó el **promedio por bulto redondeado a la centena**: terneras 190–210 kg $ 87.831 → $ 87.800; terneros 200–230 kg $ 101.132 → $ 101.000.
+  - **Página (dato de Sergio, 27/11/2026):** `https://www.entresurcosycorralesya.com/` (con "ya").
+    - Las pantallas `precio-ternera.php` y `precio-ternero.php` (también hay vientres, vacas, vaquillonas y toros) piden los datos a `ajax-modulo-ternera.php?desde=AAAA-MM-DD&hasta=AAAA-MM-DD` y `ajax-modulo-ternero.php`, por GET y en HTML.
+    - **Las fechas deben ir en ISO.** Con dd/mm/aaaa la página devuelve otros datos, sin error: el lector valida el formato y que haya filas.
+    - Columnas: Categoría, Cantidad, Prom. Kilo, Kilo+, Kilo−, **Prom. Bulto**, Bulto+, Bulto−.
+  - **Reproducción:** con 2023-03-01 a 2023-03-31, terneras 190–210 kg dan un promedio por bulto de $ 87.831 y terneros 200–230 kg, $ 101.132, igual que el PDF de Sergio.
+  - **Regla:**
+    - Promedio por bulto (precio por cabeza) del **mes de cierre**, en el **rango de peso que contiene el kg/cab de la categoría**. Los rangos cambian con los años: en 03/2025 hay "100–130", "130–150", etc., así que se leen de la página y no se fijan.
+    - El redondeo a la centena que hizo Sergio no se aplica: se guarda el valor publicado, y si quiere, lo corrige a mano con motivo.
+    - Para la valuación, $/kg = bulto ÷ kg/cab.
+  - **Fixtures:** `backend/tests/ganaderia/fixtures/esyc_{ternera,ternero}_{202303,202503}.html`.
+- **Riesgo (resuelto):** formato desconocido. La primera tarea de la parte de valuación es un relevamiento acotado de la página pública. Si no es legible de forma estable, se informa a Sergio y queda la carga manual, que la spec ya prevé.
 - **Alternatives considered:** solo manual. Descartado por la decisión de Sergio (opción B).
 
 ## R12. Valuación confirmada, producción y tenencia (FR-008, FR-012)

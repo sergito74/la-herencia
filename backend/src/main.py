@@ -17,6 +17,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from starlette.middleware.base import BaseHTTPMiddleware
 
+from src.auth import permisos
 from src.auth.tokens import verificar_token
 from src.errors import register_error_handlers
 from src.features.auth.router import COOKIE_NAME
@@ -234,6 +235,9 @@ class AuthMiddleware(BaseHTTPMiddleware):
 
         if request.method in _WRITE_METHODS and payload.get("rol") == "Lectura":
             return _respuesta_con_cors(request, 403, {"detail": "Rol de solo lectura"})
+        # 052 T049: Campo y Veterinario solo usan su área (lista fija en src/auth/permisos.py).
+        if not permisos.permitido(payload.get("rol"), request.method in _WRITE_METHODS, request.url.path):
+            return _respuesta_con_cors(request, 403, {"detail": "Esta sección no está habilitada para tu usuario"})
 
         request.state.usuario = payload
         return await call_next(request)

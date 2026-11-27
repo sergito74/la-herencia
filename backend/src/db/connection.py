@@ -77,6 +77,30 @@ def bank_statement_import_transaction(banco: str):
         yield
 
 
+_OPERACIONES_GANADERIA = ("valuacion", "sanidad", "recuento-stock")
+
+
+@contextmanager
+def ganaderia_transaction(operacion: str, ejercicio: int | None = None):
+    """052 FR-024: lectura + decisión + escritura atómicas en Ganadería (y recuento de stock, T091).
+
+    Recursos fijos de una lista permitida; el ejercicio solo se acepta como entero
+    (nunca texto del usuario). Mismo patrón que `bank_statement_import_transaction`.
+    """
+    if operacion not in _OPERACIONES_GANADERIA:
+        raise ValueError(f"Operación de bloqueo desconocida: {operacion}")
+    if operacion == "valuacion":
+        if not isinstance(ejercicio, int) or isinstance(ejercicio, bool) or not 1900 <= ejercicio <= 9999:
+            raise ValueError("La valuación necesita un ejercicio válido")
+        recurso = f"LaHerencia:ganaderia:valuacion:{ejercicio}"
+    elif operacion == "sanidad":
+        recurso = "LaHerencia:ganaderia:sanidad"
+    else:
+        recurso = "LaHerencia:stock:recuento"
+    with _applock_transaction(recurso, "Otra persona está grabando lo mismo en este momento. Volvé a intentar."):
+        yield
+
+
 @contextmanager
 def _applock_transaction(recurso: str, mensaje_ocupado: str, timeout_ms: int = 10000):
     _assert_target_is_wc()

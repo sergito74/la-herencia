@@ -201,3 +201,41 @@ def test_execute_write_transaction_supports_callable_statements_using_prior_resu
         connection._coerce_params((42,)),
     )
     assert fake_conn.committed is True
+
+
+# --- 052 FR-024: bloqueo de Ganadería ---------------------------------------------------
+
+
+def _recursos(monkeypatch):
+    from contextlib import contextmanager
+
+    usados = []
+
+    @contextmanager
+    def falso(recurso, mensaje, timeout_ms=10000):
+        usados.append(recurso)
+        yield
+
+    monkeypatch.setattr(connection, "_applock_transaction", falso)
+    return usados
+
+
+def test_ganaderia_transaction_recursos_permitidos(monkeypatch):
+    usados = _recursos(monkeypatch)
+    with connection.ganaderia_transaction("valuacion", 2025):
+        pass
+    with connection.ganaderia_transaction("sanidad"):
+        pass
+    with connection.ganaderia_transaction("recuento-stock"):
+        pass
+    assert usados == ["LaHerencia:ganaderia:valuacion:2025", "LaHerencia:ganaderia:sanidad", "LaHerencia:stock:recuento"]
+
+
+@pytest.mark.parametrize("operacion,ejercicio", [("otra", None), ("valuacion", None), ("valuacion", "2025"),
+                                                 ("valuacion", True), ("valuacion", 99999)])
+def test_ganaderia_transaction_rechaza_recursos_no_permitidos(monkeypatch, operacion, ejercicio):
+    usados = _recursos(monkeypatch)
+    with pytest.raises(ValueError):
+        with connection.ganaderia_transaction(operacion, ejercicio):
+            pass
+    assert usados == []

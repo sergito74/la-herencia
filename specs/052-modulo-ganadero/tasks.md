@@ -191,21 +191,21 @@ Hay un commit y un push por cada bloque verificado.
 - **Cierre de cada parte:** un commit local, sin push, con `validation.md` actualizado, y queda abierta la tarea de verificación de Codex.
 
 ## Phase 7: Setup E2
-- [ ] T043 Crear `specs/052-modulo-ganadero/validation.md` (si no existe) con una sección "Etapa 2" y la plantilla de evidencia: commit, comandos, resultados, limitaciones y cobertura por requisito con denominador explícito (FR-027).
-- [ ] T044 Crear `backend/tests/localdb/test_ganaderia_e2_localdb.py`. Lleva la fixture de LocalDB privada (se salta sin `LA_HERENCIA_LOCALDB_052`; verifica que la base esté vacía antes de cargar el esquema; usa archivos `.mdf` propios en `%TEMP%`; reemplaza `connection.CONNECTION_STRING` por `(localdb)\<instancia>`) y el esquema sintético mínimo de las tablas que se usan. Mismo patrón que `backend/tests/localdb/test_carga_resumenes_013_localdb.py`.
+- [x] T043 Crear `specs/052-modulo-ganadero/validation.md` (si no existe) con una sección "Etapa 2" y la plantilla de evidencia: commit, comandos, resultados, limitaciones y cobertura por requisito con denominador explícito (FR-027).
+- [x] T044 Crear `backend/tests/localdb/test_ganaderia_e2_localdb.py`. Lleva la fixture de LocalDB privada (se salta sin `LA_HERENCIA_LOCALDB_052`; verifica que la base esté vacía antes de cargar el esquema; usa archivos `.mdf` propios en `%TEMP%`; reemplaza `connection.CONNECTION_STRING` por `(localdb)\<instancia>`) y el esquema sintético mínimo de las tablas que se usan. Mismo patrón que `backend/tests/localdb/test_carga_resumenes_013_localdb.py`.
 
 ## Phase 8: Foundational E2 (bloquea US3, US4 y FR-023)
-- [ ] T045 Script `backend/scripts/ganaderia_tablas_e2_20261127.py`:
+- [x] T045 Script `backend/scripts/ganaderia_tablas_e2_20261127.py`:
   - crea el DDL de las tablas de data-model "Etapa 2": `GanPrecioCierreFuente`, `GanPrecioCierre`, `GanValuacionCierre`/`Detalle`, `GanProductoSanitario`, `GanFrasco`, `GanPlanSanitario`, `GanCampaniaOficial`, `GanAplicacionSanitaria`/`Detalle`, `GanTrabajoVeterinario`, `GanObservado`, `GanActaVacunacion`/`Detalle` y `GanImportacion`;
   - restricciones únicas: (`Fuente`, `Huella`) en `GanPrecioCierreFuente`; un `GanPrecioCierre` vigente por (`Ejercicio`, `IdCategoria`, `RangoPeso`); un `GanValuacionCierre` vigente por `Ejercicio`; (`Tipo`, `Huella`) en `GanImportacion`;
   - `Estado` limitado a Borrador / Confirmada / AReconfirmar y `Origen` a Calculada / InformadoEstudio;
   - es idempotente y simula por defecto; `--aplicar` exige un backup verificado antes (el DDL no se simula ejecutándolo);
   - probarlo dos veces en LocalDB.
-- [ ] T046 En `backend/src/db/connection.py`, agregar `ganaderia_transaction(operacion, ejercicio=None)` sobre `_applock_transaction`:
+- [x] T046 En `backend/src/db/connection.py`, agregar `ganaderia_transaction(operacion, ejercicio=None)` sobre `_applock_transaction`:
   - recursos fijos `LaHerencia:ganaderia:valuacion:<ejercicio int>` y `LaHerencia:ganaderia:sanidad`; rechazar cualquier otra operación;
   - pruebas en `backend/tests/test_db_connection.py`: recurso permitido, recurso rechazado y reutilización de la conexión por `fetch_all`/`execute_write_transaction`.
-- [ ] T047 Normalizadores de fecha por fuente (Cañuelas `dd/mm/aaaa`, ESyC y planilla de acta) en `backend/src/features/ganaderia/fechas.py`. Reusar `tesoreria.excel_import.normalizar_fecha` si alcanza. Fecha inválida → `None` → fila incompleta (FR-025). Tests en `backend/tests/ganaderia/test_fechas.py`.
-- [ ] T048 Helper común de importación en `backend/src/features/ganaderia/importaciones.py`:
+- [x] T047 Normalizadores de fecha por fuente (Cañuelas `dd/mm/aaaa`, ESyC y planilla de acta) en `backend/src/features/ganaderia/fechas.py`. Reusar `tesoreria.excel_import.normalizar_fecha` si alcanza. Fecha inválida → `None` → fila incompleta (FR-025). Tests en `backend/tests/ganaderia/test_fechas.py`.
+- [x] T048 Helper común de importación en `backend/src/features/ganaderia/importaciones.py`:
   - huella SHA-256 de los bytes;
   - búsqueda en `GanImportacion` por (`Tipo`, `Huella`) dentro de la transacción;
   - estado y fundamento por fila;
@@ -213,7 +213,7 @@ Hay un commit y un push por cada bloque verificado.
   - reintento → la respuesta original con `reprocesado: true` (FR-026).
 
   Tests en `backend/tests/ganaderia/test_importaciones.py`.
-- [ ] T049 Roles `Campo` y `Veterinario`:
+- [x] T049 Roles `Campo` y `Veterinario`:
   - filas en `AuthRoles` con un script idempotente en `backend/scripts/auth_roles_campo_20261127.py`;
   - permisos por prefijo de ruta, con una lista fija, en el middleware de autenticación (`backend/src/main.py` o `backend/src/auth/`): `Campo` escribe solo `/api/ganaderia/sanidad/*`, `/api/ganaderia/recuentos` y `/api/stock/existencias/recuento/carga/*`; `Veterinario` solo `/api/ganaderia/sanidad/*`.
 
@@ -225,8 +225,8 @@ Hay un commit y un push por cada bloque verificado.
 **Goal:** Sergio lee los precios, revisa, confirma la valuación del 31/03 y el resultado la usa en lugar de la estimada.
 **Independent Test:** quickstart E2 §1 a §3. Con los datos del 31/03/2023 se reproduce el mail al Estudio; producción + tenencia = diferencia de inventario; dos confirmaciones simultáneas dejan una sola.
 
-- [ ] T050 [US3] Relevamiento acotado de la página pública de ESyC (solo lectura, autorizado el 27/11/2026): formato (HTML o PDF), URL y si es estable. Guardar un fixture en `backend/tests/ganaderia/fixtures/esyc_*`. Si no es legible de forma estable, registrarlo en `research.md` R11, avisarle a Sergio y seguir con la carga manual sola.
-- [ ] T051 [P] [US3] Identificar la página de precios por categoría de Cañuelas (`haciinfo0000xx`) y guardar un fixture HTML en `backend/tests/ganaderia/fixtures/canuelas_*`. Actualizar R10 con el código real.
+- [x] T050 [US3] (Hecho 27/11/2026: `entresurcosycorralesya.com`, `ajax-modulo-ternera.php`/`ternero.php` con fechas ISO; promedio por bulto del rango que contiene el kg/cab; reproduce el PDF de 03/2023. Ver R11.) Relevamiento acotado de la página pública de ESyC (solo lectura, autorizado el 27/11/2026): formato (HTML o PDF), URL y si es estable. Guardar un fixture en `backend/tests/ganaderia/fixtures/esyc_*`. Si no es legible de forma estable, registrarlo en `research.md` R11, avisarle a Sergio y seguir con la carga manual sola.
+- [x] T051 [P] [US3] (Hecho 27/11/2026: `haciinfo000002` Clasificación Ruca, mediana del mes; ver R10.) Identificar la página de precios por categoría de Cañuelas (`haciinfo0000xx`) y guardar un fixture HTML en `backend/tests/ganaderia/fixtures/canuelas_*`. Actualizar R10 con el código real.
 - [ ] T052 [US3] `backend/src/features/ganaderia/precios_cierre.py`:
   - lectores de Cañuelas (patrón de `pastaje/inmag.py`) y de ESyC, para el día de cierre o el último día hábil anterior;
   - guardan `GanPrecioCierreFuente` (URL, `FechaDato`, `FechaLectura`, `Huella`, `Contenido`) y `GanPrecioCierre`;

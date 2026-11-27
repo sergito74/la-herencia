@@ -99,12 +99,16 @@ Columnas: Fecha, Ejercicio, Campania, IdCompra, IdDetalleCompra, IdLote NULL, Id
 ## Etapa 2 (diseño del 27/11/2026)
 Todas las tablas llevan `Usuario`, `FechaAlta` y, cuando se pueden anular, `Anulado`, `MotivoAnulacion` y `FechaAnulacion`. Las fechas de negocio se guardan como día, sin hora (FR-025).
 
+### GanPrecioFuenteMapa (agregada en T045, 27/11/2026)
+`IdCategoria` (PK), `Fuente` (Cañuelas / ESyC / Manual), `Subcategoria` (p. ej. "VACAS Buenas"), `Medida` (MedianaKg / PromedioBulto), `KgFijo NULL` (toros = 500 kg de novillo), `Nota`.
+- Mapeo inicial: el método del mail al Estudio del 10/08/2023 (R10/R11). Se edita en Configuración.
+
 ### GanPrecioCierreFuente
 `IdFuente`, `Fuente` (Cañuelas / ESyC / Manual), `Url NULL`, `FechaDato`, `FechaLectura`, `Huella` (SHA-256), `Contenido varbinary(max)` (copia leída o adjunto manual), `Nota`.
 - Único por (`Fuente`, `Huella`): releer la misma página no duplica.
 
 ### GanPrecioCierre
-`IdPrecio`, `Ejercicio`, `IdCategoria`, `RangoPeso NULL` (terneros), `PrecioKg` (pesos), `IdFuente`, `CorregidoAMano bit`, `MotivoCorreccion NULL`.
+`IdPrecio`, `Ejercicio`, `IdCategoria`, `RangoPeso NULL` (terneros), `PrecioKg` (pesos), `PrecioCabeza NULL` (ESyC publica por bulto), `FechaDato`, `Vigente`, `IdFuente`, `CorregidoAMano bit`, `MotivoCorreccion NULL`.
 - Un precio por (`Ejercicio`, `IdCategoria`, `RangoPeso`) vigente.
 - Sin `IdFuente`, no se puede confirmar.
 
@@ -147,7 +151,7 @@ Todas las tablas llevan `Usuario`, `FechaAlta` y, cuando se pueden anular, `Anul
 - Sirve de respaldo y de control contra la existencia teórica (US5).
 
 ### GanImportacion
-`IdImportacion`, `Tipo` (Precios / Acta / Sangrado / Tacto), `Huella`, `NombreArchivo`, `Nuevos`, `Existentes`, `Incompletos`, `Fundamentos` (JSON por fila), `Fecha`, `Usuario`.
+`IdImportacion`, `Tipo` (Precios / Acta / Sangrado / Tacto / Plan), `Huella`, `NombreArchivo`, `Nuevos`, `Existentes`, `Incompletos`, `Fundamentos` (JSON por fila), `Respuesta` (JSON, para devolverla igual al reintentar), `Usuario` y `FechaAlta`.
 - Único por (`Tipo`, `Huella`) (FR-026).
 
 ### Vista vw_Gan_ConciliacionFlujo
