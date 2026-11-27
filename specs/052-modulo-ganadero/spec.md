@@ -18,6 +18,12 @@
 - **Hacienda de terceros:** las 70 vaquillonas de Ganadera San Justo en pastaje (contrato 039). Figuran como "terneras Miguel" en la planilla de vacunas. La sanidad la paga el dueño.
 - **Recuento actual:** Sergio no lo tiene a mano. Se arranca con las fuentes existentes (actas de vacunación, planilla de vacunas 10/2026, stock informado al Estudio).
 
+### Session 2026-11-27 (etapa 2)
+- Q: ¿Cómo se reparte la estructura entre Ganadería y Agricultura? → A: No se reparte en ninguna etapa; va debajo, en total (FR-020).
+- Q: ¿De dónde sale el precio por kg del cierre? → A: Lectura automática de las páginas públicas de Cañuelas y ESyC, revisable antes de confirmar (FR-008).
+- Q: ¿Quién carga aplicaciones y trabajos veterinarios desde el celular? → A: Sergio o Sierra; el rol veterinario queda preparado sin activar (FR-017).
+- Q: ¿La valuación confirmada se aplica solo desde el próximo cierre o también a los anteriores? → A: Desde el 31/03/2027 y, además, los cierres históricos con valuación informada al Estudio, cargados con esos valores; el resto queda "estimada" (FR-008).
+
 ### Discrepancia a resolver
 El 039 imputa el pastaje a la campaña ganadera julio–junio, y la planilla histórica de Sergio también usa julio–junio. La nueva decisión es el ejercicio contable abril–marzo. **Propuesta:** el resultado se presenta por ejercicio contable y se puede ver además por campaña julio–junio, para comparar con la historia. Hay que confirmarlo con Sergio.
 
@@ -164,7 +170,7 @@ Desde las planillas de tacto, preñez y destete: % preñez, % destete, kg destet
   - **Estados vacíos:** ejercicio sin stock, sin valuación o sin ha ganaderas muestra "—", nunca una división por cero.
   - **"Próximamente" en la 1.ª entrega:** indicadores de cría y transferencia interna a precio de mercado.
   - **Sin prompts del navegador:** los motivos se piden en un panel lateral.
-- **FR-017:** Las cargas de recuento y de aplicación sanitaria funcionan en el celular, para cargar desde el campo. Hay un rol "veterinario" que solo puede cargar en Sanidad.
+- **FR-017:** Las cargas de recuento (de hacienda y de agroquímicos e insumos; este último pedido por Sergio el 27/11/2026, con la misma regla de reparto entre órdenes que la planilla) y de aplicación sanitaria funcionan en el celular, para cargar desde el campo. Cargan Sergio o Sierra con sus usuarios (Sierra con permiso de carga en Sanidad y Stock). El rol "veterinario", que solo puede cargar en Sanidad, queda definido pero sin usuario activo (Sergio, 27/11/2026).
 
 **Resultado**
 - **FR-002:** Resultado por **ejercicio contable abril–marzo**, que es la vista por defecto. Tiene una vista alternativa "campaña julio–junio" para comparar con la planilla histórica; esa vista va rotulada "sin variación de inventario", porque el stock valuado solo existe al 31/03.
@@ -231,8 +237,10 @@ Desde las planillas de tacto, preñez y destete: % preñez, % destete, kg destet
   Las fechas de recuento no son fechas de cierre: el stock a cada corte se calcula con los movimientos, y si faltan movimientos queda "estimado".
 - **FR-008:** **Valuación al cierre = valor neto de realización** (RT 22 / NUA): kg × precio de la fuente − % de gastos de venta.
   - **Fuentes de precio:** Cañuelas por kg para vacas, vaquillonas y toritos; remates feria ESyC para terneros; toro usado = 500 kg de novillo.
+  - **Lectura de precios (Sergio, 27/11/2026):** el sistema lee las páginas públicas de Cañuelas y de los remates de ESyC (solo lectura, sin login; autorización limitada a esas páginas públicas). Guarda por categoría el precio, la fecha del dato, la fuente (URL) y una copia de lo leído como respaldo. Sergio revisa y puede corregir a mano, con motivo, antes de confirmar. Si la lectura falla o el formato cambió, la pantalla lo avisa y permite la carga manual con respaldo: nunca se usa un precio sin fuente.
   - **% de gastos de venta:** **se calcula de las ventas reales del ejercicio** (Sergio, 25/11/2026). Son comisión, garantía, gastos administrativos, derecho de piso, visaciones, sellos, SENASA y flete sobre el importe bruto, por categoría si hay datos y, si no, total.
   - **Apertura de la diferencia de inventario:** resultado **por producción** (kg producidos × precio de cierre) y **por tenencia** (cambio de precio sobre el stock inicial).
+  - **Cierres alcanzados (Sergio, 27/11/2026):** desde el cierre del 31/03/2027 con la lectura de precios. Los cierres históricos que tengan valuación informada al Estudio (p. ej. mail del 10/08/2023) se cargan con esos valores y su respaldo, sin recalcular con precios nuevos. Los demás cierres siguen como "estimada".
   - **Confirmación:** Sergio confirma la valuación y queda bloqueada. Si cambian las cabezas, se avisa para reconfirmar.
   - **Moneda:** se guarda en pesos al 31/03; en US$, al BNA del 31/03.
 - **FR-009:** Venta de hacienda con cabezas y kg siempre.
@@ -290,7 +298,7 @@ Desde las planillas de tacto, preñez y destete: % preñez, % destete, kg destet
 - **FR-020: Estructura del resultado** (estándar CREA/INTA/Márgenes Agropecuarios):
   - **Ingreso neto** = ventas netas de comercialización − compras de hacienda ± diferencia de inventario. Se muestra en la **etapa 1**, con una valuación simple a mercado (cabezas × kg típico × precio de cierre), rotulada "estimada" hasta que Sergio la confirme en la etapa 2.
   - **Margen bruto** = ingreso neto + pastaje − costos directos (sanidad, inseminación, alimentación y forrajes, personal atribuible).
-  - **Estructura (administración, honorarios, movilidad, impuestos, mantenimiento de mejoras):** **va debajo, sin repartir**. La etapa 1 la muestra total junto con el resultado operativo consolidado; el reparto por ha efectivas o por % del MB queda para después. En la planilla estos rubros estaban dentro de los directos: el mapa de rubros los reclasifica, y una columna "como planilla" mantiene la comparación de SC-001.
+  - **Estructura (administración, honorarios, movilidad, impuestos, mantenimiento de mejoras):** **va debajo, sin repartir**. Se muestra total junto con el resultado operativo consolidado, **en todas las etapas**: no se reparte entre actividades (Sergio, 27/11/2026). En la planilla estos rubros estaban dentro de los directos: el mapa de rubros los reclasifica, y una columna "como planilla" mantiene la comparación de SC-001.
   - **Margen de caja:** en la vista por campaña (sin inventario) el margen se llama "margen de caja", no margen bruto.
 - **FR-012 (corregida):**
   - **Kg producidos** = vendidos + consumo propio + stock final − stock inicial − comprados ± traspasos. Las muertes no suman.
@@ -298,7 +306,7 @@ Desde las planillas de tacto, preñez y destete: % preñez, % destete, kg destet
 - **FR-004 (agregados):**
   - **Período de consumo:** cada cultivo forrajero tiene un desfase campaña → ejercicio de consumo, en `GanForrajeRegla`. Ej.: Avena 2026 → ejercicio abr-26/mar-27; Maíz diferido 2025/26 → abr-26/mar-27.
   - **Pastura:**
-    - empieza a amortizar en el primer pastoreo (mientras se implanta es sementera en proceso);
+    - empieza a amortizar en el primer pastoreo (mientras se implanta es sementera en proceso). Sin fechas reales de pastoreo, el inicio es el año de la campaña de implantación más el desfase de la regla del cultivo (configurable; hoy 0). Se amortiza por lote, repartiendo el costo de la campaña por superficie (27/11/2026);
     - vida útil por lote, 4 años por defecto;
     - **baja anticipada:** si aparece un cultivo agrícola en el lote dentro de la vida útil, la cuota pendiente se carga en ese ejercicio como "baja de pastura", y el lote deja de contar como pastura en las ha efectivas.
   - **Cosecha de un cultivo ganadero** (Sergio, 25/11/2026: "puede haberse cosechado para destinarlo a forraje de la hacienda"):
@@ -330,6 +338,12 @@ Desde las planillas de tacto, preñez y destete: % preñez, % destete, kg destet
 - **FR-014:** El flujo de fondos ganadero es una vista filtrada del flujo de caja. Se agrega el filtro de centro de costos a `/por-rubro` y a la exportación. Los cobros salen de los vencimientos y del cobro real, no de la fecha de la factura. Hay que declararle al usuario que el reparto de pagos por centro es aproximado, porque se hace por proximidad de facturas.
 - **FR-018:** **Pastaje a cobrar:** la liquidación confirmada genera el crédito en la cuenta corriente del cliente, con su vencimiento. Solo se usan los comprobantes y cobros propios: no se baja nada de San Justo.
 - **FR-019:** **Seguros:** registro de pólizas ganaderas (aseguradora, cobertura, suma por cabeza, franquicia, vigencia). La prima es costo ganadero; la indemnización es un ingreso vinculado a la muerte. Hoy no hay ninguna póliza ganadera (verificado en WC); solo un seguro de transporte del fletero en 2018.
+
+**Reglas de desarrollo y verificación (derivadas de la auditoría de Codex sobre la 013, 26–27/11/2026)**
+- **FR-024: Escrituras atómicas.** Toda operación que decide y escribe (confirmar valuación, registrar una aplicación con su baja de stock, vincular un trabajo veterinario a su factura, importar precios o actas) lee, decide y escribe en **una sola conexión y transacción**. Si dos usuarios pueden confirmar lo mismo a la vez, se toma un `sp_getapplock` con recurso fijo (p. ej. `LaHerencia:ganaderia:valuacion:<ejercicio>`), nunca armado con datos del usuario, **antes** de leer; es el patrón de `connection.py` (`_applock_transaction`). Los trabajos en segundo plano arrancan **después** del `COMMIT`. Un fallo en cualquier paso revierte todo.
+- **FR-025: Fechas.** Las fechas de negocio se normalizan a día calendario con un único normalizador por fuente, compartido por validación, vista previa y confirmación. Los rangos usan `>= inicio` y `< medianoche siguiente al último día`; el 31/12/9999 significa "sin límite superior". Una fecha inválida no se descarta en silencio: la fila cuenta como incompleta y se informa. Los modelos de respuesta toleran filas históricas guardadas con hora y devuelven su día.
+- **FR-026: Importaciones (precios, actas, planillas sanitarias).** Cada fila termina con un resultado (nueva, existente u omitida por dato incompleto) y su fundamento queda en el historial de la importación. Las coincidencias se emparejan uno a uno, para conservar los repetidos legítimos. Repetir el mismo archivo, aunque esté renombrado (huella SHA-256 de los bytes), devuelve la carga original sin escrituras nuevas. La vista previa nunca escribe y muestra los mismos conteos que la confirmación.
+- **FR-027: Verificación.** Cada tramo se prueba con datos sintéticos en una instancia LocalDB privada, verificada vacía antes de cargar el esquema, con dos sesiones SQL reales para la concurrencia y un control negativo que demuestre que la prueba detecta el defecto. Nunca se prueba contra `WC` de producción. Cada tramo queda en un commit local, con `tasks.md` y `validation.md` actualizados (comandos, resultados y limitaciones), y Codex lo verifica de forma independiente antes de cerrarlo. La cobertura se informa por requisito, con denominador explícito.
 
 ### Key Entities (prefijo `Gan`, verificado que no choca con tablas ajenas)
 - **GanCategoria** (EV, peso típico, sexo, orden y categoría siguiente, FK opcional a `[Tipo Hacienda]`) y **GanCategoriaAlias**.

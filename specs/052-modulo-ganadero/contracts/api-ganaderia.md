@@ -24,9 +24,9 @@ Todas las respuestas usan camelCase. Los importes son números con 2 decimales; 
 - **Sin dato:** cuando no hay datos el valor es `null` y la UI muestra "—".
 
 ## GET /api/ganaderia/resultado/detalle
-**Parámetros:** `rubro`, `periodo`, `vista`, `moneda`.
+**Parámetros reales:** `grupo`, `rubro`, `periodo` (etiqueta) y `vista`; opcional `establecimiento`.
 
-**Respuesta:** `[{fecha, documento, contacto, idContacto, concepto, fraccion, importe, enlace}]`. El campo `enlace` lleva a `/compras/{id}/editar`, `/ventas/hacienda/{id}` o la orden.
+**Respuesta:** `{items: [{fecha, documento, contacto, importe, enlace}]}` (corregido 27/11/2026 al código y a la pantalla; prueba en `test_api_resultado.py`). Un rubro sin datos devuelve `items: []`. El campo `enlace` lleva a `/compras/{id}/editar`, `/ventas/hacienda/{id}` o la orden.
 
 ## GET /api/ganaderia/superficie?periodo=
 Respuesta: `[{lote, superficie, mesesGanaderos, haEfectivas, origen: "plan"|"orden"|"calendario"|"ajuste"}]` y el total.
@@ -68,3 +68,68 @@ Hacen CRUD acotado. El PUT exige admin.
 ## Cambios en contratos existentes
 - `GET /api/flujo-caja/por-rubro`: agrega el parámetro opcional `centroCosto`.
 - `GET /api/resultado-cultivo/*`: deja de devolver los cultivos con `EsGanaderia=1`.
+
+
+---
+
+# Etapa 2 (27/11/2026)
+Las escrituras van en una transacción con bloqueo (FR-024). Los mensajes de error están en palabras de negocio, sin ids ni términos internos.
+- **409:** el dato cambió o falta confirmar.
+- **422:** falta un dato.
+
+## Valuación al cierre
+### GET /api/ganaderia/cierre/{ejercicio}
+Devuelve la valuación vigente (`estado`, `origen`) o el borrador calculado: `{categorias: [{categoria, cabezas, kgCab, kgEstimado, precioKg, fuente, fechaDato, corregido, valorNeto, valorUSD}], pctGastosVenta, tcBna, produccionUSD, tenenciaUSD, diferenciaInventario, huellaStock, avisos: []}`.
+
+### POST /api/ganaderia/cierre/{ejercicio}/precios/leer (admin)
+- Lee Cañuelas y ESyC y guarda el respaldo.
+- **Respuesta:** `{leidos: [...], noLeidos: [{categoria, mensaje}]}`. Una página que no se pudo leer no es un error HTTP; viene en `noLeidos`.
+
+### PUT /api/ganaderia/cierre/{ejercicio}/precios/{categoria} (admin)
+- **Body:** `{precioKg, fechaDato, motivo, respaldo?}`.
+- Exige motivo si corrige un precio leído, y respaldo si no hay lectura.
+
+### POST /api/ganaderia/cierre/{ejercicio}/confirmar (admin)
+- **Body:** `{huellaStock}`.
+
+| Respuesta | Cuándo |
+|---|---|
+| 200 | valuación confirmada |
+| 409 | las cabezas cambiaron desde la vista previa; vienen las diferencias |
+| 422 | falta precio con fuente en alguna categoría |
+
+## Sanidad
+- **GET|PUT /api/ganaderia/sanidad/productos** (admin): incluye la carencia.
+- **GET|POST /api/ganaderia/sanidad/frascos** (admin o campo): devuelve las dosis disponibles.
+- **GET|PUT /api/ganaderia/sanidad/plan/{ejercicio}** (admin) y **GET /api/ganaderia/sanidad/requerimiento?campania=**: dosis necesarias = stock × plan − dosis vigentes.
+
+### POST /api/ganaderia/sanidad/aplicaciones (admin, campo)
+- **Body:** `{fecha, establecimiento, idFrasco, detalle: [{categoria, dueno, cabezas}], motivoVencido?, confirmar?}`.
+
+| Respuesta | Cuándo |
+|---|---|
+| 201 | `{idAplicacion, dosis, bajaStock: true/false}` |
+| 409 | stock o dosis del frasco negativos sin `confirmar` |
+| 422 | frasco vencido sin motivo |
+
+### POST /api/ganaderia/sanidad/aplicaciones/{id}/anular (admin)
+- **Body:** `{motivo}`. Anula también la baja de stock.
+
+### Trabajos veterinarios, observados y actas
+- **GET|POST /api/ganaderia/sanidad/trabajos** (admin, campo): `idCompra` se elige de `GET /api/ganaderia/sanidad/facturas-veterinario` (lista tildable).
+- **GET|POST /api/ganaderia/sanidad/observados** (admin, campo).
+- **POST /api/ganaderia/sanidad/actas/previsualizar** · **/confirmar** (admin): importación con huella (FR-026).
+  - **Respuesta:** `{nuevos, existentes, incompletos, filas: [{estado, fundamento}]}`.
+  - Reintentar el mismo archivo devuelve la carga original con `reprocesado: true`.
+
+### GET /api/ganaderia/sanidad/avisos
+Frascos vencidos o por vencer, campaña oficial próxima o atrasada, productos sin carencia y recuperos a facturar.
+
+## Conciliación
+### GET /api/ganaderia/conciliacion-flujo?ejercicio=
+`{partidas: [{concepto, importe, origen}], flujoEsperado, flujoCentro, diferencia, aproximado: true}`.
+
+## Cambios en contratos existentes
+- **POST/PUT de ventas de hacienda:** puede responder `avisos: [{tipo: "carencia", ...}]`. Seguir exige `motivoCarencia`.
+- **GET /api/ganaderia/resultado:** `valuacion: "confirmada" | "estimada"` por ejercicio.
+- **Autenticación:** el rol `Campo` recibe 403 fuera de `/api/ganaderia/sanidad/*`, `/api/ganaderia/recuentos` y `/api/stock/existencias/recuento/carga/*` (recuento de agroquímicos desde el celular: `POST .../carga/previsualizar` y `.../carga/aplicar`, body `{fecha, motivo, renglones: [{idProducto, cantidad, unidad}]}`).

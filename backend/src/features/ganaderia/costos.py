@@ -17,7 +17,7 @@ from datetime import date
 
 from src.db.connection import fetch_all
 from src.features.cotizaciones.dolar_gestion import sql_tc_pesos, tc_pesos_cache as tc_pesos
-from src.features.ganaderia import periodos, reservas
+from src.features.ganaderia import forrajes as forrajes_lote, periodos, reservas
 
 # Importe con signo del renglón (mismo criterio que vw_ResultadosCultivo_CostosBase: NC resta; ND financiera con su signo).
 _IMPORTE = """(CASE WHEN ISNULL(d.[Ajuste financiero],0)=1 AND c.[Tipo documento] COLLATE Latin1_General_CI_AI='Nota de Debito'
@@ -126,14 +126,17 @@ def forrajes(anio_desde: int, anio_hasta: int, vista: str = "ejercicio") -> list
             regla = reglas.get(idc, {"t": "Consumo", "a": 1, "s": 0})
             pesos, usd = _f(r["costoTotalPesos"]), _f(r["costoTotalDolares"])
             if regla["t"] == "Amortiza":
-                n = max(int(regla["a"]), 1)
-                for k in range(n):
-                    out.append({"periodo": a0 + k, "rubro": "Amortización pasturas", "cultivo": r["cultivo"],
-                                "campania": camp["nombre"], "pesos": pesos / n, "usd": usd / n,
-                                "detalle": f"Cuota {k + 1} de {n}"})
+                # T019: por lote desde el primer pastoreo, con baja anticipada si el lote pasa a un cultivo agrícola.
+                lotes = forrajes_lote.lotes_de_pastura(camp["id"]) if idc == forrajes_lote.ID_PASTURA else {}
+                rota = forrajes_lote.primer_agricola_por_lote(list(lotes), a0, ganaderos)
+                out.extend(forrajes_lote.cuotas_pastura(pesos, usd, a0, regla["a"], regla["s"], lotes, rota,
+                                                        r["cultivo"], camp["nombre"]))
             else:
                 out.append({"periodo": a0 + int(regla["s"]), "rubro": r["cultivo"], "cultivo": r["cultivo"],
                             "campania": camp["nombre"], "pesos": pesos, "usd": usd, "detalle": "Costo del cultivo"})
+    # T019: la venta de un cultivo ganadero es ingreso de Ganadería, en el período de su costo.
+    for i in forrajes_lote.ingresos_por_periodo(forrajes_lote.ventas_cultivos_ganaderos(), reglas):
+        out.append({**i, "grupo": "Ventas"})
     return [o for o in out if anio_desde <= o["periodo"] <= anio_hasta]
 
 

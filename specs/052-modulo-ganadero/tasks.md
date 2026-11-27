@@ -15,7 +15,7 @@ Etiquetas de historia:
 
 ## Phase 1: Setup
 - [x] T001 Crear el paquete `backend/src/features/ganaderia/__init__.py` y registrar el router `/api/ganaderia` en `backend/src/main.py`, siguiendo el patrón de `resultado_cultivo`.
-- [ ] T002 [P] Crear la carpeta `backend/tests/ganaderia/` con un `conftest.py` de datos simulados, igual al de `backend/tests/documentos_nuevos/conftest.py`.
+- [x] T002 [P] Crear la carpeta `backend/tests/ganaderia/` con un `conftest.py` de datos simulados, igual al de `backend/tests/documentos_nuevos/conftest.py`. Revisado 27/11/2026: la carpeta existe con 11 archivos de prueba (50 pasan); no hay `conftest.py` porque cada prueba simula sus datos con `monkeypatch` y no hizo falta compartirlos.
 - [x] T003 [P] Crear las rutas vacías `frontend/src/app/ganaderia/{resultado,stock,controles,configuracion}/page.tsx` y el menú "Ganadería" de primer nivel en `frontend/src/components/layout/NavHeader.tsx`, con enlaces a `/ventas/hacienda`, `/ventas/pastaje` y al flujo de caja filtrado. Las pantallas sin implementar muestran "Próximamente".
 
 ## Phase 2: Foundational. Dólar único (FR-016), va primero
@@ -64,12 +64,12 @@ Etiquetas de historia:
 - [x] T016 [P] [US1] Prueba `test_superficie.py`: lote de soja 1.ª (nov–abr fuera), pastura con baja anticipada y lote sin plan (12 meses).
 - [x] T017 [US1] `backend/src/features/ganaderia/categorias.py`: regla R4 de unidad de medida → cabezas y kg, con `KgEstimado`, y pares de anulación/refactura neteados.
 - [x] T018 [P] [US1] Prueba `test_categorias.py`: Kilos (0003-00010318 → 2 cabezas y 880 kg), Unidades, Pesos (sin hacienda) y el par 00002-00005483/5484.
-- [ ] T019 [US1] `backend/src/features/ganaderia/forrajes.py`:
+- [x] T019 [US1] `backend/src/features/ganaderia/forrajes.py`: **completada 27/11/2026**: (a) pastura por lote (`PlanAgricola` + `Lotes.Superficie`), cuota desde el primer pastoreo = año de la campaña + `DesfaseEjercicios` de la regla (no hay fechas reales de pastoreo), baja anticipada con las cuotas pendientes en el año del primer cultivo agrícola del lote; sin lotes en el plan, por campaña como antes. (b) Venta de un cultivo ganadero = ingreso de Ganadería ("Venta de forraje o grano", grupo Ventas, período de su costo); el destino propio ya entraba como reserva o forraje. Control nuevo "cosecha de un cultivo ganadero sin destino registrado" (Forrajes). Verificado en WC (solo lectura): el total de pastura no cambia ($ 27.615.397,09 antes y después); sin bajas anticipadas en los datos reales; aparecen 3 ventas que el Resultado de cultivos había dejado de mostrar y ningún grupo tomaba: maíz diferido 2020/21 $ 684.405,85, sorgo 2013/14 $ 6.088,00 y avena 2011 $ 13.156,30; 0 cosechas sin destino. Antes: se implementó en `costos.py::forrajes` y `reservas.py`, no en un `forrajes.py`. Hecho: desfase por `GanForrajeRegla`, pastura amortizada en 4 años desde su campaña, reservas con consumo y saldo al 31/03. **Falta:** (a) la amortización por lote desde el primer pastoreo y la baja anticipada cuando aparece un cultivo agrícola en el lote (hoy es por campaña, sin lote); (b) la cosecha de un cultivo ganadero según su destino en `Datos Cosecha` (destino propio → reserva o forraje; venta → ingreso ganadero). Lo pedido:
   - costo forrajero por ejercicio de consumo con el desfase de `GanForrajeRegla`;
   - amortización de la pastura desde el primer pastoreo, por lote, en 4 años, con baja anticipada si aparece un cultivo agrícola;
   - cosecha de un cultivo ganadero: el costo sigue en Ganadería; según el destino en `Datos Cosecha`, el destino propio pasa a reserva o forraje, y la venta es ingreso de Ganadería;
   - reservas (`GanReserva`), cuyo consumo pasa a costo promedio y cuyo saldo al 31/03 es inventario.
-- [ ] T020 [P] [US1] Prueba `test_forrajes.py`: avena de marzo en el ejercicio siguiente, pastura rota en el año 2, sorgo cosechado para silo (sigue en Ganadería) y avena cosechada y vendida como semilla (ingreso ganadero), silo con consumo parcial (el saldo queda como inventario) y silo sin consumo (queda en stock y genera aviso).
+- [x] T020 [P] [US1] Prueba `test_forrajes.py`: **completada 27/11/2026** (11 casos: los cuatro pedidos más reparto por superficie, vida útil cumplida, desfase de primer pastoreo, sin lotes e ingreso por período). Antes: `test_reservas.py` cubre el silo con consumo parcial y sin consumo; `test_forrajes_traspaso.py`, el invariante del costo total. Faltan los cuatro casos de forrajes (avena de marzo, pastura rota en el año 2, sorgo para silo y avena vendida como semilla), que dependen de lo que falta en T019. Lo pedido: avena de marzo en el ejercicio siguiente, pastura rota en el año 2, sorgo cosechado para silo (sigue en Ganadería) y avena cosechada y vendida como semilla (ingreso ganadero), silo con consumo parcial (el saldo queda como inventario) y silo sin consumo (queda en stock y genera aviso).
 - [x] T021 [US1] `backend/src/features/ganaderia/resultado.py`: el cuadro por ejercicio (abr–mar) y por campaña (jul–jun, "margen de caja, sin variación de inventario"). Contenido:
   - ventas por categoría A/B/total, comercialización y pastaje (`PastajeLiquidaciones`);
   - directos por `GanRubroMapa` y alimentación (forrajes + silo + reservas consumidas);
@@ -78,7 +78,7 @@ Etiquetas de historia:
   - indicadores: kg producidos (vendidos + consumo + final − inicial − comprados; sin terceros), costo directo por kg y por ha, ha efectivas, MB/ha, EV y EV/ha (con terceros);
   - columna "como planilla" para SC-001.
 - [x] T022 [US1] `GET /api/ganaderia/resultado`, `/resultado/detalle` y `/superficie` en `backend/src/features/ganaderia/router.py`, con `schemas.py`, según [contracts/api-ganaderia.md](contracts/api-ganaderia.md).
-- [ ] T023 [P] [US1] Prueba de contrato `test_api_resultado.py`: forma de la respuesta, `null` cuando no hay dato, período sin stock con su aviso.
+- [x] T023 [P] [US1] Prueba de contrato `test_api_resultado.py`: **completada 27/11/2026** (5 casos: forma, null sin dato, aviso sin stock, rango y moneda inválidos, detalle). El contrato del detalle se corrigió a `{items: [...]}`, que es lo que devuelve el código. Antes: no hay ninguna prueba de los endpoints `/api/ganaderia/*`. Lo pedido: forma de la respuesta, `null` cuando no hay dato, período sin stock con su aviso.
 - [x] T024 [US1] Pantalla `frontend/src/app/ganaderia/resultado/page.tsx` y `frontend/src/components/ganaderia/CuadroResultado.tsx`:
   - fila 1 con PageHeader y Segmentos; fila 2 con ejercicio/campaña, $/us$, rango y campo;
   - rubros plegables × períodos, con primera columna y encabezado fijos y `CeldaNumerica`;
@@ -148,11 +148,7 @@ Etiquetas de historia:
 - [x] T042 Correr `pytest backend/tests/ganaderia backend/tests/resultado_cultivo` y `npm run build` en `frontend/`, recorrer quickstart §1–§8, reiniciar con el launcher y actualizar `tasks.md` y la memoria. Hecho 26/11/2026: 1.656 tests pasan; build OK; quickstart §1–§7 verificado por datos (§1: 4 cultivos forrajeros en el mapa, no 6; §3 difiere solo por TC; §8 sin recorrido logueado); sistema reiniciado.
 
 ## Fases posteriores (sin detallar)
-- **Etapa 2:**
-  - Valuación confirmada al cierre (NRV con % de gastos de las ventas reales; producción/tenencia en US$; informe para el Estudio en pesos).
-  - Sanidad: plan, frascos y series, aplicación con baja de stock, carencia, trabajos veterinarios, observados, actas.
-  - Conciliación resultado ↔ flujo (FR-023).
-  - Reparto de estructura.
+- **Etapa 2:** detallada al final de este archivo (Phases 7–13, T043–T090, 27/11/2026). Reparto de estructura: no se hace (Sergio, 27/11/2026).
 - **Etapa 3:**
   - Indicadores de cría.
   - Amortización de toros y mejoras.
@@ -179,3 +175,203 @@ Etiquetas de historia:
 6. Polish.
 
 Hay un commit y un push por cada bloque verificado.
+
+
+---
+
+# Etapa 2: tareas (27/11/2026)
+
+**Input**: plan.md, research R10 a R18, data-model.md, contracts/api-ganaderia.md y quickstart.md, todos en su sección "Etapa 2". Las aclaraciones de spec.md son las de la sesión 2026-11-27.
+
+**Reglas que valen para todas las tareas** (FR-024 a FR-027):
+- **Escrituras:** toda escritura que decide va en `_applock_transaction` con un recurso fijo, de lista permitida, tomado antes de leer. Los trabajos en segundo plano arrancan después del `COMMIT`.
+- **Fechas:** se guardan como día; los rangos son `>=` inicio y `<` la medianoche siguiente, y 31/12/9999 es "sin límite".
+- **Importaciones:** con huella SHA-256 y fundamento por fila. La vista previa no escribe.
+- **Pruebas:** nunca contra WC. En LocalDB privada, verificada vacía.
+- **Cierre de cada parte:** un commit local, sin push, con `validation.md` actualizado, y queda abierta la tarea de verificación de Codex.
+
+## Phase 7: Setup E2
+- [ ] T043 Crear `specs/052-modulo-ganadero/validation.md` (si no existe) con una sección "Etapa 2" y la plantilla de evidencia: commit, comandos, resultados, limitaciones y cobertura por requisito con denominador explícito (FR-027).
+- [ ] T044 Crear `backend/tests/localdb/test_ganaderia_e2_localdb.py`. Lleva la fixture de LocalDB privada (se salta sin `LA_HERENCIA_LOCALDB_052`; verifica que la base esté vacía antes de cargar el esquema; usa archivos `.mdf` propios en `%TEMP%`; reemplaza `connection.CONNECTION_STRING` por `(localdb)\<instancia>`) y el esquema sintético mínimo de las tablas que se usan. Mismo patrón que `backend/tests/localdb/test_carga_resumenes_013_localdb.py`.
+
+## Phase 8: Foundational E2 (bloquea US3, US4 y FR-023)
+- [ ] T045 Script `backend/scripts/ganaderia_tablas_e2_20261127.py`:
+  - crea el DDL de las tablas de data-model "Etapa 2": `GanPrecioCierreFuente`, `GanPrecioCierre`, `GanValuacionCierre`/`Detalle`, `GanProductoSanitario`, `GanFrasco`, `GanPlanSanitario`, `GanCampaniaOficial`, `GanAplicacionSanitaria`/`Detalle`, `GanTrabajoVeterinario`, `GanObservado`, `GanActaVacunacion`/`Detalle` y `GanImportacion`;
+  - restricciones únicas: (`Fuente`, `Huella`) en `GanPrecioCierreFuente`; un `GanPrecioCierre` vigente por (`Ejercicio`, `IdCategoria`, `RangoPeso`); un `GanValuacionCierre` vigente por `Ejercicio`; (`Tipo`, `Huella`) en `GanImportacion`;
+  - `Estado` limitado a Borrador / Confirmada / AReconfirmar y `Origen` a Calculada / InformadoEstudio;
+  - es idempotente y simula por defecto; `--aplicar` exige un backup verificado antes (el DDL no se simula ejecutándolo);
+  - probarlo dos veces en LocalDB.
+- [ ] T046 En `backend/src/db/connection.py`, agregar `ganaderia_transaction(operacion, ejercicio=None)` sobre `_applock_transaction`:
+  - recursos fijos `LaHerencia:ganaderia:valuacion:<ejercicio int>` y `LaHerencia:ganaderia:sanidad`; rechazar cualquier otra operación;
+  - pruebas en `backend/tests/test_db_connection.py`: recurso permitido, recurso rechazado y reutilización de la conexión por `fetch_all`/`execute_write_transaction`.
+- [ ] T047 Normalizadores de fecha por fuente (Cañuelas `dd/mm/aaaa`, ESyC y planilla de acta) en `backend/src/features/ganaderia/fechas.py`. Reusar `tesoreria.excel_import.normalizar_fecha` si alcanza. Fecha inválida → `None` → fila incompleta (FR-025). Tests en `backend/tests/ganaderia/test_fechas.py`.
+- [ ] T048 Helper común de importación en `backend/src/features/ganaderia/importaciones.py`:
+  - huella SHA-256 de los bytes;
+  - búsqueda en `GanImportacion` por (`Tipo`, `Huella`) dentro de la transacción;
+  - estado y fundamento por fila;
+  - emparejamiento uno a uno;
+  - reintento → la respuesta original con `reprocesado: true` (FR-026).
+
+  Tests en `backend/tests/ganaderia/test_importaciones.py`.
+- [ ] T049 Roles `Campo` y `Veterinario`:
+  - filas en `AuthRoles` con un script idempotente en `backend/scripts/auth_roles_campo_20261127.py`;
+  - permisos por prefijo de ruta, con una lista fija, en el middleware de autenticación (`backend/src/main.py` o `backend/src/auth/`): `Campo` escribe solo `/api/ganaderia/sanidad/*`, `/api/ganaderia/recuentos` y `/api/stock/existencias/recuento/carga/*`; `Veterinario` solo `/api/ganaderia/sanidad/*`.
+
+  Regresión: Lectura y Administrador no cambian. Tests en `backend/tests/test_auth_roles_campo.py`.
+
+**Checkpoint:** commit local "052 E2 base". La verificación de Codex es T090.
+
+## Phase 9: US3 · Valuación confirmada al cierre (P2)
+**Goal:** Sergio lee los precios, revisa, confirma la valuación del 31/03 y el resultado la usa en lugar de la estimada.
+**Independent Test:** quickstart E2 §1 a §3. Con los datos del 31/03/2023 se reproduce el mail al Estudio; producción + tenencia = diferencia de inventario; dos confirmaciones simultáneas dejan una sola.
+
+- [ ] T050 [US3] Relevamiento acotado de la página pública de ESyC (solo lectura, autorizado el 27/11/2026): formato (HTML o PDF), URL y si es estable. Guardar un fixture en `backend/tests/ganaderia/fixtures/esyc_*`. Si no es legible de forma estable, registrarlo en `research.md` R11, avisarle a Sergio y seguir con la carga manual sola.
+- [ ] T051 [P] [US3] Identificar la página de precios por categoría de Cañuelas (`haciinfo0000xx`) y guardar un fixture HTML en `backend/tests/ganaderia/fixtures/canuelas_*`. Actualizar R10 con el código real.
+- [ ] T052 [US3] `backend/src/features/ganaderia/precios_cierre.py`:
+  - lectores de Cañuelas (patrón de `pastaje/inmag.py`) y de ESyC, para el día de cierre o el último día hábil anterior;
+  - guardan `GanPrecioCierreFuente` (URL, `FechaDato`, `FechaLectura`, `Huella`, `Contenido`) y `GanPrecioCierre`;
+  - toro usado = 500 kg de novillo;
+  - una falla de lectura se devuelve en `noLeidos`, con un mensaje de negocio.
+- [ ] T053 [P] [US3] Tests de lectores con los fixtures, sin red, en `backend/tests/ganaderia/test_precios_cierre.py`: lectura, relectura sin duplicar el respaldo y formato cambiado → `noLeidos`.
+- [ ] T054 [US3] Carga o corrección manual del precio en `precios_cierre.py`: exige `motivo` si corrige un precio leído y `respaldo` si no hay lectura; marca `CorregidoAMano`. Sin `IdFuente` no se puede confirmar.
+- [ ] T055 [US3] Extender `backend/src/features/ganaderia/valuacion.py` con `borrador_cierre(ejercicio)`:
+  - cabezas propias al 31/03, kg/cab con `KgEstimado` y precio con su fuente;
+  - % de gastos de las ventas reales (por categoría con ≥ 5 ventas; si no, total);
+  - valor neto en pesos y en US$ (BNA del 31/03, FR-016);
+  - producción y tenencia en US$ (R12);
+  - `HuellaStock`.
+- [ ] T056 [US3] `confirmar_cierre(ejercicio, huella)` en `valuacion.py`, dentro de `ganaderia_transaction("valuacion", ejercicio)`: relee el stock, compara la huella (si difiere, 409 con las diferencias), exige precio con fuente en cada categoría (si falta, 422) y guarda la cabecera y el detalle como `Confirmada`.
+- [ ] T057 [US3] Control "valuación a reconfirmar" en `backend/src/features/ganaderia/controles.py`: un movimiento con fecha ≤ cierre que cambia la huella pasa la valuación a `AReconfirmar`, sin borrarla.
+- [ ] T058 [US3] `backend/src/features/ganaderia/resultado.py`: usar la valuación confirmada si existe y exponer `valuacion: "confirmada" | "estimada"` por ejercicio. Prueba: invariante producción + tenencia = diferencia de inventario.
+- [ ] T059 [US3] Endpoints del contrato "Valuación al cierre" en `backend/src/features/ganaderia/router.py`: `GET cierre/{ejercicio}`, `POST precios/leer`, `PUT precios/{categoria}` y `POST confirmar`. Tests de contrato en `backend/tests/ganaderia/test_api_cierre.py`.
+- [ ] T060 [US3] Script `backend/scripts/ganaderia_valuaciones_historicas_20261127.py`:
+  - lee por COM de Outlook, solo lectura, los mails con valuación informada al Estudio (p. ej. el del 10/08/2023);
+  - arma `GanValuacionCierre` con `Origen = InformadoEstudio` y su respaldo, sin recalcular con precios nuevos;
+  - simula por defecto y graba con `--aplicar`, previo backup;
+  - lista los cierres que quedan "estimada".
+- [ ] T061 [US3] Pantalla `frontend/src/app/ganaderia/cierre/page.tsx`:
+  - precios por categoría con fuente, fecha y "corregido";
+  - botón "Leer precios" con el aviso de no leídos y la carga manual;
+  - borrador con valor neto, producción, tenencia y diferencia;
+  - confirmar, y el estado "a reconfirmar".
+
+  Nada interno en pantalla y formato numérico local. Agregar al menú Ganadería en `NavHeader.tsx`.
+- [ ] T062 [US3] LocalDB (en T044), con dos sesiones reales y una barrera antes del bloqueo:
+  - dos confirmaciones del mismo ejercicio → 1 confirmada y un 409;
+  - control negativo sin bloqueo → 2;
+  - huella vieja → 409;
+  - fallo inducido al guardar el detalle → nada persistido.
+- [ ] T063 [US3] Correr quickstart E2 §1 a §3, registrar en `validation.md` y hacer commit local "052 E2 valuación". Queda T090 para Codex.
+
+## Phase 10: US4 · Sanidad (P2)
+**Goal:** el plan sanitario, los frascos y las aplicaciones descuentan stock en Ganadería. Los trabajos veterinarios, los observados y las actas quedan registrados con sus avisos.
+**Independent Test:** quickstart E2 §4 a §6.
+
+- [ ] T064 [P] [US4] `backend/src/features/ganaderia/sanidad.py`: CRUD de `GanProductoSanitario`.
+  - `Tipo` ∈ vacuna / antiparasitario / antibiótico / otro;
+  - `CarenciaDias NULL` con `FuenteCarencia`;
+  - `DosisPorCabeza` y `UnidadDosis`.
+
+  Control "producto sin carencia cargada".
+- [ ] T065 [P] [US4] `GanFrasco` en `sanidad.py`: alta con `Serie`, `NroSenasa`, `Vencimiento`, `DosisIniciales` y `IdRemitoDetalle NULL`; dosis disponibles calculadas como iniciales − aplicadas (no se guardan).
+- [ ] T066 [US4] Plan `GanPlanSanitario` (por ejercicio, categoría, mes y producto, con `Obligatoria`) y `GanCampaniaOficial` (fechas cargadas del acta, no fijas) en `sanidad.py`. Importador del Plan Sanitario Valorizado 2026 con el helper de T048.
+- [ ] T067 [US4] `registrar_aplicacion` en `sanidad.py`, dentro de `ganaderia_transaction("sanidad")`:
+  - valida el frasco y su vencimiento (vencido sin `motivoVencido` → 422);
+  - controla las dosis del frasco y el stock (negativo sin `confirmar` → 409);
+  - crea la baja de stock con `remitos/stock_repo` en la misma transacción (motivo "Aplicación sanitaria", `IdCentro` 2);
+  - inserta la cabecera y el detalle por categoría y dueño;
+  - con hacienda de terceros no hay baja; si se usó una dosis propia, se agrega una línea "recupero a facturar".
+
+  Invariante: Σ de las dosis propias = cantidad de la baja.
+- [ ] T068 [US4] `anular_aplicacion` en `sanidad.py`: anula la aplicación y su baja en la misma transacción, con motivo.
+- [ ] T069 [US4] Requerimiento de dosis de la campaña (stock × plan − dosis vigentes en frascos no vencidos) y `GET sanidad/avisos`: frascos vencidos o por vencer, campaña oficial próxima o atrasada, productos sin carencia y recuperos a facturar.
+- [ ] T070 [US4] Aviso de carencia en `backend/src/features/ventas_hacienda/repository.py`: si la categoría vendida tiene una aplicación con fecha + carencia posterior a la venta, responde `avisos` y para seguir exige `motivoCarencia`, que se guarda.
+- [ ] T071 [P] [US4] `backend/src/features/ganaderia/veterinaria.py`:
+  - `GanTrabajoVeterinario` (`Tipo` ∈ IATF / Tacto / Ecografía / Sangrado / RevisiónToros) con resultado agregado e `IdCompra` elegida de la lista de facturas de Basterrechea (contacto 220) no vinculadas;
+  - `GanObservado` (caravana, CUIG, motivo, resultado y destino).
+- [ ] T072 [US4] Importación de actas de vacunación (`GanActaVacunacion`/`Detalle`) con el helper de T048: vista previa sin escritura, confirmación y reintento con `reprocesado`. Control acta contra existencia teórica.
+- [ ] T073 [US4] Endpoints del contrato "Sanidad" en `router.py`, con tests de contrato en `backend/tests/ganaderia/test_api_sanidad.py`.
+- [ ] T074 [US4] Pantalla `frontend/src/app/ganaderia/sanidad/page.tsx` con solapas: productos, frascos, plan y requerimiento, aplicaciones, trabajos, observados, actas y avisos. Lista tildable de facturas para el trabajo veterinario.
+- [ ] T075 [US4] LocalDB:
+  - aplicación con baja FIFO en centro 2;
+  - fallo inducido en la baja → revierte la aplicación;
+  - dos aplicaciones simultáneas que agotan el frasco → una pide confirmación (control negativo sin bloqueo);
+  - anular revierte las dos cosas;
+  - actas: reintento con el archivo renombrado sin escrituras nuevas.
+- [ ] T076 [US4] Validación del agente veterinario (06) sobre el plan, la carencia y los observados, según la Constitución VI y la memoria de agentes especialistas. Registrar en `validation.md`.
+- [ ] T077 [US4] Correr quickstart E2 §4 a §6, registrar en `validation.md` y hacer commit local "052 E2 sanidad". Queda T090.
+
+## Phase 11: FR-023 · Conciliación resultado ↔ flujo
+**Goal:** cuadro por ejercicio que explica la diferencia entre el resultado ganadero y el flujo neto del centro Ganadería.
+**Independent Test:** quickstart E2 §7.
+
+- [ ] T078 [P] `backend/src/features/ganaderia/conciliacion.py`, con las partidas de R15:
+  - diferencia de inventario;
+  - forraje propio y reservas consumidas;
+  - amortización de pasturas;
+  - Δ créditos (ventas y pastaje);
+  - Δ deudas con proveedores de Ganadería.
+
+  Compara contra el flujo de `flujo_caja` con `centroCosto` 2. La diferencia queda visible y sin ajuste; `aproximado: true`.
+- [ ] T079 `GET /api/ganaderia/conciliacion-flujo` en `router.py`, con test de contrato. Tests de las partidas con datos simulados en `backend/tests/ganaderia/test_conciliacion.py`.
+- [ ] T080 Pantalla: sección "Conciliación con el flujo" en `frontend/src/app/ganaderia/resultado/page.tsx` (o una solapa propia), rotulada "reparto aproximado".
+- [ ] T081 Validación del agente financiero o contable (07/10) sobre las partidas. Registrar en `validation.md` y hacer commit local "052 E2 conciliación".
+
+## Phase 12: FR-017 · Carga desde el celular
+**Goal:** Sergio o Sierra cargan una aplicación y un recuento desde el teléfono.
+**Independent Test:** quickstart E2 §8 y §9.
+
+- [ ] T082 [P] `frontend/src/app/ganaderia/sanidad/aplicar/page.tsx`: una columna, botones grandes, frasco elegido de una lista con dosis y vencimiento, aviso de vencido y confirmación de negativo.
+- [ ] T083 [P] Adaptar al celular la página existente `frontend/src/app/ganaderia/stock/recuento/page.tsx` (recuento de hacienda por categoría y dueño, en una columna). Usa el `POST /api/ganaderia/recuentos` existente; hoy exige admin, así que se habilita también para `Campo`.
+- [ ] T084 Menú reducido para el rol `Campo` en `frontend/src/components/NavHeader.tsx`: solo ve lo que puede usar. Alta del usuario de Sierra (con el script de T049, contraseña entregada a Sergio por fuera del chat).
+- [ ] T091 [P] Recuento de agroquímicos e insumos desde el celular (pedido de Sergio, 27/11/2026). Hoy el recuento se hace bajando la planilla (`GET /api/stock/existencias/recuento`), completándola y subiéndola (`/existencias/recuento/previsualizar` y `/aplicar`, en `backend/src/features/remitos/recuento.py`). Agregar en `backend/src/features/remitos/recuento.py` y `stock_router.py` la variante con datos cargados en pantalla, `POST /api/stock/existencias/recuento/carga/previsualizar` y `/carga/aplicar`, con el cuerpo `{fecha, motivo, renglones: [{idProducto, cantidad, unidad}]}`:
+  - reusa la misma comparación contra la existencia a la fecha y el mismo reparto de la diferencia entre las órdenes del período (regla de Sergio del 15/10/2026: el recuento ajusta órdenes; sin órdenes queda sin imputar), sin un motor paralelo;
+  - la vista previa no escribe y da los mismos conteos y diferencias que la confirmación;
+  - `aplicar` va en una sola transacción con bloqueo (recurso fijo `LaHerencia:stock:recuento`, agregado a la lista permitida de T046) y relee la existencia antes de grabar;
+  - un producto repetido en la carga se rechaza; la fecha se guarda como día (FR-025);
+  - la planilla sigue funcionando igual.
+- [ ] T092 [P] Pantalla `frontend/src/app/produccion/stock/recuento/page.tsx` (o la ruta del módulo Stock vigente) para el celular:
+  - lista de productos con existencia, filtrable por tipo (agroquímicos primero) y por nombre;
+  - campo de cantidad contada en la unidad del producto, con formato numérico local, nunca `type=number`;
+  - vista previa con la diferencia por producto y las órdenes que reciben el ajuste;
+  - confirmar con motivo;
+  - accesible para `Campo`, que también necesita permiso de escritura en `/api/stock/existencias/recuento/carga/*` (sumarlo a la lista de T049).
+- [ ] T093 Pruebas del recuento desde pantalla:
+  - unitarias en `backend/tests/test_recuento_carga.py`: la misma diferencia y el mismo reparto que la planilla con los mismos datos; producto repetido → 422; vista previa sin escrituras;
+  - LocalDB: dos recuentos simultáneos del mismo producto → uno espera y relee (control negativo sin bloqueo); un fallo al grabar el ajuste de una orden revierte todo el recuento.
+- [ ] T085 Verificar en Chromium a 360 px (API de LocalDB o interceptada) que no haya scroll horizontal en aplicación, recuento de hacienda y recuento de agroquímicos, y que el rol `Campo` reciba 403 en Compras. Registrar en `validation.md` y hacer commit local "052 E2 celular".
+
+## Phase 13: Polish E2
+- [ ] T086 [P] Actualizar `specs/052-modulo-ganadero/quickstart.md` y `contracts/api-ganaderia.md` con cualquier cambio real hecho durante la implementación.
+- [ ] T087 Correr `pytest backend/tests/ganaderia backend/tests/localdb/test_ganaderia_e2_localdb.py`, la suite completa y `npm run build`. Registrar los resultados con sus números.
+- [ ] T088 Aplicar en WC, en este orden, solo con un backup verificado: el DDL de T045, los roles de T049 y los cierres históricos de T060. Verificar que los saldos de las cuentas no cambien (SC-005) y reiniciar con el launcher.
+- [ ] T089 Actualizar la memoria (`project_modulo_ganadero_052.md`) y dejar un traspaso en `specs/052-modulo-ganadero/traspaso-<fecha>.md`.
+- [ ] T090 Verificación independiente de Codex de cada commit E2 (datos frescos en LocalDB y pantallas). Se cierra solo con su evidencia.
+
+## Dependencies E2
+- **Phase 7 → Phase 8:** las dos fases de base bloquean todo lo demás.
+- **US3 (Phase 9):**
+  - T050 y T051 → T052 → T053 y T054;
+  - T055 → T056 → T057 y T058 → T059 → T061;
+  - T060 depende de T045;
+  - T062 depende de T056.
+- **US4 (Phase 10):**
+  - T064 y T065 → T067 → T068, T069 y T070;
+  - T066 y T072 dependen de T048;
+  - T071 es independiente;
+  - T073 → T074.
+- **FR-023 (Phase 11):** depende de T058 (valuación confirmada en el resultado).
+- **Celular (Phase 12):** depende de T049 y T067; T091 → T092 → T093, y T091 depende de T046.
+- **Polish (Phase 13):** T088 va antes del uso real; T090, después de cada commit.
+
+## Parallel examples E2
+- T051 junto con T050; T053 junto con T054.
+- T064, T065 y T071, que van en archivos distintos.
+- T078 junto con Phase 10, una vez hecha T058.
+- T082, T083 y T091 juntas.
+
+## Implementation strategy E2
+1. **MVP de la etapa 2:** Phases 7 y 8, más US3 (valuación confirmada del 31/03/2027 y los cierres históricos). Es lo que necesita el Estudio para el balance.
+2. **Después:** US4 Sanidad, que reemplaza la planilla "Req Vacunas" (SC-002).
+3. **Luego:** FR-023 y la carga desde el celular.
+4. **Cierre de cada incremento:** un commit local más la verificación de Codex (T090) antes de seguir con el próximo.

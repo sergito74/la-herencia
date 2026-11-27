@@ -228,12 +228,16 @@ def _imputacion() -> list[dict]:
 # ---------- Forrajes ----------
 
 def _forrajes(hoy: date) -> list[dict]:
-    from src.features.ganaderia import reservas
+    from src.features.ganaderia import forrajes, reservas
 
     return [_caso("reserva_sin_consumo", r["id"],
                   f"Silo maíz {r['campania']} ({r['fuente']}): sin consumo registrado; se estima consumido en el "
                   "ejercicio siguiente al de confección", "/ganaderia/stock")
-            for r in reservas.reservas(hoy)["items"] if r["estado"] != "Registrado"]
+            for r in reservas.reservas(hoy)["items"] if r["estado"] != "Registrado"] + [
+        _caso("cosecha_ganadera_sin_destino", c["id"],
+              f"{c['cultivo']} {c['campania']}: cosecha del {str(c['fecha'])[:10]} sin destino registrado "
+              "(no se sabe si fue para la hacienda o se vendió)", "/produccion/resultado-cultivo")
+        for c in forrajes.cosechas_sin_destino()]
 
 
 GRUPOS = [("Ventas", lambda h: _ventas()), ("Consignatarios", _consignatarios), ("Stock", _stock),

@@ -156,7 +156,7 @@ def periodo(anio: int, vista: str = "ejercicio", forrajes_cache: list | None = N
     propio = not establecimiento or establecimiento == CAMPO_PRINCIPAL
     for fo in ([] if not propio else forrajes_cache if forrajes_cache is not None else costos.forrajes(anio, anio, vista)):
         if fo["periodo"] == anio:
-            suma("Alimentacion", fo["rubro"], fo["pesos"], fo["usd"],
+            suma(fo.get("grupo", "Alimentacion"), fo["rubro"], fo["pesos"], fo["usd"],
                  {"fecha": None, "documento": f"{fo['cultivo']} {fo['campania']}", "contacto": fo["detalle"],
                   "importe": round(fo["pesos"], 2), "enlace": "/produccion/resultado-cultivo"})
     pp = costos.personal_permanente(desde, hasta)
