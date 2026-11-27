@@ -30,6 +30,8 @@ Uso (desde backend/):  .venv/Scripts/python.exe -m scripts.importar_extractos [-
 
 from __future__ import annotations
 
+import hashlib
+import json
 import re
 import sys
 from collections import Counter, defaultdict
@@ -38,7 +40,7 @@ from pathlib import Path
 
 import pdfplumber
 
-from src.db.connection import execute_write_transaction, fetch_all
+from src.db.connection import bank_statement_import_transaction, execute_write_transaction, fetch_all
 from src.features.tesoreria import confirmacion_carga, excel_import
 
 CARPETA_BNA = Path(r"C:\Users\Sergio\Dropbox\Giamigli de Bolivar SA\Bancos\BNA\Extractos")
@@ -337,23 +339,26 @@ def detectar_banco(lineas: list[str]) -> str | None:
     return None
 
 
-def _analizar(nombre: str, contenido: bytes) -> tuple[str, list[dict], int]:
-    """(banco, movimientos nuevos con contacto propuesto, cantidad ya cargada). No escribe nada."""
+def _parsear(nombre: str, contenido: bytes) -> tuple[str, list[dict]]:
+    """(banco, TODOS los movimientos del extracto hasta ayer, con contacto propuesto).
+
+    TEC-007: ya no deduplica acá. La deduplicación (contra lo ya guardado) y el
+    registro de la carga pasan a compartir el bloqueo por banco y la transacción
+    con la vía Excel (`confirmacion_carga.emparejar`). No escribe nada."""
     lineas = _lineas(contenido)
     banco = detectar_banco(lineas)
     hoy = date.today()
     if banco == "galicia":
         todos = leer_galicia_pdf(contenido, nombre)
-        nuevos = asignar_galicia([m for m in nuevos_galicia(todos) if m["fecha"] < hoy])
+        movs = asignar_galicia([m for m in todos if m["fecha"] < hoy])
     elif banco == "bna":
         todos = leer_bna_pdf(lineas, nombre)
-        nuevos = asignar_bna([m for m in nuevos_bna(todos) if m["fecha"] < hoy])
+        movs = asignar_bna([m for m in todos if m["fecha"] < hoy])
     else:
         raise ValueError(["No se reconoce el extracto: por ahora se leen los resúmenes PDF de Galicia y del BNA."])
     if not todos:
         raise ValueError(["No se encontraron movimientos en el extracto."])
-    _marcar_canjes(banco, nuevos)
-    return banco, nuevos, len(todos) - len(nuevos)
+    return banco, movs
 
 
 # --- Canjes de socio pendientes (04/11/2026) ------------------------------------
@@ -423,33 +428,97 @@ def _salida(banco: str, nuevos: list[dict], ya: int) -> dict:
             "contacto": nom.get(m["idContacto"]) if m["idContacto"] else None,
             "sinContacto": m["idContacto"] is None,
             "detalle": " · ".join(str(x) for x in (m.get("leyendas") or []) if x)[:120] or None,
+            "fundamento": m.get("fundamento"),  # TEC-007/FR-019: por qué se importó sin confirmar coincidencia
         })
     return {"banco": "Galicia" if banco == "galicia" else "Banco Nación", "nuevos": movs, "yaCargados": ya}
 
 
-def _leer(nombre: str, contenido: bytes) -> tuple[str, list[dict], int]:
+def _parsear_seguro(nombre: str, contenido: bytes) -> tuple[str, list[dict]]:
     try:
-        return _analizar(nombre, contenido)
+        return _parsear(nombre, contenido)
     except RuntimeError as e:  # la cadena de saldos no cierra: no se carga nada
         raise ValueError([f"El extracto no se pudo leer bien ({e}). No se cargó nada."]) from e
 
 
 def previsualizar(nombre: str, contenido: bytes) -> dict:
-    return _salida(*_leer(nombre, contenido))
+    """Movimientos nuevos vs. ya cargados, sin escribir (TEC-007: mismo emparejamiento que la confirmación)."""
+    banco, movs = _parsear_seguro(nombre, contenido)
+    empates = confirmacion_carga.emparejar(banco, movs, "pdf", confirmacion_carga._cuenta_de(banco))
+    nuevos = [{**m, "fundamento": empates[k]["fundamento"]} for k, m in enumerate(movs) if empates[k]["estado"] == "insertado"]
+    omitidos = sum(1 for e in empates if e["estado"] == "omitido")
+    return _salida(banco, nuevos, omitidos)
 
 
 def confirmar(nombre: str, contenido: bytes) -> dict:
-    banco, nuevos, ya = _leer(nombre, contenido)
-    if banco == "galicia":
-        grabar([], nuevos, "extracto-pdf-galicia")
-    else:
-        grabar(nuevos, [], "extracto-pdf-bna")
-    vinculados = _vincular_canjes(banco, nuevos)
-    _guardar_copia(banco, nombre, contenido)
-    from src.features.tesoreria import auto_conciliacion  # 19/11/2026: Ley 25.413 se concilia sola
+    """Confirma la carga de un resumen PDF (TEC-007): deduplicación unificada, bloqueo por banco,
+    registro en el historial (`Origen='pdf'`) y trazabilidad, todo en una transacción (FR-021/FR-022)."""
+    banco, movs = _parsear_seguro(nombre, contenido)
+    huella = hashlib.sha256(contenido).hexdigest()
+    with bank_statement_import_transaction(banco):
+        resultado = _confirmar_pdf_en_transaccion(banco, nombre, movs, huella)
+    if not resultado.get("reprocesado"):
+        _guardar_copia(banco, nombre, contenido)
+        from src.features.tesoreria import auto_conciliacion  # 19/11/2026: Ley 25.413 se concilia sola
 
-    auto_conciliacion.conciliar_en_segundo_plano()
-    return {**_salida(banco, nuevos, ya), "grabados": len(nuevos), "canjesVinculados": vinculados}
+        auto_conciliacion.conciliar_en_segundo_plano()
+    return resultado
+
+
+def _confirmar_pdf_en_transaccion(banco: str, nombre: str, movs: list[dict], huella: str) -> dict:
+    tabla_banco = "BNA" if banco == "bna" else "Galicia"
+    cuenta = confirmacion_carga._cuenta_de(banco)
+
+    previa = confirmacion_carga._carga_existente(banco, cuenta, "pdf", huella)
+    if previa is not None:  # reintento del mismo archivo (FR-020): sin escribir
+        # Devuelve EXACTAMENTE el resultado original de la primera carga
+        # (`nuevos` con sus fundamentos, `yaCargados`, `grabados`,
+        # `canjesVinculados`), que quedó persistido en `ResultadoJson`. No se
+        # reconstruye `nuevos` ni se consultan contactos (`nombres()`), y no se
+        # escribe nada; solo se marca `reprocesado`.
+        guardado = json.loads(previa["resultadoJson"])
+        return {**guardado, "reprocesado": True}
+
+    empates = confirmacion_carga.emparejar(banco, movs, "pdf", cuenta)
+    insertados = [{**movs[k], "fundamento": empates[k]["fundamento"]}
+                  for k in range(len(movs)) if empates[k]["estado"] == "insertado"]
+    omitidos = sum(1 for e in empates if e["estado"] == "omitido")
+    _marcar_canjes(banco, insertados)
+    n = len(insertados)
+
+    stmts: list = []
+    for m in insertados:
+        if banco == "bna":
+            stmts.append(("INSERT INTO dbo.[Movimientos BNA] ([Fecha / Hora Mov#], [Nro# Comprobante], Concepto, "
+                          "Importe, IdContacto, IdCuentaBancaria) OUTPUT INSERTED.IdMovimientoBNA VALUES (?, ?, ?, ?, ?, ?)",
+                          (m["fecha"], float(m["comprobante"]) if m["comprobante"] else None, m["concepto"],
+                           m["importe"], m.get("idContacto"), int(cuenta))))
+        else:
+            stmts.append(("INSERT INTO dbo.[Movimientos Galicia] (Fecha, [Descripción], [Débitos], [Créditos], "
+                          "[Número de Comprobante], Saldo, IdContacto) OUTPUT INSERTED.IdMovimiento VALUES (?, ?, ?, ?, ?, ?, ?)",
+                          (m["fecha"], m["descripcion"], m.get("debitos") or None, m.get("creditos") or None,
+                           confirmacion_carga._to_float_or_none(m.get("numeroComprobante")), m.get("saldo"), m.get("idContacto"))))
+    stmts.append(lambda r: (
+        "INSERT INTO dbo.CargasResumenBancario (Banco, NombreArchivo, CantidadCargados, CantidadOmitidosDuplicado, "
+        "CantidadOmitidosIncompletos, Origen, Cuenta, HuellaSha256) OUTPUT INSERTED.IdCarga VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+        (tabla_banco, nombre, n, omitidos, 0, "pdf", cuenta, huella)))
+    for i, m in enumerate(insertados):
+        stmts.append(lambda r, i=i, f=m.get("fundamento"): (
+            "INSERT INTO dbo.CargasResumenBancario_Movimientos (IdCarga, Banco, IdMovimiento, Fundamento) VALUES (?, ?, ?, ?)",
+            (r[n], tabla_banco, r[i], f)))
+    resultados = execute_write_transaction(stmts)
+
+    vinculados = _vincular_canjes(banco, insertados)
+    resultado = {**_salida(banco, insertados, omitidos), "idCarga": resultados[n],
+                 "grabados": n, "canjesVinculados": vinculados, "reprocesado": False}
+    # FR-020: persistir el resultado original completo (sin `reprocesado`) para
+    # devolverlo intacto ante un reintento del mismo archivo, sin reconstruir
+    # `nuevos` ni reconsultar contactos. Dentro del mismo bloqueo/transacción
+    # por banco (reusa la conexión activa): si algo falla, también revierte.
+    execute_write_transaction([(
+        "UPDATE dbo.CargasResumenBancario SET ResultadoJson = ? WHERE IdCarga = ?",
+        (json.dumps({k: v for k, v in resultado.items() if k != "reprocesado"}), resultados[n]),
+    )])
+    return resultado
 
 
 def _guardar_copia(banco: str, nombre: str, contenido: bytes) -> None:

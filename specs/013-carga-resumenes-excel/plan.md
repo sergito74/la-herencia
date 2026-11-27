@@ -81,6 +81,25 @@ frontend/
 
 **Structure Decision**: extiende el feature existente `backend/src/features/tesoreria/` (mismo patrón que 003) en vez de crear un feature nuevo — es la continuación directa de esa spec, comparte router, schemas y el parseo de Excel. Un módulo nuevo (`confirmacion_carga.py`) separa la lógica de deduplicación/persistencia del parseo puro (`excel_import.py`), manteniendo cada archivo con una sola responsabilidad.
 
+## Alcance TEC-007 (26/11/2026) — emparejamiento automático unificado Excel/PDF
+
+Tramo de corrección posterior a la entrega original, derivado de la auditoría (`auditoria/ESTADO_AUDITORIA.md` → "Regla automática para TEC-007") y la decisión de Sergio del 26/11/2026. Diseño registrado en `research.md §6`, requisitos FR-014..FR-022, criterios SC-006..SC-009. **Esta fase entrega diseño, tareas y criterios verificables; no modifica código de aplicación.**
+
+Archivos que tocará la implementación (cuando se autorice):
+
+- `backend/src/features/tesoreria/confirmacion_carga.py` — clave de emparejamiento unificada (banco+cuenta, uno a uno, sin comprobante entre formatos) y marca de `fundamento` cuando se importa sin coincidencia confirmable.
+- `backend/src/features/tesoreria/extractos_pdf.py` — la vía PDF (`confirmar`/`grabar`) pasa a tomar `bank_statement_import_transaction(banco)`, registrar `CargasResumenBancario`/`_Movimientos` (origen `pdf`) y usar la deduplicación unificada; **sin cambiar** el parseo del PDF ni la asignación automática de contacto.
+- `backend/src/db/connection.py` — reusa `bank_statement_import_transaction` ya existente (TEC-004); sin primitiva nueva.
+- `backend/scripts/crear_tablas_carga_resumenes.py` — migración idempotente para origen, cuenta, huella, fundamento y `ResultadoJson` (resultado original de la confirmación PDF; data-model.md).
+
+Correcciones de la auditoría (27/11/2026): **FR-015** — en BNA, `emparejar` deduplica solo contra existentes de la **misma cuenta comprobada**; una fila histórica de `IdCuentaBancaria` NULL (cuenta desconocida) no absorbe una entrante de cuenta conocida (preserva omisiones históricas con cuenta verificada y las regresiones de TEC-006). **FR-020** — el reintento de un PDF devuelve **exactamente** el resultado original (persistido en `ResultadoJson` en la primera carga), sin reconstruir `nuevos` ni consultar contactos y sin escribir.
+- `backend/src/features/tesoreria/repository.py` + `schemas.py` + `router.py` — `origen`/`fundamento` en historial y en la respuesta de la vía PDF; `idCarga` para movimientos PDF.
+- `frontend/src/components/tesoreria/CargaExcel.tsx` / historial de cargas — mostrar origen (en palabras de negocio) y, cuando exista, el fundamento de las filas importadas sin coincidencia. Sin términos internos (premisa 27/10/2026).
+
+Constitución: sin cambios de principio. Toda escritura sigue contra `WC`; la migración de columnas es idempotente y aditiva (I/II, VII). Trazabilidad reforzada (IV). Las pruebas usan datos sintéticos en LocalDB privada, nunca `WC` de producción (II).
+
+Fuera de alcance de TEC-007: persistir el saldo del BNA (habilitaría el ancla de secuencia para BNA; mejora futura), TEC-008 (forma del HTTP 422), y cualquier cambio al parseo o a la asignación de contacto de la vía PDF.
+
 ## Complexity Tracking
 
 *Sin violaciones — sección no aplica.*

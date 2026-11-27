@@ -35,6 +35,7 @@ class MovimientoBNA(BaseModel):
     idContacto: int | None = None
     contacto: str | None = None
     idCarga: int | None = None
+    fundamento: str | None = None
     numeroCuentaBancaria: str | None = None
     certezaCuenta: str | None = None
     saldo: float | None = None
@@ -57,6 +58,7 @@ class MovimientoGalicia(BaseModel):
     idContacto: int | None = None
     contacto: str | None = None
     idCarga: int | None = None
+    fundamento: str | None = None
     estadoConciliacion: str | None = None
 
 
@@ -197,6 +199,7 @@ class ExcelConfirmacionResponse(BaseModel):
     omitidosDuplicado: int | None = None
     omitidosIncompletos: int | None = None
     total: int | None = None
+    reprocesado: bool | None = None  # TEC-007/FR-020: el mismo archivo ya se había confirmado
 
 
 class CargaResumen(BaseModel):
@@ -206,6 +209,7 @@ class CargaResumen(BaseModel):
     insertados: int
     omitidosDuplicado: int
     omitidosIncompletos: int
+    origen: str | None = None  # TEC-007: 'excel' | 'pdf'
 
 
 class CargasResponse(BaseModel):

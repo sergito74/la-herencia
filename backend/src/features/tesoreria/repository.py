@@ -51,6 +51,7 @@ MEDIOS_CONFIG: dict[str, MedioConfig] = {
             "idContacto": "IdContacto",
             "contacto": "COALESCE((SELECT _cx.[Razon Social] FROM dbo.Contactos _cx WHERE _cx.IdContacto = NULLIF([Movimientos BNA].IdContacto, 0)), [Movimientos BNA].Contacto)",
             "idCarga": "_crm_bna.IdCarga",
+            "fundamento": "_crm_bna.Fundamento",  # TEC-007/FR-019: por qué se importó sin confirmar coincidencia
             # El BNA cambio de numero de cuenta 3 veces con el tiempo; hasta
             # 2026-09 todo se cargaba como si fuera una sola cuenta
             # (`separar_cuentas_bna.py` reconstruyo IdCuentaBancaria para el
@@ -96,6 +97,7 @@ MEDIOS_CONFIG: dict[str, MedioConfig] = {
             "idContacto": "IdContacto",
             "contacto": "COALESCE((SELECT _cx.[Razon Social] FROM dbo.Contactos _cx WHERE _cx.IdContacto = NULLIF([Movimientos Galicia].IdContacto, 0)), [Movimientos Galicia].Contacto)",
             "idCarga": "_crm_gal.IdCarga",
+            "fundamento": "_crm_gal.Fundamento",  # TEC-007/FR-019
         },
         extra_join=(
             "LEFT JOIN dbo.CargasResumenBancario_Movimientos _crm_gal "
@@ -287,7 +289,8 @@ def listar_cargas(banco: str) -> list[dict]:
         SELECT IdCarga AS idCarga, NombreArchivo AS nombreArchivo,
                FechaHoraCarga AS fechaHoraCarga, CantidadCargados AS cargados,
                CantidadOmitidosDuplicado AS omitidosDuplicado,
-               CantidadOmitidosIncompletos AS omitidosIncompletos
+               CantidadOmitidosIncompletos AS omitidosIncompletos,
+               Origen AS origen
         FROM dbo.CargasResumenBancario
         WHERE Banco = ?
         ORDER BY FechaHoraCarga DESC

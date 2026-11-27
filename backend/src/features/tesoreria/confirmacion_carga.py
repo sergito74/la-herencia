@@ -14,6 +14,7 @@ only against the date range actually present in the uploaded file.
 
 from __future__ import annotations
 
+import hashlib
 import re
 from datetime import date, datetime, timedelta
 
@@ -71,29 +72,6 @@ def _norm_comprobante(valor) -> str:
         return str(valor).strip()
 
 
-def _clave_movimiento_bna(fila: dict) -> tuple:
-    return (
-        _norm_fecha(fila.get("fecha")),
-        _norm_monto(fila.get("importe")),
-        _normalizar_concepto(fila.get("concepto")),
-        _norm_comprobante(fila.get("comprobante")),
-    )
-
-
-def _clave_movimiento_galicia(fila: dict) -> tuple:
-    return (
-        _norm_fecha(fila.get("fecha")),
-        _norm_monto(fila.get("debitos")),
-        _norm_monto(fila.get("creditos")),
-        _normalizar_concepto(fila.get("descripcion")),
-        _norm_comprobante(fila.get("numeroComprobante")),
-    )
-
-
-def _clave_movimiento(banco: str, fila: dict) -> tuple:
-    return _clave_movimiento_bna(fila) if banco == "bna" else _clave_movimiento_galicia(fila)
-
-
 def _es_completa(banco: str, fila: dict) -> bool:
     if fila.get("fecha") is None:
         return False
@@ -116,49 +94,169 @@ def _rango_existentes(fechas: list[date]) -> tuple[datetime, datetime | None]:
 
 
 def _existentes_del_rango(banco: str, movimientos: list[dict]) -> list[dict]:
+    """Movimientos ya guardados del mismo banco en el rango de fechas del archivo.
+
+    TEC-007: trae además el formato (`Origen` de la carga que lo originó, `NULL`
+    para filas históricas/manuales) y el saldo, que son las anclas del
+    emparejamiento entre formatos (research.md §6)."""
     fechas = [_norm_fecha(m["fecha"]) for m in movimientos if m.get("fecha") is not None]
     if not fechas:
         return []
     inicio, fin = _rango_existentes(fechas)
-    columna = "[Fecha / Hora Mov#]" if banco == "bna" else "Fecha"
+    columna = "m.[Fecha / Hora Mov#]" if banco == "bna" else "m.Fecha"
     filtro = f"{columna} >= ?" + (f" AND {columna} < ?" if fin is not None else "")
     params = (inicio, fin) if fin is not None else (inicio,)
     if banco == "bna":
         sql = f"""
-            SELECT [Fecha / Hora Mov#] AS fecha, Importe AS importe,
-                   Concepto AS concepto, [Nro# Comprobante] AS comprobante
-            FROM dbo.[Movimientos BNA]
+            SELECT m.[Fecha / Hora Mov#] AS fecha, m.Importe AS importe,
+                   m.Concepto AS concepto, m.[Nro# Comprobante] AS comprobante,
+                   m.IdCuentaBancaria AS idCuenta, CAST(NULL AS float) AS saldo,
+                   c.Origen AS formato
+            FROM dbo.[Movimientos BNA] m
+            LEFT JOIN dbo.CargasResumenBancario_Movimientos v
+                ON v.Banco = 'BNA' AND v.IdMovimiento = m.IdMovimientoBNA
+            LEFT JOIN dbo.CargasResumenBancario c ON c.IdCarga = v.IdCarga
             WHERE {filtro}
         """
     else:
         sql = f"""
-            SELECT Fecha AS fecha, [Débitos] AS debitos, [Créditos] AS creditos,
-                   [Descripción] AS descripcion, [Número de Comprobante] AS numeroComprobante
-            FROM dbo.[Movimientos Galicia]
+            SELECT m.Fecha AS fecha, m.[Débitos] AS debitos, m.[Créditos] AS creditos,
+                   m.[Descripción] AS descripcion, m.[Número de Comprobante] AS numeroComprobante,
+                   m.Saldo AS saldo, c.Origen AS formato
+            FROM dbo.[Movimientos Galicia] m
+            LEFT JOIN dbo.CargasResumenBancario_Movimientos v
+                ON v.Banco = 'Galicia' AND v.IdMovimiento = m.IdMovimiento
+            LEFT JOIN dbo.CargasResumenBancario c ON c.IdCarga = v.IdCarga
             WHERE {filtro}
         """
     return fetch_all(sql, params)
 
 
-def detectar_duplicados(banco: str, movimientos: list[dict]) -> list[bool]:
-    """Return, per index of `movimientos`, whether it already exists in `WC`.
+def _campos(banco: str, fila: dict) -> dict:
+    """Campos normalizados para emparejar, comunes a Excel y PDF."""
+    if banco == "bna":
+        montos = (_norm_monto(fila.get("importe")),)
+        texto = _normalizar_concepto(fila.get("concepto"))
+        comprobante = _norm_comprobante(fila.get("comprobante"))
+    else:
+        montos = (_norm_monto(fila.get("debitos")), _norm_monto(fila.get("creditos")))
+        texto = _normalizar_concepto(fila.get("descripcion"))
+        comprobante = _norm_comprobante(fila.get("numeroComprobante"))
+    return {
+        "fecha": _norm_fecha(fila.get("fecha")),
+        "montos": montos,
+        "texto": texto,
+        "comprobante": comprobante,
+        "saldo": _norm_monto(fila.get("saldo")),
+        "formato": fila.get("formato"),
+        "idCuenta": fila.get("idCuenta"),
+    }
 
-    19/11/2026: sin el número de comprobante. El mismo movimiento cargado desde el PDF trae otro número (el Excel del
-    Nación muestra "1699", el PDF "26103001") y se marcaba como nuevo: se duplicaba. Se compara fecha + importe +
-    concepto, contando repeticiones (dos gravámenes iguales el mismo día son dos movimientos)."""
-    from collections import Counter
 
-    sin_comprobante = lambda fila: _clave_movimiento(banco, fila)[:-1]
-    disponibles = Counter(sin_comprobante(fila) for fila in _existentes_del_rango(banco, movimientos))
-    salida = []
+_SIN_SALDO = "sin saldo utilizable ni comprobante común entre formatos"
+
+
+def _fundamento(banco: str) -> str:
+    banco_txt = "BNA sin saldo persistido" if banco == "bna" else "Galicia"
+    return f"Importado sin coincidencia confirmable: {banco_txt} {_SIN_SALDO}."
+
+
+def emparejar(
+    banco: str, movimientos: list[dict], formato: str = "excel", cuenta: int | str | None = None
+) -> list[dict]:
+    """Resuelve cada fila entrante contra lo ya guardado (TEC-007, FR-014..FR-019).
+
+    Devuelve, por fila, `{"estado": "omitido"|"insertado", "fundamento": str|None}`:
+
+    - **Mismo formato** (p. ej. dos cargas de Excel): coincide por fecha +
+      importe/(débito,crédito) + concepto/descripción + comprobante solo si
+      ambos lados lo traen (FR-016). Comprobantes distintos con el resto igual
+      son movimientos distintos.
+    - **Entre formatos** (Excel↔PDF): el ancla es el saldo del extracto
+      (fecha + importes + saldo); el comprobante nunca se usa (FR-017). En el
+      BNA, que no persiste saldo, la terna fecha+importe+concepto solo marca
+      candidatos: si no hay saldo que confirme, la fila se importa igual y se
+      registra el fundamento (FR-019).
+    - Emparejamiento **uno a uno** por disponibilidad: cada existente absorbe a
+      lo sumo una fila entrante (FR-018)."""
+    existentes = _existentes_del_rango(banco, movimientos)
+    disponibles = [_campos(banco, e) for e in existentes]
+    if cuenta is not None and banco == "bna":
+        # FR-015: una fila histórica de cuenta DESCONOCIDA (`IdCuentaBancaria`
+        # NULL) no puede absorber una entrante de cuenta conocida — podría ser
+        # de otra cuenta del BNA, y perderíamos un movimiento legítimo. Solo se
+        # deduplica contra existentes de la MISMA cuenta comprobada: las que
+        # insertó la vía Excel/PDF con su `IdCuentaBancaria` y las históricas
+        # cuya cuenta se reconstruyó (p. ej. `separar_cuentas_bna.py`). Así se
+        # conservan las omisiones históricas con cuenta verificada y las
+        # regresiones de TEC-006 (reconfirmar el mismo Excel deduplica).
+        disponibles = [e for e in disponibles if e["idCuenta"] is not None and str(e["idCuenta"]) == str(cuenta)]
+    usados = [False] * len(disponibles)
+
+    def _mismo_formato(e: dict) -> bool:
+        """Mismo formato de origen (FR-016). Una fila histórica/manual (sin
+        `Origen` conocido) se trata como del mismo mundo que el Excel: las
+        cargas anteriores a la vía PDF venían del importador de Excel o de
+        altas manuales, así que reconfirmar ese Excel debe deduplicar contra
+        ellas (TEC-006). Frente a un PDF, en cambio, no hay evidencia de que
+        compartan numeración: es un cruce entre formatos (FR-017/FR-019)."""
+        if formato is None:
+            return False
+        return e["formato"] == formato or (e["formato"] is None and formato == "excel")
+
+    resultados: list[dict] = []
     for fila in movimientos:
-        k = sin_comprobante(fila)
-        if disponibles[k] > 0:
-            disponibles[k] -= 1
-            salida.append(True)
+        ci = _campos(banco, fila)
+        match_idx = None
+        candidato = False
+        # 1) Mismo formato: duplicado confirmable por fecha + importe + concepto
+        #    (+ comprobante solo si ambos lo traen). Uno a uno (FR-016/FR-018).
+        for j, e in enumerate(disponibles):
+            if usados[j] or not _mismo_formato(e):
+                continue
+            if ci["fecha"] != e["fecha"] or ci["montos"] != e["montos"] or ci["texto"] != e["texto"]:
+                continue
+            if ci["comprobante"] and e["comprobante"] and ci["comprobante"] != e["comprobante"]:
+                continue  # misma plata/fecha/concepto, comprobante distinto = otro movimiento
+            match_idx = j
+            break
+        # 2) Entre formatos: el ancla es el saldo del extracto, nunca el
+        #    comprobante (FR-017). Solo confirma una omisión si hay UNA sola
+        #    correspondencia por saldo (uno a uno única); con cero, varias o
+        #    sin saldo utilizable queda como candidato y se importa con
+        #    fundamento (FR-019), para no perder un movimiento legítimo.
+        if match_idx is None:
+            cruzados = [
+                j for j, e in enumerate(disponibles)
+                if not usados[j] and not _mismo_formato(e)
+                and ci["fecha"] == e["fecha"] and ci["montos"] == e["montos"]
+            ]
+            con_saldo = [
+                j for j in cruzados
+                if ci["saldo"] is not None and disponibles[j]["saldo"] is not None
+                and ci["saldo"] == disponibles[j]["saldo"]
+            ]
+            if len(con_saldo) == 1:
+                match_idx = con_saldo[0]  # correspondencia única por saldo (FR-017)
+            elif cruzados:
+                candidato = True  # hay parecidos pero sin evidencia única: se importa con fundamento (FR-019)
+        if match_idx is not None:
+            usados[match_idx] = True
+            resultados.append({"estado": "omitido", "fundamento": None})
+        elif candidato:
+            resultados.append({"estado": "insertado", "fundamento": _fundamento(banco)})
         else:
-            salida.append(False)
-    return salida
+            resultados.append({"estado": "insertado", "fundamento": None})
+    return resultados
+
+
+def detectar_duplicados(banco: str, movimientos: list[dict], formato: str = "excel") -> list[bool]:
+    """Compatibilidad: por índice, si la fila ya existe (se omitirá como duplicado).
+
+    Usa el emparejamiento unificado de TEC-007 (`emparejar`): una fila importada
+    con fundamento (FR-019) NO es un duplicado — se inserta —, así que cuenta
+    como `False` acá (se verá como "nuevo" en la vista previa)."""
+    return [r["estado"] == "omitido" for r in emparejar(banco, movimientos, formato)]
 
 
 def previsualizar_confirmacion(banco: str, filename: str, contenido: bytes) -> dict:
@@ -258,6 +356,29 @@ def _to_float_or_none(valor) -> float | None:
         return None
 
 
+GALICIA_CUENTA = "CC79883834"  # Galicia opera con una sola cuenta corriente
+
+
+def _cuenta_de(banco: str) -> str:
+    return str(_id_cuenta_bna_vigente()) if banco == "bna" else GALICIA_CUENTA
+
+
+def _carga_existente(banco: str, cuenta: str, formato: str, huella: str) -> dict | None:
+    """Identidad del archivo ya confirmado (FR-020): mismos bytes, banco, cuenta
+    y formato. El nombre del archivo no forma parte de la identidad."""
+    tabla_banco = "BNA" if banco == "bna" else "Galicia"
+    fila = fetch_one(
+        "SELECT IdCarga AS idCarga, CantidadCargados AS cargados, "
+        "CantidadOmitidosDuplicado AS omitidosDuplicado, "
+        "CantidadOmitidosIncompletos AS omitidosIncompletos, "
+        "ResultadoJson AS resultadoJson "
+        "FROM dbo.CargasResumenBancario "
+        "WHERE Banco = ? AND Cuenta = ? AND Origen = ? AND HuellaSha256 = ?",
+        (tabla_banco, cuenta, formato, huella),
+    )
+    return fila
+
+
 def confirmar_carga(banco: str, filename: str, contenido: bytes) -> dict:
     """Re-parse, deduplicate and persist a BNA/Galicia summary (US1/US2, FR-001..FR-006)."""
     if banco not in BANCOS:
@@ -268,77 +389,93 @@ def confirmar_carga(banco: str, filename: str, contenido: bytes) -> dict:
         return {"valido": False, "errores": preview["errores"]}
 
     movimientos = preview["movimientosPrevisualizados"]
-    # TEC-004: el bloqueo por banco se toma ANTES de leer los existentes, y la
-    # lectura, los INSERT de movimientos, la carga y los vínculos usan la misma
-    # conexión y transacción. Una segunda confirmación simultánea del mismo
-    # banco espera y ve los movimientos ya confirmados por la primera.
+    huella = hashlib.sha256(contenido).hexdigest()
+    # TEC-004/TEC-007: el bloqueo por banco se toma ANTES de leer los existentes
+    # y la identidad del archivo, y la lectura, los INSERT de movimientos, la
+    # carga y los vínculos usan la misma conexión y transacción. Una segunda
+    # confirmación simultánea del mismo banco espera y ve lo ya confirmado.
     with bank_statement_import_transaction(banco):
-        resultado = _confirmar_en_transaccion(banco, filename, movimientos)
+        resultado = _confirmar_en_transaccion(banco, filename, movimientos, "excel", huella)
 
-    # Recién con la transacción confirmada (19/11/2026: Ley 25.413 se concilia sola).
-    from src.features.tesoreria import auto_conciliacion
+    # Recién con la transacción confirmada, y solo si fue una carga nueva
+    # (FR-021): el reintento del mismo archivo no vuelve a conciliar.
+    if not resultado.get("reprocesado"):
+        from src.features.tesoreria import auto_conciliacion  # 19/11/2026: Ley 25.413 se concilia sola
 
-    auto_conciliacion.conciliar_en_segundo_plano()
+        auto_conciliacion.conciliar_en_segundo_plano()
     return resultado
 
 
-def _confirmar_en_transaccion(banco: str, filename: str, movimientos: list[dict]) -> dict:
-    completos_idx = [i for i, m in enumerate(movimientos) if _es_completa(banco, m)]
-    duplicados = detectar_duplicados(banco, [movimientos[i] for i in completos_idx])
-    duplicado_por_idx = dict(zip(completos_idx, duplicados, strict=True))
-
-    nuevos = [
-        movimientos[i]
-        for i in completos_idx
-        if not duplicado_por_idx[i]
-    ]
-    omitidos_duplicado = sum(1 for v in duplicado_por_idx.values() if v)
-    omitidos_incompletos = len(movimientos) - len(completos_idx)
-
+def _confirmar_en_transaccion(
+    banco: str, filename: str, movimientos: list[dict], formato: str, huella: str
+) -> dict:
     tabla_banco = "BNA" if banco == "bna" else "Galicia"
+    cuenta = _cuenta_de(banco)
+
+    # Reintento del mismo archivo (FR-020): devuelve la carga original sin escribir.
+    previa = _carga_existente(banco, cuenta, formato, huella)
+    if previa is not None:
+        total = previa["cargados"] + previa["omitidosDuplicado"] + previa["omitidosIncompletos"]
+        return {
+            "valido": True,
+            "banco": banco,
+            "idCarga": previa["idCarga"],
+            "insertados": previa["cargados"],
+            "omitidosDuplicado": previa["omitidosDuplicado"],
+            "omitidosIncompletos": previa["omitidosIncompletos"],
+            "total": total,
+            "reprocesado": True,
+        }
+
+    completos_idx = [i for i, m in enumerate(movimientos) if _es_completa(banco, m)]
+    completos = [movimientos[i] for i in completos_idx]
+    empates = emparejar(banco, completos, formato, cuenta)
+
+    nuevos = [(completos[k], empates[k]["fundamento"]) for k in range(len(completos)) if empates[k]["estado"] == "insertado"]
+    omitidos_duplicado = sum(1 for e in empates if e["estado"] == "omitido")
+    omitidos_incompletos = len(movimientos) - len(completos_idx)
     n = len(nuevos)
 
     # Un único INSERT por movimiento, luego la carga, luego un vínculo por
-    # movimiento — todo en una sola transacción (FR-005) para que un fallo
-    # a mitad de camino no deje movimientos sin su carga o viceversa.
-    # `execute_write_transaction` resuelve cada callable con los resultados
-    # ya obtenidos, en orden: `resultados[0..n-1]` son los ids de movimiento
-    # y `resultados[n]` es el `IdCarga` recién insertado.
+    # movimiento — todo en una sola transacción (FR-005/FR-021) para que un
+    # fallo a mitad de camino no deje movimientos sin su carga o viceversa.
+    # `resultados[0..n-1]` son los ids de movimiento; `resultados[n]` el IdCarga.
     if banco == "bna":
-        id_cuenta_bancaria = _id_cuenta_bna_vigente()
-        statements: list = [_insert_bna_statement(fila, id_cuenta_bancaria) for fila in nuevos]
+        id_cuenta_bancaria = int(cuenta)
+        statements: list = [_insert_bna_statement(fila, id_cuenta_bancaria) for fila, _ in nuevos]
     else:
-        statements = [_insert_galicia_statement(fila) for fila in nuevos]
+        statements = [_insert_galicia_statement(fila) for fila, _ in nuevos]
     statements.append(
         lambda resultados: (
             """
             INSERT INTO dbo.CargasResumenBancario
-                (Banco, NombreArchivo, CantidadCargados, CantidadOmitidosDuplicado, CantidadOmitidosIncompletos)
+                (Banco, NombreArchivo, CantidadCargados, CantidadOmitidosDuplicado,
+                 CantidadOmitidosIncompletos, Origen, Cuenta, HuellaSha256)
             OUTPUT INSERTED.IdCarga
-            VALUES (?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
             """,
-            (tabla_banco, filename, n, omitidos_duplicado, omitidos_incompletos),
+            (tabla_banco, filename, n, omitidos_duplicado, omitidos_incompletos, formato, cuenta, huella),
         )
     )
-    for i in range(n):
+    for i, (_, fundamento) in enumerate(nuevos):
         statements.append(
-            lambda resultados, i=i: (
+            lambda resultados, i=i, fundamento=fundamento: (
                 """
-                INSERT INTO dbo.CargasResumenBancario_Movimientos (IdCarga, Banco, IdMovimiento)
-                VALUES (?, ?, ?)
+                INSERT INTO dbo.CargasResumenBancario_Movimientos (IdCarga, Banco, IdMovimiento, Fundamento)
+                VALUES (?, ?, ?, ?)
                 """,
-                (resultados[n], tabla_banco, resultados[i]),
+                (resultados[n], tabla_banco, resultados[i], fundamento),
             )
         )
 
     resultados = execute_write_transaction(statements)
-    id_carga = resultados[n]
     return {
         "valido": True,
         "banco": banco,
-        "idCarga": id_carga,
-        "insertados": len(nuevos),
+        "idCarga": resultados[n],
+        "insertados": n,
         "omitidosDuplicado": omitidos_duplicado,
         "omitidosIncompletos": omitidos_incompletos,
         "total": len(movimientos),
+        "reprocesado": False,
     }

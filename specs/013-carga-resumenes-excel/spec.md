@@ -16,6 +16,15 @@
 - Q2 (duplicados): sin una clave natural provista por el banco (ningún ID de movimiento viaja en los Excel), ¿qué combinación de campos define "el mismo movimiento" para no insertarlo dos veces? → **A: fecha + importe (o débito/crédito según el banco) + concepto/descripción normalizado (mayúsculas, espacios colapsados) + número de comprobante si existe**, comparado contra los movimientos ya persistidos de ese banco. No es una clave perfecta (dos movimientos idénticos el mismo día son indistinguibles), pero es el mismo criterio que usaría un humano revisando el resumen a ojo, y evita el caso real más común: subir el mismo archivo dos veces por error.
 - Q3 (trazabilidad): ¿se agrega una columna nueva a `Movimientos BNA`/`Movimientos Galicia` (tablas reales migradas de Access) o se registra en tablas nuevas de infraestructura de esta app? → **A: tablas nuevas en `WC`**, mismo criterio que `Tarjetas_Resumenes_Lineas_Estado` (009) — no se altera el esquema de las tablas de movimientos reales. Ver Key Entities.
 
+### Session 2026-11-26 (TEC-007 — emparejamiento automático entre lectores Excel y PDF)
+
+- Q4 (regla automática de emparejamiento): hoy conviven dos vías de carga de un mismo banco con criterios de duplicado distintos: el lector de Excel (`confirmacion_carga.detectar_duplicados`) compara **fecha + importe + concepto normalizado** (descarta el comprobante a propósito, porque el mismo movimiento numerado "1699" en el Excel del BNA aparece "26103001" en el PDF y se duplicaba), mientras que el lector de PDF (`extractos_pdf.nuevos_bna`/`nuevos_galicia`) compara **con el comprobante incluido** en BNA y **con el saldo del banco** en Galicia. Esa asimetría hace que el mismo movimiento cargado primero por una vía y después por la otra a veces se duplique y a veces no, según el orden. Además la vía PDF no toma el bloqueo por banco ni registra la carga en el historial (`CargasResumenBancario`), de modo que no hay trazabilidad ni garantía de idempotencia entre vías. ¿Cómo se resuelve? → **A (decisión de Sergio, 26/11/2026): la importación debe resolver cada fila automáticamente y terminar sin filas pendientes ni intervención del usuario.** Se unifica el criterio de emparejamiento, acotado siempre al mismo banco y la misma cuenta:
+  - **Dentro del mismo formato** (Excel contra Excel, o PDF contra PDF): fecha + importe (o débito/crédito según el banco) + concepto/descripción normalizado + número de comprobante **solo cuando ambos lados lo traen**.
+  - **Entre formatos** (Excel contra PDF, en cualquier orden): un identificador común, una equivalencia verificable, o la **posición en la secuencia de movimientos respaldada por los saldos del extracto**, cuando esos datos permitan una correspondencia **uno a uno única**. El comprobante no se usa entre formatos porque cada vía lo numera distinto.
+  - El emparejamiento es **uno a uno**: cada movimiento existente consume como mucho una fila entrante, para no pisar movimientos repetidos legítimos (p. ej. dos gravámenes iguales el mismo día).
+  - **Si la evidencia no alcanza** para confirmar una coincidencia, se **importa igual** la fila y se **registra el fundamento** (por qué se importó sin confirmar coincidencia) en el historial de importación. Esta prioridad de diseño evita perder un movimiento válido y admite explícitamente la posibilidad de un duplicado histórico cuando falta evidencia; nunca deja la fila pendiente ni le pide algo al usuario.
+  - La **repetición del mismo archivo**, aunque cambie el nombre, reutiliza el resultado confirmado y registra 0 inserciones nuevas, y el **mismo criterio aplica en los dos órdenes** de carga. La decisión de insertar y la inserción ocurren en **una transacción serializada por banco**, en **ambas vías** (Excel y PDF).
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Confirmar la carga de un resumen ya previsualizado (Priority: P1)
@@ -85,6 +94,10 @@ Un usuario administrativo, viendo un movimiento en tesorería que fue cargado po
 - ¿Qué pasa si el usuario confirma una carga y, en el medio, otro usuario también está confirmando una carga superpuesta del mismo banco? El sistema debe evitar una condición de carrera que duplique movimientos — la detección de duplicados y la inserción ocurren en una misma operación atómica contra `WC`.
 - ¿Qué pasa si la vista previa que el usuario confirma ya no coincide con el archivo original (por ejemplo, quedó obsoleta en el navegador)? La confirmación reprocesa el archivo subido en el momento de confirmar (no reutiliza una vista previa vieja en memoria del servidor), para no persistir datos que el usuario no vio realmente.
 - ¿Qué pasa con las columnas de imputación (rubro/centro de costo/destino) si vinieran en el Excel? Se ignoran igual que ya lo establece 003 (FR-006 de esa spec) — compras sigue siendo la única fuente de imputación.
+- ¿Qué pasa si el mismo movimiento llega por las dos vías (Excel y PDF) numerado distinto en el comprobante? El sistema lo omite solo si la evidencia de FR-017 confirma una correspondencia única. El comprobante de cada formato no se usa como clave cruzada. Si falta evidencia, aplica FR-019.
+- ¿Qué pasa si la evidencia no alcanza para afirmar que una fila entrante es el mismo movimiento que uno ya cargado (concepto distinto entre formatos, sin saldo utilizable, sin comprobante común)? El sistema **importa** la fila igual y **registra el fundamento** de por qué la importó sin confirmar coincidencia, en vez de dejarla pendiente o pedir una decisión. Asume el riesgo acotado de un duplicado histórico antes que perder un movimiento real (decisión de Sergio, 26/11/2026).
+- ¿Qué pasa si llegan confirmaciones en paralelo? El bloqueo por banco serializa ambas vías. El mismo archivo reutiliza su carga original; dos archivos distintos conservan historiales propios y se comparan según FR-017 a FR-019.
+- ¿Qué pasa con los movimientos históricos del BNA que no guardan saldo (la tabla `Movimientos BNA` no tiene columna de saldo) ni comprobante utilizable entre formatos? Fecha, importe y concepto normalizado solo identifican candidatos, incluso si hay uno solo. Sin evidencia adicional de FR-017, se importa con fundamento registrado.
 
 ## Requirements *(mandatory)*
 
@@ -104,6 +117,18 @@ Un usuario administrativo, viendo un movimiento en tesorería que fue cargado po
 - **FR-012**: El sistema MUST escribir exclusivamente contra `WC`, nunca contra `LaHerencia`.
 - **FR-013**: El sistema MUST dejar sin cambios el comportamiento de solo-previsualización ya existente (003 US3) para el caso en que el usuario solo quiera validar sin confirmar.
 
+#### TEC-007 — Emparejamiento automático unificado entre lectores Excel y PDF (26/11/2026)
+
+- **FR-014**: El sistema MUST resolver automáticamente cada fila de una carga (Excel o PDF) y terminar sin filas pendientes ni pedir ninguna decisión al usuario. Toda fila válida termina con uno de dos resultados: insertada (movimiento nuevo) u omitida (duplicado ya existente). Ninguna fila queda en un estado de espera (Clarifications Q4).
+- **FR-015**: El sistema MUST identificar el banco y la cuenta del movimiento **antes** de comparar, y acotar siempre la detección de duplicados al mismo banco y la misma cuenta (nunca cruzada entre bancos ni entre cuentas).
+- **FR-016**: Dentro del mismo formato de origen, el sistema MUST comparar por fecha + importe (o débito/crédito según el banco) + concepto/descripción normalizado + número de comprobante **únicamente cuando ambos lados lo traen**.
+- **FR-017**: Entre formatos distintos (Excel contra PDF, en cualquier orden de carga), el sistema MUST emparejar usando un identificador común, una equivalencia verificable o la posición en la secuencia de movimientos respaldada por los saldos del extracto, cuando esos datos permitan una correspondencia **uno a uno** única; MUST NOT usar el número de comprobante entre formatos (cada vía lo numera distinto).
+- **FR-018**: El emparejamiento MUST ser **uno a uno**: cada movimiento ya existente puede absorber como máximo una fila entrante, preservando los movimientos repetidos legítimos (p. ej. dos débitos idénticos el mismo día).
+- **FR-019**: Cuando la evidencia disponible **no alcanza** para confirmar una coincidencia, el sistema MUST importar igual la fila (no perderla, no dejarla pendiente) y MUST registrar el fundamento por el que la importó sin confirmar coincidencia, para trazabilidad y revisión posterior.
+- **FR-020**: El sistema MUST aplicar el mismo criterio de emparejamiento en **ambos órdenes** de carga (Excel→PDF y PDF→Excel) y MUST ser idempotente ante la repetición del mismo archivo aunque se renombre (mismos bytes, banco, cuenta y formato). El reintento devuelve el identificador y el resultado original, indica que ya se procesó e inserta 0 movimientos nuevos, incluso si hubo filas importadas bajo FR-019.
+- **FR-021**: En **ambas vías** (Excel y PDF), la consulta de identidad de archivo, el emparejamiento, las inserciones, el historial y los vínculos MUST ejecutarse dentro de una transacción serializada por banco. Las confirmaciones concurrentes deben producir el mismo resultado que al ejecutarlas en serie según FR-017 a FR-020. El trabajo de conciliación en segundo plano se inicia solo tras confirmar una carga nueva.
+- **FR-022**: La vía PDF MUST registrar cada carga confirmada en el mismo historial de cargas que la vía Excel (banco, archivo, fecha/hora, insertados, omitidos) y MUST dejar cada movimiento importado identificable hasta su carga de origen (misma trazabilidad que FR-007/FR-008/FR-009 para Excel).
+
 ### Key Entities *(include if feature involves data)*
 
 - **Carga de resumen (nueva, infraestructura de esta app)**: registro de cada confirmación — banco (BNA/Galicia), nombre de archivo, fecha/hora de carga, cantidad de movimientos insertados, cantidad omitidos por duplicado, cantidad omitidos por dato incompleto.
@@ -119,6 +144,10 @@ Un usuario administrativo, viendo un movimiento en tesorería que fue cargado po
 - **SC-003**: El 100% de las confirmaciones muestran, antes de escribir, el conteo de movimientos nuevos vs. omitidos, sin excepción.
 - **SC-004**: El 100% de los movimientos insertados por esta vía son identificables hasta la carga (archivo) que los originó.
 - **SC-005**: Ninguna carga concurrente del mismo banco produce movimientos duplicados, verificado confirmando el mismo archivo desde dos sesiones simultáneas.
+- **SC-006**: Cargar el mismo movimiento una vez por Excel y una vez por PDF (en cualquier orden) genera un solo movimiento cuando FR-017 confirma identidad. Si falta esa evidencia, la segunda vía aplica FR-019.
+- **SC-007**: El 100% de las filas de una carga termina con un resultado (insertada u omitida); ninguna queda pendiente ni requiere decisión del usuario.
+- **SC-008**: El 100% de las filas importadas sin poder confirmar una coincidencia quedan registradas con el fundamento por el que se importaron, consultable para auditoría.
+- **SC-009**: Un fallo en cualquier punto de una carga revierte toda la carga (0 movimientos, 0 cargas, 0 vínculos), en las dos vías.
 
 ## Assumptions
 
@@ -127,3 +156,5 @@ Un usuario administrativo, viendo un movimiento en tesorería que fue cargado po
 - Tarjetas queda fuera de esta spec — 008/009 ya tienen su propio flujo de carga de resúmenes de tarjeta, con su propia tabla y su propia lógica de conciliación, que no se toca acá.
 - No se agrega en esta spec una pantalla para asignar manualmente el contacto de un movimiento importado sin contacto (Clarifications Q1); si en el futuro se prioriza, es una spec separada.
 - Integraciones fiscales (AFIP/ARCA) y roles/permisos de usuario quedan fuera de alcance, igual que en 003.
+- TEC-007 (26/11/2026) incorpora la vía de carga por PDF (`extractos_pdf.py`, BNA y Galicia) al alcance de deduplicación, bloqueo por banco y trazabilidad de esta spec: la vía PDF deja de tener un criterio de duplicado propio y pasa a compartir el emparejamiento unificado, el historial de cargas y el bloqueo por banco. No se cambia el parseo del PDF (lectura de renglones, cadena de saldos, asignación automática de contacto): solo la detección de duplicados, la transacción y el registro de la carga.
+- La asignación automática de contacto que ya hace la vía PDF (reglas de concepto/leyenda, CUIT, historial) se conserva; TEC-007 no la toca. La vía Excel sigue insertando con contacto en blanco (FR-006). La diferencia de contacto entre vías no afecta el emparejamiento, que nunca usa el contacto como evidencia.

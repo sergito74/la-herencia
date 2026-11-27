@@ -136,7 +136,7 @@ export function CargaExcel({ archivoExterno }: { archivoExterno?: File | null } 
             {resultado.resumen.omitidosIncompletos > 0
               ? `, ${formatCantidad(resultado.resumen.omitidosIncompletos)} incompletos`
               : ""}{" "}
-            (de {formatCantidad(resultado.resumen.total)} filas).
+            (de {formatCantidad(resultado.resumen.total)} filas) — desde el Excel del banco.
           </p>
 
           {!confirmacion && (
@@ -152,9 +152,16 @@ export function CargaExcel({ archivoExterno }: { archivoExterno?: File | null } 
 
           {confirmacion && confirmacion.valido && (
             <p className="rounded-sm border border-status-success bg-status-success-bg p-2 text-sm text-status-success">
-              Carga #{confirmacion.idCarga} confirmada: {formatCantidad(confirmacion.insertados ?? 0)}{" "}
-              movimientos insertados, {formatCantidad(confirmacion.omitidosDuplicado ?? 0)} omitidos por
-              ya existir.
+              {confirmacion.reprocesado ? (
+                <>Este archivo ya se había cargado antes (carga #{confirmacion.idCarga}): no se repitió ningún movimiento.</>
+              ) : (
+                <>
+                  Carga #{confirmacion.idCarga} confirmada (desde el Excel del banco):{" "}
+                  {formatCantidad(confirmacion.insertados ?? 0)}{" "}
+                  movimientos insertados, {formatCantidad(confirmacion.omitidosDuplicado ?? 0)} omitidos por
+                  ya existir.
+                </>
+              )}
             </p>
           )}
 

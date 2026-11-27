@@ -77,12 +77,15 @@ export function CargaExtractoPdf({ archivoExterno }: { archivoExterno?: File | n
           <p className="text-sm">
             <strong>{vista.banco}</strong>: {formatCantidad(vista.nuevos.length)} movimientos nuevos
             {vista.yaCargados > 0 && `, ${formatCantidad(vista.yaCargados)} ya estaban cargados`}
+            <span className="text-ink-secondary"> · desde el PDF del resumen</span>
             {sinContacto > 0 && <span className="text-status-warning"> · {formatCantidad(sinContacto)} sin contacto (asignalo después en el movimiento)</span>}
           </p>
 
           {hecho ? (
             <p className="rounded-sm border border-status-success bg-status-success-bg p-2 text-sm text-status-success">
-              Listo: se cargaron {formatCantidad(hecho.grabados ?? 0)} movimientos de {hecho.banco}.
+              {hecho.reprocesado
+                ? `Este resumen ya se había cargado antes: no se repitió ningún movimiento de ${hecho.banco}.`
+                : `Listo: se cargaron ${formatCantidad(hecho.grabados ?? 0)} movimientos de ${hecho.banco}.`}
             </p>
           ) : (
             <button type="button" onClick={confirmar} disabled={vista.nuevos.length === 0}
@@ -101,6 +104,7 @@ export function CargaExtractoPdf({ archivoExterno }: { archivoExterno?: File | n
                     <th className="px-2 py-1 text-right">Importe</th>
                     <th className="px-2 py-1">Contacto</th>
                     <th className="px-2 py-1">Detalle del banco</th>
+                    <th className="px-2 py-1">Observación</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
@@ -113,6 +117,7 @@ export function CargaExtractoPdf({ archivoExterno }: { archivoExterno?: File | n
                       </td>
                       <td className="px-2 py-1">{m.sinContacto ? "Sin contacto" : m.contacto ?? "—"}</td>
                       <td className="px-2 py-1 text-ink-secondary">{m.detalle ?? ""}</td>
+                      <td className="px-2 py-1 text-status-warning">{m.fundamento ? (hecho ? "Se cargó igual: no se pudo confirmar si ya estaba" : "Se cargará igual: no se podrá confirmar si ya estaba") : ""}</td>
                     </tr>
                   ))}
                 </tbody>

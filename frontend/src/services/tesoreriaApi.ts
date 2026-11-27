@@ -43,6 +43,7 @@ export interface MovimientoBNA {
   idContacto: number | null;
   contacto: string | null;
   idCarga: number | null;
+  fundamento: string | null;
   saldo: number | null;
   estadoConciliacion: EstadoConciliacion | null;
 }
@@ -57,6 +58,7 @@ export interface MovimientoGalicia {
   idContacto: number | null;
   contacto: string | null;
   idCarga: number | null;
+  fundamento: string | null;
   estadoConciliacion: EstadoConciliacion | null;
 }
 
@@ -253,6 +255,7 @@ export interface ExcelConfirmacionResponse {
   omitidosDuplicado: number | null;
   omitidosIncompletos: number | null;
   total: number | null;
+  reprocesado?: boolean | null; // TEC-007/FR-020: el mismo archivo ya se había confirmado
 }
 
 export function confirmarCargaExcel(archivo: File): Promise<ExcelConfirmacionResponse> {
@@ -266,6 +269,7 @@ export interface CargaResumen {
   insertados: number;
   omitidosDuplicado: number;
   omitidosIncompletos: number;
+  origen: string | null; // TEC-007: "excel" | "pdf"
 }
 
 export function fetchCargas(banco: "bna" | "galicia"): Promise<{ items: CargaResumen[] }> {
@@ -289,6 +293,7 @@ export interface ExtractoPdfMovimiento {
   contacto: string | null;
   sinContacto: boolean;
   detalle: string | null;
+  fundamento?: string | null; // TEC-007/FR-019: por qué se importó sin confirmar coincidencia
 }
 
 export interface ExtractoPdfResultado {
@@ -296,6 +301,8 @@ export interface ExtractoPdfResultado {
   nuevos: ExtractoPdfMovimiento[];
   yaCargados: number;
   grabados?: number;
+  idCarga?: number;
+  reprocesado?: boolean; // TEC-007/FR-020: el mismo archivo ya se había confirmado
 }
 
 function formExtracto(archivo: File): FormData {

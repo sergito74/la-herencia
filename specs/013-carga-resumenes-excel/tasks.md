@@ -125,6 +125,50 @@ Web app existente: `backend/src/`, `frontend/src/` — mismo layout que 003-teso
 - [X] T029 [TEC-004] `connection.bank_statement_import_transaction(banco)` (applock por banco, generaliza el patrón 026) y `confirmar_carga` con lectura + inserción + carga + vínculos en la misma transacción; segundo plano después del `COMMIT`
 - [X] T030 Tests unitarios (`backend/tests/test_tesoreria_confirmacion_carga.py`) y de integración con dos sesiones SQL reales en LocalDB privada (`backend/tests/localdb/test_carga_resumenes_013_localdb.py`); evidencia en `validation.md`
 - [ ] T031 Verificación independiente de Codex sobre el commit (datos frescos en LocalDB y pantalla de carga con conteos de vista previa y confirmación)
+  - Verificación ejecutada el 26/11/2026. Pendiente corregir y volver a verificar el conteo de filas de Galicia con fecha vacía. [Evidencia](../../auditoria/T031-283f852.md).
+  - 26/11/2026 (Claude Code): corregido el defecto FR-006 en `excel_import.py` (Galicia y BNA): una fila con datos y fecha vacía ya cuenta como incompleta, igual que una fecha inválida; se preserva el salto de la fila separadora vacía. Tests agregados en `test_tesoreria_confirmacion_carga.py` (`test_t031_galicia_fila_con_importe_y_fecha_vacia_es_incompleta`, `test_t031_galicia_fila_separadora_vacia_se_sigue_salteando`). Registro y limitaciones en `validation.md`. **Queda abierta** para que Codex repita la verificación independiente (LocalDB + pantalla) sobre el commit corregido.
+
+---
+
+## Phase 8: Correcciones de auditoría TEC-007 (26/11/2026) — emparejamiento automático unificado Excel/PDF
+
+**Origen**: `auditoria/ESTADO_AUDITORIA.md` → "Regla automática para TEC-007"; decisión de Sergio del 26/11/2026 (toda fila se resuelve automáticamente, sin pendientes ni intervención). Diseño en `research.md §6`, requisitos FR-014..FR-022, criterios SC-006..SC-009. TEC-008 queda fuera de este tramo.
+
+**Estado de este tramo**: T032 (diseño) y T033–T037 (implementación) hechos por Claude Code el 26/11/2026. Las pruebas T038/T039 quedaron escritas pero la primera corrida integrada de Codex dio 5 fallos; el 27/11/2026 Claude Code corrigió los 5 casos (fixture del XLS renombrado, `IdContacto` en el DDL del fixture BNA, compatibilidad histórica de BNA en `emparejar`, correspondencia única por saldo para Galicia entre formatos, y respuesta original en el reintento PDF). Registro en `validation.md` → "Corrección de los 5 casos de T038/T039". **Las pruebas siguen sin ejecutar** (la política de permisos del entorno deniega correr Python/pytest, igual que en los tramos previos); por eso **T038 y T039 quedan sin marcar**. La migración T033 **no se aplicó a `WC`** (espera autorización + respaldo). T038–T040 quedan para verificación independiente de Codex.
+
+### Diseño (esta fase, sin código)
+
+- [X] T032 [TEC-007] Registrar la regla automática en la spec (Clarifications Q4, FR-014..FR-022, Edge Cases, SC-006..SC-009), el contrato (`contracts/carga-resumenes-api.md`: vía PDF con `idCarga`/`fundamento`, reglas comunes, `origen` en historial), el modelo de datos (`data-model.md`: `Origen`, `Fundamento`, migración idempotente) y el plan (alcance TEC-007). Contrastados ambos lectores (`confirmacion_carga.detectar_duplicados` y `extractos_pdf.nuevos_bna`/`nuevos_galicia`) y el historial existente.
+
+### Implementación (pendiente de autorización)
+
+- [X] T033 [TEC-007] Migración idempotente en `crear_tablas_carga_resumenes.py`: agrega `Origen varchar(10)`, `Cuenta varchar(50)`, `HuellaSha256 char(64)` y `Fundamento nvarchar(400) NULL` con `IF COL_LENGTH(...) IS NULL ALTER TABLE ...`; backfill `Origen='excel'`; índice único de identidad `(Banco, Cuenta, Origen, HuellaSha256)` filtrado. **No ejecutada contra `WC`** (espera autorización + respaldo). (data-model.md)
+- [X] T034 [TEC-007] `confirmacion_carga.emparejar(banco, movimientos, formato, cuenta)`: banco + cuenta (FR-015); mismo formato = fecha + importe/(débito,crédito) + concepto/descripción + comprobante solo si ambos lo traen (FR-016); entre formatos = saldo como ancla, nunca comprobante (FR-017); BNA sin saldo → candidato → importa con `fundamento` (FR-019); uno a uno (FR-018). Identidad SHA-256 + reintento `reprocesado` en `confirmar_carga` (FR-020).
+- [X] T035 [TEC-007] Vía PDF (`extractos_pdf.confirmar`/`_confirmar_pdf_en_transaccion`) al mismo patrón que Excel: `bank_statement_import_transaction(banco)` con lectura + inserción + carga (`Origen='pdf'`) + vínculos (+`Fundamento`) + canjes en la misma transacción; segundo plano tras el `COMMIT`; idempotencia por huella (FR-021, FR-022). Deduplicación unificada de T034. No se cambió el parseo del PDF ni la asignación de contacto.
+- [X] T036 [TEC-007] `repository.py`/`schemas.py`/`router.py`: `origen` en `GET /{medio}/cargas`; `fundamento` por movimiento en el listado; `reprocesado` en Excel; `idCarga`/`fundamento`/`reprocesado` en `POST /extractos-pdf/confirmar`.
+- [X] T037 [TEC-007] Frontend: `tesoreriaApi.ts` (tipos), `CargaExcel.tsx` (reprocesado) y `CargaExtractoPdf.tsx` (columna "Observación" con el fundamento en palabras de negocio; reprocesado), sin términos internos.
+
+### Pruebas de aceptación (criterios verificables, datos sintéticos LocalDB)
+
+T033 debe persistir la identidad única y el resultado original según el modelo de datos. T035 debe aplicar la consulta y el registro transaccional en ambos formatos. T036 y T037 deben distinguir el reintento del resultado original al mostrar los conteos.
+
+- [X] T038 [TEC-007] Tests unitarios de emparejamiento (`backend/tests/test_tesoreria_confirmacion_carga.py`, `fetch_all` simulado, sin SQL):
+  - Mismo formato, **comprobantes iguales** → 1 omitido duplicado; **comprobantes distintos pero resto igual, mismo formato** → según FR-016 (si ambos traen comprobante, son distintos ⇒ 2 movimientos; documentar el caso real).
+  - **Equivalencia Excel↔PDF del BNA** con comprobantes distintos ("1699" vs "26103001"), con evidencia sintética adicional, en ambos órdenes → 1 movimiento. Con solo fecha, importe y concepto → importar y registrar fundamento, aun si hay un único candidato (FR-017/FR-019).
+  - **Galicia Excel↔PDF** emparejados por fecha+débito/crédito+saldo en ambos órdenes → 1 movimiento (SC-006).
+  - **Movimientos repetidos legítimos** (dos débitos idénticos el mismo día) → emparejamiento uno a uno, no se pierde ninguno (FR-018).
+  - **Coincidencias múltiples** (dos entrantes iguales contra un existente) → 1 omitida, 1 insertada (FR-018).
+  - **Evidencia insuficiente** (histórico sin saldo ni comprobante común) → importado con `fundamento` no nulo (FR-019, SC-008); ninguna fila pendiente (FR-014, SC-007).
+  - **FR-015 (27/11/2026)**: fila histórica del BNA con `IdCuentaBancaria` NULL (cuenta desconocida) NO absorbe una entrante de la cuenta 7 → insertada; con la misma cuenta comprobada (7) sí omite; de otra cuenta (9) no omite; reconfirmar el Excel de la cuenta 7 (fila ya insertada con `IdCuentaBancaria` 7) sigue omitiendo (regresión TEC-006).
+- [ ] T039 [TEC-007] Tests de integración con dos sesiones SQL reales en LocalDB privada (`backend/tests/localdb/`):
+  - **Confirmación en paralelo Excel + PDF del mismo banco con evidencia de identidad**, sincronizadas con barrera antes del bloqueo → 1 movimiento, 1 vínculo, 2 cargas con conteos (1 insertado)/(0 insertados, 1 omitido); control negativo con el bloqueo anulado reproduce el duplicado (FR-021, SC-005/SC-006).
+  - **Repetición y confirmación simultánea del mismo archivo**, con nombre igual y distinto, para Excel y PDF por separado, aun con filas FR-019 → mismo `idCarga` y resultado original, 0 inserciones nuevas y un único historial de confirmación. Probar fallo y reintento, y que los mismos bytes para otra cuenta no reutilicen el resultado (FR-020).
+  - **Historial unificado**: una carga PDF aparece en `GET /{medio}/cargas` con `origen='pdf'`; sus movimientos exponen `idCarga`; una fila importada con fundamento lo expone (FR-022, SC-008).
+  - **Rollback**: un fallo al registrar un vínculo revierte toda la carga (0 movimientos, 0 cargas, 0 vínculos) en ambas vías (FR-021, SC-009).
+  - **Históricos**: muestra sin `Origen`/`Saldo` (datos previos) sin evidencia de identidad se importa con fundamento (FR-017, FR-019).
+  - **FR-015 (integración, 27/11/2026)**: una fila BNA histórica con `IdCuentaBancaria` NULL no absorbe una entrante de la cuenta 7 por la vía PDF (aun con saldo entrante) → se importa; quedan 2 movimientos.
+  - **FR-020 (27/11/2026)**: el reintento del mismo PDF devuelve **exactamente** el resultado original (`nuevos` con `fundamento`, `yaCargados`, `grabados`, `canjesVinculados`, `idCarga`) salvo `reprocesado: true`, sin consultar contactos (`nombres()` monkeypatcheado para fallar) ni escribir (conteos de movimientos y cargas sin cambios). El resultado original se persiste en `ResultadoJson`.
+- [X] T040 [TEC-007] Verificación en pantalla (Chromium local, API aislada): una carga por Excel y una por PDF del mismo banco muestran los conteos de vista previa y confirmación, el origen en palabras de negocio y el fundamento cuando corresponde; ninguna fila queda pendiente (FR-014). Evidencia en `validation.md`.
 
 ---
 

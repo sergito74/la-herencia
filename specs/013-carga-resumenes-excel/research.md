@@ -40,6 +40,44 @@ Script de creación idempotente (mismo patrón que `backend/scripts/crear_tabla_
 - `excel_import.normalizar_fecha` es la única normalización de fecha para validación, vista previa y confirmación: celda fecha/hora, `date`, texto `dd/mm/aaaa`, `dd/mm/aa` e ISO con o sin hora → día calendario (se guarda a medianoche). Lo que no es fecha válida queda `None` y la fila cuenta como incompleta.
 - El listado de Galicia (`MovimientoGalicia.fecha`) acepta filas históricas guardadas con hora y devuelve su día; no se migran datos.
 
+## 6. Emparejamiento automático entre lectores Excel y PDF (TEC-007, 26/11/2026)
+
+**Evidencia (código auditado `dd81082`).** Hoy existen dos lectores con criterios de duplicado distintos para el mismo banco:
+
+| Vía | Función | Clave de duplicado | Toma bloqueo por banco | Registra carga/historial |
+|---|---|---|---|---|
+| Excel BNA | `confirmacion_carga.detectar_duplicados` | fecha + importe + concepto normalizado (**sin** comprobante: el `[:-1]` descarta el último campo de la clave) | sí (TEC-004) | sí |
+| Excel Galicia | `confirmacion_carga.detectar_duplicados` | fecha + débito + crédito + descripción normalizada (**sin** comprobante) | sí | sí |
+| PDF BNA | `extractos_pdf.nuevos_bna` | fecha + importe con signo + **comprobante** + concepto | **no** (`grabar` usa `execute_write_transaction` directo) | **no** |
+| PDF Galicia | `extractos_pdf.nuevos_galicia` | fecha + débito + crédito + **saldo** del banco | **no** | **no** |
+
+Consecuencias detectadas:
+
+- **Asimetría de comprobante en BNA.** El Excel del BNA numera "1699" y el PDF "26103001" el mismo movimiento. La vía Excel ya descarta el comprobante (comentario en `detectar_duplicados`, 19/11/2026), pero la vía PDF lo incluye al comparar contra la base. Si un movimiento entró primero por Excel (comprobante "1699" en `Movimientos BNA`) y luego llega por PDF, la clave del PDF ("26103001") no coincide y se **duplica**. En el orden inverso no se duplica. El resultado depende del orden de carga.
+- **Galicia usa ejes distintos.** La vía Excel empareja por descripción normalizada; la vía PDF por saldo. La descripción difiere entre formatos (el PDF aplica `.title()`, rearma descripciones partidas en dos líneas y quita el "Origen"), de modo que la descripción no es una evidencia confiable entre formatos. El **saldo** del banco sí es un ancla estable cuando está disponible (Galicia lo guarda en `Movimientos Galicia.Saldo`).
+- **BNA no guarda saldo.** `Movimientos BNA` no tiene columna de saldo, y el `INSERT` de la vía PDF (`grabar`) tampoco conserva el saldo de la fila. Para BNA no hay ancla de secuencia por saldo persistida: fecha + importe + concepto normalizado solo reduce los candidatos.
+- **La vía PDF no tiene bloqueo ni trazabilidad.** No toma el bloqueo por banco de TEC-004 ni registra `CargasResumenBancario`/`_Movimientos`, así que no hay historial de cargas PDF, no hay `idCarga` para esos movimientos, y una confirmación PDF simultánea con una Excel del mismo banco puede duplicar.
+
+**Decisión (Sergio, 26/11/2026).** La importación resuelve cada fila automáticamente y termina sin filas pendientes ni intervención del usuario.
+
+**Diseño elegido.**
+
+1. **Clave de emparejamiento unificada**, acotada a banco + cuenta (FR-015):
+   - *Mismo formato*: fecha + importe/(débito,crédito) + concepto/descripción normalizado + comprobante **solo si ambos lados lo traen** (FR-016).
+   - *Entre formatos*: identificador común, equivalencia verificable o posición en la secuencia respaldada por los saldos del extracto, para una correspondencia **uno a uno** única; nunca el comprobante (FR-017). En Galicia el eje práctico entre formatos es fecha + débito/crédito + saldo (ya guardado). En BNA, la terna fecha + importe + concepto normalizado solo reduce los candidatos. Hace falta evidencia adicional aun si queda un solo candidato.
+2. **Emparejamiento uno a uno con conteo de repeticiones** (`Counter`), ya usado por ambas funciones, para no pisar movimientos repetidos legítimos (FR-018).
+3. **Evidencia insuficiente → importar + fundamento** (FR-019): la fila se inserta y se registra por qué se importó sin confirmar coincidencia (p. ej. "sin saldo utilizable ni comprobante común"). Se asume el riesgo acotado de un duplicado histórico antes que perder un movimiento real.
+4. **Bloqueo por banco y transacción en ambas vías** (FR-021): la vía PDF pasa a tomar `connection.bank_statement_import_transaction(banco)` igual que la Excel (TEC-004), con lectura de existentes + inserción + registro de carga + vínculos en la misma transacción; el segundo plano arranca tras el `COMMIT`.
+5. **Historial unificado** (FR-022): la vía PDF registra `CargasResumenBancario`/`_Movimientos` como la Excel, de modo que sus movimientos exponen `idCarga` y aparecen en el historial.
+
+**Alternativas descartadas.**
+
+- *Normalizar los comprobantes entre formatos a un identificador común* — rechazada: no hay una regla estable y verificable entre la numeración del Excel y la del PDF del BNA; forzarla inventaría coincidencias.
+- *Dejar filas pendientes para que el usuario resuelva las ambiguas* — rechazada explícitamente por Sergio: la importación debe cerrar sola, sin pendientes ni intervención.
+- *Persistir el saldo del BNA para habilitar el ancla de secuencia* — fuera de alcance de este tramo (cambiaría el esquema/`INSERT` del BNA y tocaría datos históricos sin saldo); documentado como posible mejora futura. Mientras tanto, BNA usa fecha + importe + concepto para buscar candidatos e importa con fundamento si ninguna otra evidencia confirma identidad.
+
+**Alcance.** TEC-007 no cambia el parseo del PDF ni la asignación automática de contacto de la vía PDF; solo unifica deduplicación, bloqueo y trazabilidad. TEC-008 (forma del HTTP 422) queda fuera de este tramo.
+
 ## 5. Reuso de 003
 
 - `excel_import.py::validar_y_previsualizar` se reusa sin cambios para el primer paso (ya está probado). Esta spec agrega una función nueva `confirmar_carga(filename, contenido, banco)` en el mismo módulo (o uno nuevo `importar.py` del feature `tesoreria`) que reprocesa el archivo (FR-002), aplica la deduplicación (§2) y persiste (§3) dentro de la transacción (§4).
