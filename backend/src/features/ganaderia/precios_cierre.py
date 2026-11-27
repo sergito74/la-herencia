@@ -1,0 +1,259 @@
+"""052 US3 (T052/T054): precios de cierre leídos de páginas públicas, con respaldo y corrección manual.
+
+Fuentes (research R10/R11, autorizadas por Sergio el 27/11/2026, solo lectura y sin login):
+- **Cañuelas**: "Precios por Categoría (Clasificación Ruca)", `hacienda1.dll/haciinfo000002`, POST con
+  `txtFechaIni`/`txtFechaFin` (dd/mm/aaaa). Se toma la **mediana del mes de cierre** de la subcategoría mapeada.
+- **ESyC** (Entre Surcos y Corrales): `ajax-modulo-ternera.php` / `ajax-modulo-ternero.php` con `desde`/`hasta` en
+  **ISO** (con dd/mm/aaaa la página devuelve otros datos sin error). Se toma el **promedio por bulto** (precio por
+  cabeza) del rango de peso que contiene el kg/cab de la categoría (límite inferior incluido, superior excluido).
+El mapeo categoría → fuente vive en `GanPrecioFuenteMapa`. Nunca se usa un precio sin fuente: si una página no se
+puede leer, la categoría va a `noLeidos` y se carga a mano con respaldo.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import html as _html
+import re
+import urllib.parse
+import urllib.request
+from datetime import date, datetime
+
+from src.features.ganaderia import fechas
+
+URL_CANUELAS = "https://www.mercadoagroganadero.com.ar/dll/hacienda1.dll/haciinfo000002"
+URL_ESYC = "https://www.entresurcosycorralesya.com/ajax-modulo-{modulo}.php"
+_UA = {"User-Agent": "Mozilla/5.0"}
+_FILA = re.compile(r"(?is)<tr[^>]*>(.*?)</tr>")
+_CELDA = re.compile(r"(?is)<t[dh][^>]*>(.*?)</t[dh]>")
+_RANGO = re.compile(r"(?:(\d+)\s*-\s*(\d+)|-\s*(\d+)|\+\s*(\d+))\s*Kg", re.I)
+
+
+class PrecioNoLeido(Exception):
+    """La página no tiene el dato o cambió de formato (se informa en palabras de negocio)."""
+
+
+def _num(texto: str) -> float | None:
+    t = (texto or "").strip().replace("$", "").replace(".", "").replace(",", ".")
+    try:
+        return float(t)
+    except ValueError:
+        return None
+
+
+def _celdas(html: str) -> list[list[str]]:
+    return [[_html.unescape(re.sub(r"<[^>]+>|\s+", " ", c)).strip() for c in _CELDA.findall(f)] for f in _FILA.findall(html)]
+
+
+# ---------- parseo (funciones puras) ----------
+
+def parsear_canuelas(html: str) -> dict[str, dict]:
+    """{subcategoría: {promedio, mediana, cabezas, kgCab}} de la página de Clasificación Ruca."""
+    out = {}
+    for c in _celdas(html):
+        if len(c) < 9 or not c[0] or not re.match(r"[A-Z]", c[0]) or c[0].startswith("Totales"):
+            continue
+        prom, med = _num(c[3]), _num(c[4])
+        if prom is None or med is None:
+            continue
+        out[c[0]] = {"promedio": prom, "mediana": med, "cabezas": int(_num(c[5]) or 0), "kgCab": _num(c[8])}
+    if not out:
+        raise PrecioNoLeido("La página de Cañuelas no trae precios para ese período")
+    return out
+
+
+def _rango(nombre: str) -> tuple[float, float] | None:
+    m = _RANGO.search(nombre)
+    if not m:
+        return None
+    if m.group(1):
+        return float(m.group(1)), float(m.group(2))
+    if m.group(3):
+        return 0.0, float(m.group(3))
+    return float(m.group(4)), float("inf")
+
+
+def parsear_esyc(html: str) -> list[dict]:
+    """[{categoria, cantidad, promKilo, promBulto, desde, hasta}] (columnas: Categoría, Cantidad, Prom. Kilo, Kilo+,
+    Kilo-, Prom. Bulto, Bulto+, Bulto-)."""
+    out = []
+    for c in _celdas(html):
+        if len(c) < 8 or not c[0] or c[0].lower().startswith("categor"):
+            continue
+        r = _rango(c[0])
+        bulto, kilo = _num(c[5]), _num(c[2])
+        if r is None or bulto is None:
+            continue
+        out.append({"categoria": c[0], "cantidad": int(_num(c[1]) or 0), "promKilo": kilo, "promBulto": bulto,
+                    "desde": r[0], "hasta": r[1]})
+    if not out:
+        raise PrecioNoLeido("La página de Entre Surcos y Corrales no trae precios para ese período")
+    return out
+
+
+def precio_categoria(mapa: dict, canuelas: dict | None, esyc: dict[str, list[dict]] | None, kg_cab: float | None) -> dict:
+    """Precio de una categoría según su mapeo. Devuelve {precioKg, precioCabeza, rangoPeso, detalle}."""
+    fuente, sub = mapa["fuente"], mapa["subcategoria"]
+    if fuente == "Cañuelas":
+        fila = (canuelas or {}).get(sub)
+        if not fila:
+            raise PrecioNoLeido(f"Cañuelas no publicó «{sub}» en el mes de cierre")
+        kg = float(mapa["kgFijo"]) if mapa.get("kgFijo") else kg_cab
+        return {"precioKg": fila["mediana"], "precioCabeza": round(fila["mediana"] * kg, 2) if kg else None,
+                "rangoPeso": None, "kgFijo": mapa.get("kgFijo"),
+                "detalle": f"Mediana de «{sub}» ({fila['cabezas']} cabezas)"
+                           + (f" × {float(mapa['kgFijo']):g} kg" if mapa.get("kgFijo") else "")}
+    if fuente == "ESyC":
+        if not kg_cab:
+            raise PrecioNoLeido("Falta el peso por cabeza para elegir el rango de ESyC")
+        filas = (esyc or {}).get(sub) or []
+        fila = next((f for f in filas if f["desde"] <= kg_cab < f["hasta"]), None)
+        if not fila:
+            raise PrecioNoLeido(f"ESyC no publicó un rango de {sub.lower()} para {kg_cab:g} kg")
+        return {"precioKg": round(fila["promBulto"] / kg_cab, 4), "precioCabeza": fila["promBulto"],
+                "rangoPeso": fila["categoria"], "kgFijo": None,
+                "detalle": f"Promedio por cabeza de «{fila['categoria']}» ({fila['cantidad']} cabezas) ÷ {kg_cab:g} kg"}
+    raise PrecioNoLeido("Precio de carga manual")
+
+
+# ---------- descarga (red) ----------
+
+def bajar_canuelas(desde: date, hasta: date) -> tuple[str, bytes]:
+    datos = urllib.parse.urlencode({"txtFechaIni": desde.strftime("%d/%m/%Y"), "txtFechaFin": hasta.strftime("%d/%m/%Y")})
+    req = urllib.request.Request(URL_CANUELAS, data=datos.encode(), headers=_UA)
+    return URL_CANUELAS, urllib.request.urlopen(req, timeout=120).read()
+
+
+def bajar_esyc(modulo: str, desde: date, hasta: date) -> tuple[str, bytes]:
+    if modulo not in ("ternera", "ternero"):
+        raise ValueError(modulo)
+    url = URL_ESYC.format(modulo=modulo) + "?" + urllib.parse.urlencode({"desde": desde.isoformat(), "hasta": hasta.isoformat()})
+    return url, urllib.request.urlopen(urllib.request.Request(url, headers=_UA), timeout=120).read()
+
+
+_MODULO_ESYC = {"Terneras": "ternera", "Terneros": "ternero"}
+
+
+def leer(fecha_cierre: date, mapas: list[dict], kg_por_categoria: dict[int, float],
+         bajar_c=bajar_canuelas, bajar_e=bajar_esyc) -> dict:
+    """Lee las páginas del mes de cierre y arma el precio de cada categoría mapeada (sin grabar).
+
+    Devuelve {fuentes: [{fuente, url, contenido, huella}], precios: [...], noLeidos: [...]}."""
+    desde, hasta = fechas.mes_de_cierre(fecha_cierre)
+    fuentes, canuelas, esyc, errores = [], None, {}, {}
+    if any(m["fuente"] == "Cañuelas" for m in mapas):
+        try:
+            url, crudo = bajar_c(desde, hasta)
+            canuelas = parsear_canuelas(crudo.decode("latin-1"))
+            fuentes.append({"fuente": "Cañuelas", "url": url, "contenido": crudo, "huella": hashlib.sha256(crudo).hexdigest()})
+        except Exception as exc:  # red caída o formato cambiado: se informa por categoría
+            errores["Cañuelas"] = exc
+    for sub in sorted({m["subcategoria"] for m in mapas if m["fuente"] == "ESyC"}):
+        try:
+            url, crudo = bajar_e(_MODULO_ESYC.get(sub, ""), desde, hasta)
+            esyc[sub] = parsear_esyc(crudo.decode("utf-8", "replace"))
+            fuentes.append({"fuente": "ESyC", "url": url, "contenido": crudo, "huella": hashlib.sha256(crudo).hexdigest(),
+                            "sub": sub})
+        except Exception as exc:
+            errores[f"ESyC:{sub}"] = exc
+    precios, no_leidos = [], []
+    for m in mapas:
+        clave = m["fuente"] if m["fuente"] == "Cañuelas" else f"ESyC:{m['subcategoria']}"
+        if clave in errores:
+            no_leidos.append({"idCategoria": m["idCategoria"], "categoria": m["categoria"],
+                              "mensaje": _mensaje(m["fuente"], errores[clave])})
+            continue
+        try:
+            p = precio_categoria(m, canuelas, esyc, kg_por_categoria.get(m["idCategoria"]))
+        except PrecioNoLeido as exc:
+            no_leidos.append({"idCategoria": m["idCategoria"], "categoria": m["categoria"], "mensaje": str(exc)})
+            continue
+        precios.append({**p, "idCategoria": m["idCategoria"], "categoria": m["categoria"], "fuente": m["fuente"],
+                        "fechaDato": hasta, "subcategoria": m.get("subcategoria")})
+    return {"desde": desde, "hasta": hasta, "fuentes": fuentes, "precios": precios, "noLeidos": no_leidos}
+
+
+def _mensaje(fuente: str, exc: Exception) -> str:
+    nombre = "Cañuelas" if fuente == "Cañuelas" else "Entre Surcos y Corrales"
+    if isinstance(exc, PrecioNoLeido):
+        return f"{exc}. Cargalo a mano con su respaldo."
+    return f"No se pudo leer la página de {nombre}. Cargá el precio a mano con su respaldo."
+
+
+# ---------- grabación (dentro de ganaderia_transaction("valuacion", ejercicio)) ----------
+
+def mapas_vigentes() -> list[dict]:
+    from src.db.connection import fetch_all
+
+    return fetch_all(
+        "SELECT m.IdCategoria AS idCategoria, c.Nombre AS categoria, m.Fuente AS fuente, m.Subcategoria AS subcategoria, "
+        "m.Medida AS medida, m.KgFijo AS kgFijo FROM dbo.GanPrecioFuenteMapa m "
+        "JOIN dbo.GanCategoria c ON c.IdCategoria = m.IdCategoria WHERE m.Fuente <> 'Manual' ORDER BY c.Orden")
+
+
+def guardar_lectura(ejercicio: int, lectura: dict, usuario: str | None) -> dict:
+    """Graba fuentes y precios leídos. No pisa precios corregidos a mano. Llamar con el bloqueo tomado."""
+    from src.db.connection import execute_write_transaction, fetch_all, fetch_one
+
+    ids_fuente: dict[str, int] = {}
+    for f in lectura["fuentes"]:
+        clave = f["fuente"] if f["fuente"] == "Cañuelas" else f"ESyC:{f.get('sub')}"
+        previa = fetch_one("SELECT IdFuente AS id FROM dbo.GanPrecioCierreFuente WHERE Fuente = ? AND Huella = ?",
+                           (f["fuente"], f["huella"]))
+        if previa:  # la misma página ya leída: no se duplica el respaldo
+            ids_fuente[clave] = previa["id"]
+            continue
+        ids_fuente[clave] = execute_write_transaction([(
+            "INSERT INTO dbo.GanPrecioCierreFuente (Fuente, Url, FechaDesde, FechaHasta, FechaLectura, Huella, Contenido, "
+            "Usuario) OUTPUT INSERTED.IdFuente VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            (f["fuente"], f["url"], lectura["desde"], lectura["hasta"], datetime.now(), f["huella"], f["contenido"], usuario))])[0]
+    manuales = {r["c"] for r in fetch_all("SELECT IdCategoria c FROM dbo.GanPrecioCierre WHERE Ejercicio = ? AND Vigente = 1 "
+                                          "AND CorregidoAMano = 1", (ejercicio,))}
+    grabados = []
+    for p in lectura["precios"]:
+        if p["idCategoria"] in manuales:
+            continue
+        clave = p["fuente"] if p["fuente"] == "Cañuelas" else f"ESyC:{p['subcategoria']}"
+        execute_write_transaction([
+            ("UPDATE dbo.GanPrecioCierre SET Vigente = 0 WHERE Ejercicio = ? AND IdCategoria = ? AND Vigente = 1",
+             (ejercicio, p["idCategoria"])),
+            ("INSERT INTO dbo.GanPrecioCierre (Ejercicio, IdCategoria, RangoPeso, PrecioKg, PrecioCabeza, FechaDato, IdFuente, "
+             "Usuario) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+             (ejercicio, p["idCategoria"], p["rangoPeso"], p["precioKg"], p["precioCabeza"], p["fechaDato"],
+              ids_fuente.get(clave), usuario)),
+        ])
+        grabados.append(p["categoria"])
+    return {"leidos": grabados, "conservadosManuales": len(manuales), "noLeidos": lectura["noLeidos"]}
+
+
+def corregir_precio(ejercicio: int, id_categoria: int, precio_kg: float, fecha_dato: date, motivo: str | None,
+                    respaldo: bytes | None, nombre_respaldo: str | None, usuario: str | None) -> None:
+    """T054: corrección o carga manual. Con precio leído exige motivo; sin lectura exige respaldo."""
+    from src.db.connection import execute_write_transaction, fetch_one
+
+    if precio_kg is None or precio_kg <= 0:
+        raise ValueError("El precio por kg tiene que ser mayor a cero.")
+    if fechas.normalizar_fecha(fecha_dato) is None:
+        raise ValueError("La fecha del precio no es válida.")
+    actual = fetch_one("SELECT IdFuente AS f FROM dbo.GanPrecioCierre WHERE Ejercicio = ? AND IdCategoria = ? AND Vigente = 1",
+                       (ejercicio, id_categoria))
+    leido = bool(actual and actual["f"])
+    if leido and not (motivo or "").strip():
+        raise ValueError("Para corregir un precio leído de la página, indicá el motivo.")
+    id_fuente = actual["f"] if actual else None
+    if respaldo:
+        h = hashlib.sha256(respaldo).hexdigest()
+        previa = fetch_one("SELECT IdFuente AS id FROM dbo.GanPrecioCierreFuente WHERE Fuente = 'Manual' AND Huella = ?", (h,))
+        id_fuente = previa["id"] if previa else execute_write_transaction([(
+            "INSERT INTO dbo.GanPrecioCierreFuente (Fuente, Url, FechaDesde, FechaHasta, FechaLectura, Huella, Contenido, Nota, "
+            "Usuario) OUTPUT INSERTED.IdFuente VALUES ('Manual', NULL, ?, ?, ?, ?, ?, ?, ?)",
+            (fecha_dato, fecha_dato, datetime.now(), h, respaldo, nombre_respaldo, usuario))])[0]
+    elif not leido:
+        raise ValueError("Sin lectura de la página, adjuntá el respaldo del precio.")
+    execute_write_transaction([
+        ("UPDATE dbo.GanPrecioCierre SET Vigente = 0 WHERE Ejercicio = ? AND IdCategoria = ? AND Vigente = 1",
+         (ejercicio, id_categoria)),
+        ("INSERT INTO dbo.GanPrecioCierre (Ejercicio, IdCategoria, PrecioKg, FechaDato, IdFuente, CorregidoAMano, "
+         "MotivoCorreccion, Usuario) VALUES (?, ?, ?, ?, ?, 1, ?, ?)",
+         (ejercicio, id_categoria, precio_kg, fecha_dato, id_fuente, (motivo or "").strip() or None, usuario)),
+    ])

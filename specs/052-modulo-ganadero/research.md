@@ -101,7 +101,7 @@ Decisiones verificadas contra el código y la base WC por los agentes del 25/11/
   - **Vigencia:** la página sigue publicando (03/2025 y 11/2026 leídos).
   - **Descartadas:** la página `haciinfo000502` (categorías RESOL-2018-32) no es la que usó Sergio, y la `haciinfo000015`/`000013` es el índice de arrendamiento.
   - **Fixtures:** `backend/tests/ganaderia/fixtures/canuelas_ruca_202303.html` y `canuelas_ruca_202503.html`.
-- **Valores informados al Estudio (31/03/2023):** son por cabeza y **sin descontar gastos de venta**: vacas 260 × $ 139.200, vaquillonas 57 × $ 161.700, terneras 69 × $ 87.800, terneros 59 × $ 101.000, toritos 8 × $ 163.300 y toros 16 × $ 225.000; total $ 62.332.500. El cierre histórico se carga así (R12). Los cierres nuevos siguen FR-008: valor neto de realización, con el % de gastos.
+- **Valores informados al Estudio (31/03/2023):** son por cabeza y **sin descontar gastos de venta**: vacas 260 × $ 139.200, vaquillonas 57 × $ 161.700, terneras 69 × $ 87.800, terneros 59 × $ 101.000, toritos 8 × $ 163.300 y toros 16 × $ 225.000; total $ 62.332.500. **Decisión de Sergio (27/11/2026):** el cierre histórico usa esos precios por cabeza, pero **descuenta el % de gastos de venta del ejercicio**, igual que los cierres nuevos (FR-008), para que los períodos sean comparables. El total informado ($ 62.332.500) queda solo como referencia.
 
 ## R11. Precios de ESyC para terneros y terneras (FR-008)
 - **Decision:**
@@ -133,7 +133,7 @@ Decisiones verificadas contra el código y la base WC por los agentes del 25/11/
   - En una transacción con `sp_getapplock` sobre `LaHerencia:ganaderia:valuacion:<ejercicio>` (recurso de una lista permitida de ejercicios numéricos, no texto libre). Se relee el stock, se compara la huella de cabezas mostrada, se guarda y se bloquea.
   - Si las cabezas cambiaron desde la vista previa, se responde 409 con las diferencias.
   - Un movimiento de stock posterior con fecha ≤ 31/03 marca la valuación "a reconfirmar" (control nuevo), sin borrarla.
-- **Cierres históricos:** script que simula y luego `--aplicar`. Toma los valores informados al Estudio (mails por COM de Outlook, solo lectura; p. ej. el del 10/08/2023) con `Origen = InformadoEstudio` y el respaldo (mail o adjunto). No se recalcula con precios nuevos. Los cierres sin informe quedan "estimada".
+- **Cierres históricos:** script que simula y luego `--aplicar`. Toma los valores informados al Estudio (mails por COM de Outlook, solo lectura; p. ej. el del 10/08/2023) con `Origen = InformadoEstudio` y el respaldo (mail o adjunto). No se recalculan los precios, pero sí se descuenta el % de gastos de venta del ejercicio, como en cualquier cierre (decisión de Sergio del 27/11/2026). Los cierres sin informe quedan "estimada".
 
 ## R13. Aplicación sanitaria con baja de stock (FR-010, FR-024)
 - **Decision:** `sanidad.registrar_aplicacion` abre `_applock_transaction("LaHerencia:ganaderia:sanidad")` y adentro:

@@ -30,3 +30,21 @@ python -m pytest -q --ignore=tests/localdb
 
 **Limitaciones:**
 - El middleware corta a Campo y Veterinario por prefijo de ruta. Los endpoints de Ganadería que hoy exigen administrador (`exigir_admin`, p. ej. `POST /recuentos`) se habilitan para Campo en T073 y T083.
+
+## Etapa 2 · Valuación, primer tramo (T052–T056) · 27/11/2026 · Claude Code, pendiente de verificación de Codex
+
+**Pruebas:** `python -m pytest -q tests/ganaderia/test_precios_cierre.py tests/ganaderia/test_valuacion_cierre.py` da 16 aprobadas.
+
+**Contra el mail al Estudio del 10/08/2023:**
+- Con las páginas de marzo de 2023 (fixtures), el lector reproduce los precios: vacas 290, vaquillonas 490, toritos 445, toros 450 × 500 kg = $ 225.000, terneras 190–210 kg $ 87.831 y terneros 200–230 kg $ 101.132 por cabeza.
+- Sin gastos de venta, el cálculo da $ 62.332.620 contra los $ 62.332.500 informados. La diferencia de $ 120 es redondeo de Sergio: toritos 445 × 367 kg = $ 163.315 por cabeza, informado como $ 163.300.
+- Los 367 kg de toritos son el promedio que publica Cañuelas para "MEJ EyB". En el mail dice 350 kg.
+- **Decisión de Sergio (27/11):** los cierres históricos también descuentan el % de gastos de venta.
+
+**Invariante:** producción + tenencia = diferencia de inventario en US$ (prueba con altas y bajas de categorías).
+
+**Confirmación (unitario):** con la huella vieja da `CierreDesactualizado` (409) y no graba nada; si falta un precio tampoco graba; con todo correcto graba la cabecera y un renglón por categoría.
+
+**Limitaciones:**
+- El % de gastos de venta es el total del ejercicio, como en la etapa 1. FR-008 pide "por categoría si hay datos", pero los gastos vienen por liquidación y no por renglón: repartirlos por categoría queda como pendiente a definir.
+- Precios corregidos a mano (T054) y confirmación (T056) sin prueba con SQL real todavía (T062).

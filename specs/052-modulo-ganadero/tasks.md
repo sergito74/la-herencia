@@ -227,26 +227,26 @@ Hay un commit y un push por cada bloque verificado.
 
 - [x] T050 [US3] (Hecho 27/11/2026: `entresurcosycorralesya.com`, `ajax-modulo-ternera.php`/`ternero.php` con fechas ISO; promedio por bulto del rango que contiene el kg/cab; reproduce el PDF de 03/2023. Ver R11.) Relevamiento acotado de la página pública de ESyC (solo lectura, autorizado el 27/11/2026): formato (HTML o PDF), URL y si es estable. Guardar un fixture en `backend/tests/ganaderia/fixtures/esyc_*`. Si no es legible de forma estable, registrarlo en `research.md` R11, avisarle a Sergio y seguir con la carga manual sola.
 - [x] T051 [P] [US3] (Hecho 27/11/2026: `haciinfo000002` Clasificación Ruca, mediana del mes; ver R10.) Identificar la página de precios por categoría de Cañuelas (`haciinfo0000xx`) y guardar un fixture HTML en `backend/tests/ganaderia/fixtures/canuelas_*`. Actualizar R10 con el código real.
-- [ ] T052 [US3] `backend/src/features/ganaderia/precios_cierre.py`:
+- [x] T052 (Hecho 27/11/2026: `precios_cierre.py`; reproduce el mail del 10/08/2023.) [US3] `backend/src/features/ganaderia/precios_cierre.py`:
   - lectores de Cañuelas (patrón de `pastaje/inmag.py`) y de ESyC, para el día de cierre o el último día hábil anterior;
   - guardan `GanPrecioCierreFuente` (URL, `FechaDato`, `FechaLectura`, `Huella`, `Contenido`) y `GanPrecioCierre`;
   - toro usado = 500 kg de novillo;
   - una falla de lectura se devuelve en `noLeidos`, con un mensaje de negocio.
-- [ ] T053 [P] [US3] Tests de lectores con los fixtures, sin red, en `backend/tests/ganaderia/test_precios_cierre.py`: lectura, relectura sin duplicar el respaldo y formato cambiado → `noLeidos`.
-- [ ] T054 [US3] Carga o corrección manual del precio en `precios_cierre.py`: exige `motivo` si corrige un precio leído y `respaldo` si no hay lectura; marca `CorregidoAMano`. Sin `IdFuente` no se puede confirmar.
-- [ ] T055 [US3] Extender `backend/src/features/ganaderia/valuacion.py` con `borrador_cierre(ejercicio)`:
+- [x] T053 (Hecho: 7 pruebas con fixtures, sin red.) [P] [US3] Tests de lectores con los fixtures, sin red, en `backend/tests/ganaderia/test_precios_cierre.py`: lectura, relectura sin duplicar el respaldo y formato cambiado → `noLeidos`.
+- [ ] T054 (Código hecho 27/11/2026 con pruebas unitarias; falta la prueba con SQL real en LocalDB, T062.) [US3] Carga o corrección manual del precio en `precios_cierre.py`: exige `motivo` si corrige un precio leído y `respaldo` si no hay lectura; marca `CorregidoAMano`. Sin `IdFuente` no se puede confirmar.
+- [x] T055 (Hecho: `armar_cierre`/`borrador_cierre`; % de gastos total del ejercicio, ver limitación en validation.md.) [US3] Extender `backend/src/features/ganaderia/valuacion.py` con `borrador_cierre(ejercicio)`:
   - cabezas propias al 31/03, kg/cab con `KgEstimado` y precio con su fuente;
   - % de gastos de las ventas reales (por categoría con ≥ 5 ventas; si no, total);
   - valor neto en pesos y en US$ (BNA del 31/03, FR-016);
   - producción y tenencia en US$ (R12);
   - `HuellaStock`.
-- [ ] T056 [US3] `confirmar_cierre(ejercicio, huella)` en `valuacion.py`, dentro de `ganaderia_transaction("valuacion", ejercicio)`: relee el stock, compara la huella (si difiere, 409 con las diferencias), exige precio con fuente en cada categoría (si falta, 422) y guarda la cabecera y el detalle como `Confirmada`.
+- [ ] T056 (Código hecho 27/11/2026 con pruebas unitarias; falta la prueba con SQL real en LocalDB, T062.) [US3] `confirmar_cierre(ejercicio, huella)` en `valuacion.py`, dentro de `ganaderia_transaction("valuacion", ejercicio)`: relee el stock, compara la huella (si difiere, 409 con las diferencias), exige precio con fuente en cada categoría (si falta, 422) y guarda la cabecera y el detalle como `Confirmada`.
 - [ ] T057 [US3] Control "valuación a reconfirmar" en `backend/src/features/ganaderia/controles.py`: un movimiento con fecha ≤ cierre que cambia la huella pasa la valuación a `AReconfirmar`, sin borrarla.
 - [ ] T058 [US3] `backend/src/features/ganaderia/resultado.py`: usar la valuación confirmada si existe y exponer `valuacion: "confirmada" | "estimada"` por ejercicio. Prueba: invariante producción + tenencia = diferencia de inventario.
 - [ ] T059 [US3] Endpoints del contrato "Valuación al cierre" en `backend/src/features/ganaderia/router.py`: `GET cierre/{ejercicio}`, `POST precios/leer`, `PUT precios/{categoria}` y `POST confirmar`. Tests de contrato en `backend/tests/ganaderia/test_api_cierre.py`.
 - [ ] T060 [US3] Script `backend/scripts/ganaderia_valuaciones_historicas_20261127.py`:
   - lee por COM de Outlook, solo lectura, los mails con valuación informada al Estudio (p. ej. el del 10/08/2023);
-  - arma `GanValuacionCierre` con `Origen = InformadoEstudio` y su respaldo, sin recalcular con precios nuevos;
+  - arma `GanValuacionCierre` con `Origen = InformadoEstudio` y su respaldo, con los precios informados (sin recalcularlos) **menos el % de gastos de venta del ejercicio**, como cualquier cierre (Sergio, 27/11/2026: períodos comparables);
   - simula por defecto y graba con `--aplicar`, previo backup;
   - lista los cierres que quedan "estimada".
 - [ ] T061 [US3] Pantalla `frontend/src/app/ganaderia/cierre/page.tsx`:
