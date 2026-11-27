@@ -96,10 +96,62 @@ Columnas: Fecha, Ejercicio, Campania, IdCompra, IdDetalleCompra, IdLote NULL, Id
 - Neto de IVA y de la parte particular.
 - **Invariante (SC-008):** Σ de los centros = total de compras.
 
-## Etapa 2 (modelo previsto, no se crea en E1)
-- **GanValuacionCierre:** Ejercicio, IdCategoria, Cabezas, KgCab, PrecioKg, Fuente, PctGastosVenta, Valor, Confirmado.
-- **GanPlanSanitario.**
-- **GanAplicacionSanitaria:** FK a `Stock_Bajas` con IdCentro = 2.
-- **GanTrabajoVeterinario:** FK a la compra.
-- **GanObservado:** caravana/CUIG.
-- **GanFrasco:** serie, nro SENASA, vencimiento, dosis.
+## Etapa 2 (diseño del 27/11/2026)
+Todas las tablas llevan `Usuario`, `FechaAlta` y, cuando se pueden anular, `Anulado`, `MotivoAnulacion` y `FechaAnulacion`. Las fechas de negocio se guardan como día, sin hora (FR-025).
+
+### GanPrecioCierreFuente
+`IdFuente`, `Fuente` (Cañuelas / ESyC / Manual), `Url NULL`, `FechaDato`, `FechaLectura`, `Huella` (SHA-256), `Contenido varbinary(max)` (copia leída o adjunto manual), `Nota`.
+- Único por (`Fuente`, `Huella`): releer la misma página no duplica.
+
+### GanPrecioCierre
+`IdPrecio`, `Ejercicio`, `IdCategoria`, `RangoPeso NULL` (terneros), `PrecioKg` (pesos), `IdFuente`, `CorregidoAMano bit`, `MotivoCorreccion NULL`.
+- Un precio por (`Ejercicio`, `IdCategoria`, `RangoPeso`) vigente.
+- Sin `IdFuente`, no se puede confirmar.
+
+### GanValuacionCierre / GanValuacionCierreDetalle
+- **Cabecera:** `IdValuacion`, `Ejercicio` (único vigente), `FechaCierre` (31/03), `Estado` (Borrador / Confirmada / AReconfirmar), `Origen` (Calculada / InformadoEstudio), `TcBna`, `PctGastosVenta`, `HuellaStock` (hash de cabezas por categoría al confirmar), `IdRespaldo NULL` (mail o adjunto, para InformadoEstudio), `ConfirmadoPor`, `FechaConfirmacion`.
+- **Detalle:** `IdCategoria`, `Cabezas`, `KgCab`, `KgEstimado bit`, `IdPrecio NULL`, `PrecioKg`, `ValorBruto`, `ValorNeto`, `ValorUSD`.
+- **Transiciones:**
+  - Borrador → Confirmada (con bloqueo, FR-024).
+  - Confirmada → AReconfirmar (un movimiento con fecha ≤ cierre cambió la huella).
+  - AReconfirmar → Confirmada.
+  - Una valuación confirmada no se edita: se reconfirma.
+
+### GanProductoSanitario
+`IdProducto` (FK al catálogo de productos de Compras), `Tipo` (vacuna / antiparasitario / antibiótico / otro), `DosisPorCabeza`, `UnidadDosis`, `CarenciaDias NULL`, `FuenteCarencia`.
+
+### GanFrasco
+`IdFrasco`, `IdProducto`, `Serie`, `NroSenasa`, `Vencimiento`, `DosisIniciales`, `IdRemitoDetalle NULL` (origen en Compras).
+- Las dosis disponibles se calculan como iniciales − aplicadas; no se guardan.
+
+### GanPlanSanitario
+`IdPlan`, `Ejercicio`, `IdCategoria`, `Mes`, `IdProducto`, `DosisPorCabeza`, `Obligatoria bit` (campaña oficial).
+- Las fechas de campaña oficial van en `GanCampaniaOficial` (`Ejercicio`, `Periodo` (otoño / primavera), `Desde`, `Hasta`), cargadas del acta.
+
+### GanAplicacionSanitaria / GanAplicacionDetalle
+- **Cabecera:** `IdAplicacion`, `Fecha`, `IdEstablecimiento`, `IdFrasco`, `IdBaja NULL` (FK a `Stock_Bajas`; NULL si es hacienda de terceros sin dosis propia), `MotivoVencido NULL`, `Nota`.
+- **Detalle:** `IdCategoria`, `Dueno` (propio / tercero), `Cabezas`, `Dosis`.
+- **Invariantes:**
+  - Σ de las dosis propias = cantidad de la baja.
+  - Las dosis aplicadas del frasco no superan las iniciales sin confirmación.
+
+### GanTrabajoVeterinario
+`IdTrabajo`, `Fecha`, `Tipo` (IATF / Tacto / Ecografía / Sangrado / RevisiónToros), `IdCategoria NULL`, `Cabezas`, `ResultadoPositivo`, `ResultadoNegativo`, `Detalle`, `IdCompra NULL` (factura de Basterrechea elegida de una lista tildable).
+
+### GanObservado
+`IdObservado`, `Caravana`, `Cuig NULL`, `Motivo` (Sangrado+ / Paratuberculosis / otro), `Fecha`, `Resultado`, `Destino`, `IdTrabajo NULL`.
+
+### GanActaVacunacion / GanActaDetalle
+- **Cabecera:** `IdActa`, `Fecha`, `IdEstablecimiento`, `Huella`, `IdRespaldo`.
+- **Detalle:** `IdCategoria`, `Cabezas`.
+- Sirve de respaldo y de control contra la existencia teórica (US5).
+
+### GanImportacion
+`IdImportacion`, `Tipo` (Precios / Acta / Sangrado / Tacto), `Huella`, `NombreArchivo`, `Nuevos`, `Existentes`, `Incompletos`, `Fundamentos` (JSON por fila), `Fecha`, `Usuario`.
+- Único por (`Tipo`, `Huella`) (FR-026).
+
+### Vista vw_Gan_ConciliacionFlujo
+Las partidas de R15 por ejercicio, solo de lectura.
+
+### AuthRoles
+Filas nuevas: `Campo` y `Veterinario` (R16).

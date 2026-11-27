@@ -87,3 +87,88 @@ frontend/src/components/ui/MarcaRevisado.tsx          # extraído de stock/Contr
 
 ## Complexity Tracking
 No hay violaciones que justificar.
+
+
+---
+
+# Etapa 2: plan (27/11/2026)
+
+**Input**: spec.md con las aclaraciones de la sesión 2026-11-27 (estructura sin repartir, precios leídos de páginas públicas, carga por Sergio/Sierra, valuación desde el 31/03/2027 más los cierres históricos informados al Estudio) y FR-024 a FR-027 (reglas de la auditoría de Codex).
+
+## Summary (etapa 2)
+Cuatro partes, en este orden de entrega:
+1. **Valuación confirmada al cierre** (US3, FR-008):
+   - lectura de precios de Cañuelas y ESyC con respaldo y corrección manual;
+   - valor neto de realización por categoría, con % de gastos de las ventas reales;
+   - apertura en resultado por producción y por tenencia, en US$;
+   - confirmación con bloqueo, que reemplaza a la "estimada" de la etapa 1;
+   - carga de los cierres históricos informados al Estudio.
+2. **Sanidad** (US4, FR-010):
+   - productos sanitarios con carencia;
+   - frascos (serie, nro. SENASA, vencimiento);
+   - plan por categoría y mes;
+   - aplicación con baja de stock FIFO en centro Ganadería;
+   - trabajos veterinarios vinculados a la factura, observados y actas;
+   - requerimiento de dosis y avisos.
+3. **Conciliación resultado ↔ flujo** (FR-023): cuadro por ejercicio con las partidas sin caja y la Δ de créditos y deudas. La diferencia queda a la vista; no se cuadra con un ajuste.
+4. **Carga desde el celular** (FR-017): pantallas de aplicación y recuento adaptadas al teléfono, y un rol de carga de campo para Sierra.
+
+Fuera de la etapa 2:
+- el reparto de estructura (no se hace nunca);
+- los indicadores de cría, la amortización de toros, el interés al capital y la apertura cría/recría/invernada (etapa 3);
+- el presupuesto sanitario completo.
+
+## Technical Context (cambios respecto de la etapa 1)
+- **Storage:** tablas nuevas `Gan*` (ver data-model, sección Etapa 2) y un rol nuevo en `AuthRoles`. Se reusan `IndiceINMAG`/`IndiceNovillo`, `Stock_Bajas`/`Stock_Bajas_Detalle` (vía `remitos/stock_repo`), el catálogo SENASA/INASE, `Compras`, `[Dolar BNA]` y `flujo_caja`.
+- **Integraciones externas:** páginas públicas de Cañuelas (`mercadoagroganadero.com.ar`, ya leídas por `pastaje/inmag.py`) y de ESyC. Solo lectura y sin login: la autorización de Sergio del 27/11/2026 se limita a esas páginas.
+- **Testing (FR-027):**
+  - pytest con datos simulados;
+  - integración en LocalDB privada (`tests/localdb/test_ganaderia_e2_localdb.py`, que se salta sin `LA_HERENCIA_LOCALDB_052`) con dos sesiones SQL reales y control negativo;
+  - lectores de precios probados con HTML/PDF guardados (sin red en los tests);
+  - `npm run build`.
+- **Target Platform:** web local; aplicación y recuento usables en el celular (ancho de 360 px), con conexión. La carga sin señal queda fuera.
+- **Constraints:** FR-024 a FR-027; nada interno en pantalla; formato de números local; respaldo verificado antes de cada DDL (el DDL se confirma aunque haya rollback, así que el backup va antes y la simulación no ejecuta DDL).
+
+## Constitution Check (etapa 2)
+| Principio | Cumplimiento |
+|---|---|
+| I. WC es la fuente | Lee y escribe solo en WC. Los precios externos se copian con su fuente; no hay persistencia paralela. |
+| II. Protección de datos | Respaldo antes del DDL E2 y de la carga de cierres históricos (script que simula y luego `--aplicar`). Las pruebas no tocan WC (LocalDB privada). |
+| III. Proceso antes que tablas | Cierre → precios → valuación → confirmar. Sanidad: plan → frasco → aplicación → baja de stock → costo. |
+| IV. Trazabilidad | Cada precio guarda URL, fecha del dato y copia leída. La aplicación enlaza su baja de stock y su frasco; el trabajo veterinario, su factura. Moneda y TC explícitos (pesos al 31/03, US$ BNA del 31/03). |
+| V. Contrato primero | `contracts/api-ganaderia.md`, sección Etapa 2, antes de la UI. |
+| VI. Especialistas | Sanidad la valida el agente veterinario (06); valuación y FR-023, el contable/financiero (07/10). |
+| VII. Simplicidad | Se reusa el lector INMAG, `stock_repo` y `_applock_transaction`. Sin motor de stock paralelo. |
+| VIII. Stack | FastAPI + Next.js + TanStack Query. |
+
+**Gate: PASS.** Única extensión de algo existente: el rol nuevo en `AuthRoles` y los permisos por área en el middleware de autenticación. Tiene pruebas propias, y Lectura y Administrador no cambian.
+
+**Re-check post-diseño: PASS** (ver research R10–R18).
+
+## Source Code (etapa 2)
+```
+backend/src/features/ganaderia/
+├── precios_cierre.py   # lectores Cañuelas/ESyC + respaldo + carga manual (R10, R11)
+├── valuacion.py        # (existe) agrega valuación confirmada, producción/tenencia (R12)
+├── sanidad.py          # productos, frascos, plan, aplicaciones, requerimiento (R13, R14)
+├── veterinaria.py      # trabajos veterinarios, observados, actas
+├── conciliacion.py     # FR-023 (R15)
+└── router.py           # endpoints E2
+backend/src/db/connection.py              # recurso de bloqueo por operación ganadera (FR-024)
+backend/src/features/auth/                # rol "Campo" y "Veterinario" (R16)
+backend/scripts/ganaderia_tablas_e2_2026112x.py
+backend/scripts/ganaderia_valuaciones_historicas_2026112x.py   # simula / --aplicar
+backend/tests/ganaderia/ · backend/tests/localdb/test_ganaderia_e2_localdb.py
+frontend/src/app/ganaderia/{cierre,sanidad}/page.tsx
+frontend/src/app/ganaderia/sanidad/aplicar/page.tsx, frontend/src/app/ganaderia/stock/recuento/page.tsx  # celular
+```
+**Código existente que se toca:**
+- `remitos/stock_repo.py`: la baja se puede crear dentro de la transacción de la aplicación. Ya funciona así porque `execute_write_transaction` reusa la conexión activa; se agrega una prueba.
+- `ventas_hacienda`: aviso de carencia al cargar una venta.
+- `ganaderia/resultado.py`: usa la valuación confirmada si existe y, si no, la estimada.
+- Middleware de autenticación: permisos por área.
+
+## Complexity Tracking (etapa 2)
+| Agregado | Por qué | Alternativa descartada |
+|---|---|---|
+| Rol "Campo" (permisos por área) | Sierra carga en Sanidad y Stock sin poder tocar el resto (FR-017) | Darle Administrador: expone todo el sistema |

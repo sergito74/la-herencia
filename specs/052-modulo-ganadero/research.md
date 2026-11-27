@@ -75,3 +75,90 @@ Decisiones verificadas contra el código y la base WC por los agentes del 25/11/
 
 ## R9. Seguros
 - **Decision:** fuera del alcance (Sergio, 25/11/2026: no).
+
+
+---
+
+# Etapa 2: research (27/11/2026)
+
+## R10. Precios de Cañuelas (FR-008)
+- **Decision:** se reusa el patrón de `pastaje/inmag.py` (lectura HTTP de `mercadoagroganadero.com.ar/dll/hacienda2.dll/haciinfo…` y parseo del HTML).
+  - Se lee el precio promedio por categoría del día de cierre o, si no hubo remate, del último día hábil anterior.
+  - Se toma la página de precios por categoría (vacas, vaquillonas, novillos). Con el novillo se valúa el toro usado (500 kg de novillo).
+  - Se guarda la página leída como respaldo en `GanPrecioCierreFuente` (bytes + SHA-256 + URL + fecha y hora de lectura).
+- **Rationale:** el lector y su página ya funcionan en el sistema (039, `IndiceNovillo`).
+- **Alternatives considered:** usar el coeficiente sobre INMAG de la etapa 1. Queda como sugerencia visible al revisar, no como precio confirmado.
+- **A verificar en la primera tarea:** el código exacto de la página de precios por categoría (`haciinfo0000xx`), con un HTML guardado como fixture.
+
+## R11. Precios de ESyC para terneros y terneras (FR-008)
+- **Decision:**
+  - Lector de la publicación pública de resultados de los remates feria de Entre Surcos y Corrales, para el remate más cercano anterior al cierre, con precio por rango de peso.
+  - Si el formato es PDF, se lee con pdfplumber, que ya se usa en el proyecto. Se guarda el respaldo como en R10.
+  - Si no hay publicación o el formato cambia, la pantalla lo dice en palabras de negocio ("No se pudo leer el precio de ESyC: cargalo a mano") y pide precio + fecha + respaldo adjunto.
+- **Riesgo:** formato desconocido. La primera tarea de la parte de valuación es un relevamiento acotado de la página pública. Si no es legible de forma estable, se informa a Sergio y queda la carga manual, que la spec ya prevé.
+- **Alternatives considered:** solo manual. Descartado por la decisión de Sergio (opción B).
+
+## R12. Valuación confirmada, producción y tenencia (FR-008, FR-012)
+- **VNR por categoría** = cabezas propias al 31/03 × kg/cab (configuración o kg reales) × precio $/kg × (1 − % gastos).
+  - El % de gastos sale de las ventas reales del ejercicio, por categoría si hay al menos 5 ventas y, si no, el total. Es el mismo cálculo que `valuacion.py` en la etapa 1.
+- **Tenencia (US$)** = stock inicial kg × (precio US$/kg de cierre − precio US$/kg de apertura).
+- **Producción (US$)** = kg producidos (FR-012) × precio US$/kg de cierre.
+- **Conversión:** la de FR-016, con el BNA del 31/03. La diferencia de inventario confirmada es igual a producción + tenencia; se prueba como invariante.
+- **Confirmación:**
+  - En una transacción con `sp_getapplock` sobre `LaHerencia:ganaderia:valuacion:<ejercicio>` (recurso de una lista permitida de ejercicios numéricos, no texto libre). Se relee el stock, se compara la huella de cabezas mostrada, se guarda y se bloquea.
+  - Si las cabezas cambiaron desde la vista previa, se responde 409 con las diferencias.
+  - Un movimiento de stock posterior con fecha ≤ 31/03 marca la valuación "a reconfirmar" (control nuevo), sin borrarla.
+- **Cierres históricos:** script que simula y luego `--aplicar`. Toma los valores informados al Estudio (mails por COM de Outlook, solo lectura; p. ej. el del 10/08/2023) con `Origen = InformadoEstudio` y el respaldo (mail o adjunto). No se recalcula con precios nuevos. Los cierres sin informe quedan "estimada".
+
+## R13. Aplicación sanitaria con baja de stock (FR-010, FR-024)
+- **Decision:** `sanidad.registrar_aplicacion` abre `_applock_transaction("LaHerencia:ganaderia:sanidad")` y adentro:
+  - valida frasco, vencimiento y dosis disponibles del frasco;
+  - crea la baja con `stock_repo` (motivo "Aplicación sanitaria", IdCentro 2, rubro del producto);
+  - inserta `GanAplicacionSanitaria` + detalle por categoría.
+
+  Todo va en la misma conexión: `execute_write_transaction` reusa la conexión activa del contextvar.
+- **Producto vencido:** se rechaza salvo un motivo (422 sin motivo).
+- **Stock negativo:** igual que hoy, `RequiereConfirmacion`, con 409.
+- **Hacienda de terceros:** sin baja; se guarda la nota "vacunado por el dueño". Si se usó una dosis propia, se genera la baja y una línea "recupero a facturar" que el control lista.
+- **Anular** una aplicación anula su baja en la misma transacción.
+
+## R14. Carencia (período de retiro)
+- **Hallazgo:** el catálogo SENASA/INASE del sistema (`actualizar_catalogo_senasa_inase.py`) es de fitosanitarios y semillas; no trae tiempos de retiro de productos veterinarios.
+- **Decision:** `GanProductoSanitario.CarenciaDias` (carne) se carga a mano desde el prospecto o el marbete, con la fuente anotada. Si falta el dato, el control "producto sin carencia cargada" avisa.
+- **Aviso:** al cargar una venta de una categoría con una aplicación cuya fecha + carencia es posterior a la fecha de venta, se avisa y se puede seguir, con motivo guardado.
+- **Alternatives considered:** consultar al SENASA en línea. No hay una fuente pública estructurada verificada, y entrar a portales requiere autorización.
+
+## R15. Conciliación resultado ↔ flujo (FR-023)
+- **Cuadro por ejercicio:**
+  - resultado ganadero (etapa 1, con la valuación confirmada si existe);
+  - − diferencia de inventario;
+  - − consumo de reservas propias y forraje a costo de producción;
+  - + amortización de pasturas;
+  - − Δ créditos por ventas de hacienda y pastaje;
+  - + Δ deudas con proveedores de Ganadería (saldos al inicio y al cierre por vencimiento);
+  - = flujo neto ganadero esperado.
+
+  Se compara con el flujo neto del filtro `centroCosto = Ganadería` (T040, reparto aproximado).
+- **Diferencia:** se muestra con su apertura por partida. Nunca se cierra con un ajuste (regla "sin cuadres escondidos"). Se rotula que el flujo por centro es aproximado.
+- **Rationale:** tiene la misma estructura que el estado de flujo indirecto y usa solo datos ya calculados.
+
+## R16. Roles y carga desde el celular (FR-017)
+- **Decision:** se agregan dos roles en `AuthRoles`:
+  - **Campo:** escribe solo en `/api/ganaderia/sanidad/*`, `/api/ganaderia/recuentos` y `/api/stock/existencias/recuento/carga/*` (recuento de agroquímicos), y lee el resto de Ganadería. Usuario de Sierra.
+  - **Veterinario:** escribe solo en Sanidad. Se crea sin usuario activo.
+
+  El middleware de autenticación pasa de un control "Lectura/Administrador" a permisos por prefijo de ruta, con una lista fija en el código. Lectura y Administrador no cambian (pruebas de regresión).
+- **Celular:** páginas `sanidad/aplicar` y `stock/recuento` de una columna, botones grandes y selección de frasco por lista. Sin modo sin conexión.
+
+## R17. Importaciones de la etapa 2 (FR-025, FR-026)
+- **Alcance:** precios (R10, R11), actas de vacunación y planillas de sangrado o tacto.
+- Todas usan un normalizador de fecha propio de cada fuente y la huella SHA-256 para reconocer reintentos.
+- Cada fila queda nueva, existente o incompleta, con su fundamento.
+- Emparejamiento uno a uno y vista previa sin escritura, con los mismos conteos que la confirmación.
+- El patrón es el de la 013 (`confirmacion_carga`, `CargasResumenBancario`).
+
+## R18. Verificación (FR-027)
+- LocalDB privada verificada vacía antes de cargar el esquema; sin conexión a WC.
+- **Concurrencia:** dos confirmaciones de la misma valuación y dos aplicaciones del mismo frasco que dejarían las dosis en negativo, con una barrera antes del bloqueo y un control negativo sin bloqueo.
+- **Reversión:** un fallo en la baja de stock revierte la aplicación.
+- Commit local por parte, con tasks y validation actualizados. Codex verifica antes de cerrar.

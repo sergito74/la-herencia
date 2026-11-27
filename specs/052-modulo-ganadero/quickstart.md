@@ -10,7 +10,7 @@ cd backend
 python -m scripts.ganaderia_tablas_20261125            # simula
 python -m scripts.ganaderia_tablas_20261125 --aplicar  # crea Gan*, EsGanaderia, semillas de categorías, alias, rubros y calendario
 ```
-Esperado: las tablas creadas, y `Map_CultivoResultado.EsGanaderia = 1` en los 6 cultivos forrajeros.
+Esperado: las tablas creadas, y `Map_CultivoResultado.EsGanaderia = 1` en los 4 cultivos forrajeros del mapa (avena, maíz diferido, pastura y sorgo).
 
 ## 2. Forrajes fuera del Resultado de cultivos (SC-005)
 - **Antes:** anotar el costo agrícola total de 2023/24 en el Resultado de cultivos.
@@ -53,3 +53,40 @@ En `/ganaderia/resultado`:
 - un período sin dato muestra "—";
 - al hacer clic en una celda se abre el detalle con sus comprobantes;
 - en pantalla no aparece ningún id ni código.
+
+
+---
+
+## Etapa 2: validación (27/11/2026)
+**Prerequisitos:**
+- Instancia LocalDB privada y vacía: `sqllocaldb create LaHerencia052E2` y luego `start`.
+- `$env:LA_HERENCIA_LOCALDB_052 = "LaHerencia052E2"`.
+
+**Comandos** (desde `backend/`):
+- `python -m pytest -q tests/ganaderia`
+- `python -m pytest -q tests/localdb/test_ganaderia_e2_localdb.py`
+- `npm run build` en `frontend/`
+
+Ninguna prueba se conecta a WC.
+
+1. **Precios:**
+   - Con los HTML/PDF guardados de Cañuelas y ESyC, la lectura carga precio, fecha y fuente por categoría.
+   - Releer la misma página no duplica el respaldo.
+   - Una página con formato cambiado aparece en "no leídos" y permite la carga manual con respaldo.
+2. **Valuación:**
+   - Con los datos del 31/03/2023 se reproducen los valores del mail al Estudio (US3).
+   - Producción + tenencia = diferencia de inventario.
+   - Confirmar con una huella vieja → 409 con las diferencias.
+3. **Concurrencia de la valuación:** dos confirmaciones simultáneas del mismo ejercicio, sincronizadas antes del bloqueo, dejan 1 valuación confirmada y responden 409 a la otra. Sin el bloqueo (control negativo) quedan 2.
+4. **Aplicación:**
+   - Al confirmar, se crean la aplicación y la baja FIFO con centro Ganadería, y las dosis del frasco bajan.
+   - Hacienda de terceros: sin baja.
+   - Frasco vencido sin motivo → 422.
+   - Un fallo inducido en la baja revierte la aplicación.
+   - Dos aplicaciones simultáneas que agotan el frasco: una pide confirmación.
+5. **Carencia:** una venta de una categoría en retiro muestra el aviso y guarda el motivo.
+6. **Actas:** la vista previa no escribe. Confirmar dos veces el mismo archivo renombrado devuelve la carga original.
+7. **Conciliación:** el cuadro de 2024/25 muestra las partidas y la diferencia, rotulada como reparto aproximado y sin ajuste.
+8. **Roles:** el usuario Campo carga una aplicación y un recuento, y recibe 403 en Compras. Lectura y Administrador se comportan igual que antes.
+9. **Celular:** en un ancho de 360 px, la carga de aplicación, el recuento de hacienda y el recuento de agroquímicos se completan sin scroll horizontal. El recuento de agroquímicos cargado en pantalla da la misma diferencia y el mismo reparto entre órdenes que la planilla.
+10. **Pantalla:** no muestra nada interno (FR-015), y los números siguen el formato local.
