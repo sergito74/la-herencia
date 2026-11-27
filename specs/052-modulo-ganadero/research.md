@@ -107,7 +107,7 @@ Decisiones verificadas contra el código y la base WC por los agentes del 25/11/
 - **Fuente:** ESyC publica "Precios toros" (`ajax-modulo-precio-toros.php?desde&hasta`, fechas ISO). El precio es **por cabeza y por raza** (A.ANGUS PP./PC./GRAL. NEGRO, P.HEREFORD, BRAFORD, BRANGUS…), con columnas a venta, vendidos, promedio, máximo y mínimo.
 - **Ventana:** las ventas son de temporada, sin datos en marzo solo (03/2023 y 03/2025 vacíos; de 09/2024 a 03/2025 sí hay). Se toma el **ejercicio completo** (abril a marzo).
 - **Regla:** precio por cabeza del promedio de la raza configurada en `GanPrecioFuenteMapa` (Fuente `ESyC-Toros`). Si no hay ventas de esa raza en el ejercicio, se usa la fuente alternativa: la **mediana del mes de "MEJ EyB" × el kg de la categoría**. Con 03/2023 da 445 × 350 = $ 155.750.
-- **Raza por defecto:** "A.ANGUS GRAL. NEGRO". **Falta que Sergio la confirme**; se cambia en la configuración.
+- **Raza (Sergio, 27/11/2026):** el campo solo cría Aberdeen Angus. Toritos = "A.ANGUS GRAL." negro o colorado. El mapeo usa `A.ANGUS GRAL.*` (todas las filas que empiezan así), promediadas por cabezas vendidas. Pedigrí (PP.), puro controlado (PC.) y Breed Plan quedan afuera. En 09/2024–03/2025 ESyC no publicó colorados: el precio fue el de los negros, $ 3.510.700.
 - **Fixtures:** `esyc_toros_202409_202503.html` y `esyc_toros_202303_vacio.html`.
 
 ## R11. Precios de ESyC para terneros y terneras (FR-008)

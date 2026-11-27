@@ -97,7 +97,7 @@ def test_subcategoria_no_publicada():
 
 # --- Toritos reproductores (Sergio, 27/11/2026) -----------------------------------------------------
 
-TORITOS = {"idCategoria": 9, "categoria": "Toritos", "fuente": "ESyC-Toros", "subcategoria": "A.ANGUS GRAL. NEGRO",
+TORITOS = {"idCategoria": 9, "categoria": "Toritos", "fuente": "ESyC-Toros", "subcategoria": "A.ANGUS GRAL.*",
            "kgFijo": None, "fuenteAlternativa": "Cañuelas", "subcategoriaAlternativa": "MEJ EyB"}
 
 
@@ -132,3 +132,11 @@ def test_toritos_sin_ninguna_fuente_va_a_carga_manual():
 
     r = pc.leer(date(2023, 3, 31), [TORITOS], {9: 350}, falla, falla, falla)
     assert r["precios"] == [] and "a mano" in r["noLeidos"][0]["mensaje"]
+
+
+def test_angus_general_negro_y_colorado_promedian_por_vendidos():
+    toros = {"A.ANGUS GRAL. NEGRO": {"vendidos": 30, "promedio": 3_000_000.0},
+             "A.ANGUS GRAL. COLORADO": {"vendidos": 10, "promedio": 4_000_000.0},
+             "A.ANGUS PP. NEGRO": {"vendidos": 99, "promedio": 9_000_000.0}}  # pedigrí: no entra
+    p = pc.precio_categoria({"fuente": "ESyC-Toros", "subcategoria": "A.ANGUS GRAL.*"}, None, None, 350, toros)
+    assert p["precioCabeza"] == 3_250_000.0 and "COLORADO" in p["detalle"] and "PP." not in p["detalle"]

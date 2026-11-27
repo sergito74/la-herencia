@@ -216,8 +216,9 @@ MAPA = [
     ("Novillitos", "Cañuelas", "NOVILLITOS EyB M. 300/390", "MedianaKg", None, None),
     ("Novillos", "Cañuelas", "NOVILLOS Mest.EyB 431/460", "MedianaKg", None, None),
     # Sergio 27/11/2026: toritos reproductores a su precio (ESyC, por raza, ventana del ejercicio); si no hay,
-    # por peso de la categoría con el $/kg de MEJ EyB de Cañuelas. La raza la confirma Sergio (Configuración).
-    ("Toritos", "ESyC-Toros", "A.ANGUS GRAL. NEGRO", "PromedioCabeza", None,
+    # por peso de la categoría con el $/kg de MEJ EyB de Cañuelas. Raza: Aberdeen Angus general, negro o colorado
+    # (Sergio 27/11/2026: el campo solo cría Aberdeen Angus); "*" toma todas las filas "A.ANGUS GRAL.".
+    ("Toritos", "ESyC-Toros", "A.ANGUS GRAL.*", "PromedioCabeza", None,
      "Toritos reproductores; si no hay precio, por peso con MEJ EyB", "Cañuelas", "MEJ EyB"),
     ("Toros", "Cañuelas", "NOVILLOS Mest.EyB 491/520", "MedianaKg", 500, "Toro usado = 500 kg de novillo (mail 10/08/2023)"),
     ("Terneras", "ESyC", "Terneras", "PromedioBulto", None, "ESyC: rango de peso que contiene el kg/cab"),

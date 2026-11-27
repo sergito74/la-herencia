@@ -54,4 +54,4 @@ python -m pytest -q --ignore=tests/localdb
 - Con la ventana del ejercicio y la raza configurada, el precio es por cabeza.
 - Sin ventas de reproductores (03/2023), cae a MEJ EyB × 350 kg = $ 155.750, con el aviso en el detalle.
 - Sin ninguna fuente, va a carga manual.
-- La raza por defecto ("A.ANGUS GRAL. NEGRO") espera la confirmación de Sergio.
+- Raza confirmada por Sergio: Aberdeen Angus general, negro o colorado, promediados por cabezas vendidas (prueba propia). Pedigrí y PC. no entran.

@@ -128,13 +128,21 @@ def precio_categoria(mapa: dict, canuelas: dict | None, esyc: dict[str, list[dic
                 "rangoPeso": fila["categoria"], "kgFijo": None,
                 "detalle": f"Promedio por cabeza de «{fila['categoria']}» ({fila['cantidad']} cabezas) ÷ {kg_cab:g} kg"}
     if fuente == "ESyC-Toros":
-        fila = (toros or {}).get(sub)
-        if not fila or not fila["vendidos"]:
-            raise PrecioNoLeido(f"Entre Surcos y Corrales no publicó ventas de «{sub}» en el ejercicio")
+        # Subcategoría terminada en "*" = todas las filas que empiezan así (p. ej. "A.ANGUS GRAL.*": negro y colorado),
+        # promediadas por cabezas vendidas.
+        if sub.endswith("*"):
+            filas = [(k, f) for k, f in (toros or {}).items() if k.startswith(sub[:-1]) and f["vendidos"]]
+        else:
+            filas = [(sub, (toros or {})[sub])] if (toros or {}).get(sub, {}).get("vendidos") else []
+        if not filas:
+            raise PrecioNoLeido(f"Entre Surcos y Corrales no publicó ventas de «{sub.rstrip('*').strip()}» en el ejercicio")
         if not kg_cab:
             raise PrecioNoLeido("Falta el peso por cabeza de la categoría")
-        return {"precioKg": round(fila["promedio"] / kg_cab, 4), "precioCabeza": fila["promedio"], "rangoPeso": None,
-                "kgFijo": None, "detalle": f"Promedio por cabeza de reproductores «{sub}» ({fila['vendidos']} vendidos)"}
+        vendidos = sum(f["vendidos"] for _k, f in filas)
+        prom = round(sum(f["promedio"] * f["vendidos"] for _k, f in filas) / vendidos, 2)
+        nombres = ", ".join(k for k, _f in filas)
+        return {"precioKg": round(prom / kg_cab, 4), "precioCabeza": prom, "rangoPeso": None, "kgFijo": None,
+                "detalle": f"Promedio por cabeza de reproductores {nombres} ({vendidos} vendidos)"}
     raise PrecioNoLeido("Precio de carga manual")
 
 
