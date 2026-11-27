@@ -46,5 +46,12 @@ python -m pytest -q --ignore=tests/localdb
 **Confirmación (unitario):** con la huella vieja da `CierreDesactualizado` (409) y no graba nada; si falta un precio tampoco graba; con todo correcto graba la cabecera y un renglón por categoría.
 
 **Limitaciones:**
-- El % de gastos de venta es el total del ejercicio, como en la etapa 1. FR-008 pide "por categoría si hay datos", pero los gastos vienen por liquidación y no por renglón: repartirlos por categoría queda como pendiente a definir.
+- El % de gastos de venta es el total del ejercicio (confirmado por Sergio el 27/11/2026; FR-008 actualizada).
 - Precios corregidos a mano (T054) y confirmación (T056) sin prueba con SQL real todavía (T062).
+
+### Toritos reproductores (27/11/2026)
+- Las pruebas de `test_precios_cierre.py` dan 10 aprobadas.
+- Con la ventana del ejercicio y la raza configurada, el precio es por cabeza.
+- Sin ventas de reproductores (03/2023), cae a MEJ EyB × 350 kg = $ 155.750, con el aviso en el detalle.
+- Sin ninguna fuente, va a carga manual.
+- La raza por defecto ("A.ANGUS GRAL. NEGRO") espera la confirmación de Sergio.

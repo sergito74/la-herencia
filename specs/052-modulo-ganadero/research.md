@@ -103,6 +103,13 @@ Decisiones verificadas contra el código y la base WC por los agentes del 25/11/
   - **Fixtures:** `backend/tests/ganaderia/fixtures/canuelas_ruca_202303.html` y `canuelas_ruca_202503.html`.
 - **Valores informados al Estudio (31/03/2023):** son por cabeza y **sin descontar gastos de venta**: vacas 260 × $ 139.200, vaquillonas 57 × $ 161.700, terneras 69 × $ 87.800, terneros 59 × $ 101.000, toritos 8 × $ 163.300 y toros 16 × $ 225.000; total $ 62.332.500. **Decisión de Sergio (27/11/2026):** el cierre histórico usa esos precios por cabeza, pero **descuenta el % de gastos de venta del ejercicio**, igual que los cierres nuevos (FR-008), para que los períodos sean comparables. El total informado ($ 62.332.500) queda solo como referencia.
 
+## R10b. Toritos reproductores (FR-008, Sergio 27/11/2026)
+- **Fuente:** ESyC publica "Precios toros" (`ajax-modulo-precio-toros.php?desde&hasta`, fechas ISO). El precio es **por cabeza y por raza** (A.ANGUS PP./PC./GRAL. NEGRO, P.HEREFORD, BRAFORD, BRANGUS…), con columnas a venta, vendidos, promedio, máximo y mínimo.
+- **Ventana:** las ventas son de temporada, sin datos en marzo solo (03/2023 y 03/2025 vacíos; de 09/2024 a 03/2025 sí hay). Se toma el **ejercicio completo** (abril a marzo).
+- **Regla:** precio por cabeza del promedio de la raza configurada en `GanPrecioFuenteMapa` (Fuente `ESyC-Toros`). Si no hay ventas de esa raza en el ejercicio, se usa la fuente alternativa: la **mediana del mes de "MEJ EyB" × el kg de la categoría**. Con 03/2023 da 445 × 350 = $ 155.750.
+- **Raza por defecto:** "A.ANGUS GRAL. NEGRO". **Falta que Sergio la confirme**; se cambia en la configuración.
+- **Fixtures:** `esyc_toros_202409_202503.html` y `esyc_toros_202303_vacio.html`.
+
 ## R11. Precios de ESyC para terneros y terneras (FR-008)
 - **Decision:**
   - Lector de la publicación pública de resultados de los remates feria de Entre Surcos y Corrales, para el remate más cercano anterior al cierre, con precio por rango de peso.

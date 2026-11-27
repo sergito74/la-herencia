@@ -100,7 +100,7 @@ Columnas: Fecha, Ejercicio, Campania, IdCompra, IdDetalleCompra, IdLote NULL, Id
 Todas las tablas llevan `Usuario`, `FechaAlta` y, cuando se pueden anular, `Anulado`, `MotivoAnulacion` y `FechaAnulacion`. Las fechas de negocio se guardan como día, sin hora (FR-025).
 
 ### GanPrecioFuenteMapa (agregada en T045, 27/11/2026)
-`IdCategoria` (PK), `Fuente` (Cañuelas / ESyC / Manual), `Subcategoria` (p. ej. "VACAS Buenas"), `Medida` (MedianaKg / PromedioBulto), `KgFijo NULL` (toros = 500 kg de novillo), `Nota`.
+`IdCategoria` (PK), `Fuente` (Cañuelas / ESyC / ESyC-Toros / Manual), `Subcategoria` (p. ej. "VACAS Buenas" o la raza), `Medida` (MedianaKg / PromedioBulto / PromedioCabeza), `KgFijo NULL` (toros = 500 kg de novillo), `FuenteAlternativa NULL` y `SubcategoriaAlternativa NULL` (toritos: Cañuelas "MEJ EyB" por peso si no hay precio de reproductor), `Nota`.
 - Mapeo inicial: el método del mail al Estudio del 10/08/2023 (R10/R11). Se edita en Configuración.
 
 ### GanPrecioCierreFuente

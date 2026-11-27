@@ -34,15 +34,17 @@ TABLAS = {
     "GanPrecioFuenteMapa": f"""CREATE TABLE dbo.GanPrecioFuenteMapa (
         IdCategoria int NOT NULL CONSTRAINT PK_GanPrecioFuenteMapa PRIMARY KEY
             CONSTRAINT FK_GanPFM_Cat REFERENCES dbo.GanCategoria(IdCategoria),
-        Fuente nvarchar(20) NOT NULL CONSTRAINT CK_GanPFM_Fuente CHECK (Fuente IN ('Cañuelas','ESyC','Manual')),
+        Fuente nvarchar(20) NOT NULL CONSTRAINT CK_GanPFM_Fuente CHECK (Fuente IN ('Cañuelas','ESyC','ESyC-Toros','Manual')),
         Subcategoria nvarchar(80) NULL,
-        Medida nvarchar(20) NOT NULL CONSTRAINT CK_GanPFM_Medida CHECK (Medida IN ('MedianaKg','PromedioBulto')),
+        Medida nvarchar(20) NOT NULL CONSTRAINT CK_GanPFM_Medida CHECK (Medida IN ('MedianaKg','PromedioBulto','PromedioCabeza')),
         KgFijo decimal(7,1) NULL,
+        FuenteAlternativa nvarchar(20) NULL CONSTRAINT CK_GanPFM_FuenteAlt CHECK (FuenteAlternativa IN ('Cañuelas','ESyC')),
+        SubcategoriaAlternativa nvarchar(80) NULL,
         Nota nvarchar(200) NULL,
         {_aud('GanPFM')})""",
     "GanPrecioCierreFuente": f"""CREATE TABLE dbo.GanPrecioCierreFuente (
         IdFuente int IDENTITY(1,1) NOT NULL CONSTRAINT PK_GanPrecioCierreFuente PRIMARY KEY,
-        Fuente nvarchar(20) NOT NULL CONSTRAINT CK_GanPCF_Fuente CHECK (Fuente IN ('Cañuelas','ESyC','Manual')),
+        Fuente nvarchar(20) NOT NULL CONSTRAINT CK_GanPCF_Fuente CHECK (Fuente IN ('Cañuelas','ESyC','ESyC-Toros','Manual')),
         Url nvarchar(400) NULL,
         FechaDesde date NOT NULL,
         FechaHasta date NOT NULL,
@@ -213,7 +215,10 @@ MAPA = [
     ("Terneras 15 meses", "Cañuelas", "VAQUILLONAS EyB M.270/390", "MedianaKg", None, "Como vaquillonas 1-2"),
     ("Novillitos", "Cañuelas", "NOVILLITOS EyB M. 300/390", "MedianaKg", None, None),
     ("Novillos", "Cañuelas", "NOVILLOS Mest.EyB 431/460", "MedianaKg", None, None),
-    ("Toritos", "Cañuelas", "MEJ EyB", "MedianaKg", None, "Mail 10/08/2023: MEJ"),
+    # Sergio 27/11/2026: toritos reproductores a su precio (ESyC, por raza, ventana del ejercicio); si no hay,
+    # por peso de la categoría con el $/kg de MEJ EyB de Cañuelas. La raza la confirma Sergio (Configuración).
+    ("Toritos", "ESyC-Toros", "A.ANGUS GRAL. NEGRO", "PromedioCabeza", None,
+     "Toritos reproductores; si no hay precio, por peso con MEJ EyB", "Cañuelas", "MEJ EyB"),
     ("Toros", "Cañuelas", "NOVILLOS Mest.EyB 491/520", "MedianaKg", 500, "Toro usado = 500 kg de novillo (mail 10/08/2023)"),
     ("Terneras", "ESyC", "Terneras", "PromedioBulto", None, "ESyC: rango de peso que contiene el kg/cab"),
     ("Terneros", "ESyC", "Terneros", "PromedioBulto", None, "ESyC: rango de peso que contiene el kg/cab"),
@@ -224,6 +229,11 @@ def _existe(cur, tabla: str) -> bool:
     return cur.execute("SELECT OBJECT_ID(?)", (f"dbo.{tabla}",)).fetchone()[0] is not None
 
 
+def _mapa_completo():
+    for fila in MAPA:
+        yield (*fila, None, None) if len(fila) == 6 else fila
+
+
 def aplicar(cur) -> None:
     for nombre, ddl in TABLAS.items():
         if not _existe(cur, nombre):
@@ -232,11 +242,12 @@ def aplicar(cur) -> None:
         nombre = ix.split(" INDEX ")[1].split(" ON ")[0]
         if not cur.execute("SELECT 1 FROM sys.indexes WHERE name = ?", (nombre,)).fetchone():
             cur.execute(ix)
-    for cat, fuente, sub, medida, kg, nota in MAPA:
+    for cat, fuente, sub, medida, kg, nota, f_alt, s_alt in _mapa_completo():
         cur.execute("IF NOT EXISTS (SELECT 1 FROM dbo.GanPrecioFuenteMapa m JOIN dbo.GanCategoria c ON c.IdCategoria = "
                     "m.IdCategoria WHERE c.Nombre = ?) INSERT INTO dbo.GanPrecioFuenteMapa (IdCategoria, Fuente, "
-                    "Subcategoria, Medida, KgFijo, Nota, Usuario) SELECT IdCategoria, ?, ?, ?, ?, ?, 'script 052 E2' "
-                    "FROM dbo.GanCategoria WHERE Nombre = ?", (cat, fuente, sub, medida, kg, nota, cat))
+                    "Subcategoria, Medida, KgFijo, FuenteAlternativa, SubcategoriaAlternativa, Nota, Usuario) "
+                    "SELECT IdCategoria, ?, ?, ?, ?, ?, ?, ?, 'script 052 E2' FROM dbo.GanCategoria WHERE Nombre = ?",
+                    (cat, fuente, sub, medida, kg, f_alt, s_alt, nota, cat))
 
 
 def main():

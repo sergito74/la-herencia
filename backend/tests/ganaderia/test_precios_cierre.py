@@ -93,3 +93,42 @@ def test_subcategoria_no_publicada():
     with pytest.raises(pc.PrecioNoLeido):
         pc.precio_categoria({"fuente": "Cañuelas", "subcategoria": "NO EXISTE"},
                             pc.parsear_canuelas(_f("canuelas_ruca_202303.html").decode("latin-1")), None, 400)
+
+
+# --- Toritos reproductores (Sergio, 27/11/2026) -----------------------------------------------------
+
+TORITOS = {"idCategoria": 9, "categoria": "Toritos", "fuente": "ESyC-Toros", "subcategoria": "A.ANGUS GRAL. NEGRO",
+           "kgFijo": None, "fuenteAlternativa": "Cañuelas", "subcategoriaAlternativa": "MEJ EyB"}
+
+
+def test_toritos_reproductores_a_su_precio_por_cabeza():
+    ventana = []
+
+    def toros(d, h):
+        ventana.append((d, h))
+        return "esyc-toros", _f("esyc_toros_202409_202503.html")
+
+    r = pc.leer(date(2025, 3, 31), [TORITOS], {9: 350}, lambda d, h: ("c", _f("canuelas_ruca_202503.html")),
+                lambda m, d, h: ("e", b""), toros)
+    p = r["precios"][0]
+    assert ventana == [(date(2024, 4, 1), date(2025, 3, 31))]  # ventana del ejercicio: las ventas son por temporada
+    assert p["fuente"] == "ESyC-Toros" and p["alternativa"] is False
+    assert p["precioCabeza"] == 3510700.0 and p["precioKg"] == round(3510700 / 350, 4)
+
+
+def test_toritos_sin_precio_de_reproductor_se_valuan_por_peso_con_mej():
+    r = pc.leer(date(2023, 3, 31), [TORITOS], {9: 350}, lambda d, h: ("c", _f("canuelas_ruca_202303.html")),
+                lambda m, d, h: ("e", b""), lambda d, h: ("t", _f("esyc_toros_202303_vacio.html")))
+    p = r["precios"][0]
+    assert r["noLeidos"] == []
+    assert p["fuente"] == "Cañuelas" and p["alternativa"] is True and p["subcategoria"] == "MEJ EyB"
+    assert p["precioKg"] == 445.0 and p["precioCabeza"] == 155750.0  # 445 x 350 kg de la categoría
+    assert "sin precio en la fuente principal" in p["detalle"]
+
+
+def test_toritos_sin_ninguna_fuente_va_a_carga_manual():
+    def falla(*a):
+        raise OSError("sin conexión")
+
+    r = pc.leer(date(2023, 3, 31), [TORITOS], {9: 350}, falla, falla, falla)
+    assert r["precios"] == [] and "a mano" in r["noLeidos"][0]["mensaje"]

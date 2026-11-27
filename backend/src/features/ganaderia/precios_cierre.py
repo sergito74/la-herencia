@@ -23,6 +23,7 @@ from src.features.ganaderia import fechas
 
 URL_CANUELAS = "https://www.mercadoagroganadero.com.ar/dll/hacienda1.dll/haciinfo000002"
 URL_ESYC = "https://www.entresurcosycorralesya.com/ajax-modulo-{modulo}.php"
+URL_ESYC_TOROS = "https://www.entresurcosycorralesya.com/ajax-modulo-precio-toros.php"
 _UA = {"User-Agent": "Mozilla/5.0"}
 _FILA = re.compile(r"(?is)<tr[^>]*>(.*?)</tr>")
 _CELDA = re.compile(r"(?is)<t[dh][^>]*>(.*?)</t[dh]>")
@@ -91,7 +92,20 @@ def parsear_esyc(html: str) -> list[dict]:
     return out
 
 
-def precio_categoria(mapa: dict, canuelas: dict | None, esyc: dict[str, list[dict]] | None, kg_cab: float | None) -> dict:
+def parsear_esyc_toros(html: str) -> dict[str, dict]:
+    """{raza: {aVenta, vendidos, promedio}} de "Precios toros" (precio por cabeza de reproductores). Sin filas: {}."""
+    out = {}
+    for c in _celdas(html):
+        if len(c) < 6 or not c[0] or c[0].lower().startswith("categor"):
+            continue
+        prom = _num(c[3])
+        if prom:
+            out[c[0]] = {"aVenta": int(_num(c[1]) or 0), "vendidos": int(_num(c[2]) or 0), "promedio": prom}
+    return out
+
+
+def precio_categoria(mapa: dict, canuelas: dict | None, esyc: dict[str, list[dict]] | None, kg_cab: float | None,
+                     toros: dict[str, dict] | None = None) -> dict:
     """Precio de una categoría según su mapeo. Devuelve {precioKg, precioCabeza, rangoPeso, detalle}."""
     fuente, sub = mapa["fuente"], mapa["subcategoria"]
     if fuente == "Cañuelas":
@@ -113,6 +127,14 @@ def precio_categoria(mapa: dict, canuelas: dict | None, esyc: dict[str, list[dic
         return {"precioKg": round(fila["promBulto"] / kg_cab, 4), "precioCabeza": fila["promBulto"],
                 "rangoPeso": fila["categoria"], "kgFijo": None,
                 "detalle": f"Promedio por cabeza de «{fila['categoria']}» ({fila['cantidad']} cabezas) ÷ {kg_cab:g} kg"}
+    if fuente == "ESyC-Toros":
+        fila = (toros or {}).get(sub)
+        if not fila or not fila["vendidos"]:
+            raise PrecioNoLeido(f"Entre Surcos y Corrales no publicó ventas de «{sub}» en el ejercicio")
+        if not kg_cab:
+            raise PrecioNoLeido("Falta el peso por cabeza de la categoría")
+        return {"precioKg": round(fila["promedio"] / kg_cab, 4), "precioCabeza": fila["promedio"], "rangoPeso": None,
+                "kgFijo": None, "detalle": f"Promedio por cabeza de reproductores «{sub}» ({fila['vendidos']} vendidos)"}
     raise PrecioNoLeido("Precio de carga manual")
 
 
@@ -131,17 +153,25 @@ def bajar_esyc(modulo: str, desde: date, hasta: date) -> tuple[str, bytes]:
     return url, urllib.request.urlopen(urllib.request.Request(url, headers=_UA), timeout=120).read()
 
 
+def bajar_esyc_toros(desde: date, hasta: date) -> tuple[str, bytes]:
+    url = URL_ESYC_TOROS + "?" + urllib.parse.urlencode({"desde": desde.isoformat(), "hasta": hasta.isoformat()})
+    return url, urllib.request.urlopen(urllib.request.Request(url, headers=_UA), timeout=120).read()
+
+
 _MODULO_ESYC = {"Terneras": "ternera", "Terneros": "ternero"}
 
 
 def leer(fecha_cierre: date, mapas: list[dict], kg_por_categoria: dict[int, float],
-         bajar_c=bajar_canuelas, bajar_e=bajar_esyc) -> dict:
+         bajar_c=bajar_canuelas, bajar_e=bajar_esyc, bajar_t=bajar_esyc_toros) -> dict:
     """Lee las páginas del mes de cierre y arma el precio de cada categoría mapeada (sin grabar).
+
+    Los toros reproductores de ESyC se venden por temporada: se toma la ventana del ejercicio (abril a marzo).
+    Si la fuente principal no tiene el dato, se usa la alternativa del mapeo (toritos: por peso con MEJ EyB).
 
     Devuelve {fuentes: [{fuente, url, contenido, huella}], precios: [...], noLeidos: [...]}."""
     desde, hasta = fechas.mes_de_cierre(fecha_cierre)
-    fuentes, canuelas, esyc, errores = [], None, {}, {}
-    if any(m["fuente"] == "Cañuelas" for m in mapas):
+    fuentes, canuelas, esyc, toros, errores = [], None, {}, None, {}
+    if any("Cañuelas" in (m["fuente"], m.get("fuenteAlternativa")) for m in mapas):
         try:
             url, crudo = bajar_c(desde, hasta)
             canuelas = parsear_canuelas(crudo.decode("latin-1"))
@@ -156,28 +186,52 @@ def leer(fecha_cierre: date, mapas: list[dict], kg_por_categoria: dict[int, floa
                             "sub": sub})
         except Exception as exc:
             errores[f"ESyC:{sub}"] = exc
+    if any(m["fuente"] == "ESyC-Toros" for m in mapas):
+        from src.features.ganaderia import periodos
+
+        ej_desde = periodos.rango(periodos.anio_inicio(fecha_cierre), "ejercicio")[0]
+        try:
+            url, crudo = bajar_t(ej_desde, hasta)
+            toros = parsear_esyc_toros(crudo.decode("utf-8", "replace"))
+            fuentes.append({"fuente": "ESyC-Toros", "url": url, "contenido": crudo,
+                            "huella": hashlib.sha256(crudo).hexdigest()})
+        except Exception as exc:
+            errores["ESyC-Toros"] = exc
     precios, no_leidos = [], []
     for m in mapas:
-        clave = m["fuente"] if m["fuente"] == "Cañuelas" else f"ESyC:{m['subcategoria']}"
-        if clave in errores:
+        kg = kg_por_categoria.get(m["idCategoria"])
+        intentos = [(m["fuente"], m["subcategoria"])]
+        if m.get("fuenteAlternativa"):
+            intentos.append((m["fuenteAlternativa"], m.get("subcategoriaAlternativa")))
+        p, motivo = None, None
+        for n, (fuente, sub) in enumerate(intentos):
+            clave = fuente if fuente in ("Cañuelas", "ESyC-Toros") else f"ESyC:{sub}"
+            if clave in errores:
+                motivo = motivo or _causa(fuente, errores[clave])
+                continue
+            try:
+                mapa = {**m, "fuente": fuente, "subcategoria": sub, "kgFijo": m.get("kgFijo") if n == 0 else None}
+                p = precio_categoria(mapa, canuelas, esyc, kg, toros)
+            except PrecioNoLeido as exc:
+                motivo = motivo or str(exc)
+                continue
+            p.update({"fuente": fuente, "subcategoria": sub, "alternativa": n > 0})
+            if n > 0:
+                p["detalle"] += f" (sin precio en la fuente principal: {motivo})"
+            break
+        if p is None:
             no_leidos.append({"idCategoria": m["idCategoria"], "categoria": m["categoria"],
-                              "mensaje": _mensaje(m["fuente"], errores[clave])})
+                              "mensaje": f"{motivo}. Cargalo a mano con su respaldo."})
             continue
-        try:
-            p = precio_categoria(m, canuelas, esyc, kg_por_categoria.get(m["idCategoria"]))
-        except PrecioNoLeido as exc:
-            no_leidos.append({"idCategoria": m["idCategoria"], "categoria": m["categoria"], "mensaje": str(exc)})
-            continue
-        precios.append({**p, "idCategoria": m["idCategoria"], "categoria": m["categoria"], "fuente": m["fuente"],
-                        "fechaDato": hasta, "subcategoria": m.get("subcategoria")})
+        precios.append({**p, "idCategoria": m["idCategoria"], "categoria": m["categoria"], "fechaDato": hasta})
     return {"desde": desde, "hasta": hasta, "fuentes": fuentes, "precios": precios, "noLeidos": no_leidos}
 
 
-def _mensaje(fuente: str, exc: Exception) -> str:
+def _causa(fuente: str, exc: Exception) -> str:
     nombre = "Cañuelas" if fuente == "Cañuelas" else "Entre Surcos y Corrales"
     if isinstance(exc, PrecioNoLeido):
-        return f"{exc}. Cargalo a mano con su respaldo."
-    return f"No se pudo leer la página de {nombre}. Cargá el precio a mano con su respaldo."
+        return str(exc)
+    return f"No se pudo leer la página de {nombre}"
 
 
 # ---------- grabación (dentro de ganaderia_transaction("valuacion", ejercicio)) ----------
@@ -187,7 +241,8 @@ def mapas_vigentes() -> list[dict]:
 
     return fetch_all(
         "SELECT m.IdCategoria AS idCategoria, c.Nombre AS categoria, m.Fuente AS fuente, m.Subcategoria AS subcategoria, "
-        "m.Medida AS medida, m.KgFijo AS kgFijo FROM dbo.GanPrecioFuenteMapa m "
+        "m.Medida AS medida, m.KgFijo AS kgFijo, m.FuenteAlternativa AS fuenteAlternativa, "
+        "m.SubcategoriaAlternativa AS subcategoriaAlternativa FROM dbo.GanPrecioFuenteMapa m "
         "JOIN dbo.GanCategoria c ON c.IdCategoria = m.IdCategoria WHERE m.Fuente <> 'Manual' ORDER BY c.Orden")
 
 
@@ -197,7 +252,7 @@ def guardar_lectura(ejercicio: int, lectura: dict, usuario: str | None) -> dict:
 
     ids_fuente: dict[str, int] = {}
     for f in lectura["fuentes"]:
-        clave = f["fuente"] if f["fuente"] == "Cañuelas" else f"ESyC:{f.get('sub')}"
+        clave = f["fuente"] if f["fuente"] in ("Cañuelas", "ESyC-Toros") else f"ESyC:{f.get('sub')}"
         previa = fetch_one("SELECT IdFuente AS id FROM dbo.GanPrecioCierreFuente WHERE Fuente = ? AND Huella = ?",
                            (f["fuente"], f["huella"]))
         if previa:  # la misma página ya leída: no se duplica el respaldo
@@ -213,7 +268,7 @@ def guardar_lectura(ejercicio: int, lectura: dict, usuario: str | None) -> dict:
     for p in lectura["precios"]:
         if p["idCategoria"] in manuales:
             continue
-        clave = p["fuente"] if p["fuente"] == "Cañuelas" else f"ESyC:{p['subcategoria']}"
+        clave = p["fuente"] if p["fuente"] in ("Cañuelas", "ESyC-Toros") else f"ESyC:{p['subcategoria']}"
         execute_write_transaction([
             ("UPDATE dbo.GanPrecioCierre SET Vigente = 0 WHERE Ejercicio = ? AND IdCategoria = ? AND Vigente = 1",
              (ejercicio, p["idCategoria"])),
