@@ -6,7 +6,7 @@ export interface Usuario {
   idUsuario: number;
   usuario: string;
   nombre: string | null;
-  rol: "Administrador" | "Lectura";
+  rol: "Administrador" | "Lectura" | "Campo" | "Veterinario";
 }
 
 async function leerDetalle(response: Response): Promise<string> {

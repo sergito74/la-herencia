@@ -102,3 +102,54 @@ def test_recuento_posterior_cercano_manda():
     movs = [_mov(date(2026, 4, 2), "Venta", VACAS, 3)]
     st = stock.existencia(rec, movs, date(2026, 3, 31), [1])[1]["stock"]
     assert st[(None, VACAS)] == 123  # 120 contadas + las 3 vendidas después del cierre
+
+
+def test_stock_y_recuento_preservan_duenos_terceros_distintos_misma_categoria(monkeypatch):
+    """052 T083 / TEC-028: stock() expone idDueno por cada dueño de terceros y registrar_recuento guarda
+    por separado 12 propias, 5 de un cliente y 3 de otro en la misma categoría, sin asumir un contacto fijo."""
+    from src.db import connection
+
+    cats = {VACAS: {"id": VACAS, "nombre": "Vacas", "peso": 480.0, "ev": 1.0, "orden": 10, "sexo": "H"}}
+    ests = {2: "Campo Sur"}
+    recs = [_rec(date(2026, 10, 1), [(VACAS, None, 12), (VACAS, 81, 5), (VACAS, 82, 3)], est=2)]
+
+    monkeypatch.setattr(stock, "_catalogos", lambda: (cats, ests))
+    monkeypatch.setattr(stock, "_recuentos_db", lambda: recs)
+    monkeypatch.setattr(stock, "_movimientos_db", lambda incluir_anulados=False: [])
+    monkeypatch.setattr(stock, "_nombres_contactos", lambda ids: {81: "Cliente Norte", 82: "Cliente Sur"})
+
+    res = stock.stock(date(2026, 11, 1), establecimiento=2, dueno="todos")
+    filas = [(f["idCategoria"], f["dueno"], f["idDueno"], f["duenoNombre"], f["cabezas"]) for f in res["categorias"]]
+    assert filas == [
+        (VACAS, "De terceros", 81, "Cliente Norte", 5),
+        (VACAS, "De terceros", 82, "Cliente Sur", 3),
+        (VACAS, "Propia", None, None, 12),
+    ]
+
+    capturados = []
+
+    def fake_tx(stmts):
+        resultados = [99]
+        for s in stmts[1:]:
+            sql, params = s(resultados)
+            capturados.append((sql, params))
+            resultados.append(1)
+        return resultados
+
+    monkeypatch.setattr(connection, "execute_write_transaction", fake_tx)
+    guardado = stock.registrar_recuento(
+        {
+            "fecha": date(2026, 11, 1),
+            "establecimiento": 2,
+            "origen": "Recuento",
+            "detalle": [
+                {"categoria": VACAS, "dueno": None, "cabezas": 12},
+                {"categoria": VACAS, "dueno": 81, "cabezas": 5},
+                {"categoria": VACAS, "dueno": 82, "cabezas": 3},
+            ],
+        },
+        "campo_test",
+    )
+    assert guardado == {"id": 99, "diferencias": []}
+    insertados = [(params[1], params[2], params[3]) for _, params in capturados]
+    assert insertados == [(VACAS, None, 12), (VACAS, 81, 5), (VACAS, 82, 3)]

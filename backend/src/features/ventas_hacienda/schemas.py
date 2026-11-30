@@ -107,6 +107,9 @@ class VentaHaciendaAltaRequest(BaseModel):
     gastosVarios: float = 0
     complemento: float = 0
     documentoOriginal: str | None = None
+    # T070: motivo para vender una categoría todavía en carencia (período de retiro). Se exige solo cuando la
+    # venta dispara el aviso de carencia; si no hay carencia, se ignora.
+    motivoCarencia: str | None = Field(default=None, max_length=500)
     lineas: list[LineaVentaHaciendaInput] = Field(min_length=1)
     vencimientos: list[VencimientoVentaInput] = []
 
@@ -161,6 +164,7 @@ class VentaHaciendaDetalleResponse(BaseModel):
     importeTotal: float
     lineas: list[LineaVentaHaciendaCalculada]
     vencimientos: list[VencimientoVentaCalculado]
+    motivoCarencia: str | None = None
     warnings: list[str] = []
 
 

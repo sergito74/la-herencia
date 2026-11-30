@@ -17,9 +17,12 @@ export default function LoginPage() {
   const [error, setError] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
 
+  const inicioPorRol = (rol?: string) =>
+    rol === "Campo" || rol === "Veterinario" ? "/ganaderia/sanidad/aplicar" : "/";
+
   useEffect(() => {
     if (!isLoading && usuario) {
-      router.replace("/");
+      router.replace(inicioPorRol(usuario.rol));
     }
   }, [isLoading, usuario, router]);
 
@@ -30,7 +33,7 @@ export default function LoginPage() {
     try {
       const usuarioLogueado = await login(nombreUsuario, password);
       queryClient.setQueryData(["auth", "me"], usuarioLogueado);
-      router.replace("/");
+      router.replace(inicioPorRol(usuarioLogueado.rol));
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) {
         setError("Usuario o contraseña incorrectos");

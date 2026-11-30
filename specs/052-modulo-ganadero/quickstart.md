@@ -78,15 +78,14 @@ Ninguna prueba se conecta a WC.
    - Producción + tenencia = diferencia de inventario.
    - Confirmar con una huella vieja → 409 con las diferencias.
 3. **Concurrencia de la valuación:** dos confirmaciones simultáneas del mismo ejercicio, sincronizadas antes del bloqueo, dejan 1 valuación confirmada y responden 409 a la otra. Sin el bloqueo (control negativo) quedan 2.
-4. **Aplicación:**
-   - Al confirmar, se crean la aplicación y la baja FIFO con centro Ganadería, y las dosis del frasco bajan.
-   - Hacienda de terceros: sin baja.
-   - Frasco vencido sin motivo → 422.
-   - Un fallo inducido en la baja revierte la aplicación.
-   - Dos aplicaciones simultáneas que agotan el frasco: una pide confirmación.
-5. **Carencia:** una venta de una categoría en retiro muestra el aviso y guarda el motivo.
-6. **Actas:** la vista previa no escribe. Confirmar dos veces el mismo archivo renombrado devuelve la carga original.
-7. **Conciliación:** el cuadro de 2024/25 muestra las partidas y la diferencia, rotulada como reparto aproximado y sin ajuste.
-8. **Roles:** el usuario Campo carga una aplicación y un recuento, y recibe 403 en Compras. Lectura y Administrador se comportan igual que antes.
-9. **Celular:** en un ancho de 360 px, la carga de aplicación, el recuento de hacienda y el recuento de agroquímicos se completan sin scroll horizontal. El recuento de agroquímicos cargado en pantalla da la misma diferencia y el mismo reparto entre órdenes que la planilla.
-10. **Pantalla:** no muestra nada interno (FR-015), y los números siguen el formato local.
+4. **Aplicación sanitaria (`/ganaderia/sanidad` y `/ganaderia/sanidad/aplicar`):**
+   - Al confirmar, se crean la aplicación (persistiendo `CarenciaDias` y `FuenteCarencia` del producto al momento de aplicar, TEC-030) y la baja FIFO con centro Ganadería y rubro exacto «Sanidad animal» (TEC-017); las dosis del frasco bajan.
+   - Hacienda de terceros con producto propio del dueño: sin baja. Con dosis nuestra: baja + aviso «recupero a facturar».
+   - Frasco vencido sin motivo → 422. Fallo inducido en la baja revierte la aplicación. Dos aplicaciones simultáneas (o aplicación + baja ordinaria, TEC-016) que agotan el stock se serializan bajo `LaHerencia:ganaderia:sanidad`.
+   - En la solapa **Aplicaciones**, **solo Administrador** consulta el listado con plazo/fuente, filtra «Solo sin plazo de retiro», corrige un plazo existente con fuente y motivo obligatorios (`PUT /api/ganaderia/sanidad/aplicaciones/{id}/carencia`) y revisa el historial de cambios con fechas; **Campo** conserva su carga.
+5. **Carencia en ventas (`/ventas/hacienda`):** una salida real de animales de una categoría con aplicación vigente según su plazo histórico (`GanAplicacionSanitaria.CarenciaDias`) o con plazo histórico desconocido (`carencia_desconocida`, sin imputar el catálogo) devuelve 409, muestra el aviso adaptado en pantalla y exige `motivoCarencia` explícito para confirmar. Ajustes en pesos o importes negativos no disparan el aviso (TEC-021).
+6. **Actas (`/ganaderia/sanidad`, solapa Actas):** soporta Excel (encabezado «Categoría» con o sin tilde) y vía manual para escaneados PDF/JPEG conservando los bytes originales descargables (TEC-024). La vista previa no escribe e invalida «Confirmar» ante cambios de datos. Confirmar dos veces el mismo archivo renombrado devuelve la carga original con `idActa` y `reprocesado: true`.
+7. **Conciliación (`/ganaderia/resultado`, solapa «Conciliación con el flujo»):** el cuadro muestra las 6 partidas en ARS o USD y la diferencia visible sin ajuste, rotulada «Reparto aproximado». Créditos restringidos a hacienda y pastaje con cobros vinculados (TEC-026); deudas medidas como saldo real impago a cada corte (incluidas vencidas) según pagos efectivos y NC vinculadas, con `desgloseDeudas` por vencimiento y declaración de vínculos faltantes en `avisos` (TEC-027).
+8. **Roles:** `Campo` escribe solo en `/api/ganaderia/sanidad/*`, `/api/ganaderia/recuentos` y `/api/stock/existencias/recuento/carga/*`, y recibe 403 en Compras y en rutas administrativas de Sanidad (plan, productos, actas, corrección de carencia, anulaciones). `Lectura` y `Administrador` conservan su comportamiento.
+9. **Celular (360 px):** sin scroll horizontal en `/ganaderia/sanidad/aplicar`, `/ganaderia/stock/recuento` (dueños de terceros separados por nombre y `idDueno` real, TEC-028) y `/produccion/stock/recuento` (vista previa congelada e invalidación de respuestas tardías, TEC-029; mismo reparto entre órdenes que la planilla).
+10. **Pantalla:** sin términos ni ids internos (FR-015), y números con formato local (`lib/format.ts`).

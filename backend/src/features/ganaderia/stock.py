@@ -241,12 +241,12 @@ def stock(fecha: date, establecimiento: int | None = None, dueno: str = "todos")
             filas.append({"idCategoria": cat, "categoria": c["nombre"], "orden": c["orden"], "cabezas": cab,
                           "kg": round(cab * kg_cab, 1), "kgEstimado": (e, du, cat) not in kg_base,
                           "ev": round(cab * float(c["ev"] or 0), 1), "dueno": "Propia" if du is None else "De terceros",
-                          "duenoNombre": duenos.get(du), "idEstablecimiento": e, "establecimiento": ests.get(e)})
+                          "idDueno": du, "duenoNombre": duenos.get(du), "idEstablecimiento": e, "establecimiento": ests.get(e)})
         for (du, cat), dif in ex[e]["sinExplicar"].items():
             if _pasa_dueno(du, dueno):
                 sin.append({"categoria": cats[cat]["nombre"], "diferencia": dif, "establecimiento": ests.get(e),
                             "dueno": "Propia" if du is None else duenos.get(du)})
-    filas.sort(key=lambda f: (f["idEstablecimiento"], f["dueno"], f["orden"]))
+    filas.sort(key=lambda f: (f["idEstablecimiento"], f["dueno"], f["duenoNombre"] or "", f["idDueno"] or 0, f["orden"]))
     return {"fecha": fecha.isoformat(), "bases": bases, "categorias": filas, "sinExplicar": sin,
             "totalCabezas": sum(f["cabezas"] for f in filas), "totalEv": round(sum(f["ev"] for f in filas), 1)}
 

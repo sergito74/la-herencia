@@ -17,14 +17,16 @@ anteriores, sin esa columna, se resuelven por el nombre exacto del producto.
 from __future__ import annotations
 
 import io
+import math
 import re
-from datetime import date
+from datetime import date, datetime
 
 from openpyxl import load_workbook
 
+from src.db import connection
 from src.db.connection import execute_write_transaction, fetch_all
 from src.db.params import as_sql_datetime
-from src.features.remitos import stock_repo
+from src.features.remitos import stock_datos, stock_repo
 
 TOLERANCIA = 0.005
 UMBRAL_REVISAR = 20  # % del uso del período
@@ -148,54 +150,66 @@ def _repartir(diferencia: float, ordenes: list[dict]) -> tuple[list[dict], float
     return ajustes, resto if abs(resto) > TOLERANCIA else 0.0
 
 
-def previsualizar(contenido: bytes, fecha: date | None, asignaciones: dict[int, int] | None = None) -> dict:
-    """`asignaciones`: fila de la planilla -> IdProducto elegido a mano en la vista previa,
-    para los productos que no se pudieron identificar por nombre."""
-    planilla = leer_planilla(contenido)
-    asignaciones = asignaciones or {}
-    fecha = fecha or planilla["fecha"]
-    if fecha is None:
-        raise ValueError(["Indicá la fecha del recuento."])
-    items = {i["idProducto"]: i for i in stock_repo.existencias(estado="todos")["items"]}
-    por_nombre: dict[str, list[int]] = {}
-    for i in items.values():
-        por_nombre.setdefault(_texto(i["producto"]), []).append(i["idProducto"])
+def _normalizar_fecha(valor: date | datetime | str | None) -> date:
+    """052 FR-025: la fecha de negocio del recuento es siempre día calendario (sin hora)."""
+    if valor is None:
+        raise ValueError("Indicá la fecha del recuento.")
+    if isinstance(valor, datetime):
+        return valor.date()
+    if isinstance(valor, date):
+        return valor
+    if isinstance(valor, str):
+        texto = valor.strip()
+        try:
+            return date.fromisoformat(texto[:10])
+        except ValueError as exc:
+            raise ValueError("La fecha del recuento no es válida.") from exc
+    raise ValueError("La fecha del recuento no es válida.")
 
-    renglones, sin_contar = [], 0
-    for f in planilla["filas"]:
-        if f["contada"] is None:
-            sin_contar += 1
-            continue
-        pid = asignaciones.get(f["fila"]) or f["idProducto"]
-        if pid is None:
-            candidatos = por_nombre.get(_texto(f["producto"]), [])
-            if not candidatos:
-                candidatos = [int(r["id"]) for r in fetch_all(
-                    "SELECT CAST(IdProducto AS int) AS id FROM dbo.vw_ProductosBase WHERE UPPER(LTRIM(RTRIM(Producto))) = ?", (_texto(f["producto"]),))]
-            if len(candidatos) != 1:
-                renglones.append({**f, "estado": "noEncontrado" if not candidatos else "ambiguo", "sistema": None, "diferencia": None,
-                                  "unidadBase": None, "ordenes": [], "sinImputar": 0.0, "desde": None,
-                                  "usadoPeriodo": 0.0, "porcentajeAjuste": None, "revisar": False})
-                continue
-            pid = candidatos[0]
-        info = items.get(pid, {})
-        movimientos = _kardex_hasta(pid, fecha)
-        sistema = round(movimientos[-1]["saldo"], 4) if movimientos else 0.0
-        diferencia = round(f["contada"] - sistema, 4)
-        estado = "sinDiferencia" if abs(diferencia) < TOLERANCIA else ("faltante" if diferencia < 0 else "sobrante")
-        desde = _desde(pid, fecha, movimientos)
-        ordenes, sin_imputar = ([], 0.0) if estado == "sinDiferencia" else _repartir(diferencia, _ordenes_del_periodo(pid, desde, fecha))
-        usado = sum(o["cantidad"] for o in ordenes)
-        # Peso del ajuste sobre lo usado en el período: más de UMBRAL_REVISAR sugiere una
-        # orden sin cargar o un error de recuento más que imprecisión de las aplicaciones.
-        porcentaje = round(sum(o["ajuste"] for o in ordenes) / usado * 100, 1) if usado > TOLERANCIA else None
-        renglones.append({
-            **f, "idProducto": pid, "producto": info.get("producto") or f["producto"], "unidadBase": info.get("unidadBase"),
-            "sistema": sistema, "diferencia": diferencia, "estado": estado, "costoPromedio": info.get("costoPromedio"),
-            "desde": desde.isoformat() if desde else None, "ordenes": ordenes, "sinImputar": sin_imputar,
-            "usadoPeriodo": round(usado, 4), "porcentajeAjuste": porcentaje,
-            "revisar": abs(sin_imputar) > TOLERANCIA or (porcentaje is not None and abs(porcentaje) > UMBRAL_REVISAR),
-        })
+
+def _evaluar_renglon(
+    pid: int,
+    contada: float,
+    fecha: date,
+    info: dict,
+    *,
+    fila: int | None = None,
+    producto_nombre: str | None = None,
+    observaciones: str | None = None,
+) -> dict:
+    """Compara una cantidad contada (en unidad base) contra la existencia a la fecha y reparte
+    la diferencia entre las órdenes del período. Reutilizada tanto por la planilla como por la carga en pantalla."""
+    movimientos = _kardex_hasta(pid, fecha)
+    sistema = round(movimientos[-1]["saldo"], 4) if movimientos else 0.0
+    diferencia = round(contada - sistema, 4)
+    estado = "sinDiferencia" if abs(diferencia) < TOLERANCIA else ("faltante" if diferencia < 0 else "sobrante")
+    desde = _desde(pid, fecha, movimientos)
+    ordenes, sin_imputar = ([], 0.0) if estado == "sinDiferencia" else _repartir(diferencia, _ordenes_del_periodo(pid, desde, fecha))
+    usado = sum(o["cantidad"] for o in ordenes)
+    # Peso del ajuste sobre lo usado en el período: más de UMBRAL_REVISAR sugiere una
+    # orden sin cargar o un error de recuento más que imprecisión de las aplicaciones.
+    porcentaje = round(sum(o["ajuste"] for o in ordenes) / usado * 100, 1) if usado > TOLERANCIA else None
+    return {
+        "fila": fila,
+        "idProducto": pid,
+        "producto": info.get("producto") or producto_nombre or f"Producto {pid}",
+        "unidadBase": info.get("unidadBase"),
+        "contada": round(float(contada), 4),
+        "observaciones": observaciones,
+        "sistema": sistema,
+        "diferencia": diferencia,
+        "estado": estado,
+        "costoPromedio": info.get("costoPromedio"),
+        "desde": desde.isoformat() if desde else None,
+        "ordenes": ordenes,
+        "sinImputar": sin_imputar,
+        "usadoPeriodo": round(usado, 4),
+        "porcentajeAjuste": porcentaje,
+        "revisar": abs(sin_imputar) > TOLERANCIA or (porcentaje is not None and abs(porcentaje) > UMBRAL_REVISAR),
+    }
+
+
+def _armar_previa(fecha: date, renglones: list[dict], sin_contar: int = 0) -> dict:
     return {
         "fecha": fecha.isoformat(),
         "renglones": renglones,
@@ -206,18 +220,8 @@ def previsualizar(contenido: bytes, fecha: date | None, asignaciones: dict[int, 
     }
 
 
-def aplicar(contenido: bytes, fecha: date | None, motivo: str, asignaciones: dict[int, int] | None = None) -> dict:
-    """Recalcula la vista previa (no confía en lo que mande el navegador) y graba el
-    recuento en una sola transacción: cada producto contado queda como detalle (marca el
-    inicio del próximo período), las diferencias como ajustes de las órdenes del período
-    y lo que no se puede repartir como faltante/sobrante sin imputar."""
-    if not motivo.strip():
-        raise ValueError(["Indicá el motivo del recuento."])
-    prev = previsualizar(contenido, fecha, asignaciones)
-    problemas = [f"Fila {r['fila']}: «{r['producto']}» no se encontró en el catálogo." if r["estado"] == "noEncontrado"
-                 else f"Fila {r['fila']}: «{r['producto']}» coincide con más de un producto." for r in prev["renglones"] if r["estado"] in ("noEncontrado", "ambiguo")]
-    if problemas:
-        raise ValueError(problemas)
+def _construir_stmts(prev: dict, motivo: str) -> tuple[list, int, int]:
+    """Arma la lista de sentencias SQL para grabar cabecera, ajustes sin imputar, detalle y ajustes de órdenes."""
     f_rec = as_sql_datetime(date.fromisoformat(prev["fecha"]))
     stmts: list = [("INSERT INTO dbo.Stock_Recuentos (Fecha, Motivo) OUTPUT INSERTED.IdRecuento VALUES (?, ?)", (f_rec, motivo.strip()[:255]))]
     ajustes_orden = sin_imputar = 0
@@ -253,11 +257,184 @@ def aplicar(contenido: bytes, fecha: date | None, motivo: str, asignaciones: dic
                             (res[idx_detalle], o["idOrdenInsumo"], o["ajuste"]))
 
                 stmts.append(ajuste)
+    return stmts, ajustes_orden, sin_imputar
+
+
+def previsualizar(contenido: bytes, fecha: date | None, asignaciones: dict[int, int] | None = None) -> dict:
+    """`asignaciones`: fila de la planilla -> IdProducto elegido a mano en la vista previa,
+    para los productos que no se pudieron identificar por nombre."""
+    planilla = leer_planilla(contenido)
+    asignaciones = asignaciones or {}
+    fecha = fecha or planilla["fecha"]
+    if fecha is None:
+        raise ValueError(["Indicá la fecha del recuento."])
+    items = {i["idProducto"]: i for i in stock_repo.existencias(estado="todos")["items"]}
+    por_nombre: dict[str, list[int]] = {}
+    for i in items.values():
+        por_nombre.setdefault(_texto(i["producto"]), []).append(i["idProducto"])
+
+    renglones, sin_contar = [], 0
+    for f in planilla["filas"]:
+        if f["contada"] is None:
+            sin_contar += 1
+            continue
+        pid = asignaciones.get(f["fila"]) or f["idProducto"]
+        if pid is None:
+            candidatos = por_nombre.get(_texto(f["producto"]), [])
+            if not candidatos:
+                candidatos = [int(r["id"]) for r in fetch_all(
+                    "SELECT CAST(IdProducto AS int) AS id FROM dbo.vw_ProductosBase WHERE UPPER(LTRIM(RTRIM(Producto))) = ?", (_texto(f["producto"]),))]
+            if len(candidatos) != 1:
+                renglones.append({**f, "estado": "noEncontrado" if not candidatos else "ambiguo", "sistema": None, "diferencia": None,
+                                  "unidadBase": None, "ordenes": [], "sinImputar": 0.0, "desde": None,
+                                  "usadoPeriodo": 0.0, "porcentajeAjuste": None, "revisar": False})
+                continue
+            pid = candidatos[0]
+        renglones.append(_evaluar_renglon(
+            pid,
+            f["contada"],
+            fecha,
+            items.get(pid, {}),
+            fila=f["fila"],
+            producto_nombre=f["producto"],
+            observaciones=f["observaciones"],
+        ))
+    return _armar_previa(fecha, renglones, sin_contar)
+
+
+def aplicar(contenido: bytes, fecha: date | None, motivo: str, asignaciones: dict[int, int] | None = None) -> dict:
+    """Recalcula la vista previa (no confía en lo que mande el navegador) y graba el
+    recuento en una sola transacción: cada producto contado queda como detalle (marca el
+    inicio del próximo período), las diferencias como ajustes de las órdenes del período
+    y lo que no se puede repartir como faltante/sobrante sin imputar."""
+    if not motivo.strip():
+        raise ValueError(["Indicá el motivo del recuento."])
+    prev = previsualizar(contenido, fecha, asignaciones)
+    problemas = [f"Fila {r['fila']}: «{r['producto']}» no se encontró en el catálogo." if r["estado"] == "noEncontrado"
+                 else f"Fila {r['fila']}: «{r['producto']}» coincide con más de un producto." for r in prev["renglones"] if r["estado"] in ("noEncontrado", "ambiguo")]
+    if problemas:
+        raise ValueError(problemas)
+    stmts, ajustes_orden, sin_imputar = _construir_stmts(prev, motivo)
     resultado = execute_write_transaction(stmts)
     from src.features.imputacion import progresivo
     progresivo.recalcular_seguro(progresivo.recalcular_productos,
                                  {f["IdProducto"] for f in fetch_all("SELECT IdProducto FROM dbo.Stock_Recuentos_Detalle WHERE IdRecuento = ?", (resultado[0],))})
     return {"idRecuento": resultado[0], "ajustesOrden": ajustes_orden, "sinImputar": sin_imputar, **prev["resumen"]}
+
+
+def _validar_carga(fecha: date | datetime | str | None, renglones: list[dict]) -> tuple[date, list[dict]]:
+    """Valida fecha (día calendario, FR-025) y renglones de la carga desde pantalla (T091)."""
+    fecha_norm = _normalizar_fecha(fecha)
+    if not renglones:
+        raise ValueError("Cargá al menos un producto contado.")
+    vistos: set[int] = set()
+    normalizados: list[dict] = []
+    for idx, r in enumerate(renglones, start=1):
+        try:
+            pid = int(r["idProducto"])
+        except (KeyError, TypeError, ValueError) as exc:
+            raise ValueError(f"Renglón {idx}: elegí un producto válido.") from exc
+        if pid <= 0:
+            raise ValueError(f"Renglón {idx}: elegí un producto válido.")
+        if pid in vistos:
+            raise ValueError("Hay productos repetidos en el recuento: cada producto se carga una sola vez.")
+        vistos.add(pid)
+        cant_cruda = r.get("cantidad")
+        if cant_cruda is None or isinstance(cant_cruda, bool):
+            raise ValueError(f"Renglón {idx}: indicá la cantidad contada.")
+        try:
+            cantidad = float(cant_cruda)
+        except (TypeError, ValueError) as exc:
+            raise ValueError(f"Renglón {idx}: la cantidad contada no es válida.") from exc
+        if not math.isfinite(cantidad) or cantidad < 0:
+            raise ValueError(f"Renglón {idx}: la cantidad contada no puede ser negativa.")
+        unidad = (r.get("unidad") or "").strip().upper() or None
+        obs = (r.get("observaciones") or "").strip() or None
+        normalizados.append({"fila": idx, "idProducto": pid, "cantidad": cantidad, "unidad": unidad, "observaciones": obs})
+    return fecha_norm, normalizados
+
+
+def _evaluar_carga(fecha: date, renglones_norm: list[dict]) -> dict:
+    """Evalúa los renglones cargados en pantalla contra la existencia a la fecha, reusando el mismo cálculo."""
+    items = {i["idProducto"]: i for i in stock_repo.existencias(estado="todos")["items"]}
+    bases: dict[int, str] | None = None
+    equiv: dict[tuple[int, str], float] | None = None
+    evaluados: list[dict] = []
+
+    for r in renglones_norm:
+        pid = r["idProducto"]
+        info = items.get(pid)
+        if info is None:
+            cat = fetch_all(
+                "SELECT CAST(IdProducto AS int) AS id, Producto AS producto FROM dbo.vw_ProductosBase WHERE IdProducto = ?",
+                (pid,),
+            )
+            if not cat:
+                raise ValueError("Uno de los productos elegidos no existe en el catálogo.")
+            info = {"idProducto": pid, "producto": cat[0]["producto"], "unidadBase": None, "costoPromedio": None}
+
+        nombre = info.get("producto") or f"Producto {pid}"
+        base = (info.get("unidadBase") or "").strip().upper() or None
+        unidad = r["unidad"]
+        contada = r["cantidad"]
+
+        if unidad and (base is None or unidad != base):
+            if bases is None or equiv is None:
+                bases = stock_datos.unidades_base()
+                equiv = stock_datos.equivalencias()
+            base_real = base or bases.get(pid)
+            if base_real and unidad != base_real:
+                factor, falta = stock_datos.factor_a_base(pid, unidad, bases, equiv)
+                if falta:
+                    raise ValueError(
+                        f"La unidad «{unidad}» no tiene equivalencia cargada para «{nombre}» (unidad base: {base_real})."
+                    )
+                contada = round(contada * factor, 4)
+
+        evaluados.append(_evaluar_renglon(
+            pid,
+            contada,
+            fecha,
+            info,
+            fila=r["fila"],
+            producto_nombre=nombre,
+            observaciones=r["observaciones"],
+        ))
+    return _armar_previa(fecha, evaluados, sin_contar=0)
+
+
+def previsualizar_carga(fecha: date | datetime | str, renglones: list[dict], motivo: str | None = None) -> dict:
+    """052 T091: vista previa del recuento cargado en pantalla. Nunca escribe; devuelve las mismas diferencias
+    y el mismo reparto entre órdenes que la planilla."""
+    _ = motivo
+    fecha_norm, norm = _validar_carga(fecha, renglones)
+    return _evaluar_carga(fecha_norm, norm)
+
+
+def aplicar_carga(fecha: date | datetime | str, motivo: str, renglones: list[dict]) -> dict:
+    """052 T091 / FR-024: confirma el recuento cargado en pantalla dentro de una sola transacción con bloqueo
+    (`LaHerencia:stock:recuento`). Relee la existencia y las órdenes bajo bloqueo antes de grabar; el recálculo
+    de imputación corre después del COMMIT."""
+    if not (motivo or "").strip():
+        raise ValueError("Indicá el motivo del recuento.")
+    fecha_norm, norm = _validar_carga(fecha, renglones)
+
+    with connection.ganaderia_transaction("recuento-stock"):
+        prev = _evaluar_carga(fecha_norm, norm)
+        stmts, ajustes_orden, sin_imputar = _construir_stmts(prev, motivo)
+        resultado = execute_write_transaction(stmts)
+        productos_afectados = {r["idProducto"] for r in prev["renglones"]}
+
+    from src.features.imputacion import progresivo
+
+    progresivo.recalcular_seguro(progresivo.recalcular_productos, productos_afectados)
+    return {
+        "idRecuento": resultado[0],
+        "fecha": prev["fecha"],
+        "ajustesOrden": ajustes_orden,
+        "sinImputar": sin_imputar,
+        **prev["resumen"],
+    }
 
 
 def listar() -> list[dict]:

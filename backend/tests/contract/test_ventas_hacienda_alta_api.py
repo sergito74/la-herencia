@@ -50,8 +50,9 @@ def anyio_backend():
 
 @pytest.mark.anyio
 async def test_post_venta_hacienda_alta_exitosa_calcula_totales(client, monkeypatch):
-    monkeypatch.setattr(repository, "create_venta", lambda cabecera, lineas, vencimientos: 999)
+    monkeypatch.setattr(repository, "create_venta", lambda *a, **kw: 999)
     monkeypatch.setattr(repository, "get_vencimientos_venta", lambda id_venta: [])
+    monkeypatch.setattr(repository, "get_motivo_carencia", lambda id_venta: None)
     monkeypatch.setattr(repository, "hay_documento_duplicado", lambda *a, **kw: False)
 
     async with httpx.AsyncClient(transport=client, base_url="http://test") as ac:
@@ -67,8 +68,9 @@ async def test_post_venta_hacienda_alta_exitosa_calcula_totales(client, monkeypa
 
 @pytest.mark.anyio
 async def test_post_venta_hacienda_dos_compradores_distintos(client, monkeypatch):
-    monkeypatch.setattr(repository, "create_venta", lambda cabecera, lineas, vencimientos: 1000)
+    monkeypatch.setattr(repository, "create_venta", lambda *a, **kw: 1000)
     monkeypatch.setattr(repository, "get_vencimientos_venta", lambda id_venta: [])
+    monkeypatch.setattr(repository, "get_motivo_carencia", lambda id_venta: None)
     monkeypatch.setattr(repository, "hay_documento_duplicado", lambda *a, **kw: False)
 
     body = {
@@ -115,10 +117,11 @@ async def test_post_venta_hacienda_linea_sin_comprador_es_422(client):
 
 @pytest.mark.anyio
 async def test_post_venta_hacienda_consignatario_tipo_invalido_es_400(client, monkeypatch):
-    def fake_create(cabecera, lineas, vencimientos):
+    def fake_create(cabecera, lineas, vencimientos, motivo_carencia=None):
         raise ValueError(["El consignatario seleccionado no existe o no es de un tipo válido."])
 
     monkeypatch.setattr(repository, "create_venta", fake_create)
+    monkeypatch.setattr(repository, "hay_documento_duplicado", lambda *a, **kw: False)
 
     async with httpx.AsyncClient(transport=client, base_url="http://test") as ac:
         response = await ac.post("/api/ventas-hacienda", json=VALID_BODY)
@@ -129,8 +132,9 @@ async def test_post_venta_hacienda_consignatario_tipo_invalido_es_400(client, mo
 @pytest.mark.anyio
 async def test_post_venta_hacienda_documento_duplicado_no_bloquea(client, monkeypatch):
     """Decisión Q3: advertencia no bloqueante, nunca 400 — a diferencia de Compras (006)."""
-    monkeypatch.setattr(repository, "create_venta", lambda cabecera, lineas, vencimientos: 1001)
+    monkeypatch.setattr(repository, "create_venta", lambda *a, **kw: 1001)
     monkeypatch.setattr(repository, "get_vencimientos_venta", lambda id_venta: [])
+    monkeypatch.setattr(repository, "get_motivo_carencia", lambda id_venta: None)
     monkeypatch.setattr(repository, "hay_documento_duplicado", lambda *a, **kw: True)
 
     async with httpx.AsyncClient(transport=client, base_url="http://test") as ac:
@@ -224,6 +228,7 @@ async def test_put_venta_hacienda_con_lock_recalcula_totales(client, monkeypatch
     monkeypatch.setattr(repository_locks, "verificar_lock", lambda id_venta, token: True)
     monkeypatch.setattr(repository, "update_venta", lambda *a, **kw: None)
     monkeypatch.setattr(repository, "get_vencimientos_venta", lambda id_venta: [])
+    monkeypatch.setattr(repository, "get_motivo_carencia", lambda id_venta: None)
     monkeypatch.setattr(repository, "hay_documento_duplicado", lambda *a, **kw: False)
 
     body = {**VALID_BODY, "lineas": [{**VALID_BODY["lineas"][0], "precioUnitarioA": 1500}]}

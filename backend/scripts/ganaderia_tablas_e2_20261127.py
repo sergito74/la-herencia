@@ -134,6 +134,8 @@ TABLAS = {
         IdEstablecimiento int NOT NULL,
         IdFrasco int NOT NULL CONSTRAINT FK_GanApl_Frasco REFERENCES dbo.GanFrasco(IdFrasco),
         IdBaja int NULL,
+        CarenciaDias int NULL,
+        FuenteCarencia nvarchar(200) NULL,
         MotivoVencido nvarchar(300) NULL,
         Nota nvarchar(300) NULL,
         {_aud('GanApl')},
@@ -146,6 +148,18 @@ TABLAS = {
         Cabezas int NOT NULL CONSTRAINT CK_GanAplD_Cab CHECK (Cabezas > 0),
         Dosis decimal(12,3) NOT NULL,
         DosisPropia bit NOT NULL CONSTRAINT DF_GanAplD_Propia DEFAULT 1)""",
+    # TEC-030 (Sergio, 30/11/2026): historial trazable de correcciones administrativas del plazo de retiro
+    # de una aplicación existente (valor anterior, valor nuevo, fuente, motivo, actor y fecha).
+    "GanAplicacionCarenciaHistorial": """CREATE TABLE dbo.GanAplicacionCarenciaHistorial (
+        IdHistorial int IDENTITY(1,1) NOT NULL CONSTRAINT PK_GanAplicacionCarenciaHistorial PRIMARY KEY,
+        IdAplicacion int NOT NULL CONSTRAINT FK_GanACH_Apl REFERENCES dbo.GanAplicacionSanitaria(IdAplicacion),
+        CarenciaDiasAnterior int NULL,
+        FuenteCarenciaAnterior nvarchar(200) NULL,
+        CarenciaDiasNueva int NULL,
+        FuenteCarenciaNueva nvarchar(200) NULL,
+        Motivo nvarchar(300) NOT NULL,
+        Usuario nvarchar(60) NULL,
+        FechaCorreccion datetime2 NOT NULL CONSTRAINT DF_GanACH_Fecha DEFAULT SYSDATETIME())""",
     "GanTrabajoVeterinario": f"""CREATE TABLE dbo.GanTrabajoVeterinario (
         IdTrabajo int IDENTITY(1,1) NOT NULL CONSTRAINT PK_GanTrabajoVeterinario PRIMARY KEY,
         Fecha date NOT NULL,
@@ -181,12 +195,16 @@ TABLAS = {
         Respuesta nvarchar(max) NOT NULL,
         {_aud('GanImp')},
         CONSTRAINT UQ_GanImp UNIQUE (Tipo, Huella))""",
+    # TEC-024: el acta real suele ser un PDF/JPEG escaneado sin texto extraíble; se conserva el archivo original
+    # (Contenido) con su tipo (TipoArchivo: xlsx/pdf/jpeg) y las cabezas se cargan a mano desde renglones verificados.
     "GanActaVacunacion": f"""CREATE TABLE dbo.GanActaVacunacion (
         IdActa int IDENTITY(1,1) NOT NULL CONSTRAINT PK_GanActaVacunacion PRIMARY KEY,
         Fecha date NOT NULL,
         IdEstablecimiento int NOT NULL,
         IdImportacion int NULL CONSTRAINT FK_GanActa_Imp REFERENCES dbo.GanImportacion(IdImportacion),
         Respaldo nvarchar(400) NULL,
+        TipoArchivo nvarchar(10) NULL,
+        Contenido varbinary(max) NULL,
         {_aud('GanActa')},
         {_anula('GanActa')})""",
     "GanActaDetalle": """CREATE TABLE dbo.GanActaDetalle (
@@ -194,6 +212,13 @@ TABLAS = {
         IdActa int NOT NULL CONSTRAINT FK_GanActaD_Acta REFERENCES dbo.GanActaVacunacion(IdActa),
         IdCategoria int NOT NULL CONSTRAINT FK_GanActaD_Cat REFERENCES dbo.GanCategoria(IdCategoria),
         Cabezas int NOT NULL)""",
+    # T070 (FR-024): motivo con el que se autorizó vender una categoría todavía en carencia (período de retiro).
+    # Una fila por venta de hacienda (la edición reemplaza líneas; el motivo se reescribe con la venta). No se
+    # pone FK a [Venta Hacienda] porque el borrado de una venta ya limpia sus dependencias en `delete_venta`.
+    "GanVentaCarenciaMotivo": f"""CREATE TABLE dbo.GanVentaCarenciaMotivo (
+        IdVenta int NOT NULL CONSTRAINT PK_GanVentaCarenciaMotivo PRIMARY KEY,
+        Motivo nvarchar(500) NOT NULL,
+        {_aud('GanVCM')})""",
 }
 
 # Únicos "vigentes" con índice filtrado (una fila vigente por clave; las reemplazadas quedan como historia).
@@ -201,6 +226,7 @@ INDICES = [
     "CREATE UNIQUE INDEX UX_GanPC_Vigente ON dbo.GanPrecioCierre (Ejercicio, IdCategoria, RangoPeso) WHERE Vigente = 1",
     "CREATE UNIQUE INDEX UX_GanVC_Vigente ON dbo.GanValuacionCierre (Ejercicio) WHERE Vigente = 1",
     "CREATE INDEX IX_GanApl_Fecha ON dbo.GanAplicacionSanitaria (Fecha)",
+    "CREATE INDEX IX_GanACH_Apl ON dbo.GanAplicacionCarenciaHistorial (IdAplicacion)",
 ]
 
 # Mapeo inicial (research R10/R11): reproduce el método del mail al Estudio del 10/08/2023. Editable en Configuración.
@@ -235,10 +261,27 @@ def _mapa_completo():
         yield (*fila, None, None) if len(fila) == 6 else fila
 
 
+# Columnas agregadas después de la primera creación de una tabla (idempotente: solo si falta la columna).
+COLUMNAS = [
+    ("GanActaVacunacion", "TipoArchivo", "nvarchar(10) NULL"),
+    ("GanActaVacunacion", "Contenido", "varbinary(max) NULL"),
+    # TEC-030: plazo de retiro y fuente registrados con cada aplicación (NULL en históricos sin evidencia).
+    ("GanAplicacionSanitaria", "CarenciaDias", "int NULL"),
+    ("GanAplicacionSanitaria", "FuenteCarencia", "nvarchar(200) NULL"),
+]
+
+
+def _existe_columna(cur, tabla: str, columna: str) -> bool:
+    return cur.execute("SELECT COL_LENGTH(?, ?)", (f"dbo.{tabla}", columna)).fetchone()[0] is not None
+
+
 def aplicar(cur) -> None:
     for nombre, ddl in TABLAS.items():
         if not _existe(cur, nombre):
             cur.execute(ddl)
+    for tabla, columna, tipo in COLUMNAS:
+        if _existe(cur, tabla) and not _existe_columna(cur, tabla, columna):
+            cur.execute(f"ALTER TABLE dbo.{tabla} ADD {columna} {tipo}")
     for ix in INDICES:
         nombre = ix.split(" INDEX ")[1].split(" ON ")[0]
         if not cur.execute("SELECT 1 FROM sys.indexes WHERE name = ?", (nombre,)).fetchone():

@@ -5,12 +5,13 @@ from __future__ import annotations
 from datetime import date
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Request, UploadFile
+from fastapi.responses import Response
 from pydantic import BaseModel
 from starlette.concurrency import run_in_threadpool
 
 from src.features.boveda.router import exigir_admin, usuario_actual
-from src.features.ganaderia import (configuracion, controles, costos, periodos, precios_cierre, reservas, resultado,
-                                    stock, superficie, valuacion)
+from src.features.ganaderia import (conciliacion, configuracion, controles, costos, periodos, precios_cierre, reservas,
+                                    resultado, sanidad, stock, superficie, valuacion, veterinaria)
 
 router = APIRouter(prefix="/api/ganaderia", tags=["ganaderia"])
 
@@ -64,6 +65,18 @@ async def recalcular() -> dict:
     return {"ok": True}
 
 
+@router.get("/conciliacion-flujo")
+async def get_conciliacion_flujo(ejercicio: str | None = None, moneda: str = "ARS") -> dict:
+    """052 E2 FR-023 (T079): conciliación resultado ganadero ↔ flujo neto del centro Ganadería (reparto aproximado)."""
+    try:
+        anio = conciliacion.parsear_ejercicio(ejercicio)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    if moneda not in ("ARS", "USD"):
+        raise HTTPException(status_code=422, detail="Moneda inválida")
+    return await run_in_threadpool(conciliacion.conciliacion_flujo, anio, moneda)
+
+
 # ---------------------------------------------------------------- stock (US2)
 
 def _dueno(v: str) -> str:
@@ -89,6 +102,14 @@ async def get_categorias() -> dict:
 
     return {"items": await run_in_threadpool(fetch_all, "SELECT IdCategoria id, Nombre nombre FROM dbo.GanCategoria "
                                              "WHERE Activo = 1 ORDER BY Orden")}
+
+
+@router.get("/establecimientos")
+async def get_establecimientos() -> dict:
+    from src.db.connection import fetch_all
+
+    return {"items": await run_in_threadpool(fetch_all, "SELECT Id id, Establecimiento nombre "
+                                             "FROM dbo.Establecimientos ORDER BY Id")}
 
 
 class MovimientoIn(BaseModel):
@@ -159,7 +180,14 @@ class RecuentoIn(BaseModel):
     detalle: list[RecuentoDetalleIn]
 
 
-@router.post("/recuentos", status_code=201, dependencies=[Depends(exigir_admin)])
+def exigir_admin_o_campo(request: Request) -> None:
+    """052 FR-017 / T083: habilita el recuento de hacienda para Administrador y Campo (Sierra)."""
+    payload = getattr(request.state, "usuario", None) or {}
+    if payload.get("rol") not in ("Administrador", "Campo"):
+        raise HTTPException(status_code=403, detail="Esta acción está habilitada para administración o carga de campo.")
+
+
+@router.post("/recuentos", status_code=201, dependencies=[Depends(exigir_admin_o_campo)])
 async def post_recuento(body: RecuentoIn, request: Request) -> dict:
     if body.origen not in ("Recuento", "Acta", "Cierre", "Planilla"):
         raise HTTPException(status_code=422, detail="Origen inválido")
@@ -346,6 +374,387 @@ async def put_precio(ejercicio: int, id_categoria: int, request: Request, precio
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     return {"ok": True}
+
+
+# ---------- Sanidad (052 E2, US4, T064/T065/T067) ----------
+
+@router.get("/sanidad/productos")
+async def get_productos_sanitarios() -> dict:
+    return {"items": await run_in_threadpool(sanidad.productos),
+            "tipos": list(sanidad.TIPOS)}
+
+
+class ProductoSanitarioIn(BaseModel):
+    tipo: str
+    dosisPorCabeza: float
+    unidadDosis: str
+    carenciaDias: int | None = None
+    fuenteCarencia: str | None = None
+
+
+@router.put("/sanidad/productos/{id_producto}", dependencies=[Depends(exigir_admin)])
+async def put_producto_sanitario(id_producto: int, body: ProductoSanitarioIn, request: Request) -> dict:
+    try:
+        await run_in_threadpool(sanidad.guardar_producto, id_producto, body.model_dump(), usuario_actual(request))
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    controles.invalidar()
+    return {"ok": True}
+
+
+@router.get("/sanidad/frascos")
+async def get_frascos(incluirAnulados: bool = False) -> dict:
+    return {"items": await run_in_threadpool(sanidad.frascos, incluirAnulados)}
+
+
+class FrascoIn(BaseModel):
+    idProducto: int
+    serie: str
+    nroSenasa: str | None = None
+    vencimiento: date
+    dosisIniciales: float
+    idRemitoDetalle: int | None = None
+
+
+@router.post("/sanidad/frascos", status_code=201)
+async def post_frasco(body: FrascoIn, request: Request) -> dict:
+    try:
+        i = await run_in_threadpool(sanidad.crear_frasco, body.model_dump(), usuario_actual(request))
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return {"idFrasco": i}
+
+
+# ---------- Plan sanitario y campañas oficiales (052 E2, US4, T066) ----------
+
+@router.get("/sanidad/plan/{ejercicio}", dependencies=[Depends(exigir_admin)])
+async def get_plan_sanitario(ejercicio: int) -> dict:
+    anio = _ejercicio(ejercicio)
+    return {"ejercicio": periodos.etiqueta(anio),
+            "renglones": await run_in_threadpool(sanidad.plan, anio),
+            "campanias": await run_in_threadpool(sanidad.campanias, anio),
+            "periodos": list(sanidad.PERIODOS_CAMPANIA)}
+
+
+class PlanRenglonIn(BaseModel):
+    idCategoria: int
+    mes: int
+    idProducto: int
+    dosisPorCabeza: float
+    obligatoria: bool = False
+
+
+class CampaniaOficialIn(BaseModel):
+    periodo: str
+    desde: date
+    hasta: date
+
+
+class PlanSanitarioIn(BaseModel):
+    renglones: list[PlanRenglonIn] = []
+    campanias: list[CampaniaOficialIn] = []
+
+
+@router.put("/sanidad/plan/{ejercicio}", dependencies=[Depends(exigir_admin)])
+async def put_plan_sanitario(ejercicio: int, body: PlanSanitarioIn, request: Request) -> dict:
+    anio = _ejercicio(ejercicio)
+    try:
+        r = await run_in_threadpool(sanidad.guardar_plan, anio, body.model_dump(), usuario_actual(request))
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    controles.invalidar()
+    return r
+
+
+@router.post("/sanidad/plan/{ejercicio}/importar", dependencies=[Depends(exigir_admin)])
+async def post_importar_plan(ejercicio: int, request: Request, archivo: UploadFile = File(...),
+                             confirmar: bool = Form(False)) -> dict:
+    """Importa el Plan Sanitario Valorizado (T066). Sin `confirmar`, es la vista previa y no escribe."""
+    anio = _ejercicio(ejercicio)
+    contenido = await archivo.read()
+    try:
+        r = await run_in_threadpool(sanidad.importar_plan, anio, contenido, archivo.filename,
+                                    usuario_actual(request), confirmar)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    if confirmar:
+        controles.invalidar()
+    return r
+
+
+@router.get("/sanidad/requerimiento")
+async def get_requerimiento_sanitario(ejercicio: int | None = None, campania: str | None = None) -> dict:
+    """T069 (FR-025): dosis necesarias = stock × plan − dosis vigentes. `campania` (otoño/primavera) es opcional;
+    sin `ejercicio` se toma el del día."""
+    anio = _ejercicio(ejercicio) if ejercicio is not None else periodos.anio_inicio(date.today())
+    try:
+        return await run_in_threadpool(sanidad.requerimiento, anio, campania)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@router.get("/sanidad/avisos")
+async def get_avisos_sanitarios(ejercicio: int | None = None) -> dict:
+    """T069 (FR-025): frascos vencidos/por vencer, campaña oficial próxima/atrasada, productos sin carencia y
+    recuperos a facturar. Sin `ejercicio` se toma el del día."""
+    anio = _ejercicio(ejercicio) if ejercicio is not None else None
+    return await run_in_threadpool(sanidad.avisos, anio)
+
+
+class AplicacionDetalleIn(BaseModel):
+    categoria: int
+    dueno: str
+    cabezas: int
+    dosisPropia: bool = False
+
+
+class AplicacionIn(BaseModel):
+    fecha: date
+    establecimiento: int
+    idFrasco: int
+    detalle: list[AplicacionDetalleIn]
+    motivoVencido: str | None = None
+    nota: str | None = None
+    confirmar: bool = False
+
+
+@router.get("/sanidad/aplicaciones")
+async def get_aplicaciones_sanitarias(incluirAnuladas: bool = False, soloSinCarencia: bool = False) -> dict:
+    """TEC-030: lista aplicaciones con su plazo de retiro y fuente registrados; permite filtrar las sin carencia."""
+    return {"items": await run_in_threadpool(sanidad.aplicaciones, incluirAnuladas, soloSinCarencia)}
+
+
+@router.post("/sanidad/aplicaciones", status_code=201)
+async def post_aplicacion(body: AplicacionIn, request: Request) -> dict:
+    datos = body.model_dump()
+    try:
+        r = await run_in_threadpool(sanidad.registrar_aplicacion, datos, usuario_actual(request), body.confirmar)
+    except sanidad.FrascoVencido as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except sanidad.SinStockOConfirmar as exc:
+        raise HTTPException(status_code=409, detail={"mensaje": str(exc), "faltantes": exc.faltantes}) from exc
+    except sanidad.ConfiguracionSanitariaInvalida as exc:
+        raise HTTPException(status_code=409, detail={"mensaje": str(exc)}) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    controles.invalidar()
+    return r
+
+
+class CorregirCarenciaIn(BaseModel):
+    carenciaDias: int
+    fuenteCarencia: str
+    motivo: str
+
+
+@router.put("/sanidad/aplicaciones/{id_aplicacion}/carencia", dependencies=[Depends(exigir_admin)])
+async def put_corregir_carencia_aplicacion(id_aplicacion: int, body: CorregirCarenciaIn, request: Request) -> dict:
+    """TEC-030: corrección administrativa explícita del plazo de retiro de una aplicación con trazabilidad."""
+    try:
+        r = await run_in_threadpool(
+            sanidad.corregir_carencia_aplicacion,
+            id_aplicacion,
+            body.carenciaDias,
+            body.fuenteCarencia,
+            body.motivo,
+            usuario_actual(request),
+        )
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    controles.invalidar()
+    return r
+
+
+@router.get("/sanidad/aplicaciones/{id_aplicacion}/carencia/historial")
+async def get_historial_carencia_aplicacion(id_aplicacion: int) -> dict:
+    """TEC-030: historial de correcciones del plazo de retiro de una aplicación."""
+    return {"items": await run_in_threadpool(sanidad.historial_carencia_aplicacion, id_aplicacion)}
+
+
+@router.post("/sanidad/aplicaciones/{id_aplicacion}/anular", dependencies=[Depends(exigir_admin)])
+async def post_anular_aplicacion(id_aplicacion: int, body: AnularIn) -> dict:
+    """T068: anula la aplicación y su baja de stock en la misma transacción, con motivo obligatorio."""
+    try:
+        r = await run_in_threadpool(sanidad.anular_aplicacion, id_aplicacion, body.motivo)
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    controles.invalidar()
+    return r
+
+
+# ---------- Trabajos veterinarios, observados y actas (052 E2, US4, T071/T072/T073) ----------
+
+@router.get("/sanidad/facturas-veterinario")
+async def get_facturas_veterinario() -> dict:
+    """Lista tildable de facturas de Basterrechea todavía no vinculadas a un trabajo (T071)."""
+    return {"items": await run_in_threadpool(veterinaria.facturas_veterinario)}
+
+
+@router.get("/sanidad/trabajos")
+async def get_trabajos(incluirAnulados: bool = False) -> dict:
+    return {"items": await run_in_threadpool(veterinaria.trabajos, incluirAnulados),
+            "tipos": list(veterinaria.TIPOS_TRABAJO)}
+
+
+class TrabajoIn(BaseModel):
+    fecha: date
+    tipo: str
+    categoria: int | None = None
+    cabezas: int
+    resultadoPositivo: int | None = None
+    resultadoNegativo: int | None = None
+    detalle: str | None = None
+    idCompra: int | None = None
+
+
+@router.post("/sanidad/trabajos", status_code=201)
+async def post_trabajo(body: TrabajoIn, request: Request) -> dict:
+    try:
+        i = await run_in_threadpool(veterinaria.crear_trabajo, body.model_dump(), usuario_actual(request))
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    controles.invalidar()
+    return {"idTrabajo": i}
+
+
+@router.post("/sanidad/trabajos/{id_trabajo}/anular", dependencies=[Depends(exigir_admin)])
+async def post_anular_trabajo(id_trabajo: int, body: AnularIn) -> dict:
+    try:
+        r = await run_in_threadpool(veterinaria.anular_trabajo, id_trabajo, body.motivo)
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return r
+
+
+@router.get("/sanidad/observados")
+async def get_observados(incluirAnulados: bool = False) -> dict:
+    return {"items": await run_in_threadpool(veterinaria.observados, incluirAnulados)}
+
+
+class ObservadoIn(BaseModel):
+    caravana: str
+    cuig: str | None = None
+    motivo: str
+    fecha: date
+    resultado: str | None = None
+    destino: str | None = None
+    idTrabajo: int | None = None
+
+
+@router.post("/sanidad/observados", status_code=201)
+async def post_observado(body: ObservadoIn, request: Request) -> dict:
+    try:
+        i = await run_in_threadpool(veterinaria.crear_observado, body.model_dump(), usuario_actual(request))
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return {"idObservado": i}
+
+
+@router.post("/sanidad/observados/{id_observado}/anular", dependencies=[Depends(exigir_admin)])
+async def post_anular_observado(id_observado: int, body: AnularIn) -> dict:
+    try:
+        r = await run_in_threadpool(veterinaria.anular_observado, id_observado, body.motivo)
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return r
+
+
+async def _importar_acta(request: Request, archivo: UploadFile, fecha: date, establecimiento: int,
+                         confirmar: bool) -> dict:
+    contenido = await archivo.read()
+    try:
+        return await run_in_threadpool(veterinaria.importar_acta, contenido, fecha, establecimiento,
+                                       archivo.filename, usuario_actual(request), confirmar)
+    except ValueError as exc:  # incluye ActaIncompatible
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@router.post("/sanidad/actas/previsualizar", dependencies=[Depends(exigir_admin)])
+async def post_previsualizar_acta(request: Request, archivo: UploadFile = File(...), fecha: date = Form(...),
+                                  establecimiento: int = Form(...)) -> dict:
+    """Vista previa del acta (T072): no escribe nada."""
+    return await _importar_acta(request, archivo, fecha, establecimiento, confirmar=False)
+
+
+@router.post("/sanidad/actas/confirmar", dependencies=[Depends(exigir_admin)])
+async def post_confirmar_acta(request: Request, archivo: UploadFile = File(...), fecha: date = Form(...),
+                              establecimiento: int = Form(...)) -> dict:
+    """Confirma el acta (T072). Reintentar el mismo archivo devuelve la carga original con `reprocesado: true`."""
+    r = await _importar_acta(request, archivo, fecha, establecimiento, confirmar=True)
+    controles.invalidar()
+    return r
+
+
+# TEC-024: el acta real suele ser un PDF/JPEG escaneado sin texto extraíble. Esta vía conserva el archivo original y
+# toma las cabezas por categoría de renglones tipeados y verificados por la persona. La huella del archivo mantiene la
+# idempotencia (reintentar el mismo archivo devuelve la carga original con `reprocesado: true`, incluido `idActa`).
+_TIPO_ARCHIVO_MANUAL = {"application/pdf": "pdf", "image/jpeg": "jpeg", "image/jpg": "jpeg"}
+
+
+async def _importar_acta_manual(request: Request, archivo: UploadFile, fecha: date, establecimiento: int,
+                                renglones: str, confirmar: bool) -> dict:
+    import json as _json
+
+    tipo = _TIPO_ARCHIVO_MANUAL.get((archivo.content_type or "").lower())
+    if tipo is None:
+        raise HTTPException(status_code=422, detail="Adjuntá el acta original en PDF o imagen JPEG.")
+    try:
+        filas = _json.loads(renglones)
+        assert isinstance(filas, list)
+    except (ValueError, AssertionError) as exc:
+        raise HTTPException(status_code=422, detail="Cargá los renglones de categoría y cabezas del acta.") from exc
+    contenido = await archivo.read()
+    try:
+        return await run_in_threadpool(veterinaria.importar_acta, contenido, fecha, establecimiento,
+                                       archivo.filename, usuario_actual(request), confirmar,
+                                       renglones=filas, tipo_archivo=tipo)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@router.post("/sanidad/actas/manual/previsualizar", dependencies=[Depends(exigir_admin)])
+async def post_previsualizar_acta_manual(request: Request, archivo: UploadFile = File(...), fecha: date = Form(...),
+                                         establecimiento: int = Form(...), renglones: str = Form(...)) -> dict:
+    """Vista previa del acta escaneada con renglones a mano (T072/TEC-024): no escribe nada."""
+    return await _importar_acta_manual(request, archivo, fecha, establecimiento, renglones, confirmar=False)
+
+
+@router.post("/sanidad/actas/manual/confirmar", dependencies=[Depends(exigir_admin)])
+async def post_confirmar_acta_manual(request: Request, archivo: UploadFile = File(...), fecha: date = Form(...),
+                                     establecimiento: int = Form(...), renglones: str = Form(...)) -> dict:
+    """Registra el acta escaneada (PDF/JPEG) con los renglones verificados (T072/TEC-024), conservando el archivo."""
+    r = await _importar_acta_manual(request, archivo, fecha, establecimiento, renglones, confirmar=True)
+    controles.invalidar()
+    return r
+
+
+@router.get("/sanidad/actas", dependencies=[Depends(exigir_admin)])
+async def get_actas(incluirAnuladas: bool = False) -> dict:
+    """Actas registradas y el contraste contra la existencia teórica (T072)."""
+    return {"items": await run_in_threadpool(veterinaria.actas, incluirAnuladas),
+            "contraste": await run_in_threadpool(veterinaria.actas_vs_teorica)}
+
+
+_MIME_ACTA = {"pdf": "application/pdf", "jpeg": "image/jpeg", "xlsx":
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}
+
+
+@router.get("/sanidad/actas/{id_acta}/archivo", dependencies=[Depends(exigir_admin)])
+async def get_archivo_acta(id_acta: int) -> Response:
+    """Descarga el archivo original del acta (PDF/JPEG/XLSX), conservado como respaldo (TEC-024, acceso admin)."""
+    a = await run_in_threadpool(veterinaria.archivo_acta, id_acta)
+    if a is None:
+        raise HTTPException(status_code=404, detail="Esa acta no tiene un archivo original guardado.")
+    return Response(content=a["contenido"], media_type=_MIME_ACTA.get(a["tipoArchivo"], "application/octet-stream"),
+                    headers={"Content-Disposition": f'inline; filename="{a["nombre"] or f"acta-{id_acta}"}"'})
 
 
 class ConfirmarCierreIn(BaseModel):

@@ -145,8 +145,10 @@ Decisiones verificadas contra el código y la base WC por los agentes del 25/11/
 ## R13. Aplicación sanitaria con baja de stock (FR-010, FR-024)
 - **Decision:** `sanidad.registrar_aplicacion` abre `_applock_transaction("LaHerencia:ganaderia:sanidad")` y adentro:
   - valida frasco, vencimiento y dosis disponibles del frasco;
-  - crea la baja con `stock_repo` (motivo "Aplicación sanitaria", IdCentro 2, rubro del producto);
+  - crea la baja con `stock_repo` (motivo "Aplicación sanitaria", IdCentro 2 Ganadería, rubro exacto "Sanidad animal");
   - inserta `GanAplicacionSanitaria` + detalle por categoría.
+
+- **TEC-017 (Sergio, 28/11/2026):** el rubro de la baja es el exacto "Sanidad animal", sin coincidencia parcial ni alternativa "Pérdidas". Si falta o es ambiguo (más de una fila), es configuración inválida: se avisa en lenguaje de negocio (`ConfiguracionSanitariaInvalida` → HTTP 409) y no se escribe ni la aplicación ni la baja. Terceros con producto externo siguen sin requerir rubro ni baja.
 
   Todo va en la misma conexión: `execute_write_transaction` reusa la conexión activa del contextvar.
 - **Producto vencido:** se rechaza salvo un motivo (422 sin motivo).
@@ -154,20 +156,29 @@ Decisiones verificadas contra el código y la base WC por los agentes del 25/11/
 - **Hacienda de terceros:** sin baja; se guarda la nota "vacunado por el dueño". Si se usó una dosis propia, se genera la baja y una línea "recupero a facturar" que el control lista.
 - **Anular** una aplicación anula su baja en la misma transacción.
 
+- **TEC-019 (Codex, 28/11/2026): layout real del Plan Sanitario Valorizado.** El archivo real (solo leído, sin importar) **no** es una planilla plana categoría/mes/producto/dosis: son tres solapas relacionadas por el `IdProducto` interno del libro — `PlanAplicacionSanitario` (Producto, IdProducto, MesNum, Categoria, AplicacionesMes, Referencia; 76 filas), `DosisPorCategoria` (Producto, IdProducto, Categoria, DosisPorAnimal) y `ProductosSanitarios` (IdProducto, Producto, NombreComercial, Unidad, PrincipioActivo, UsoSanitario, TipoConcepto, PrecioUSD). El parser anterior entregaba 0 filas. Decisiones acordadas:
+  - La dosis se obtiene cruzando `(IdProducto del libro, Categoria)` contra `DosisPorCategoria` (75/76 cruzan; la fila que no cruza queda `incompleta`, no se inventa dosis).
+  - La **frecuencia** `AplicacionesMes` se conserva (5 filas con valor 2); la dosis mensual total `DosisPorAnimal × AplicacionesMes` se guarda en el campo existente `DosisPorCabeza`, con la dosis por animal y la frecuencia a la vista en la fila cruda (semántica documentada).
+  - `TipoConcepto` decide qué se carga como dosis: **Producto** e **Insumo** (47+6=53) sí; **Servicio** y **Arancel** (10+13=23) no, con fundamento por fila.
+  - La columna `Referencia` **no** prueba obligatoriedad: sin una regla acordada, lo importado queda `Obligatoria = False`.
+  - El `IdProducto` del libro es interno (solo para cruces entre solapas); contra el catálogo real se resuelve **por nombre y solo si la coincidencia es inequívoca**.
+  - Un libro con otra estructura se **rechaza** (`PlanValorizadoIncompatible` → 422), nunca un «éxito» con 0 filas.
+
 ## R14. Carencia (período de retiro)
 - **Hallazgo:** el catálogo SENASA/INASE del sistema (`actualizar_catalogo_senasa_inase.py`) es de fitosanitarios y semillas; no trae tiempos de retiro de productos veterinarios.
 - **Decision:** `GanProductoSanitario.CarenciaDias` (carne) se carga a mano desde el prospecto o el marbete, con la fuente anotada. Si falta el dato, el control "producto sin carencia cargada" avisa.
-- **Aviso:** al cargar una venta de una categoría con una aplicación cuya fecha + carencia es posterior a la fecha de venta, se avisa y se puede seguir, con motivo guardado.
+- **TEC-030 (Sergio, 30/11/2026 — plazo histórico inmutable y corrección trazable):** al registrar cada aplicación sanitaria se persisten en `GanAplicacionSanitaria` el plazo (`CarenciaDias`) y su fuente (`FuenteCarencia`) vigentes en ese momento. Editar el catálogo solo afecta aplicaciones posteriores. El aviso en ventas lee siempre el plazo guardado en la aplicación. Una corrección sobre una aplicación existente requiere permiso de administrador, motivo obligatorio y fuente explícita, bajo el mismo bloqueo sanitario (`ganaderia_transaction("sanidad")`), y conserva trazabilidad completa en `GanAplicacionCarenciaHistorial` (valor anterior, valor nuevo, fuentes, motivo, actor y fecha). Los registros históricos sin plazo verificable (`CarenciaDias IS NULL`) quedan visibles y revisables (`aplicacion_sin_carencia` en avisos sanitarios y `carencia_desconocida` con `datoIncompleto: true` en ventas); jamás se imputa retroactivamente el valor del catálogo.
+- **Aviso:** al cargar una venta de una categoría con una aplicación cuya fecha + carencia registrada es posterior a la fecha de venta (o sin carencia registrada), se avisa y se puede seguir, con motivo guardado.
 - **Alternatives considered:** consultar al SENASA en línea. No hay una fuente pública estructurada verificada, y entrar a portales requiere autorización.
 
 ## R15. Conciliación resultado ↔ flujo (FR-023)
 - **Cuadro por ejercicio:**
   - resultado ganadero (etapa 1, con la valuación confirmada si existe);
   - − diferencia de inventario;
-  - − consumo de reservas propias y forraje a costo de producción;
-  - + amortización de pasturas;
-  - − Δ créditos por ventas de hacienda y pastaje;
-  - + Δ deudas con proveedores de Ganadería (saldos al inicio y al cierre por vencimiento);
+  - + consumo de reservas propias y forraje a costo de producción *(corregido 30/11/2026 en revisión contable T081: en el resultado son costos restados en Alimentación sin salida de caja en el centro Ganadería del ejercicio, por lo que al pasar de resultado a flujo por método indirecto se revierten sumando, alineado con FR-023)*;
+  - + amortización de pasturas (cuotas y bajas anticipadas);
+  - − Δ créditos por ventas de hacienda y pastaje (TEC-026: documentos ganaderos + cobros vinculados, sin mezclar otras actividades);
+  - + Δ deudas impagas con proveedores de Ganadería *(TEC-027, decisión de Sergio 30/11/2026: saldo real impago a cada corte, incluidas cuotas vencidas, descontando pagos aplicados por fecha efectiva del movimiento vía `vinculos.fuente` y notas de crédito verificables en `CompraDocumentosRelacionados`, conservando moneda y proporcionalidad por centro; `[Vencimiento Compras]` se usa exclusivamente para el desglose vencido / a vencer / sin vencimiento, nunca como fecha de pago; los pagos sin vínculo y vínculos sin fecha se declaran en `avisos`)*;
   - = flujo neto ganadero esperado.
 
   Se compara con el flujo neto del filtro `centroCosto = Ganadería` (T040, reparto aproximado).

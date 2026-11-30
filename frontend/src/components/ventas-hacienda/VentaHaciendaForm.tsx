@@ -131,6 +131,26 @@ export function VentaHaciendaForm({
   const [lockToken] = useState(() => generarUuid());
   const [lockError, setLockError] = useState<string | null>(null);
 
+  // T070 (TEC-021): si el alta/edición devuelve 409 por vender una categoría todavía en
+  // período de retiro sanitario, se muestran los avisos y se pide el motivo para reintentar
+  // explícitamente, sin perder los datos ni el bloqueo de edición.
+  //
+  // `carencia` guarda, junto a los avisos, la FIRMA de los datos que los dispararon (fecha + renglones):
+  // el motivo solo se reenvía cuando la firma coincide con los datos actuales. Así un motivo confirmado
+  // nunca se reaprovecha para datos distintos, ni un 409 tardío de un guardado anterior habilita el motivo
+  // para los datos nuevos. El motivo arranca vacío SIEMPRE (no se hereda `initial.motivoCarencia`): un motivo
+  // ya guardado no vale como confirmación automática de una venta nueva o editada.
+  const [carencia, setCarencia] = useState<{ avisos: string[]; firma: string; soloDesconocida: boolean } | null>(null);
+  const [motivoCarencia, setMotivoCarencia] = useState("");
+  const motivoCarenciaAnterior = initial?.motivoCarencia ?? null;
+
+  // Los avisos dependen de la fecha y de los renglones: si cambian, la confirmación anterior ya no aplica
+  // y se limpian AMBOS (avisos y motivo) para forzar un control nuevo en el próximo guardado.
+  useEffect(() => {
+    setCarencia(null);
+    setMotivoCarencia("");
+  }, [rows, fecha]);
+
   // Documentos relacionados — mismo patrón que CompraForm.
   const relacionadosKey = ["ventas-hacienda-relacionados", idVenta];
   const { data: relacionadosGuardados } = useQuery({
@@ -269,6 +289,22 @@ export function VentaHaciendaForm({
     }
     const vencimientosCompletos = vencimientos.filter((v) => v.fecha);
 
+    // Firma de los datos que determinan la carencia (fecha + renglones). El motivo solo cuenta como
+    // confirmación cuando coincide con la firma que disparó el aviso; para cualquier otro dato se revalida.
+    const firmaActual = JSON.stringify({ fecha, lineas });
+    const confirmandoCarencia = carencia != null && carencia.firma === firmaActual;
+
+    // Si se está confirmando la carencia de ESTOS datos, el motivo es obligatorio (el backend lo rechazaría igual).
+    if (confirmandoCarencia && !motivoCarencia.trim()) {
+      showToast(
+        carencia.soloDesconocida
+          ? "Indicá el motivo para confirmar la venta con este aviso sanitario."
+          : "Indicá el motivo para vender una categoría en período de retiro.",
+        "danger"
+      );
+      return;
+    }
+
     const input: VentaHaciendaAltaInput = {
       idConsignatario,
       idEstablecimiento: Number(idEstablecimiento),
@@ -279,6 +315,8 @@ export function VentaHaciendaForm({
       documentoOriginal: documentoOriginal || null,
       lineas,
       vencimientos: vencimientosCompletos,
+      // Solo se envía el motivo en el reintento explícito de los datos avisados; nunca se reenvía uno heredado.
+      motivoCarencia: confirmandoCarencia ? motivoCarencia.trim() || null : null,
     };
 
     setIsSaving(true);
@@ -301,6 +339,29 @@ export function VentaHaciendaForm({
       }
       router.push("/ventas/hacienda");
     } catch (err) {
+      // 409 por carencia: no es un error a descartar, es un aviso que pide el motivo para seguir.
+      // Los demás 409 (bloqueo de edición) conservan su tratamiento genérico de abajo.
+      if (err instanceof ApiError && err.status === 409 && err.detalle?.requiereMotivoCarencia) {
+        const avisosRaw = Array.isArray(err.detalle?.avisos) ? err.detalle.avisos : [];
+        const textos = avisosRaw
+          .map((a) => (typeof a === "object" && a && "texto" in a ? String((a as { texto?: unknown }).texto ?? "") : ""))
+          .filter(Boolean);
+        const soloDesconocida =
+          avisosRaw.length > 0 &&
+          avisosRaw.every((a) => {
+            if (typeof a !== "object" || !a) return false;
+            const item = a as { tipo?: unknown; datoIncompleto?: unknown };
+            return item.tipo === "carencia_desconocida" || item.datoIncompleto === true;
+          });
+        // Se guarda la firma de los datos que acaban de disparar el 409: solo esos datos podrán confirmarse
+        // con el motivo. Si mientras tanto cambiaron, la firma no coincidirá y se revalidará en el próximo envío.
+        setCarencia({
+          avisos: textos.length ? textos : [String(err.detalle?.mensaje ?? err.message)],
+          firma: firmaActual,
+          soloDesconocida,
+        });
+        return;
+      }
       const mensaje =
         err instanceof ApiError && err.status === 400 && err.message
           ? err.message
@@ -504,6 +565,40 @@ export function VentaHaciendaForm({
           </div>
         </div>
 
+        {carencia && (
+          <div className="space-y-1.5 rounded-md border border-status-warning bg-status-warning-bg px-2 py-2 text-xs text-status-warning">
+            <p className="font-medium">
+              {carencia.soloDesconocida
+                ? "Hay una aplicación sanitaria sin plazo de retiro registrado (dato incompleto):"
+                : "Hay una categoría todavía en período de retiro sanitario:"}
+            </p>
+            <ul className="list-disc space-y-0.5 pl-4">
+              {carencia.avisos.map((texto, i) => (
+                <li key={i}>{texto}</li>
+              ))}
+            </ul>
+            {motivoCarenciaAnterior && (
+              <p className="text-ink-secondary">
+                Motivo registrado anteriormente: <span className="italic">{motivoCarenciaAnterior}</span> (se debe
+                confirmar de nuevo; no se reutiliza automáticamente).
+              </p>
+            )}
+            <label className="flex flex-col gap-0.5 pt-1 text-ink-secondary">
+              Motivo para vender igual
+              <textarea
+                className={`${inputCompacto} min-h-[2.5rem] resize-y`}
+                value={motivoCarencia}
+                maxLength={500}
+                onChange={(e) => setMotivoCarencia(e.target.value)}
+                placeholder="Ej.: urgencia comercial, revacunación tardía…"
+              />
+            </label>
+            <p className="text-ink-secondary">
+              Completá el motivo y volvé a presionar «Guardar» para confirmar la venta.
+            </p>
+          </div>
+        )}
+
         <div className="flex justify-between gap-2">
           {mode === "edicion" ? (
             <button
@@ -531,7 +626,13 @@ export function VentaHaciendaForm({
               disabled={isSaving || eliminando || lockError != null}
               className="rounded-md bg-finance font-medium text-white shadow-sm transition-colors hover:bg-finance/90 disabled:opacity-60 px-3 py-1.5 text-xs hover:opacity-90"
             >
-              {isSaving ? "Guardando…" : "Guardar"}
+              {isSaving
+                ? "Guardando…"
+                : carencia
+                  ? carencia.soloDesconocida
+                    ? "Confirmar venta con aviso"
+                    : "Confirmar venta en retiro"
+                  : "Guardar"}
             </button>
           </div>
         </div>

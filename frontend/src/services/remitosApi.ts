@@ -429,6 +429,37 @@ export const previsualizarRecuento = (archivo: File, fecha: string, asignaciones
 export const aplicarRecuento = (archivo: File, fecha: string, motivo: string, asignaciones: AsignacionesRecuento = {}) =>
   apiPostForm<{ idRecuento: number; ajustesOrden: number; sinImputar: number }>("/api/stock/existencias/recuento/aplicar", formRecuento(archivo, fecha, asignaciones, motivo));
 
+// ------------------------------------------------------------------ recuento en pantalla / celular (052 T091/T092)
+
+export interface RecuentoCargaRenglonInput {
+  idProducto: number;
+  cantidad: number;
+  unidad?: string | null;
+  observaciones?: string | null;
+}
+
+export interface RecuentoCargaResultado {
+  idRecuento: number;
+  fecha?: string;
+  ajustesOrden: number;
+  sinImputar: number;
+  faltante: number;
+  sobrante: number;
+  sinDiferencia: number;
+}
+
+export const previsualizarRecuentoCarga = (body: {
+  fecha: string;
+  motivo?: string | null;
+  renglones: RecuentoCargaRenglonInput[];
+}) => apiPost<PreviaRecuento>("/api/stock/existencias/recuento/carga/previsualizar", body);
+
+export const aplicarRecuentoCarga = (body: {
+  fecha: string;
+  motivo: string;
+  renglones: RecuentoCargaRenglonInput[];
+}) => apiPost<RecuentoCargaResultado>("/api/stock/existencias/recuento/carga/aplicar", body);
+
 // ------------------------------------------------------------------ vínculos propuestos (050)
 
 export interface VinculoPropuesto {

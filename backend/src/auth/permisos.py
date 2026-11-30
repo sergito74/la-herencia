@@ -16,7 +16,7 @@ _AREAS: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
         ("/api/ganaderia/sanidad/", "/api/ganaderia/recuentos", "/api/stock/existencias/recuento/carga/"),
     ),
     "Veterinario": (
-        ("/api/ganaderia/sanidad/",),
+        ("/api/ganaderia/sanidad/", "/api/ganaderia/categorias", "/api/ganaderia/establecimientos"),
         ("/api/ganaderia/sanidad/",),
     ),
 }

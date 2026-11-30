@@ -1,4 +1,4 @@
-import { apiGet, apiPost, apiPutForm } from "@/services/apiClient";
+import { apiGet, apiPost, apiPostForm, apiPut, apiPutForm } from "@/services/apiClient";
 
 export type VistaGanaderia = "ejercicio" | "campania";
 export type MonedaGanaderia = "USD" | "ARS";
@@ -72,6 +72,7 @@ export interface FilaStock {
   kgEstimado: boolean;
   ev: number;
   dueno: "Propia" | "De terceros";
+  idDueno?: number | null;
   duenoNombre: string | null;
   idEstablecimiento: number;
   establecimiento: string;
@@ -126,6 +127,13 @@ export const fetchMovimientos = (desde?: string, hasta?: string, tipo?: string, 
   apiGet<{ items: MovimientoHacienda[] }>("/api/ganaderia/movimientos", { desde, hasta, tipo, establecimiento });
 
 export const fetchCategoriasHacienda = () => apiGet<{ items: { id: number; nombre: string }[] }>("/api/ganaderia/categorias");
+
+export interface Establecimiento {
+  id: number;
+  nombre: string;
+}
+
+export const fetchEstablecimientos = () => apiGet<{ items: Establecimiento[] }>("/api/ganaderia/establecimientos");
 
 export const registrarMovimiento = (m: MovimientoNuevo) => apiPost<{ id: number }>("/api/ganaderia/movimientos", m);
 
@@ -222,3 +230,343 @@ export function corregirPrecioCierre(anio: number, idCategoria: number, precioKg
 export function confirmarCierre(anio: number, huellaStock: string): Promise<{ idValuacion: number; estado: string }> {
   return apiPost<{ idValuacion: number; estado: string }>(`/api/ganaderia/cierre/${anio}/confirmar`, { huellaStock });
 }
+
+// -------------------------------------------------------------------- Sanidad (052 E2, US4: T073/T074)
+
+export interface ProductoSanitario {
+  idProducto: number;
+  producto?: string | null;
+  nombre?: string | null;
+  tipo: string;
+  dosisPorCabeza: number;
+  unidadDosis: string;
+  carenciaDias: number | null;
+  fuenteCarencia: string | null;
+  sinCarencia?: boolean;
+}
+
+export interface ProductoSanitarioInput {
+  tipo: string;
+  dosisPorCabeza: number;
+  unidadDosis: string;
+  carenciaDias: number | null;
+  fuenteCarencia: string | null;
+}
+
+export interface ProductoCatalogo {
+  idProducto: number;
+  producto: string;
+  tipo?: string | null;
+  unidadBase?: string | null;
+}
+
+export interface PlanRenglon {
+  idPlan?: number;
+  ejercicio?: number;
+  idCategoria: number;
+  categoria?: string | null;
+  mes: number;
+  idProducto: number;
+  producto?: string | null;
+  dosisPorCabeza: number;
+  obligatoria: boolean;
+}
+
+export interface CampaniaOficial {
+  idCampaniaOficial?: number;
+  ejercicio?: number;
+  periodo: string;
+  desde: string;
+  hasta: string;
+}
+
+export interface PlanSanitario {
+  ejercicio: string;
+  renglones: PlanRenglon[];
+  campanias: CampaniaOficial[];
+  periodos: string[];
+}
+
+export interface PreviewPlan {
+  ejercicio: number;
+  conteos: { nuevos: number; existentes: number; incompletos: number; total: number };
+  filas: (FilaImportacion & { producto?: string | null; mes?: number | null; dosisPorCabeza?: number | null })[];
+  reprocesado: boolean;
+  idImportacion?: number;
+}
+
+export interface Frasco {
+  idFrasco: number;
+  idProducto: number;
+  producto?: string | null;
+  serie: string;
+  nroSenasa: string | null;
+  vencimiento: string;
+  dosisIniciales: number;
+  dosisDisponibles: number;
+  anulado?: boolean;
+}
+
+export interface TrabajoVeterinario {
+  idTrabajo: number;
+  fecha: string;
+  tipo: string;
+  idCategoria: number | null;
+  categoria: string | null;
+  cabezas: number;
+  resultadoPositivo: number | null;
+  resultadoNegativo: number | null;
+  detalle: string | null;
+  idCompra: number | null;
+  numeroFactura: string | null;
+  anulado: boolean;
+}
+
+export interface FacturaVeterinario {
+  idCompra: number;
+  fecha: string;
+  tipoDocumento: string | null;
+  numeroDocumento: string | null;
+  importe: number | null;
+  moneda: string | null;
+}
+
+export interface Observado {
+  idObservado: number;
+  caravana: string;
+  cuig: string | null;
+  motivo: string;
+  fecha: string;
+  resultado: string | null;
+  destino: string | null;
+  idTrabajo: number | null;
+  anulado: boolean;
+}
+
+export interface ActaVacunacion {
+  idActa: number;
+  fecha: string;
+  idEstablecimiento: number;
+  respaldo: string | null;
+  tipoArchivo: string | null;
+  renglones: number;
+  cabezas: number;
+  anulado: boolean;
+}
+
+export interface DiferenciaActa {
+  idActa: number;
+  fecha: string;
+  diferencias: { idCategoria: number; categoria: string | null; cabezasActa: number; cabezasTeorica: number; diferencia: number }[];
+}
+
+export interface FilaImportacion {
+  fila: number;
+  estado: "nueva" | "existente" | "incompleta";
+  fundamento: string;
+  categoria?: string | null;
+  cabezas?: number | null;
+}
+
+export interface PreviewActa {
+  fecha: string;
+  establecimiento: number;
+  tipoArchivo: string;
+  conteos: { nuevos: number; existentes: number; incompletos: number; total: number };
+  filas: FilaImportacion[];
+  reprocesado: boolean;
+  idActa?: number;
+}
+
+export interface RequerimientoSanitario {
+  ejercicio: string;
+  campania: string | null;
+  desde?: string;
+  hasta?: string;
+  fecha?: string;
+  aviso?: string | null;
+  renglones: {
+    idProducto: number; producto: string | null; unidadDosis: string | null;
+    dosisNecesarias: number; dosisDisponibles: number; faltante: number;
+  }[];
+}
+
+export interface AvisoSanitario {
+  tipo: string;
+  texto: string;
+}
+
+export const fetchProductosSanitarios = () =>
+  apiGet<{ items: ProductoSanitario[]; tipos: string[] }>("/api/ganaderia/sanidad/productos");
+
+export const guardarProductoSanitario = (idProducto: number, body: ProductoSanitarioInput) =>
+  apiPut<{ ok: boolean }>(`/api/ganaderia/sanidad/productos/${idProducto}`, body);
+
+export const buscarProductosCatalogo = (q: string) =>
+  apiGet<ProductoCatalogo[]>("/api/stock/productos", { q, limite: 30 });
+
+export const fetchPlanSanitario = (ejercicio: number) =>
+  apiGet<PlanSanitario>(`/api/ganaderia/sanidad/plan/${ejercicio}`);
+
+export const guardarPlanSanitario = (
+  ejercicio: number,
+  body: {
+    renglones: { idCategoria: number; mes: number; idProducto: number; dosisPorCabeza: number; obligatoria: boolean }[];
+    campanias: { periodo: string; desde: string; hasta: string }[];
+  },
+) => apiPut<{ ok: boolean; renglones: number; campanias: number }>(`/api/ganaderia/sanidad/plan/${ejercicio}`, body);
+
+export function importarPlanSanitario(ejercicio: number, archivo: File, confirmar: boolean): Promise<PreviewPlan> {
+  const form = new FormData();
+  form.append("archivo", archivo);
+  form.append("confirmar", String(confirmar));
+  return apiPostForm<PreviewPlan>(`/api/ganaderia/sanidad/plan/${ejercicio}/importar`, form);
+}
+
+export const fetchFrascos = () => apiGet<{ items: Frasco[] }>("/api/ganaderia/sanidad/frascos");
+
+export const fetchTrabajos = () =>
+  apiGet<{ items: TrabajoVeterinario[]; tipos: string[] }>("/api/ganaderia/sanidad/trabajos");
+
+export const fetchFacturasVeterinario = () =>
+  apiGet<{ items: FacturaVeterinario[] }>("/api/ganaderia/sanidad/facturas-veterinario");
+
+export const crearTrabajo = (body: Record<string, unknown>) =>
+  apiPost<{ idTrabajo: number }>("/api/ganaderia/sanidad/trabajos", body);
+
+export const fetchObservados = () => apiGet<{ items: Observado[] }>("/api/ganaderia/sanidad/observados");
+
+export const crearObservado = (body: Record<string, unknown>) =>
+  apiPost<{ idObservado: number }>("/api/ganaderia/sanidad/observados", body);
+
+export const fetchActas = () =>
+  apiGet<{ items: ActaVacunacion[]; contraste: DiferenciaActa[] }>("/api/ganaderia/sanidad/actas");
+
+export const urlArchivoActa = (idActa: number) => `/api/ganaderia/sanidad/actas/${idActa}/archivo`;
+
+/** Acta en Excel: `preview=true` sólo previsualiza (no escribe). */
+export function importarActaExcel(archivo: File, fecha: string, establecimiento: number, preview: boolean): Promise<PreviewActa> {
+  const form = new FormData();
+  form.append("archivo", archivo);
+  form.append("fecha", fecha);
+  form.append("establecimiento", String(establecimiento));
+  return apiPostForm<PreviewActa>(`/api/ganaderia/sanidad/actas/${preview ? "previsualizar" : "confirmar"}`, form);
+}
+
+/** Acta escaneada (PDF/JPEG) con renglones tipeados a mano (TEC-024). Conserva el archivo original. */
+export function importarActaManual(archivo: File, fecha: string, establecimiento: number,
+  renglones: { categoria: string; cabezas: number }[], preview: boolean): Promise<PreviewActa> {
+  const form = new FormData();
+  form.append("archivo", archivo);
+  form.append("fecha", fecha);
+  form.append("establecimiento", String(establecimiento));
+  form.append("renglones", JSON.stringify(renglones));
+  return apiPostForm<PreviewActa>(`/api/ganaderia/sanidad/actas/manual/${preview ? "previsualizar" : "confirmar"}`, form);
+}
+
+export const fetchRequerimiento = (ejercicio?: number, campania?: string) =>
+  apiGet<RequerimientoSanitario>(
+    `/api/ganaderia/sanidad/requerimiento${ejercicio ? `?ejercicio=${ejercicio}${campania ? `&campania=${encodeURIComponent(campania)}` : ""}` : ""}`);
+
+export const fetchAvisosSanitarios = (ejercicio?: number) =>
+  apiGet<{ avisos: AvisoSanitario[] }>(`/api/ganaderia/sanidad/avisos${ejercicio ? `?ejercicio=${ejercicio}` : ""}`);
+
+export const crearFrasco = (body: Record<string, unknown>) =>
+  apiPost<{ idFrasco: number }>("/api/ganaderia/sanidad/frascos", body);
+
+export interface AplicacionSanitaria {
+  idAplicacion: number;
+  fecha: string;
+  establecimiento: number;
+  idFrasco: number;
+  idProducto: number;
+  producto: string | null;
+  carenciaDias: number | null;
+  fuenteCarencia: string | null;
+  sinCarencia: boolean;
+  nota: string | null;
+  anulado: boolean;
+  usuario: string | null;
+}
+
+export interface HistorialCarenciaItem {
+  idHistorial: number;
+  idAplicacion: number;
+  carenciaDiasAnterior: number | null;
+  fuenteCarenciaAnterior: string | null;
+  carenciaDiasNueva: number | null;
+  fuenteCarenciaNueva: string | null;
+  motivo: string;
+  usuario: string | null;
+  fechaCorreccion: string;
+}
+
+export interface CorregirCarenciaInput {
+  carenciaDias: number;
+  fuenteCarencia: string;
+  motivo: string;
+}
+
+export interface CorregirCarenciaRespuesta {
+  idAplicacion: number;
+  idHistorial: number;
+  carenciaDiasAnterior: number | null;
+  fuenteCarenciaAnterior: string | null;
+  carenciaDias: number;
+  fuenteCarencia: string;
+  motivo: string;
+  usuario: string | null;
+  fechaCorreccion: string;
+}
+
+export const fetchAplicacionesSanitarias = (soloSinCarencia = false) =>
+  apiGet<{ items: AplicacionSanitaria[] }>(
+    "/api/ganaderia/sanidad/aplicaciones",
+    soloSinCarencia ? { soloSinCarencia: "true" } : undefined,
+  );
+
+export const corregirCarenciaAplicacion = (idAplicacion: number, body: CorregirCarenciaInput) =>
+  apiPut<CorregirCarenciaRespuesta>(`/api/ganaderia/sanidad/aplicaciones/${idAplicacion}/carencia`, body);
+
+export const fetchHistorialCarencia = (idAplicacion: number) =>
+  apiGet<{ items: HistorialCarenciaItem[] }>(`/api/ganaderia/sanidad/aplicaciones/${idAplicacion}/carencia/historial`);
+
+export const registrarAplicacion = (body: Record<string, unknown>) =>
+  apiPost<{ idAplicacion: number; dosis: number; bajaStock: boolean; recuperoAFacturar?: boolean }>(
+    "/api/ganaderia/sanidad/aplicaciones", body);
+
+// ---------- 052 E2 · Conciliación resultado ↔ flujo (FR-023, T080) ----------
+
+export interface DesgloseDeuda {
+  vencido: number;
+  aVencer: number;
+  sinVencimiento: number;
+}
+
+export interface PartidaConciliacion {
+  concepto: string;
+  importe: number;
+  origen: string;
+}
+
+export interface ConciliacionFlujo {
+  ejercicio: string;
+  anio: number;
+  desde: string;
+  hasta: string;
+  moneda: MonedaGanaderia;
+  valuacion: "confirmada" | "estimada" | "sin_stock";
+  partidas: PartidaConciliacion[];
+  flujoEsperado: number;
+  flujoCentro: number;
+  diferencia: number;
+  aproximado: boolean;
+  desgloseDeudas?: { inicio: DesgloseDeuda; cierre: DesgloseDeuda };
+  avisos: string[];
+}
+
+export const fetchConciliacionFlujo = (ejercicio?: string | number, moneda: MonedaGanaderia = "ARS") =>
+  apiGet<ConciliacionFlujo>("/api/ganaderia/conciliacion-flujo", {
+    ejercicio: ejercicio !== undefined ? String(ejercicio) : undefined,
+    moneda,
+  });

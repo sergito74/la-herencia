@@ -79,6 +79,11 @@ def bank_statement_import_transaction(banco: str):
 
 _OPERACIONES_GANADERIA = ("valuacion", "sanidad", "recuento-stock")
 
+# TEC-016 (052): una aplicación sanitaria y una baja de stock ordinaria descuentan el mismo stock de
+# insumos. Comparten este recurso para que la lectura de existencia y la escritura de la baja se
+# serialicen entre ambas vías (y entre dos bajas ordinarias), sin que una lea existencia obsoleta.
+_RECURSO_SANIDAD = "LaHerencia:ganaderia:sanidad"
+
 
 @contextmanager
 def ganaderia_transaction(operacion: str, ejercicio: int | None = None):
@@ -94,10 +99,23 @@ def ganaderia_transaction(operacion: str, ejercicio: int | None = None):
             raise ValueError("La valuación necesita un ejercicio válido")
         recurso = f"LaHerencia:ganaderia:valuacion:{ejercicio}"
     elif operacion == "sanidad":
-        recurso = "LaHerencia:ganaderia:sanidad"
+        recurso = _RECURSO_SANIDAD
     else:
         recurso = "LaHerencia:stock:recuento"
     with _applock_transaction(recurso, "Otra persona está grabando lo mismo en este momento. Volvé a intentar."):
+        yield
+
+
+@contextmanager
+def stock_baja_transaction():
+    """TEC-016 (052): serializa la lectura de existencia + escritura de una baja de stock.
+
+    Toma el mismo recurso que `ganaderia_transaction("sanidad")` para que una baja ordinaria y la baja
+    que genera una aplicación sanitaria no corran a la vez sobre el mismo stock. Si ya hay una
+    transacción activa —p. ej. la aplicación sanitaria tomó el bloqueo antes de crear su baja—
+    reutiliza esa conexión sin volver a bloquear (la baja queda dentro de la misma transacción atómica).
+    """
+    with _applock_transaction(_RECURSO_SANIDAD, "Otra baja de stock está en curso. Volvé a intentar."):
         yield
 
 

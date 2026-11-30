@@ -90,11 +90,14 @@ async def list_retenciones_venta_hacienda(
 
 
 def _cabecera_dict(body: VentaHaciendaAltaRequest) -> dict:
-    return body.model_dump(exclude={"lineas", "vencimientos"})
+    # `motivoCarencia` no es un campo de la cabecera de la venta (se guarda aparte, T070): se excluye acá y se
+    # pasa por separado al repositorio.
+    return body.model_dump(exclude={"lineas", "vencimientos", "motivoCarencia"})
 
 
 def _to_detalle_response(
-    id_venta: int, cabecera: dict, totales: dict, vencimientos_out: list[dict], warnings: list[str]
+    id_venta: int, cabecera: dict, totales: dict, vencimientos_out: list[dict], warnings: list[str],
+    motivo_carencia: str | None = None,
 ) -> VentaHaciendaDetalleResponse:
     cabecera_sin_id = {k: v for k, v in cabecera.items() if k != "idVenta"}
     return VentaHaciendaDetalleResponse(
@@ -108,8 +111,14 @@ def _to_detalle_response(
         importeTotal=totales["importeTotal"],
         lineas=totales["lineas"],
         vencimientos=vencimientos_out,
+        motivoCarencia=motivo_carencia,
         warnings=warnings,
     )
+
+
+def _detail_carencia(exc: repository.CarenciaRequiereMotivo) -> dict:
+    """HTTP 409: avisos de carencia + indicación de que seguir exige `motivoCarencia`."""
+    return {"error": "carencia", "mensaje": str(exc), "requiereMotivoCarencia": True, "avisos": exc.avisos}
 
 
 async def _warnings_duplicado(id_consignatario: int, numero_documento: str, excluir_id_venta: int | None = None) -> list[str]:
@@ -135,14 +144,19 @@ async def crear_venta_hacienda(body: VentaHaciendaAltaRequest) -> VentaHaciendaD
     warnings = await _warnings_duplicado(body.idConsignatario, body.numeroDocumento)
 
     try:
-        id_venta = await run_in_threadpool(repository.create_venta, cabecera, lineas, vencimientos)
+        id_venta = await run_in_threadpool(
+            repository.create_venta, cabecera, lineas, vencimientos, body.motivoCarencia
+        )
+    except repository.CarenciaRequiereMotivo as exc:
+        raise HTTPException(status_code=409, detail=_detail_carencia(exc)) from exc
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=exc.args[0]) from exc
 
     totales = repository.calcular_totales(lineas, cabecera)
     vencimientos_out = await run_in_threadpool(repository.get_vencimientos_venta, id_venta)
+    motivo = await run_in_threadpool(repository.get_motivo_carencia, id_venta)
 
-    return _to_detalle_response(id_venta, cabecera, totales, vencimientos_out, warnings)
+    return _to_detalle_response(id_venta, cabecera, totales, vencimientos_out, warnings, motivo)
 
 
 @router.post("/{id_venta}/lock", response_model=LockResponse)
@@ -181,15 +195,20 @@ async def editar_venta_hacienda(
     vencimientos = [v.model_dump() for v in body.vencimientos]
 
     try:
-        await run_in_threadpool(repository.update_venta, id_venta, cabecera, lineas, vencimientos)
+        await run_in_threadpool(
+            repository.update_venta, id_venta, cabecera, lineas, vencimientos, body.motivoCarencia
+        )
+    except repository.CarenciaRequiereMotivo as exc:
+        raise HTTPException(status_code=409, detail=_detail_carencia(exc)) from exc
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=exc.args[0]) from exc
 
     totales = repository.calcular_totales(lineas, cabecera)
     vencimientos_out = await run_in_threadpool(repository.get_vencimientos_venta, id_venta)
     warnings = await _warnings_duplicado(body.idConsignatario, body.numeroDocumento, id_venta)
+    motivo = await run_in_threadpool(repository.get_motivo_carencia, id_venta)
 
-    return _to_detalle_response(id_venta, cabecera, totales, vencimientos_out, warnings)
+    return _to_detalle_response(id_venta, cabecera, totales, vencimientos_out, warnings, motivo)
 
 
 @router.delete("/{id_venta}", status_code=204)
@@ -252,4 +271,5 @@ async def get_venta_hacienda_detalle(id_venta: int) -> VentaHaciendaDetalleRespo
     ]
     totales = repository.calcular_totales(lineas, cabecera)
     vencimientos_out = await run_in_threadpool(repository.get_vencimientos_venta, id_venta)
-    return _to_detalle_response(id_venta, cabecera, totales, vencimientos_out, [])
+    motivo = await run_in_threadpool(repository.get_motivo_carencia, id_venta)
+    return _to_detalle_response(id_venta, cabecera, totales, vencimientos_out, [], motivo)

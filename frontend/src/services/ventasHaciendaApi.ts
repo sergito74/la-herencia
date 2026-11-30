@@ -124,6 +124,8 @@ export interface VentaHaciendaAltaInput {
   documentoOriginal?: string | null;
   lineas: LineaVentaHaciendaInput[];
   vencimientos: VencimientoVentaInput[];
+  /** T070: motivo con el que se autoriza vender una categoría todavía en período de retiro sanitario. */
+  motivoCarencia?: string | null;
 }
 
 export interface LineaVentaHaciendaCalculada extends LineaVentaHaciendaInput {

@@ -14,11 +14,27 @@ from __future__ import annotations
 import logging
 from datetime import date
 
-from src.db.connection import execute_write, execute_write_transaction, fetch_all, fetch_one
+from src.db.connection import (
+    execute_write,
+    execute_write_transaction,
+    fetch_all,
+    fetch_one,
+    ganaderia_transaction,
+)
 from src.db.pagination import offset_for
 from src.db.params import as_sql_datetime
 
 _log = logging.getLogger(__name__)
+
+
+class CarenciaRequiereMotivo(Exception):
+    """T070 (FR-024): se vende una categoría todavía en carencia (período de retiro) y falta el motivo.
+
+    Lleva los avisos ya armados para que el endpoint los devuelva; con `motivoCarencia` la venta sí se guarda."""
+
+    def __init__(self, avisos: list[dict]):
+        super().__init__("Hay una aplicación sanitaria en carencia: indicá el motivo para vender igual.")
+        self.avisos = avisos
 
 
 def _sincronizar_stock(id_venta: int) -> None:
@@ -459,8 +475,149 @@ def _vencimiento_insert_statement(vencimiento: dict):
     return build
 
 
-def create_venta(cabecera: dict, lineas: list[dict], vencimientos: list[dict]) -> int:
-    """Alta transaccional (cabecera+líneas+vencimientos), todo o nada, contra `WC` (FR-001)."""
+def avisos_carencia(fecha_venta: date, lineas: list[dict]) -> list[dict]:
+    """T070 (FR-024): avisos por vender una categoría todavía en carencia (período de retiro).
+
+    Una categoría está en carencia si tiene una aplicación sanitaria propia, no anulada, cuyo producto tiene
+    carencia cargada y cuya fecha + carencia cae DESPUÉS de la fecha de venta (la aplicación es anterior o del
+    mismo día que la venta). Se respetan fecha y categoría exactas y se descartan las aplicaciones anuladas.
+
+    Supuestos explícitos (no acordados puntualmente con Sergio, para no esconderlos):
+    - La categoría vendida se deriva del tipo de hacienda del renglón con el mismo mapeo que usa el stock
+      (`stock.categoria_de_tipo_hacienda`); un renglón cuyo tipo no mapea a una categoría no genera aviso.
+    - Solo dispara el retiro un renglón que es una salida real de animales de esa categoría. Con la semántica
+      de `categorias.cabezas_y_kg` eso excluye los renglones en Pesos (gasto/ajuste, no hacienda) y los que no
+      mueven cabezas, y también las devoluciones/ajustes de dinero con cabezas <= 0 (TEC-021): un ajuste en
+      pesos no debe disparar el control por compartir tipo con una categoría en carencia.
+    - Solo cuentan las aplicaciones a hacienda propia (`Dueno = 'propio'`): lo aplicado a terceros no es nuestro
+      para vender. Un producto sin carencia cargada no bloquea acá (lo avisa el control de sanidad, T064).
+    - El cruce es por categoría y fecha, no por establecimiento ni por caravana individual: el modelo registra
+      cabezas por categoría, no animales con identificación, así que no se puede afinar más sin inventar datos.
+    """
+    from src.features.ganaderia import categorias as cat_hacienda
+    from src.features.ganaderia.stock import categoria_de_tipo_hacienda
+
+    cat_de_tipo = categoria_de_tipo_hacienda()
+    # Peso típico por categoría: permite estimar cabezas cuando la liquidación trae kg sin cabezas.
+    pesos_tipicos = {
+        r["i"]: float(r["p"] or 0) or None
+        for r in fetch_all("SELECT IdCategoria i, PesoTipicoKg p FROM dbo.GanCategoria")
+    }
+    categorias = set()
+    for linea in lineas:
+        cat = cat_de_tipo.get(linea.get("idTipoProducto"))
+        if cat is None:
+            continue
+        # Un renglón con importe negativo (cantidad × precio < 0) es una devolución o ajuste de precio, no una
+        # salida de animales — misma semántica que el stock en `movimientos_de_venta` (un importe negativo
+        # devuelve/ajusta, no vende). No debe disparar el retiro aunque la cantidad sea positiva (precio negativo).
+        precio = float(linea.get("precioUnitarioA") or 0) + float(linea.get("precioUnitarioB") or 0)
+        if float(linea.get("cantidad") or 0) * precio < 0:
+            continue
+        mov = cat_hacienda.cabezas_y_kg(
+            linea.get("cantidad"), linea.get("unidadMedida"), linea.get("pesoTotal"), pesos_tipicos.get(cat)
+        )
+        if mov["esHacienda"] and mov["cabezas"] > 0:
+            categorias.add(cat)
+    if not categorias:
+        return []
+
+    placeholders = ", ".join("?" for _ in categorias)
+    # TEC-030 (Sergio, 30/11/2026): usar SIEMPRE el plazo de retiro guardado en la aplicación (`a.CarenciaDias`),
+    # nunca el valor actual del catálogo (`p.CarenciaDias`). Un registro histórico con `a.CarenciaDias IS NULL`
+    # queda visible como dato incompleto (`carencia_desconocida`) para revisión; jamás se imputa el catálogo.
+    sql = f"""
+        SELECT a.IdAplicacion AS idAplicacion, a.Fecha AS fecha, d.IdCategoria AS idCategoria,
+               cat.Nombre AS categoria, p.IdProducto AS idProducto, b.Producto AS producto,
+               a.CarenciaDias AS carenciaDias, a.FuenteCarencia AS fuenteCarencia
+        FROM dbo.GanAplicacionSanitaria a
+        JOIN dbo.GanAplicacionDetalle d ON d.IdAplicacion = a.IdAplicacion
+        JOIN dbo.GanFrasco f ON f.IdFrasco = a.IdFrasco
+        JOIN dbo.GanProductoSanitario p ON p.IdProducto = f.IdProducto
+        JOIN dbo.GanCategoria cat ON cat.IdCategoria = d.IdCategoria
+        LEFT JOIN dbo.vw_ProductosBase b ON b.IdProducto = p.IdProducto
+        WHERE a.Anulado = 0 AND d.Dueno = 'propio'
+          AND d.IdCategoria IN ({placeholders})
+          AND a.Fecha <= ?
+          AND (a.CarenciaDias IS NULL OR DATEADD(DAY, a.CarenciaDias, a.Fecha) > ?)
+        ORDER BY a.Fecha DESC, cat.Nombre
+    """
+    from datetime import timedelta
+
+    corte = as_sql_datetime(fecha_venta)
+    filas = fetch_all(sql, tuple(categorias) + (corte, corte))
+    avisos = []
+    for fila in filas:
+        f_aplic = fila["fecha"]
+        f_aplic = f_aplic.date() if hasattr(f_aplic, "hour") else f_aplic
+        producto = fila.get("producto") or "producto sanitario"
+        if fila.get("carenciaDias") is None:
+            avisos.append({
+                "tipo": "carencia_desconocida",
+                "idAplicacion": fila["idAplicacion"],
+                "idCategoria": fila["idCategoria"],
+                "categoria": fila["categoria"],
+                "idProducto": fila["idProducto"],
+                "producto": fila.get("producto"),
+                "fechaAplicacion": f_aplic.isoformat(),
+                "carenciaDias": None,
+                "fuenteCarencia": fila.get("fuenteCarencia"),
+                "finCarencia": None,
+                "datoIncompleto": True,
+                "texto": (f"La categoría {fila['categoria']} tiene una aplicación de {producto} del "
+                          f"{f_aplic.isoformat()} sin plazo de retiro registrado (dato incompleto): "
+                          f"revisá el registro sanitario o indicá el motivo para vender igual."),
+            })
+            continue
+        dias = int(fila["carenciaDias"])
+        fin = f_aplic + timedelta(days=dias)
+        avisos.append({
+            "tipo": "carencia",
+            "idAplicacion": fila["idAplicacion"],
+            "idCategoria": fila["idCategoria"],
+            "categoria": fila["categoria"],
+            "idProducto": fila["idProducto"],
+            "producto": fila.get("producto"),
+            "fechaAplicacion": f_aplic.isoformat(),
+            "carenciaDias": dias,
+            "fuenteCarencia": fila.get("fuenteCarencia"),
+            "finCarencia": fin.isoformat(),
+            "texto": (f"La categoría {fila['categoria']} tiene una aplicación de {producto} del "
+                      f"{f_aplic.isoformat()} con carencia de {dias} días (hasta el {fin.isoformat()}): "
+                      f"todavía está en período de retiro a la fecha de la venta ({fecha_venta.isoformat()})."),
+        })
+    return avisos
+
+
+def _motivo_carencia_insert_statement(motivo: str):
+    """Guarda el motivo del alta usando el IdVenta que devuelve el INSERT de la cabecera (results[0])."""
+    def build(results: list) -> tuple[str, tuple]:
+        return (
+            "INSERT INTO dbo.GanVentaCarenciaMotivo (IdVenta, Motivo) VALUES (?, ?)",
+            (results[0], motivo),
+        )
+
+    return build
+
+
+def _resolver_motivo_carencia(fecha_venta, lineas: list[dict], motivo_carencia: str | None) -> str | None:
+    """Comparte el control de carencia entre alta y edición: si hay avisos y no hay motivo, corta; si hay
+    avisos y motivo, devuelve el motivo normalizado para guardarlo; sin avisos, no se guarda nada."""
+    fecha = fecha_venta if isinstance(fecha_venta, date) else date.fromisoformat(str(fecha_venta)[:10])
+    avisos = avisos_carencia(fecha, lineas)
+    if not avisos:
+        return None
+    motivo = (motivo_carencia or "").strip()
+    if not motivo:
+        raise CarenciaRequiereMotivo(avisos)
+    return motivo[:500]
+
+
+def create_venta(cabecera: dict, lineas: list[dict], vencimientos: list[dict], motivo_carencia: str | None = None) -> int:
+    """Alta transaccional (cabecera+líneas+vencimientos), todo o nada, contra `WC` (FR-001).
+
+    T070: si alguna categoría está en carencia y no hay `motivo_carencia`, se corta antes de escribir; con motivo,
+    el motivo se guarda en la MISMA transacción que la venta (nunca una venta en carencia sin su motivo)."""
     errores = validar_venta(cabecera["idConsignatario"], cabecera["idEstablecimiento"], cabecera["idTipoDocumento"], lineas)
     if errores:
         raise ValueError(errores)
@@ -471,13 +628,24 @@ def create_venta(cabecera: dict, lineas: list[dict], vencimientos: list[dict]) -
     for vencimiento in vencimientos:
         statements.append(_vencimiento_insert_statement(vencimiento))
 
-    results = execute_write_transaction(statements)
+    # FR-024: el chequeo de carencia (lectura de las aplicaciones sanitarias) y la escritura de la venta van
+    # bajo el MISMO bloqueo sanitario y en la misma transacción, para que entre el control y el alta no se cuele
+    # una aplicación concurrente que cambie el período de retiro. La sincronización de stock queda post-commit.
+    with ganaderia_transaction("sanidad"):
+        motivo = _resolver_motivo_carencia(cabecera["fecha"], lineas, motivo_carencia)
+        if motivo is not None:
+            statements.append(_motivo_carencia_insert_statement(motivo))
+        results = execute_write_transaction(statements)
     _sincronizar_stock(results[0])
     return results[0]
 
 
-def update_venta(id_venta: int, cabecera: dict, lineas: list[dict], vencimientos: list[dict]) -> None:
-    """Edición transaccional: reemplazo total de líneas/vencimientos + UPDATE de cabecera (FR-005)."""
+def update_venta(id_venta: int, cabecera: dict, lineas: list[dict], vencimientos: list[dict],
+                 motivo_carencia: str | None = None) -> None:
+    """Edición transaccional: reemplazo total de líneas/vencimientos + UPDATE de cabecera (FR-005).
+
+    T070: mismo control de carencia que el alta. El motivo anterior se borra y se reescribe (o se deja sin motivo
+    si tras la edición ya no hay categoría en carencia), todo en la misma transacción que la venta."""
     errores = validar_venta(cabecera["idConsignatario"], cabecera["idEstablecimiento"], cabecera["idTipoDocumento"], lineas)
     if errores:
         raise ValueError(errores)
@@ -485,6 +653,7 @@ def update_venta(id_venta: int, cabecera: dict, lineas: list[dict], vencimientos
     statements: list = [
         ("DELETE FROM dbo.[Det_Ventas Hacienda] WHERE IdVenta = ?", (id_venta,)),
         ("DELETE FROM dbo.[Vencimientos Ventas] WHERE IdVenta = ?", (id_venta,)),
+        ("DELETE FROM dbo.GanVentaCarenciaMotivo WHERE IdVenta = ?", (id_venta,)),
         _cabecera_update_statement(id_venta, cabecera),
     ]
     for linea in lineas:
@@ -517,7 +686,18 @@ def update_venta(id_venta: int, cabecera: dict, lineas: list[dict], vencimientos
             )
         )
 
-    execute_write_transaction(statements)
+    # TEC-023: igual que el alta, el chequeo de carencia (lectura de las aplicaciones sanitarias) y la
+    # escritura de la venta van bajo el MISMO bloqueo sanitario y en la misma transacción, para que entre el
+    # control y la edición no se cuele una aplicación concurrente que cambie el período de retiro. El motivo
+    # anterior ya se borró arriba; con carencia y motivo se reinserta (o se deja sin motivo si tras la edición
+    # ya no hay categoría en carencia). La sincronización de stock queda fuera del lock (post-commit).
+    with ganaderia_transaction("sanidad"):
+        motivo = _resolver_motivo_carencia(cabecera["fecha"], lineas, motivo_carencia)
+        if motivo is not None:
+            statements.append(
+                ("INSERT INTO dbo.GanVentaCarenciaMotivo (IdVenta, Motivo) VALUES (?, ?)", (id_venta, motivo))
+            )
+        execute_write_transaction(statements)
     _sincronizar_stock(id_venta)
 
 
@@ -533,6 +713,7 @@ def delete_venta(id_venta: int) -> None:
             (id_venta, id_venta),
         ),
         ("DELETE FROM dbo.VentaHaciendaEditLocks WHERE IdVenta = ?", (id_venta,)),
+        ("DELETE FROM dbo.GanVentaCarenciaMotivo WHERE IdVenta = ?", (id_venta,)),
         ("DELETE FROM dbo.[Venta Hacienda] WHERE IdVenta = ?", (id_venta,)),
     ]
     execute_write_transaction(statements)
@@ -545,6 +726,12 @@ def get_vencimientos_venta(id_venta: int) -> list[dict]:
         "FROM dbo.[Vencimientos Ventas] WHERE IdVenta = ? ORDER BY Fecha ASC",
         (id_venta,),
     )
+
+
+def get_motivo_carencia(id_venta: int) -> str | None:
+    """T070: motivo guardado con el que se autorizó vender esta venta estando una categoría en carencia."""
+    row = fetch_one("SELECT Motivo AS motivo FROM dbo.GanVentaCarenciaMotivo WHERE IdVenta = ?", (id_venta,))
+    return row["motivo"] if row else None
 
 
 def get_filtros() -> dict:

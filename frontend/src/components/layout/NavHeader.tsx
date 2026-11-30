@@ -43,6 +43,8 @@ interface NavItem {
   disabledTitle?: string;
   /** Visible solo para el rol Administrador (bóveda de portales, 042). */
   soloAdmin?: boolean;
+  /** Activo solo con la ruta exacta. */
+  exact?: boolean;
 }
 
 /** Íconos SVG inline — sin agregar dependencia nueva (constitución, principio
@@ -148,7 +150,8 @@ const NAV_ITEMS: NavItem[] = [
       { href: "/produccion/ordenes", label: "Órdenes de trabajo" },
       { href: "/produccion/resultado-cultivo", label: "Resultado de cultivo" },
       { href: "/produccion/remitos", label: "Remitos", grupo: "Insumos" },
-      { href: "/produccion/stock", label: "Existencias de insumos" },
+      { href: "/produccion/stock", label: "Existencias de insumos", exact: true },
+      { href: "/produccion/stock/recuento", label: "Recuento de insumos (celular)" },
       { href: "/produccion/ordenes/resultado-cultivo", label: "Costo por cultivo", grupo: "Costos", otras: ["/produccion/contratistas"] },
     ],
   },
@@ -158,11 +161,14 @@ const NAV_ITEMS: NavItem[] = [
     icon: ICONS.produccion,
     submenu: [
       { href: "/ganaderia/resultado", label: "Resultado ganadero", grupo: "Gestión" },
-      { href: "/ganaderia/stock", label: "Stock de hacienda" },
+      { href: "/ganaderia/stock", label: "Stock de hacienda", exact: true },
+      { href: "/ganaderia/sanidad", label: "Sanidad animal", exact: true },
       { href: "/ganaderia/cierre", label: "Valuación al cierre" },
       { href: "/ganaderia/controles", label: "Controles" },
       { href: "/ganaderia/configuracion", label: "Configuración" },
       { href: "/finanzas/flujo-caja-rubro?centro=Ganaderia", label: "Flujo de caja (reparto aproximado)" },
+      { href: "/ganaderia/sanidad/aplicar", label: "Aplicar sanidad (celular)", grupo: "Campo" },
+      { href: "/ganaderia/stock/recuento", label: "Recuento de hacienda (celular)" },
       { href: "/ventas/hacienda", label: "Ventas de hacienda", grupo: "Relacionado" },
       { href: "/ventas/pastaje", label: "Pastaje" },
       { href: "/finanzas/flujo-caja-rubro", label: "Flujo de caja por rubro" },
@@ -179,6 +185,20 @@ const NAV_ITEMS: NavItem[] = [
     icon: ICONS.boveda,
     soloAdmin: true,
   },
+];
+
+/** 052 FR-017 / T084: menú reducido para el rol Campo (solo ve lo que puede usar desde el celular o el campo). */
+const NAV_CAMPO: NavItem[] = [
+  { href: "/ganaderia/sanidad/aplicar", label: "Aplicar sanidad", icon: ICONS.produccion },
+  { href: "/ganaderia/stock/recuento", label: "Recuento hacienda", icon: ICONS.produccion },
+  { href: "/produccion/stock/recuento", label: "Recuento insumos", icon: ICONS.compras },
+  { href: "/ganaderia/sanidad", label: "Sanidad", icon: ICONS.produccion, exact: true },
+];
+
+/** 052 FR-017: menú reducido para el rol Veterinario (preparado sin usuario activo). */
+const NAV_VETERINARIO: NavItem[] = [
+  { href: "/ganaderia/sanidad/aplicar", label: "Aplicar sanidad", icon: ICONS.produccion },
+  { href: "/ganaderia/sanidad", label: "Sanidad", icon: ICONS.produccion, exact: true },
 ];
 
 function isActive(pathname: string, href: string) {
@@ -319,10 +339,16 @@ export function NavHeader() {
   const pathname = usePathname();
   const router = useRouter();
   const { usuario, logout } = useAuth();
-  const peajes = usePendientesPeajes(pathname !== "/login" && !!usuario);
-  const avisosBoveda = useAvisosBoveda(pathname !== "/login" && usuario?.rol === "Administrador");
-  const nuevos = useResumenNuevos(pathname !== "/login" && !!usuario);
-  const revisar = useRevisarImputacion(pathname !== "/login" && !!usuario);
+  const rol = usuario?.rol;
+  const esCampo = rol === "Campo";
+  const esVeterinario = rol === "Veterinario";
+  const esMenuReducido = esCampo || esVeterinario;
+  const esCompleto = rol === "Administrador" || rol === "Lectura";
+
+  const peajes = usePendientesPeajes(pathname !== "/login" && esCompleto);
+  const avisosBoveda = useAvisosBoveda(pathname !== "/login" && rol === "Administrador");
+  const nuevos = useResumenNuevos(pathname !== "/login" && esCompleto);
+  const revisar = useRevisarImputacion(pathname !== "/login" && esCompleto);
 
   if (pathname === "/login") return null;
 
@@ -331,23 +357,30 @@ export function NavHeader() {
     router.replace("/login");
   }
 
+  const itemsVisibles = esCampo
+    ? NAV_CAMPO
+    : esVeterinario
+      ? NAV_VETERINARIO
+      : NAV_ITEMS.filter((item) => !item.soloAdmin || rol === "Administrador");
+
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-surface shadow-sm print:hidden">
-      {/* Una sola franja: logo + navegación por proceso de negocio a la
-          izquierda, selector de contexto/notificaciones/usuario a la
-          derecha — todo en la misma línea para no gastar alto de más
-          (pedido explícito del usuario, 2026-09-17). */}
-      <div className="flex w-full items-center justify-between gap-3 px-6 py-2">
-        <div className="flex min-w-0 items-center gap-4">
-          <Link href="/" className="flex shrink-0 items-center gap-2 font-semibold text-ink-primary">
+      {/* Una sola franja en escritorio (pedido 2026-09-17); en pantallas angostas (celular 360 px, 052 T084/T085)
+          envuelve sin generar scroll horizontal. */}
+      <div className="flex w-full flex-wrap items-center justify-between gap-2 px-3 py-2 sm:px-6 lg:flex-nowrap lg:gap-3">
+        <div className="flex min-w-0 flex-wrap items-center gap-2 sm:gap-4 lg:flex-nowrap">
+          <Link
+            href={esMenuReducido ? "/ganaderia/sanidad/aplicar" : "/"}
+            className="flex shrink-0 items-center gap-2 font-semibold text-ink-primary"
+          >
             <span className="flex h-7 w-7 items-center justify-center rounded-md bg-agro text-sm text-white">
               LH
             </span>
             La Herencia
           </Link>
           {/* 18/11/2026: sin el selector "próximamente" (solo en pantallas muy anchas) y con menos relleno, la navegación no pisa el bloque derecho (Bóveda quedaba debajo del selector). */}
-          <nav className="flex min-w-0 items-center gap-0.5">
-            {NAV_ITEMS.filter((item) => !item.soloAdmin || usuario?.rol === "Administrador").map((item) => {
+          <nav className="flex min-w-0 flex-wrap items-center gap-0.5 lg:flex-nowrap">
+            {itemsVisibles.map((item) => {
               if (item.disabled) {
                 return (
                   <span
@@ -361,9 +394,15 @@ export function NavHeader() {
                 );
               }
 
-              const active =
-                isActive(pathname, item.href) ||
-                (item.submenu?.some((leaf) => isActive(pathname, leaf.href) || (leaf.otras ?? []).some((o) => isActive(pathname, o))) ?? false);
+              const active = item.exact
+                ? pathname === item.href
+                : isActive(pathname, item.href) ||
+                  (item.submenu?.some(
+                    (leaf) =>
+                      (leaf.exact ? pathname === leaf.href : isActive(pathname, leaf.href)) ||
+                      (leaf.otras ?? []).some((o) => isActive(pathname, o)),
+                  ) ??
+                    false);
 
               if (item.submenu) {
                 return <NavDropdown key={item.href} item={item} active={active} peajes={peajes} nuevos={nuevos} revisar={revisar} />;
@@ -373,7 +412,7 @@ export function NavHeader() {
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`flex shrink-0 items-center gap-2 whitespace-nowrap rounded-md px-2.5 py-2 text-sm font-medium transition-colors ${
+                  className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-2.5 py-2 text-sm font-medium transition-colors ${
                     active
                       ? "bg-finance-light text-finance"
                       : "text-ink-secondary hover:bg-surface-sunken hover:text-ink-primary"
@@ -388,22 +427,24 @@ export function NavHeader() {
           </nav>
         </div>
 
-        <div className="flex shrink-0 items-center gap-3">
-          <button
-            type="button"
-            onClick={() => window.dispatchEvent(new Event("abrir-busqueda"))}
-            title="Buscar en todo el sistema (Ctrl+K)"
-            aria-label="Buscar (Ctrl+K)"
-            className="inline-flex items-center gap-2 rounded-md p-1.5 text-ink-muted hover:bg-surface-sunken hover:text-ink-secondary min-[2200px]:border min-[2200px]:border-border min-[2200px]:bg-surface-sunken/60 min-[2200px]:px-2.5 min-[2200px]:py-1 min-[2200px]:text-xs"
-          >
-            <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={1.8} aria-hidden><circle cx="11" cy="11" r="6" /><path d="m20 20-4.5-4.5" /></svg>
-            <span className="hidden min-[2200px]:inline">Buscar <kbd className="rounded border border-border bg-surface px-1 font-sans">Ctrl K</kbd></span>
-          </button>
+        <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+          {!esMenuReducido && (
+            <button
+              type="button"
+              onClick={() => window.dispatchEvent(new Event("abrir-busqueda"))}
+              title="Buscar en todo el sistema (Ctrl+K)"
+              aria-label="Buscar (Ctrl+K)"
+              className="inline-flex items-center gap-2 rounded-md p-1.5 text-ink-muted hover:bg-surface-sunken hover:text-ink-secondary min-[2200px]:border min-[2200px]:border-border min-[2200px]:bg-surface-sunken/60 min-[2200px]:px-2.5 min-[2200px]:py-1 min-[2200px]:text-xs"
+            >
+              <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={1.8} aria-hidden><circle cx="11" cy="11" r="6" /><path d="m20 20-4.5-4.5" /></svg>
+              <span className="hidden min-[2200px]:inline">Buscar <kbd className="rounded border border-border bg-surface px-1 font-sans">Ctrl K</kbd></span>
+            </button>
+          )}
           {usuario && (
             <div className="flex items-center gap-2">
               <span
                 title={`${usuario.nombre ?? usuario.usuario} (${usuario.rol})`}
-                className="text-sm text-ink-secondary"
+                className="max-w-[110px] truncate text-sm text-ink-secondary sm:max-w-none"
               >
                 {usuario.nombre ?? usuario.usuario}
               </span>
@@ -411,7 +452,7 @@ export function NavHeader() {
                 type="button"
                 onClick={handleLogout}
                 title="Cerrar sesión"
-                className="rounded-md border border-border px-3 py-1 text-xs text-ink-secondary hover:bg-surface-sunken"
+                className="rounded-md border border-border px-2.5 py-1 text-xs text-ink-secondary hover:bg-surface-sunken sm:px-3"
               >
                 Cerrar sesión
               </button>

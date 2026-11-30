@@ -138,6 +138,54 @@ async def aplicar_recuento(
     return await _ejecutar(recuento.aplicar, await archivo.read(), fecha, motivo, _asignaciones(asignaciones))
 
 
+def _exigir_admin_o_campo(request: Request) -> None:
+    """052 T091/T092: la carga de recuento desde pantalla está habilitada para Administrador y Campo."""
+    payload = getattr(request.state, "usuario", None) or {}
+    if payload.get("rol") not in ("Administrador", "Campo"):
+        raise HTTPException(status_code=403, detail="Esta acción está habilitada para administración o carga de campo.")
+
+
+class RecuentoCargaRenglonIn(BaseModel):
+    idProducto: int
+    cantidad: float
+    unidad: str | None = None
+    observaciones: str | None = None
+
+
+class RecuentoCargaPreviaIn(BaseModel):
+    fecha: date
+    motivo: str | None = None
+    renglones: list[RecuentoCargaRenglonIn]
+
+
+class RecuentoCargaAplicarIn(BaseModel):
+    fecha: date
+    motivo: str = ""
+    renglones: list[RecuentoCargaRenglonIn]
+
+
+@router.post("/existencias/recuento/carga/previsualizar", dependencies=[Depends(_exigir_admin_o_campo)])
+async def previsualizar_recuento_carga(body: RecuentoCargaPreviaIn) -> dict:
+    """052 T091: vista previa del recuento cargado desde pantalla (celular), sin escribir."""
+    try:
+        return await run_in_threadpool(
+            recuento.previsualizar_carga, body.fecha, [r.model_dump() for r in body.renglones], body.motivo
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@router.post("/existencias/recuento/carga/aplicar", status_code=201, dependencies=[Depends(_exigir_admin_o_campo)])
+async def aplicar_recuento_carga(body: RecuentoCargaAplicarIn) -> dict:
+    """052 T091: confirma el recuento cargado desde pantalla en una sola transacción con bloqueo."""
+    try:
+        return await run_in_threadpool(
+            recuento.aplicar_carga, body.fecha, body.motivo, [r.model_dump() for r in body.renglones]
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
 def _asignaciones(texto: str | None) -> dict[int, int]:
     """JSON {fila: idProducto} con los productos elegidos a mano en la vista previa."""
     if not texto:

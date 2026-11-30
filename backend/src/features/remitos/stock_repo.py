@@ -23,6 +23,10 @@ MOTIVOS_BAJA = {
     "Otro": "Otro",
 }
 RUBRO_PERDIDAS = "Pérdidas y bajas de insumos"
+# 052 T067: motivo reservado para la baja de stock que genera una aplicación sanitaria. No se ofrece en el
+# formulario de bajas ordinarias (opciones_bajas() sigue mostrando solo MOTIVOS_BAJA); solo lo usa Ganadería,
+# que pasa `sanitario=True` y resuelve el rubro/centro por código, nunca con datos libres del usuario.
+MOTIVO_SANITARIO = "Aplicación sanitaria"
 
 
 def _f(v) -> float:
@@ -168,19 +172,60 @@ def opciones_bajas() -> dict:
     }
 
 
-def crear_baja(datos: dict, confirmar: bool = False) -> int:
-    if datos["motivo"] not in MOTIVOS_BAJA:
+def crear_baja(datos: dict, confirmar: bool = False, *, sanitario: bool = False) -> int:
+    """Baja de stock. Con `sanitario=True` (052 T067) acepta el motivo «Aplicación sanitaria» y confía en el
+    rubro/centro resueltos por Ganadería (no por el usuario), sin tocar las validaciones de las bajas ordinarias.
+
+    TEC-016: el control de existencia y la escritura van bajo `stock_baja_transaction`, el mismo bloqueo que
+    toma la aplicación sanitaria, para que una baja ordinaria y una sanitaria del mismo insumo se serialicen y
+    ninguna lea existencia obsoleta. Cuando la aplicación sanitaria ya tomó el bloqueo (llama acá con la
+    transacción abierta), se reutiliza esa misma transacción y la baja queda atómica con la aplicación.
+    """
+    from src.db.connection import stock_baja_transaction
+
+    # La validación de entrada y la conversión de unidades no mutan stock ni se contienden: van FUERA del
+    # bloqueo (así un motivo inválido sigue siendo un ValueError sin abrir conexión). Solo el control de
+    # existencia y la escritura —lo que TEC-016 exige serializar— van dentro de `stock_baja_transaction`.
+    items, acumulado = _validar_baja(datos, sanitario)
+    with stock_baja_transaction():
+        negativos = []
+        for pid, total in acumulado.items():
+            if _existencia(pid) - total < -TOLERANCIA:
+                nombre = _productos_por_id([pid]).get(pid, {}).get("producto", pid)
+                negativos.append(f"«{nombre}»: hay {_existencia(pid):g} y se da de baja {total:g}: el stock quedaría negativo.")
+        if negativos and not confirmar:
+            raise RequiereConfirmacion(negativos)
+
+        def cab(_r: list) -> tuple:
+            return (
+                "INSERT INTO dbo.Stock_Bajas (Fecha, Motivo, Detalle, IdRubro, IdCentro) OUTPUT INSERTED.IdBaja VALUES (?, ?, ?, ?, ?)",
+                (as_sql_datetime(datos["fecha"]), datos["motivo"], (datos.get("detalle") or None), datos["idRubro"], datos["idCentro"]),
+            )
+
+        def linea(pid: int, base: float):
+            return lambda res: ("INSERT INTO dbo.Stock_Bajas_Detalle (IdBaja, IdProducto, Cantidad) VALUES (?, ?, ?)", (res[0], pid, base))
+
+        return execute_write_transaction([cab, *[linea(p, b) for p, b in items]])[0]
+
+
+def _validar_baja(datos: dict, sanitario: bool) -> tuple[list, dict[int, float]]:
+    """Validación de entrada y conversión a unidad base de una baja. Devuelve (items, acumulado por producto)."""
+    if sanitario:
+        if datos["motivo"] != MOTIVO_SANITARIO:
+            raise ValueError([f"Motivo inválido para una baja sanitaria: {datos['motivo']!r}."])
+    elif datos["motivo"] not in MOTIVOS_BAJA:
         raise ValueError([f"Motivo inválido: {datos['motivo']!r}."])
     if datos["motivo"] == "Otro" and not (datos.get("detalle") or "").strip():
         raise ValueError(["Indicá el detalle cuando el motivo es «Otro»."])
-    opciones = opciones_bajas()
-    if datos["idRubro"] not in {r["idRubro"] for r in opciones["rubros"]}:
-        raise ValueError(["El rubro debe ser «Pérdidas y bajas de insumos» o uno de Mantenimiento."])
-    if datos["idCentro"] not in {c["idCentro"] for c in opciones["centros"]}:
-        raise ValueError(["Elegí un centro de costos válido."])
+    if not sanitario:
+        opciones = opciones_bajas()
+        if datos["idRubro"] not in {r["idRubro"] for r in opciones["rubros"]}:
+            raise ValueError(["El rubro debe ser «Pérdidas y bajas de insumos» o uno de Mantenimiento."])
+        if datos["idCentro"] not in {c["idCentro"] for c in opciones["centros"]}:
+            raise ValueError(["Elegí un centro de costos válido."])
     if not datos["renglones"]:
         raise ValueError(["Elegí al menos un producto."])
-    items, negativos = [], []
+    items: list = []
     acumulado: dict[int, float] = {}
     for i, r in enumerate(datos["renglones"], start=1):
         if not r["cantidad"] or r["cantidad"] <= 0:
@@ -190,23 +235,7 @@ def crear_baja(datos: dict, confirmar: bool = False) -> int:
         base = _convertir_a_base(r["idProducto"], r["cantidad"], r.get("unidad"))
         acumulado[r["idProducto"]] = acumulado.get(r["idProducto"], 0.0) + base
         items.append((r["idProducto"], base))
-    for pid, total in acumulado.items():
-        if _existencia(pid) - total < -TOLERANCIA:
-            nombre = _productos_por_id([pid]).get(pid, {}).get("producto", pid)
-            negativos.append(f"«{nombre}»: hay {_existencia(pid):g} y se da de baja {total:g}: el stock quedaría negativo.")
-    if negativos and not confirmar:
-        raise RequiereConfirmacion(negativos)
-
-    def cab(_r: list) -> tuple:
-        return (
-            "INSERT INTO dbo.Stock_Bajas (Fecha, Motivo, Detalle, IdRubro, IdCentro) OUTPUT INSERTED.IdBaja VALUES (?, ?, ?, ?, ?)",
-            (as_sql_datetime(datos["fecha"]), datos["motivo"], (datos.get("detalle") or None), datos["idRubro"], datos["idCentro"]),
-        )
-
-    def linea(pid: int, base: float):
-        return lambda res: ("INSERT INTO dbo.Stock_Bajas_Detalle (IdBaja, IdProducto, Cantidad) VALUES (?, ?, ?)", (res[0], pid, base))
-
-    return execute_write_transaction([cab, *[linea(p, b) for p, b in items]])[0]
+    return items, acumulado
 
 
 def listar_bajas(desde=None, hasta=None, motivo: str | None = None, producto: str | None = None, incluir_anuladas: bool = False, page: int = 1, page_size: int = 25) -> dict:
@@ -262,12 +291,22 @@ def listar_bajas(desde=None, hasta=None, motivo: str | None = None, producto: st
     return {"items": items, "total": total, "page": page, "pageSize": page_size, "gastoTotal": round(sum(i["gasto"] for i in items if not i["anulada"]), 2)}
 
 
-def anular_baja(id_baja: int, motivo: str) -> None:
+def anular_baja(id_baja: int, motivo: str, *, sanitario: bool = False) -> None:
+    """Anula una baja de stock (su existencia vuelve: `calcular_stock` ignora las anuladas).
+
+    TEC-018: una baja con el motivo reservado «Aplicación sanitaria» pertenece a una aplicación de Sanidad.
+    El flujo ordinario de Stock no puede anularla por su cuenta (dejaría la aplicación activa y las dosis del
+    frasco consumidas); debe hacerse desde Sanidad, que anula la aplicación y esta baja juntas y llega acá con
+    `sanitario=True`. Las bajas ordinarias conservan su recorrido sin cambios.
+    """
     if not (motivo or "").strip():
         raise ValueError(["Indicá el motivo de la anulación."])
-    b = fetch_one("SELECT Anulada AS a FROM dbo.Stock_Bajas WHERE IdBaja = ?", (id_baja,))
+    b = fetch_one("SELECT Motivo AS motivo, Anulada AS a FROM dbo.Stock_Bajas WHERE IdBaja = ?", (id_baja,))
     if b is None:
         raise ValueError([f"La baja {id_baja} no existe."])
+    if not sanitario and b["motivo"] == MOTIVO_SANITARIO:
+        raise ValueError(["Esta baja corresponde a una aplicación sanitaria: anulala desde Sanidad "
+                          "(se anularán juntas la aplicación y su baja de stock)."])
     if b["a"]:
         raise ValueError(["La baja ya está anulada."])
     execute_write_transaction([("UPDATE dbo.Stock_Bajas SET Anulada = 1, MotivoAnulacion = ? WHERE IdBaja = ?", (motivo.strip(), id_baja))])

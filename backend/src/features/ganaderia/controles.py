@@ -255,9 +255,28 @@ def _valuacion(hoy: date) -> list[dict]:
                   "/ganaderia/cierre") for v in afectadas]
 
 
+# ---------- Sanidad (052 E2, T072): acta de vacunación contra la existencia teórica ----------
+
+def _sanidad(hoy: date) -> list[dict]:
+    from src.features.ganaderia import veterinaria
+
+    try:
+        difs = veterinaria.actas_vs_teorica()
+    except Exception:  # tablas de la etapa 2 todavía no aplicadas
+        return []
+    casos = []
+    for a in difs:
+        detalle = "; ".join(f"{d['categoria']}: acta {d['cabezasActa']} vs teórica {d['cabezasTeorica']}"
+                            for d in a["diferencias"])
+        casos.append(_caso("acta_vs_teorica", a["idActa"],
+                           f"Acta del {a['fecha']}: no coincide con la existencia teórica ({detalle})",
+                           "/ganaderia/sanidad"))
+    return casos
+
+
 GRUPOS = [("Ventas", lambda h: _ventas()), ("Consignatarios", _consignatarios), ("Stock", _stock),
           ("Pastaje", _pastaje), ("Imputación", lambda h: _imputacion()), ("Forrajes", _forrajes),
-          ("Valuación", _valuacion)]
+          ("Sanidad", _sanidad), ("Valuación", _valuacion)]
 
 
 def aceptados() -> list[dict]:
