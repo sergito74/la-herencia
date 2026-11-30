@@ -567,3 +567,9 @@ npm run build
 - **Resultados en entorno aislado:** 34/34 LocalDB privada, 246 pruebas focalizadas más 3 fixtures corregidos y verificados, tres cargas móviles a 360 px, tipos y build final de 66 páginas.
 - **Bloqueo de suite general:** colección bloqueada por `test_vista_cuenta_tarjetas.py` que consulta SQL con ODBC bloqueado; T087 permanece abierta.
 - **Estado de tareas y commit unificado:** el commit local verificado `94b81f9` ya agrupó Sanidad, conciliación y cargas móviles porque comparten archivos y contratos. Se marcan T077 y T085. T081 conserva pendiente revisión financiera especializada si no consta explícitamente como completada. Permanecen pendientes el alta del usuario de Sierra en WC (T084/T088), la aplicación en producción (T088), la actualización de memoria externa en T089, la suite general bloqueada (T087) y la verificación final en T090.
+
+## Revisión financiera independiente y cierre de trazabilidad
+
+Gemini, con el perfil 07 de Dirección Financiera, emitió dictamen apto para el alcance aislado de `94b81f9`. Verificó signos, fecha efectiva al corte, proporción por centro, moneda y origen de las partidas. La diferencia queda visible. El desfase entre cancelación comercial y débito bancario por cheques y tarjetas, los tipos de cambio y los pagos bancarios sin aplicación se mantienen visibles como límites de la comparación. T081 cerrada.
+
+Codex vinculó las verificaciones independientes con `94b81f9` y confirmó que `8925b97` contiene documentación. T090 cerrada para el incremento local. La suite general sigue abierta en T087 por su dependencia de SQL en la recolección. Una corrida que excluyó esa prueba se interrumpió con fallos antes de terminar. Las acciones de producción y la cuenta real de Sierra siguen pendientes.

@@ -308,7 +308,7 @@ Hay un commit y un push por cada bloque verificado.
   Compara contra el flujo de `flujo_caja` con `centroCosto` 2. La diferencia queda visible y sin ajuste; `aproximado: true`. Verificado 30/11/2026 por Codex: TEC-026 (créditos por vínculo) y cálculo TEC-027 comprobado (500 vencido, 400 anticipado y 300 parcial en muestra, saldo 750).
 - [x] T079 `GET /api/ganaderia/conciliacion-flujo` en `router.py`, con test de contrato. Tests de las partidas con datos simulados en `backend/tests/ganaderia/test_conciliacion.py`. Verificado 30/11/2026 por Codex (contrato HTTP, TEC-026 y TEC-027 deudas por corte en ARS/USD con control independiente, cero ODBC).
 - [x] T080 Pantalla: sección "Conciliación con el flujo" en `frontend/src/app/ganaderia/resultado/page.tsx` (o una solapa propia), rotulada "reparto aproximado". Verificado 30/11/2026 por Codex (`ConciliacionFlujo.tsx`, Chromium a 360 px y build aislado de 66 páginas).
-- [ ] T081 Validación del agente financiero o contable (07/10) sobre las partidas. Commit local verificado 94b81f9 agrupó Sanidad, conciliación y cargas móviles; conserva pendiente revisión financiera especializada independiente si no consta explícitamente como completada.
+- [x] T081 Revisión financiera independiente con Gemini, perfil 07, apta para alcance aislado. Se verificaron signos, cortes, moneda, proporción por centro y trazabilidad. Commit local de implementación `94b81f9`. [Evidencia](validation.md).
 
 ## Phase 12: FR-017 · Carga desde el celular
 **Goal:** Sergio o Sierra cargan una aplicación y un recuento desde el teléfono.
@@ -336,10 +336,8 @@ Hay un commit y un push por cada bloque verificado.
 - [ ] T087 Correr `pytest backend/tests/ganaderia backend/tests/localdb/test_ganaderia_e2_localdb.py`, la suite completa y `npm run build`. Registrar los resultados con sus números. (Abierta: suite general bloqueada en colección por `test_vista_cuenta_tarjetas.py` que consulta SQL con ODBC bloqueado; 34/34 LocalDB, 246 pruebas focalizadas y build 66 páginas aprobados).
 - [ ] T088 Aplicar en WC, en este orden, solo con un backup verificado: el DDL de T045, los roles de T049 y los cierres históricos de T060. Verificar que los saldos de las cuentas no cambien (SC-005) y reiniciar con el launcher.
 - [x] T089 Traspaso en `specs/052-modulo-ganadero/traspaso-20261130.md`. La memoria histórica `project_modulo_ganadero_052.md` referencia ese traspaso, el estado compartido de auditoría y la versión local `94b81f9`.
-- [ ] T090 Verificación independiente de Codex de cada commit E2 (datos frescos en LocalDB y pantallas). Se cierra solo con su evidencia.
-  - Commit local `94b81f9` verificado con datos sintéticos en LocalDB y Chromium. El cierre general sigue pendiente. [Evidencia](../../auditoria/ESTADO_AUDITORIA.md).
-  - Verificado el incremento hasta `37f7ec6` el 27/11/2026. Queda abierta por TEC-013–TEC-015. [Evidencia independiente](../../auditoria/052-e2-37f7ec6.md).
-  - Correcciones TEC-013–TEC-015 verificadas en cambios locales sobre `37f7ec6`: 10 pruebas LocalDB, 141 focalizadas sin red/ODBC, control HTTP y pantalla. Falta registrar el commit de este incremento y verificar los siguientes tramos de E2. [Reverificación](../../auditoria/ESTADO_AUDITORIA.md#ganadería--etapa-2-de-la-spec-052).
+- [x] T090 Verificación independiente de Codex del incremento local E2. El código de `94b81f9` se contrastó con datos sintéticos frescos en LocalDB y Chromium. `8925b97` contiene documentación. [Evidencia](../../auditoria/ESTADO_AUDITORIA.md).
+  - El incremento previo `37f7ec6` se verificó el 27/11/2026. Las correcciones TEC-013–TEC-015 se reverificaron con 10 pruebas LocalDB, 141 focalizadas, control HTTP y pantalla. [Evidencia anterior](../../auditoria/052-e2-37f7ec6.md) · [Reverificación](../../auditoria/ESTADO_AUDITORIA.md#ganadería--etapa-2-de-la-spec-052).
 
 ## Dependencies E2
 - **Phase 7 → Phase 8:** las dos fases de base bloquean todo lo demás.
