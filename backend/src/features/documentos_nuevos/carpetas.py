@@ -87,6 +87,16 @@ def procesar_archivo_carpeta(id_corrida: int | None, path: Path, conocidos: set[
     origen = {"idRutinaCorrida": id_corrida, "mailEntryId": None, "mailRemitente": "Carpeta local (Dropbox)",
               "mailAsunto": path.name, "mailRecibido": datetime.fromtimestamp(path.stat().st_mtime)}
     bloques = proceso.textos_de(path.name, contenido)
+    if path.suffix.lower() == ".pdf":
+        from src.features.documentos_nuevos.lectores import sueldos
+
+        if sueldos.reconoce(bloques[0].texto):
+            # 30/11/2026: un recibo de sueldo suelto en una carpeta de Compras/Pagos va a Remuneraciones, no a Compras.
+            try:
+                sueldos.cargar(contenido, ruta)
+            except Exception:
+                log.exception("No se pudo cargar el recibo de sueldo %s", path.name)
+            return None
     if path.suffix.lower() == ".pdf" and not bloques[0].texto.strip():
         # Escaneo sin texto guardado en la carpeta (tickets, manuscritos): se avisa una vez, no se ignora.
         c = proceso.escaneo(None, None)

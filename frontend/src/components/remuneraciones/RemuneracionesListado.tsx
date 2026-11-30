@@ -161,7 +161,13 @@ function buildColumns(
       header: "Recibo",
       render: (r) => (
         <div className="flex items-center gap-3">
-          <a href={urlDelRecibo(r)} target="_blank" rel="noopener noreferrer" className="text-finance underline">
+          <a
+            href={urlDelRecibo(r)}
+            target="_blank"
+            rel="noopener noreferrer"
+            title="Abrir recibo en una ventana nueva"
+            className="text-finance underline"
+          >
             Ver
           </a>
           <SoloLectura>
@@ -218,17 +224,21 @@ export function RemuneracionesListado({
         <FilterSubmitButton />
       </FilterBar>
 
-      <div className="flex items-center gap-3">
-        <SoloLectura>
-          <Button variant={mostrarAlta ? "secondary" : "primary"}
-            onClick={() => {
-              setEditandoId(null);
-              setMostrarAlta((v) => !v);
-            }}>
-            {mostrarAlta ? "Cancelar" : "+ Nueva liquidación"}
-          </Button>
-        </SoloLectura>
-      </div>
+      {!mostrarAlta && (
+        <div className="flex items-center gap-3">
+          <SoloLectura>
+            <Button
+              variant="primary"
+              onClick={() => {
+                setEditandoId(null);
+                setMostrarAlta(true);
+              }}
+            >
+              + Nueva liquidación
+            </Button>
+          </SoloLectura>
+        </div>
+      )}
 
       {mostrarAlta && (
         <LiquidacionForm
@@ -237,6 +247,10 @@ export function RemuneracionesListado({
             if (appliedEmpleado !== "") await refetch();
           }}
           onCancelar={() => setMostrarAlta(false)}
+          onEditar={(id) => {
+            setMostrarAlta(false);
+            setEditandoId(id);
+          }}
         />
       )}
 

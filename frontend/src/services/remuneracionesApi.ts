@@ -199,3 +199,31 @@ export const pagarLiquidacionesSocio = (ids: number[], d: PagoSocioLiquidacion) 
 export const pagarLiquidacionesTransferencia = (ids: number[], medio: string, idMovimiento: number) => apiPost(`${pagosBase}/transferencia`, { medio, idMovimiento, idsSalario: ids });
 export const previsualizarPagoLiquidaciones = (ids: number[], d: PagoCajaLiquidacion) => apiPost<PreviewPagoLiquidacion>(`${pagosBase}/caja/previsualizar`, { ...d, idsSalario: ids });
 export const pagarLiquidacionesCaja = (ids: number[], d: PagoCajaLiquidacion) => apiPost(`${pagosBase}/caja`, { ...d, idsSalario: ids });
+
+
+export interface ReciboCargado {
+  idSalario: number;
+  empleado: string;
+  periodo: string;
+  neto: number;
+  yaEstaba: boolean;
+}
+
+export async function cargarReciboPdf(archivo: File): Promise<{ recibos: ReciboCargado[] }> {
+  const url = new URL("/api/remuneraciones/cargar-recibo-pdf", API_BASE_URL);
+  const formData = new FormData();
+  formData.append("archivo", archivo);
+  const response = await fetch(url.toString(), { method: "POST", body: formData, credentials: "include" });
+  if (!response.ok) {
+    const texto = await response.text().catch(() => "");
+    let detalle = texto;
+    try {
+      const parsed = JSON.parse(texto);
+      if (typeof parsed?.detail === "string") detalle = parsed.detail;
+    } catch {
+      // texto crudo
+    }
+    throw new ApiError(response.status, detalle || response.statusText);
+  }
+  return response.json();
+}

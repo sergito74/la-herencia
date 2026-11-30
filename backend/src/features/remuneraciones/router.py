@@ -289,3 +289,28 @@ async def previsualizar_pago_liquidaciones(body: PagoCajaLiq):
 @router.post("/pagos-varios/caja", status_code=201)
 async def pagar_liquidaciones_caja(body: PagoCajaLiq, request: Request):
     return await _correr(pagos_liq.pagar_con_caja, body.idsSalario, body, _usuario(request))
+
+
+
+@router.post("/cargar-recibo-pdf", status_code=201)
+async def cargar_recibo_pdf(archivo: UploadFile):
+    """Lee un PDF de recibo(s) de sueldo, lo carga directamente (control al centavo contra el neto) y devuelve lo
+    cargado para revisarlo y editarlo. No duplica: si la liquidación ya existe se informa como ya cargada."""
+    contenido = await archivo.read()
+    if len(contenido) > _TAMANIO_MAXIMO_RECIBO:
+        raise HTTPException(status_code=400, detail="El archivo supera el límite de 10 MB.")
+    from src.features.documentos_nuevos.lectores import sueldos
+
+    def _cargar():
+        antes = {r["existente"] for r in sueldos.empleados_y_existentes(sueldos.leer(contenido)) if r["existente"]}
+        res = sueldos.cargar(contenido, "")
+        return [{"idSalario": r["existente"], "empleado": r["empleado"], "periodo": r["periodo"],
+                 "neto": float(r["neto"]), "yaEstaba": r["existente"] in antes} for r in res["recibos"]]
+
+    try:
+        items = await run_in_threadpool(_cargar)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e)) from e
+    except Exception as e:
+        raise HTTPException(status_code=400, detail="No se pudo leer el recibo. Revisá que sea un PDF de recibo de sueldo.") from e
+    return {"recibos": items}

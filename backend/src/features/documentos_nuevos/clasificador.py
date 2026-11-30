@@ -94,6 +94,9 @@ def _importe(s: str) -> Decimal:
 def tipo_de(texto: str) -> str | None:
     """Tipo de comprobante, o `None` si no es un comprobante (presupuesto, catálogo, informe, publicidad…)."""
     t = texto.upper()
+    # 30/11/2026: los recibos de sueldo nunca son comprobantes de Compras/Pagos: los toma el lector de sueldos.
+    if "RECIBO DE REMUNERACIONES" in t or re.search(r"C\.U\.I\.T\. EMPRESA:.*SUELDO NETO", t, re.S):
+        return None
     # Comprobante de tesorería del proveedor (Bayá Casal): aplica pagos, retenciones y NC en su cuenta corriente.
     # Nombra facturas y NC en el detalle pero no es deuda: va a Pagos como recibo (046, 30/10).
     if re.search(r"COMPROBANTE TESORER[IÍ]A", t) and \

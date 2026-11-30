@@ -18,7 +18,8 @@ CUIT_LUCY = "27048620944"
 CUITS_EMPLEADOR = {CUIT_GIAMIGLI, CUIT_LUCY}
 MESES = ("Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre")
 COLUMNAS = {
-    "0010": "Sueldo basico", "0015": "Sueldo basico", "0017": "Sueldo basico",
+    "0010": "Sueldo basico", "0015": "Sueldo basico", "0017": "Sueldo basico", "0004": "Sueldo basico",
+    "0084": "Ajuste", "0199": "Vacaciones", "0298": "Aguinaldo", "0077": "Bonificacion adicional",
     # 06/11/2026: jornal de eventuales: días trabajados, ajuste, SAC y vacaciones proporcionales
     "0012": "Sueldo basico", "0024": "Ajuste", "0203": "Aguinaldo", "0204": "Vacaciones",
     "0071": "Vacaciones", "0123": "Dia Gremio", "0154": "Antiguedad", "0200": "Antiguedad",
@@ -43,14 +44,15 @@ def reconoce(texto: str) -> bool:
         return True
     if CUIT_GIAMIGLI in limpio and "C.U.I.T. EMPRESA:" in texto and "SUELDO NETO" in texto:
         return True
-    if CUIT_LUCY in limpio and "RECIBO DE REMUNERACIONES" in texto and "NETO" in texto:
+    # Formato "RECIBO DE REMUNERACIONES" (casas particulares y recibos viejos de Giamigli: columnas duplicadas)
+    if "RECIBO DE REMUNERACIONES" in texto and "NETO" in texto:
         return True
     return False
 
 
 def leer_pagina(texto: str) -> dict:
     limpio = texto.replace("-", "").replace(" ", "")
-    if CUIT_LUCY in limpio and "RECIBO DE REMUNERACIONES" in texto:
+    if "RECIBO DE REMUNERACIONES" in texto and "C.U.I.T. EMPRESA:" not in texto:
         return _leer_pagina_casas_particulares(texto)
     empresa = re.search(r"C\.U\.I\.T\. EMPRESA:\s*([\d-]+)", texto)
     if not empresa or empresa[1].replace("-", "") != CUIT_GIAMIGLI:
