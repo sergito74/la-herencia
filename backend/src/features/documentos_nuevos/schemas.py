@@ -6,7 +6,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-Modulo = Literal["compras", "impuestos", "ventas", "granos", "tesoreria", "cuentas_corrientes", "sin_clasificar", "pagos"]
+Modulo = Literal["compras", "impuestos", "ventas", "granos", "tesoreria", "cuentas_corrientes", "sin_clasificar", "pagos", "remitos"]
 
 
 class Resumen(BaseModel):
@@ -18,6 +18,7 @@ class Resumen(BaseModel):
     tesoreria: int = 0
     cuentasCorrientes: int = 0
     sinClasificar: int = 0
+    remitos: int = 0
     total: int
     ganaderia: int = 0
 
@@ -44,7 +45,7 @@ class Item(BaseModel):
     numero: str | None = None
     total: float | None = None
     archivo: str
-    ruta: str
+    ruta: str | None = None
     idRegistro: int | None = None
     enlace: str | None = None
     renglones: list[Renglon] | None = None

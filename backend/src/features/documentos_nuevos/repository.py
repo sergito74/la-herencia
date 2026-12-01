@@ -13,7 +13,7 @@ import pyodbc
 from src.db.connection import execute_insert_returning_id, execute_write, fetch_all, fetch_one
 
 LIMITE_MAXIMO = 100
-MODULOS = ("compras", "impuestos", "ventas", "granos", "tesoreria", "cuentas_corrientes", "sin_clasificar", "pagos")
+MODULOS = ("compras", "impuestos", "ventas", "granos", "tesoreria", "cuentas_corrientes", "sin_clasificar", "pagos", "remitos")
 PENDIENTE = "d.Estado IN ('cargado_solo', 'para_cargar') AND d.Revisado IS NULL"
 # 052 T041: vista "ganaderia" (no es un módulo donde se guarde el aviso): liquidaciones de hacienda y compras de
 # proveedores ganaderos (veterinario, laboratorio, vacunas...) = la mitad o más de sus renglones desde 2020 con centro
@@ -89,10 +89,14 @@ def cerrar_ya_cargados() -> int:
     for d in fetch_all(
             f"SELECT d.IdDocumentoNuevo AS id, d.Modulo AS m, d.IdContacto AS c, d.Numero AS n, d.Fecha AS f, d.Ruta AS r "
             f"FROM dbo.DocumentosNuevos d WHERE {PENDIENTE} AND d.Estado = 'para_cargar' AND d.IdRegistro IS NULL "
-            "AND d.Modulo IN ('compras', 'granos', 'ventas', 'sin_clasificar')"):
+            "AND d.Modulo IN ('compras', 'granos', 'ventas', 'sin_clasificar', 'remitos')"):
         try:
             if d["m"] in ("compras", "sin_clasificar"):
                 reg = boveda.compra_existente(d["c"], d["n"], d["r"]) if (d["c"] and d["n"]) or d["r"] else None
+            elif d["m"] == "remitos":  # 01/12/2026: remito de portal que alguien cargó a mano
+                v = fetch_one("SELECT TOP 1 IdRemito AS id FROM dbo.Remitos WHERE IdProveedor = ? AND RIGHT(RTRIM(NroRemito), 8) = ?",
+                              (d["c"], (d["n"] or "")[-8:])) if d["c"] and d["n"] else None
+                reg = v["id"] if v else None
             elif d["m"] == "granos":
                 v = boveda.venta_granos_existente(d["n"])
                 reg = v["idVenta"] if v else None

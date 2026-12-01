@@ -300,6 +300,20 @@ def _procesar(portal: dict, conector, cred: Credencial, id_corrida: int) -> dict
                 elif r["estadoCarga"] == "pendiente":
                     res["pendientes"] += 1
                 repository.avance(id_corrida, f"Procesados {i} de {total}", i, total, **res)
+            if hasattr(conector, "sincronizar_remitos"):  # 01/12/2026: remitos sin factura (Bayá Casal)
+                _verificar_autorizacion(portal["idPortal"])
+                repository.avance(id_corrida, "Leyendo los remitos pendientes de facturar…", total, total, **res)
+                try:
+                    rem = conector.sincronizar_remitos(sesion, portal["idPortal"])
+                    partes = []
+                    if rem["remitosCargados"]:
+                        partes.append(f"Remitos cargados para revisar: {', '.join(rem['remitosCargados'])}")
+                    if rem["remitosParaCargar"]:
+                        partes.append(f"Remitos para cargar a mano: {', '.join(rem['remitosParaCargar'])}")
+                    res["remitos"] = " · ".join(partes)
+                except Exception as e:  # noqa: BLE001 — no corta el estado de cuenta
+                    log.exception("Bóveda, remitos de %s", portal.get("nombre"))
+                    errores.append(f"No se pudieron leer los remitos: {_enmascarar(str(e), cred)}")
             if conector.tiene_estado_cuenta:
                 _verificar_autorizacion(portal["idPortal"])
                 repository.avance(id_corrida, "Leyendo el estado de cuenta…", total, total, **res)
@@ -347,8 +361,9 @@ def ejecutar(id_portal: int, origen: str, usuario: str | None, lock, id_corrida:
                 repository.avance(id_corrida, "El portal no respondió; se reintenta en un momento…")
                 time.sleep(30)
         errores = res.pop("errores")
+        remitos = res.pop("remitos", "")
         estado = "error" if errores else "ok"
-        mensaje = " · ".join(errores) or None
+        mensaje = " · ".join([*errores, *([remitos] if remitos else [])]) or None
         if portal.get("idCredencial"):  # ingresó: la credencial sirve
             repository.credencial_aceptada(portal["idCredencial"])
     except SinAutorizacion as e:

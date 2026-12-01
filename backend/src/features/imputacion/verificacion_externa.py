@@ -162,10 +162,11 @@ def correr() -> dict:
     try:
         from scripts import baya_valor_remitos_050 as baya
 
-        asignados, avisos = baya.emparejar(baya.bajar_pendientes())
-        baya.guardar(asignados)
-        resultado["bayaValorizados"] = len(asignados)
-        resultado["problemas"] += [{"tipo": "Remito de Bayá Casal que no está cargado", "documento": "", "detalle": a} for a in avisos]
+        # 01/12/2026: misma lógica que la bóveda (carga los remitos que faltan y valoriza lo pendiente de facturar).
+        rem = baya.sincronizar_desde_portal()
+        resultado["bayaValorizados"] = rem["valorizados"]
+        resultado["problemas"] += [{"tipo": "Remito de Bayá Casal que no está cargado", "documento": "", "detalle": a}
+                                   for a in rem["avisos"]]
     except Exception as exc:  # noqa: BLE001
         _log.exception("Verificación externa: Bayá Casal")
         resultado["errores"].append(f"Bayá Casal: {exc}")

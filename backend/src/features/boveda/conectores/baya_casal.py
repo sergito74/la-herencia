@@ -150,6 +150,13 @@ class ConectorBayaCasal:
                                             completa=False, movimientos=movs))
         return fotos
 
+    def sincronizar_remitos(self, sesion: _Sesion, id_portal: int | None = None) -> dict:
+        """01/12/2026: remitos pendientes de facturar (no están en la cuenta corriente ni tienen PDF): carga los que
+        faltan en Remitos y los valoriza con el precio del portal hasta que llegue la factura."""
+        from src.features.boveda import remitos_baya
+
+        return remitos_baya.sincronizar(remitos_baya.leer_pendientes(sesion.pagina), id_portal)
+
     def leer_comprobante(self, documento: DocumentoPortal, pdf: bytes):
         return None
 

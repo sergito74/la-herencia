@@ -21,7 +21,7 @@ TIPOS = {
     "factura": "Factura", "nota_credito": "Nota de crédito", "nota_debito": "Nota de débito", "boleta": "Boleta",
     "retencion": "Certificado de retención", "liquidacion": "Liquidación", "recibo": "Recibo",
     "resumen_banco": "Resumen de banco", "resumen_tarjeta": "Resumen de tarjeta",
-    "resumen_proveedor": "Resumen de cuenta", "contrato": "Contrato", "otro": "Comprobante",
+    "resumen_proveedor": "Resumen de cuenta", "contrato": "Contrato", "remito": "Remito", "otro": "Comprobante",
 }
 
 
@@ -41,6 +41,8 @@ def _enlace(d: dict) -> str | None:
         return f"/finanzas/impuestos/{d['idRegistro']}"
     if d["modulo"] == "cuentas_corrientes" and d["idContacto"]:
         return f"/finanzas/cuentas-corrientes?idContacto={d['idContacto']}"
+    if d["modulo"] == "remitos" and d["idRegistro"]:
+        return f"/produccion/remitos/{d['idRegistro']}"
     if d["modulo"] == "tesoreria":
         return "/finanzas/tesoreria"
     if d["modulo"] == "granos" and d["tipo"] == "retencion":
@@ -69,7 +71,7 @@ def _item(d: dict, renglones: list[dict]) -> dict:
         "estado": d["estado"], "motivo": d["motivo"], "contacto": ("Sueldos de Giamigli" if d["tipo"] in ("recibos_sueldo", "resumen_sueldos") else d["contacto"]), "idContacto": d["idContacto"],
         "fecha": (iso(d["fecha"]) or "")[:10] or None, "numero": d["numero"],
         "total": float(d["total"]) if d["total"] is not None else None,
-        "archivo": Path(d["ruta"]).name, "ruta": d["ruta"], "idRegistro": d["idRegistro"], "enlace": _enlace(d),
+        "archivo": Path(d["ruta"]).name if d["ruta"] else "", "ruta": d["ruta"] or None, "idRegistro": d["idRegistro"], "enlace": _enlace(d),
         "renglones": None,
     }
     if d["modulo"] == "compras" and d["idRegistro"]:
@@ -86,7 +88,7 @@ def resumen() -> dict:
     n = repository.resumen_pendientes()
     datos = {"pagos": n.get("pagos", 0), "compras": n.get("compras", 0), "impuestos": n.get("impuestos", 0), "ventas": n.get("ventas", 0), "granos": n.get("granos", 0),
              "tesoreria": n.get("tesoreria", 0), "cuentasCorrientes": n.get("cuentas_corrientes", 0),
-             "sinClasificar": n.get("sin_clasificar", 0)}
+             "sinClasificar": n.get("sin_clasificar", 0), "remitos": n.get("remitos", 0)}
     datos["total"] = sum(datos.values())
     datos["ganaderia"] = n.get("ganaderia", 0)  # vista que se superpone con compras y ventas: no suma al total
     return datos

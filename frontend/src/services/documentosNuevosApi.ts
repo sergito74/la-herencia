@@ -7,7 +7,7 @@ import { apiGet, apiPost } from "@/services/apiClient";
 
 const BASE = "/api/documentos-nuevos";
 
-export type ModuloAviso = "compras" | "impuestos" | "ventas" | "granos" | "tesoreria" | "cuentas_corrientes" | "sin_clasificar" | "pagos" | "ganaderia";
+export type ModuloAviso = "compras" | "impuestos" | "ventas" | "granos" | "tesoreria" | "cuentas_corrientes" | "sin_clasificar" | "pagos" | "ganaderia" | "remitos";
 
 export interface ResumenNuevos {
   pagos: number;
@@ -18,6 +18,7 @@ export interface ResumenNuevos {
   tesoreria: number;
   cuentasCorrientes: number;
   sinClasificar: number;
+  remitos?: number;
   total: number;
   ganaderia?: number;
 }
@@ -85,6 +86,7 @@ export const ETIQUETA_MODULO: Record<ModuloAviso, string> = {
   cuentas_corrientes: "Cuentas corrientes",
   sin_clasificar: "Sin clasificar",
   ganaderia: "Ganadería (veterinario, sanidad, liquidaciones)",
+  remitos: "Remitos",
 };
 
 export const getResumenNuevos = () => apiGet<ResumenNuevos>(`${BASE}/resumen`);

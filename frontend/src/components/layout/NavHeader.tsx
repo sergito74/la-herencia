@@ -27,11 +27,11 @@ interface NavLeaf {
 }
 
 /** Clave del resumen de documentos nuevos; Compras suma lo "sin clasificar" (se revisa desde Compras). */
-type AvisoNuevos = "compras" | "ventas" | "granos" | "tesoreria" | "cuentasCorrientes" | "impuestos" | "pagos";
+type AvisoNuevos = "compras" | "ventas" | "granos" | "tesoreria" | "cuentasCorrientes" | "impuestos" | "pagos" | "remitos";
 
 function cantidadNuevos(r: ResumenNuevos | undefined, aviso: AvisoNuevos | undefined): number {
   if (!r || !aviso) return 0;
-  return aviso === "compras" ? r.compras + r.sinClasificar : r[aviso];
+  return aviso === "compras" ? r.compras + r.sinClasificar : (r[aviso] ?? 0);
 }
 
 interface NavItem {
@@ -149,7 +149,7 @@ const NAV_ITEMS: NavItem[] = [
       { href: "/produccion/planificacion", label: "Planificación agrícola", grupo: "Campo" },
       { href: "/produccion/ordenes", label: "Órdenes de trabajo" },
       { href: "/produccion/resultado-cultivo", label: "Resultado de cultivo" },
-      { href: "/produccion/remitos", label: "Remitos", grupo: "Insumos" },
+      { href: "/produccion/remitos", label: "Remitos", grupo: "Insumos", nuevos: "remitos" },
       { href: "/produccion/stock", label: "Existencias de insumos", exact: true },
       { href: "/produccion/stock/recuento", label: "Recuento de insumos (celular)" },
       { href: "/produccion/ordenes/resultado-cultivo", label: "Costo por cultivo", grupo: "Costos", otras: ["/produccion/contratistas"] },

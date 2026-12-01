@@ -20,6 +20,7 @@ const CARGA_MANUAL: Partial<Record<ModuloAviso, { href: string; texto: string }>
   ventas: { href: "/ventas/hacienda/nueva", texto: "Cargar venta de hacienda" },
   granos: { href: "/ventas/granos/nueva", texto: "Cargar venta de granos" },
   tesoreria: { href: "/finanzas/tesoreria", texto: "Ir a importar el resumen" },
+  remitos: { href: "/produccion/remitos/nuevo", texto: "Cargar remito" },
 };
 
 /** El formulario de carga arranca con el PDF y los datos del aviso (24/11/2026: antes abría vacío). */
@@ -174,7 +175,7 @@ function Lista({ modulo, titulo }: { modulo: ModuloAviso; titulo: string }) {
  * del menú): lo que el sistema incorporó solo, con el primero abierto. Compras usa `RevisionComprasEnFormulario`. */
 const CLAVE_RESUMEN: Record<ModuloAviso, keyof ResumenNuevos> = {
   compras: "compras", impuestos: "impuestos", ventas: "ventas", granos: "granos", tesoreria: "tesoreria",
-  cuentas_corrientes: "cuentasCorrientes", sin_clasificar: "sinClasificar", pagos: "pagos", ganaderia: "ganaderia",
+  cuentas_corrientes: "cuentasCorrientes", sin_clasificar: "sinClasificar", pagos: "pagos", ganaderia: "ganaderia", remitos: "remitos",
 };
 
 /** 24/11/2026: franja visible en la pantalla del módulo cuando hay documentos nuevos sin revisar (antes solo se veían
