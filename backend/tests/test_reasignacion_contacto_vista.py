@@ -1,50 +1,24 @@
-"""Test de integración contra `WC` real (022-reasignacion-contacto,
-Foundational, T008): confirma que `vw_MovimientosCuenta_Base` aplica el
-override de `dbo.ReasignacionesContacto` (research.md §3). Inserta una
-fila de prueba sobre un movimiento real conocido y la borra al final —
-no debe quedar dato de prueba permanente."""
-
-from __future__ import annotations
-
-from src.db.connection import execute_insert_returning_id, execute_write, fetch_one
+"""Verifica la reasignación de contacto en la vista completa de LocalDB."""
 
 
-def test_override_de_reasignacion_se_refleja_en_la_vista():
-    # Movimiento real conocido (ver historial de la conversación):
-    # Movimientos Galicia IdMovimiento=2712, hoy con IdContacto=1652
-    # (Encode S.A., ya corregido manualmente antes de esta feature).
-    origen, id_origen = "Galicia", 2712
-
-    antes = fetch_one(
-        "SELECT IdContacto FROM dbo.vw_MovimientosCuenta_Base WHERE Origen = ? AND IdOrigen = ?",
-        (origen, id_origen),
-    )
-    assert antes is not None
-    contacto_original = antes["IdContacto"]
-
-    # Un contacto real distinto, cualquiera, para el override de prueba.
-    otro_contacto = fetch_one(
-        "SELECT TOP 1 IdContacto FROM dbo.Contactos WHERE IdContacto <> ?",
-        (contacto_original,),
-    )["IdContacto"]
-
-    id_reasignacion = execute_insert_returning_id(
-        "INSERT INTO dbo.ReasignacionesContacto "
-        "(Origen, IdOrigen, IdContactoAnterior, IdContactoNuevo, Usuario) "
-        "OUTPUT INSERTED.IdReasignacion VALUES (?, ?, ?, ?, ?)",
-        (origen, id_origen, contacto_original, otro_contacto, "test-integracion-022"),
-    )
-    try:
-        despues = fetch_one(
+def test_override_de_reasignacion_se_refleja_en_la_vista(consulta_vista_cuenta):
+    def contacto():
+        fila, = consulta_vista_cuenta(
             "SELECT IdContacto FROM dbo.vw_MovimientosCuenta_Base WHERE Origen = ? AND IdOrigen = ?",
-            (origen, id_origen),
+            ("Banco Nacion", 1),
         )
-        assert despues["IdContacto"] == otro_contacto
-    finally:
-        execute_write("DELETE FROM dbo.ReasignacionesContacto WHERE IdReasignacion = ?", (id_reasignacion,))
+        return fila["IdContacto"]
 
-    restaurado = fetch_one(
-        "SELECT IdContacto FROM dbo.vw_MovimientosCuenta_Base WHERE Origen = ? AND IdOrigen = ?",
-        (origen, id_origen),
+    assert contacto() == 373
+    consulta_vista_cuenta(
+        "INSERT dbo.ReasignacionesContacto VALUES (?, ?, ?, ?)",
+        (1, "Banco Nacion", 1, 503),
     )
-    assert restaurado["IdContacto"] == contacto_original
+    assert contacto() == 503
+    consulta_vista_cuenta(
+        "INSERT dbo.ReasignacionesContacto VALUES (?, ?, ?, ?)",
+        (2, "Banco Nacion", 1, 700),
+    )
+    assert contacto() == 700
+    consulta_vista_cuenta("DELETE dbo.ReasignacionesContacto WHERE IdOrigen = ?", (1,))
+    assert contacto() == 373

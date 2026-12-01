@@ -62,6 +62,8 @@ async def test_list_movimientos(client, monkeypatch):
 
     monkeypatch.setattr(repository, "get_movimientos", fake_movimientos)
 
+    monkeypatch.setattr(repository, "get_compra_referencia", lambda id_compra: {"idCompra": id_compra})
+
     response = await _get(client, "/api/cuentas-corrientes/contactos/42/movimientos")
     assert response.status_code == 200
     body = response.json()

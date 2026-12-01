@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
-from src.features.imputacion import tamiz
+import pytest
+
+from src.features.imputacion import aprendizaje, progresivo, reparto_plan, repository, tamiz
 
 HERB, FUMIG, VIATICOS, ANALISIS, FLETE_INS, FINANC, SILO, SEGURO = 1, 2, 3, 4, 5, 6, 7, 8
 REGLAS = {
@@ -105,7 +107,7 @@ def test_tamizar_compra_fuera_de_alcance_no_hace_nada(monkeypatch):
     assert tamiz.tamizar_compra(5) == []
 
 
-def test_tamizar_compra_guarda_una_clasificacion_por_renglon(monkeypatch):
+def test_tamizar_compra_guarda_una_clasificacion_por_renglon(monkeypatch, contexto_tamiz):
     guardado = []
     monkeypatch.setattr(tamiz.repo, "compra_en_alcance", lambda i: True)
     monkeypatch.setattr(tamiz.repo, "renglones_de_compra", lambda i: [_r(1, HERB, formulado=10), _r(2, SEGURO)])
@@ -141,7 +143,7 @@ def test_error_del_tamiz_no_impide_guardar_la_compra(monkeypatch):
 
 
 def test_correccion_a_cultivo_exige_campania_real(monkeypatch):
-    import pytest
+    monkeypatch.setattr(progresivo, "imputar_renglon", lambda _: None)
     with pytest.raises(ValueError):
         tamiz.corregir_renglon(1, "Cultivo", 4, 3, 20, False, None)
     guardado = []
@@ -188,7 +190,7 @@ def test_varios_cultivos_posibles_van_a_revision_con_opciones():
     assert res["estado"] == "Pendiente" and "Maiz, Soja" in res["motivo"]
 
 
-def test_factura_vieja_solo_clasifica_los_renglones_marcados(monkeypatch):
+def test_factura_vieja_solo_clasifica_los_renglones_marcados(monkeypatch, contexto_tamiz):
     guardado = []
     monkeypatch.setattr(tamiz.repo, "compra_en_alcance", lambda i: True)
     monkeypatch.setattr(tamiz.repo, "renglones_de_compra", lambda i: [_r(1, HERB, formulado=10), _r(2, SEGURO, cultivo=3, campania=32)])
@@ -234,3 +236,16 @@ def test_centro_por_cultivo_forrajero():
         m.observar(1, "GLIFOSATO", 7, 32, 2)
         m.observar(1, "GLIFOSATO", 3, 32, 1)
     assert m.centro_de_cultivo(7) == 2 and m.centro_de_cultivo(3) == 1
+
+
+@pytest.fixture
+def contexto_tamiz(monkeypatch):
+    monkeypatch.setattr(aprendizaje, "modelo", lambda: None)
+    monkeypatch.setattr(tamiz.repo, "destino_financiado", lambda _: None)
+    monkeypatch.setattr(tamiz.repo, "anulada", lambda _: False)
+    monkeypatch.setattr(repository, "en_reparto_por_ordenes", lambda _: False)
+    monkeypatch.setattr(tamiz.repo, "campania_por_nombre", lambda _: None)
+    monkeypatch.setattr(tamiz.repo, "cultivos", lambda: {})
+    monkeypatch.setattr(tamiz.repo, "cultivos_con_ordenes", lambda _: {})
+    monkeypatch.setattr(reparto_plan, "superficie_por_cultivo", lambda _: {})
+    monkeypatch.setattr(tamiz.repo, "renglones_corregidos_a_mano", lambda _: set())

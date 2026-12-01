@@ -1,14 +1,10 @@
-"""Contract tests de /api/flujo-caja (018) — ver contracts/api-flujo-caja.md.
-
-Los tests con fixtures monkeypatched verifican estructura/comportamiento del
-router; los que llaman directo a `repository` sin mockear corren de solo
-lectura contra `WC` real (mismo patrón que test_cuentas_corrientes_saldos.py)
-para validar invariantes contra datos reales (SC-002, SC-004, SC-005).
-"""
+"""Contrato y agregación de flujo de caja con movimientos sintéticos."""
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, datetime
+
+import pytest
 
 from fastapi.testclient import TestClient
 
@@ -136,10 +132,35 @@ def test_flujo_caja_no_expone_metodos_de_escritura():
         assert response.status_code in (404, 405)
 
 
-# --- Tests de solo lectura contra WC real (sin monkeypatch) ---
+@pytest.fixture
+def movimientos_bancarios(monkeypatch):
+    movimientos = {
+        "BNA": [{"idMovimiento": 1, "fecha": datetime(2011, 3, 1), "importe": -50,
+                 "concepto": "Pago", "idContacto": 42, "contacto": "Proveedor de prueba",
+                 "numeroCuentaBancaria": "12301640001709"}],
+        "Galicia": [{"idMovimiento": 2, "fecha": datetime(2026, 7, 2), "debitos": 20, "creditos": 100,
+                     "concepto": "Cobro", "grupoConceptos": "", "idContacto": 9, "contacto": "Cliente de prueba"}],
+        "caja": [{"idMovimiento": 3, "fecha": datetime(2026, 7, 3), "caja": "GiamigliSA", "importe": -30,
+                  "concepto": "Pago", "detalle": "", "idContacto": None, "contacto": None,
+                  "idPagoEfectivo": 7}],
+    }
+
+    def consultar(sql, params):
+        tipo = "BNA" if "[Movimientos BNA]" in sql else "Galicia" if "[Movimientos Galicia]" in sql else "caja"
+        return [m for m in movimientos[tipo] if params[0] <= m["fecha"] <= params[1]]
+
+    monkeypatch.setattr(repository, "fetch_all", consultar)
 
 
-def test_ultima_fecha_por_cuenta_incluye_las_4_cuentas_conocidas():
+
+def test_ultima_fecha_por_cuenta_incluye_las_4_cuentas_conocidas(monkeypatch):
+    def consultar(sql):
+        if "CuentasBancarias" in sql:
+            return [{"banco": "BNA", "numeroCuenta": n, "fecha": None}
+                    for n in ("12301640001709", "12301640029280", "6150111899")]
+        return []
+
+    monkeypatch.setattr(repository, "fetch_all", consultar)
     filas = repository.ultima_fecha_por_cuenta()
     claves = {(f["banco"], f["numeroCuenta"]) for f in filas}
     assert ("BNA", "12301640001709") in claves
@@ -150,16 +171,15 @@ def test_ultima_fecha_por_cuenta_incluye_las_4_cuentas_conocidas():
     assert ("Caja Efectivo", "Campo Chica") in claves
 
 
-def test_movimientos_bna_2011_pertenecen_solo_a_la_primera_cuenta():
+def test_movimientos_bna_2011_pertenecen_solo_a_la_primera_cuenta(movimientos_bancarios):
     """US3: dentro de la vigencia de la cuenta 12301640001709 (2010-09→2012-06),
     ningun movimiento BNA deberia pertenecer a otra cuenta."""
     movimientos = repository.get_movimientos_normalizados(date(2011, 1, 1), date(2011, 12, 31))
     bna = [m for m in movimientos if m["banco"] == "BNA"]
-    if bna:
-        assert all(m["numeroCuentaBancaria"] == "12301640001709" for m in bna)
+    assert [m["numeroCuentaBancaria"] for m in bna] == ["12301640001709"]
 
 
-def test_agregacion_no_pierde_ni_duplica_contra_movimientos_crudos():
+def test_agregacion_no_pierde_ni_duplica_contra_movimientos_crudos(movimientos_bancarios):
     """SC-002: el total agregado (antes de separar internos) debe coincidir
     con la suma cruda de movimientos del mismo rango."""
     desde, hasta = date(2026, 7, 1), date(2026, 7, 31)
@@ -170,4 +190,4 @@ def test_agregacion_no_pierde_ni_duplica_contra_movimientos_crudos():
     suma_agregada = round(
         sum(p["totalIngresos"] + p["totalEgresos"] + p["movimientosInternos"]["total"] for p in periodos), 2
     )
-    assert suma_cruda == suma_agregada
+    assert suma_cruda == suma_agregada == 50

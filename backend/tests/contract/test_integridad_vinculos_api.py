@@ -50,5 +50,6 @@ def test_conflicto_de_estado_409(monkeypatch):
         raise lotes.LoteConflicto("Hay reemplazos ambiguos incluidos sin elegir")
 
     monkeypatch.setattr(lotes, "aplicar", conflicto)
+    monkeypatch.setattr("src.features.vinculos.router.fetch_one", lambda *_: {"n": "Usuario de prueba"})
     r = admin.post("/api/integridad-vinculos/lotes/1/aplicar")
     assert r.status_code == 409 and "ambiguos" in r.json()["detail"]

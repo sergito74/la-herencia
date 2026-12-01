@@ -5,6 +5,8 @@ datos reales ya se hizo a mano durante la implementación, ver commit)."""
 
 from __future__ import annotations
 
+import pytest
+
 from fastapi.testclient import TestClient
 
 from src.auth.tokens import crear_token
@@ -172,3 +174,13 @@ def test_031_exceso_mayor_al_2_por_ciento_devuelve_422_y_dentro_advierte(monkeyp
     assert client.post("/api/aplicaciones-pago", json=cuerpo).status_code == 422
     monkeypatch.setattr(repository, "insertar_aplicaciones_con_advertencias", lambda *a: ([7], ["queda $10 por encima"]))
     assert client.post("/api/aplicaciones-pago", json=cuerpo).json()["advertencia"] == "queda $10 por encima"
+
+
+@pytest.fixture(autouse=True)
+def usuario_sintetico(monkeypatch):
+    def buscar_usuario(sql, params):
+        assert "dbo.AuthUsuarios" in sql
+        assert len(params) == 1
+        return {"n": "Usuario de prueba"}
+
+    monkeypatch.setattr("src.features.aplicaciones_pago.router.fetch_one", buscar_usuario)

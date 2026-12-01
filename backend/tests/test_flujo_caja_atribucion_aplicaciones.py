@@ -6,6 +6,8 @@ from __future__ import annotations
 
 from datetime import date
 
+import pytest
+
 from src.features.aplicaciones_pago import repository as aplicaciones_repository
 from src.features.flujo_caja import atribucion, repository
 from src.features.vinculos import cadenas, fuente
@@ -126,3 +128,11 @@ def test_movimiento_sin_aplicacion_posterior_al_corte_es_pendiente(monkeypatch):
     ]
     resultado = repository.atribuir_movimientos(movimientos)
     assert resultado[0]["rubro"] == "Gastos generales varios"
+
+
+@pytest.fixture(autouse=True)
+def sin_reintegros_sisa(monkeypatch):
+    monkeypatch.setattr(repository, "_sisa_reintegros_map", lambda: {})
+    monkeypatch.setattr(atribucion, "construir_indice_ingresos", lambda *_: {})
+    monkeypatch.setattr(fuente, "cargar", lambda: {"vinculos": []})
+    monkeypatch.setattr(repository, "_partes_desde_compras_proveedor", lambda *_: None)

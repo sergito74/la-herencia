@@ -1,11 +1,85 @@
-"""Contract tests for /api/tarjetas-cuenta (034, Historia 1). Solo lectura sobre WC."""
+"""Contratos HTTP de /api/tarjetas-cuenta (034) con movimientos sintéticos."""
 
 from __future__ import annotations
+
+from datetime import date
 
 import httpx
 import pytest
 
+from src.features.tarjetas import repository as tarjetas
+from src.features.tarjetas_cuenta import control_datos, cruces, repository, router
 from src.main import app
+
+
+@pytest.fixture(autouse=True)
+def cuenta_sintetica(monkeypatch):
+    anterior, reciente = date(2024, 12, 20), date(2025, 1, 4)
+    catalogo = {i: {"idTarjeta": i, "nombre": f"Tarjeta {i}", "activa": True} for i in range(1, 6)}
+    contactos = {i: 100 + i for i in range(1, 5)}
+    filas = [
+        {"Fecha": fecha, "Origen": origen, "IdOrigen": id_origen, "Deuda": deuda, "Credito": credito}
+        for fecha, origen, id_origen, deuda, credito in (
+            (anterior, "Tarjeta consumo", 1, 100, 0),
+            (anterior, "Tarjeta cargo", 100, 5, 0),
+            (reciente, "Banco Nacion", 18093, 0, 40),
+            (reciente, "Tarjeta devolución", 1, 0, 10),
+        )
+    ]
+    monkeypatch.setattr(tarjetas, "get_tarjetas", lambda *args: list(catalogo.values()))
+    monkeypatch.setattr(tarjetas, "get_tarjeta", catalogo.get)
+    monkeypatch.setattr(tarjetas, "get_id_contacto_tarjeta", contactos.get)
+    monkeypatch.setattr(repository, "_cargar_vista", lambda contacto, hasta: [f for f in filas if f["Fecha"] <= hasta])
+    monkeypatch.setattr(repository, "_cargar_resumenes", lambda *args: ({1: anterior}, {1: "S1"}))
+    monkeypatch.setattr(repository, "_cargar_pagos", lambda *args: ({("BNA", 18093): 1}, {}))
+    monkeypatch.setattr(repository, "_cargar_consumos", lambda *args: {1: {"idResumen": 1, "importe": 100}})
+    monkeypatch.setattr(repository, "_contactos_anteriores", lambda *args: {})
+    monkeypatch.setattr(repository, "get_compensaciones", lambda *args: {1: {"saldoPendiente": 55}})
+    monkeypatch.setattr(repository, "fetch_all", lambda *args: [
+        {"c": contacto, "deuda": 105, "credito": 50, "ultimo": reciente} for contacto in contactos.values()
+    ])
+
+    def insumos_control():
+        return dict(
+            hoy=reciente,
+            tarjetas=[{**tarjeta, "idContacto": contactos.get(i)} for i, tarjeta in catalogo.items()],
+            contactosTarjeta=set(contactos.values()),
+            pagos=[dict(idPago=1, idTarjeta=4, idResumen=1, fecha=reciente, importe=40,
+                        medio="bna", idMovimientoOrigen=7, importeMovimiento=-40, contactoMovimiento=200)],
+            movimientosTarjeta=[], debitosTarjeta=[], creditosSinContacto=[],
+            crucesVigentes={("bna", 9426)}, resumenes=[], consumos=[], saldos=[],
+        )
+
+    cruce = dict(idCruce=1, tipo="devolucion-debito", idTarjeta=4, medioOrigen="bna",
+                 idMovimientoOrigen=9426, medioDestino="bna", idMovimientoDestino=18093,
+                 importe=10, sugerido=False, usuario="Auditoria 052", fecha=reciente, deshecho=False)
+
+    def filas_cruces(sql, params=()):
+        if "FROM dbo.TarjetasCruces" in sql:
+            return [cruce]
+        if "Movimientos BNA" in sql and " = 0" in sql:
+            return [{"id": 9426, "fecha": reciente, "importe": 10, "concepto": "Devolución"}]
+        if "Movimientos BNA" in sql and " IN " in sql:
+            return [{"id": 18093, "fecha": reciente, "importe": 10, "concepto": "Pago", "c": 104}]
+        assert "dbo.[Movimientos" in sql
+        return []
+
+    def movimiento(medio, identificador):
+        if identificador == 9426:
+            return {"medio": medio, "idMovimiento": identificador}
+        return None
+
+    def escritura_inesperada(*args, **kwargs):
+        pytest.fail("El contrato no debe escribir en la base")
+
+    monkeypatch.setattr(control_datos, "cargar_control", insumos_control)
+    monkeypatch.setattr(cruces, "_vigentes", lambda *args: [{"MedioOrigen": "bna", "IdMovimientoOrigen": 9426}])
+    monkeypatch.setattr(cruces, "fetch_all", filas_cruces)
+    monkeypatch.setattr(cruces, "fetch_one", lambda *args: None)
+    monkeypatch.setattr(cruces, "_movimiento", movimiento)
+    monkeypatch.setattr(router, "fetch_one", lambda *args: {"n": "Auditoria 052"})
+    monkeypatch.setattr(cruces, "execute_insert_returning_id", escritura_inesperada)
+    monkeypatch.setattr(cruces, "execute_write", escritura_inesperada)
 
 
 @pytest.fixture
@@ -71,10 +145,10 @@ async def test_exportar_devuelve_xlsx():
 async def test_control_casos_conocidos_y_filtros():
     b = (await _get("/api/tarjetas-cuenta/control")).json()
     assert sum(b["resumenPorCategoria"].values()) == len(b["hallazgos"])
-    # la devolución BNA 9426 de AgroNacion se cruzó el 06/10/2026 (cruce #1): ya no se informa
+    # La devolución sintética ya tiene cruce vigente.
     assert not any(h["categoria"] == "devolucion-sin-cruzar" and h["idMovimiento"] == 9426 for h in b["hallazgos"])
     uno = (await _get("/api/tarjetas-cuenta/control?categoria=pago-en-proveedor")).json()
-    assert {h["categoria"] for h in uno["hallazgos"]} <= {"pago-en-proveedor"}
+    assert {h["categoria"] for h in uno["hallazgos"]} == {"pago-en-proveedor"}
     assert uno["resumenPorCategoria"] == b["resumenPorCategoria"]
     visa = (await _get("/api/tarjetas-cuenta/control?idTarjeta=4")).json()
     assert all(h["idTarjeta"] == 4 for h in visa["hallazgos"])
@@ -104,7 +178,7 @@ async def test_sugerencias_de_cruce_traen_los_casos_conocidos():
 
 @pytest.mark.anyio
 async def test_alta_de_cruce_rechaza_sin_escribir():
-    # importes distintos: la devolución 9426 no puede cruzarse con un débito menor
+    # La devolución ya pertenece a un cruce vigente.
     r = await _post("/api/tarjetas-cuenta/cruces", {"tipo": "devolucion-debito", "idTarjeta": 4, "origen": {"medio": "bna", "idMovimiento": 9426},
                                                     "destino": {"medio": "bna", "idMovimiento": 18093}})
     assert r.status_code == 409  # 9426 ya está cruzado (cruce #1)

@@ -104,6 +104,8 @@ def test_aprobar_corrida_no_vigente_lanza_error(monkeypatch):
 
 
 def test_cambio_fuente_genera_corrida_nueva_sin_pisar_aprobada(monkeypatch):
+    monkeypatch.setattr(repository, "nombres_cultivos", lambda: {20: "Soja"})
+    monkeypatch.setattr(repository, "nombres_campanias", lambda: {30: "2026/2027"})
     guardadas = []
     monkeypatch.setattr(motor, "calcular_propuesta_insumo", lambda idd: [{"importe": 100.0, "idCultivo": 20, "idCampania": 30}])
     monkeypatch.setattr(repository, "corrida_vigente", lambda idd, origen=None: "corrida-vieja-aprobada")

@@ -25,7 +25,8 @@ def test_sin_cookie_devuelve_401_en_endpoint_cualquiera():
     assert resp.status_code == 401
 
 
-def test_cookie_lectura_permite_get_pero_rechaza_escrituras():
+def test_cookie_lectura_permite_get_pero_rechaza_escrituras(monkeypatch):
+    monkeypatch.setattr("src.features.compras.repository.search_compras", lambda *a, **k: ([], 0))
     token = crear_token(id_usuario=1, rol="Lectura")
     client.cookies.set(COOKIE_NAME, token)
     try:
@@ -61,7 +62,8 @@ def test_cookie_con_exp_vencido_devuelve_401():
         client.cookies.clear()
 
 
-def test_login_y_health_no_requieren_cookie():
+def test_login_y_health_no_requieren_cookie(monkeypatch):
+    monkeypatch.setattr("src.features.auth.router.get_usuario_por_nombre", lambda _: None)
     resp = client.get("/health")
     assert resp.status_code == 200
 

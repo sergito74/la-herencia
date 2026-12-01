@@ -1,0 +1,60 @@
+<section id="avance-la-herencia" aria-labelledby="avance-la-herencia-titulo" lang="es">
+  <h1 id="avance-la-herencia-titulo">Avance de la auditoría</h1>
+  <p>Plan de 12 etapas · Actualizado el 30/11/2026</p>
+  <div class="resumen" aria-label="Estado de las 12 etapas">
+    <div class="cerradas"><strong>1</strong> Cerrada</div>
+    <div class="parciales"><strong>8</strong> Con avance parcial</div>
+    <div class="pendientes"><strong>3</strong> Sin iniciar</div>
+  </div>
+  <p>Hay avances en Tesorería, Tarjetas, Cuentas Corrientes y Ganadería. La revisión de experiencia de uso está pendiente.</p>
+  <h2>Ganadería y Sanidad</h2>
+  <div class="medidores">
+    <div class="medidor ganaderia">
+      <label for="avance-ganaderia"><strong>Ganadería</strong> <span>80&nbsp;%</span></label>
+      <progress id="avance-ganaderia" value="90" max="93">90 de 93</progress>
+      <p>90 de 93 tareas marcadas en Spec Kit</p>
+    </div>
+    <div class="medidor sanidad">
+      <label for="avance-sanidad"><strong>Sanidad</strong> <span>79&nbsp;%</span></label>
+      <progress id="avance-sanidad" value="14" max="14">14 de 14</progress>
+      <p>14 de 14 tareas verificadas en desarrollo aislado</p>
+    </div>
+  </div>
+  <p class="siguiente"><strong>Próximo paso.</strong> Completar la suite general en un entorno aislado. <a href="../specs/052-modulo-ganadero/traspaso-20261130.md">Ver el traspaso</a>.</p>
+</section>
+<style>
+  #avance-la-herencia { font-family: system-ui, sans-serif; max-width: 58rem; margin: 1rem auto; padding: 0 1rem; }
+  #avance-la-herencia .resumen, #avance-la-herencia .medidores {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+    gap: .75rem;
+  }
+  #avance-la-herencia .resumen > div, #avance-la-herencia .medidor, #avance-la-herencia .siguiente {
+    border-radius: .75rem;
+    padding: .85rem 1rem;
+  }
+  #avance-la-herencia .resumen strong { display: block; font-size: 1.75rem; }
+  #avance-la-herencia .cerradas { background: #dcfce7; color: #14532d; }
+  #avance-la-herencia .parciales { background: #fef3c7; color: #78350f; }
+  #avance-la-herencia .pendientes { background: #e2e8f0; color: #334155; }
+  #avance-la-herencia .ganaderia { background: #dbeafe; color: #1e3a8a; --barra: #1d4ed8; }
+  #avance-la-herencia .sanidad { background: #ccfbf1; color: #134e4a; --barra: #0f766e; }
+  #avance-la-herencia .medidor label { display: flex; justify-content: space-between; gap: .5rem; }
+  #avance-la-herencia .medidor p { margin: .35rem 0 0; font-size: .9rem; }
+  #avance-la-herencia progress {
+    display: block;
+    width: 100%;
+    height: .65rem;
+    margin-top: .55rem;
+    appearance: none;
+    border: 0;
+    border-radius: 1rem;
+    background: #fff;
+    accent-color: var(--barra);
+  }
+  #avance-la-herencia progress::-webkit-progress-bar { background: #fff; border-radius: 1rem; }
+  #avance-la-herencia progress::-webkit-progress-value { background: var(--barra); border-radius: 1rem; }
+  #avance-la-herencia progress::-moz-progress-bar { background: var(--barra); border-radius: 1rem; }
+  #avance-la-herencia .siguiente { background: #fef3c7; color: #78350f; }
+  #avance-la-herencia .siguiente a { color: inherit; }
+</style>

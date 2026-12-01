@@ -27,6 +27,9 @@ def mocks(monkeypatch):
         {"idOrden": 162, "fecha": "2026-10-25", "labor": "Pulverizacion terrestre", "lotes": "3A",
          "hectareas": 198.0, "vinculada": False, "tieneOtraFactura": False}])
     monkeypatch.setattr(dc, "reparto", lambda idc, ido=None: [])
+    monkeypatch.setattr(dc, "anulada_por_nc", lambda _: False)
+    monkeypatch.setattr(dc, "confirmada_sin_orden", lambda _: False)
+    monkeypatch.setattr(dc, "datos_factura", lambda _: {"fecha": "2026-10-25", "hectareas": 198.0})
 
     def fijar(idc, ids, usuario):
         if ids == [99]:

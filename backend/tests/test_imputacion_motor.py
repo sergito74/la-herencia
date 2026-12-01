@@ -132,6 +132,7 @@ def test_compra_fuera_de_alcance_no_genera_propuesta(monkeypatch):
 
     monkeypatch.setattr(repository, "det_compra_producto", lambda idc: ID_PRODUCTO)
     monkeypatch.setattr(repository, "vinculos_remito_para_compra", lambda idc: [])
+    monkeypatch.setattr(motor, "calcular_stock", lambda _: {})
     assert motor.calcular_propuesta_insumo(ID_DETALLE_COMPRA) == []
 
 
@@ -153,6 +154,7 @@ def test_diferencia_grande_requiere_intervencion():
 
 
 def test_propuesta_contratista_prorratea_entre_ordenes(monkeypatch):
+    monkeypatch.setattr(repository, "renglones_repartibles", lambda _: [])
     monkeypatch.setattr(repository, "ordenes_vinculadas_a_compra", lambda idc: [10, 11])
     monkeypatch.setattr(
         repository,
@@ -189,6 +191,7 @@ def test_propuesta_contratista_prorratea_entre_ordenes(monkeypatch):
 
 
 def test_propuesta_contratista_orden_sin_cultivo(monkeypatch):
+    monkeypatch.setattr(repository, "renglones_repartibles", lambda _: [])
     monkeypatch.setattr(repository, "ordenes_vinculadas_a_compra", lambda idc: [60])
     monkeypatch.setattr(
         repository,

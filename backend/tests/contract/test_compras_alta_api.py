@@ -14,6 +14,8 @@ import httpx
 import pytest
 
 from src.features.compras import repository, repository_locks
+from src.features.imputacion import repository as imputacion_repository, tamiz_repository
+from src.features.ordenes import documentos_contratista
 from src.main import app
 
 VALID_BODY = {
@@ -44,6 +46,20 @@ def anyio_backend():
     return "asyncio"
 
 
+@pytest.fixture
+def compra_fuera_del_tamiz(monkeypatch):
+    monkeypatch.setattr(tamiz_repository, "compra_en_alcance", lambda *args, **kwargs: False)
+    monkeypatch.setattr(repository, "get_id_centro_costo_por_nombre", lambda nombre: 1)
+    monkeypatch.setattr(repository, "get_id_destino_por_nombre", lambda nombre: 2)
+    monkeypatch.setattr(repository, "get_id_campania_por_nombre", lambda nombre: 3)
+
+
+@pytest.fixture
+def documentos_tipo_factura(monkeypatch):
+    monkeypatch.setattr(imputacion_repository, "nombre_usuario", lambda *args: "Auditoria 052")
+    monkeypatch.setattr(documentos_contratista, "_tipo", lambda *args: {"tipo": "Factura"})
+
+
 def _fake_totales(lineas, cabecera):
     subtotal = sum(l["cantidad"] * l["precioUnitario"] for l in lineas)
     iva_lineas = sum(l["cantidad"] * l["precioUnitario"] * l["iva"] / 100 for l in lineas)
@@ -70,6 +86,7 @@ def _fake_totales(lineas, cabecera):
 
 
 @pytest.mark.anyio
+@pytest.mark.usefixtures("compra_fuera_del_tamiz")
 async def test_post_compra_alta_exitosa_calcula_totales(client, monkeypatch):
     monkeypatch.setattr(repository, "create_compra", lambda cabecera, lineas, vencimientos: 555)
     monkeypatch.setattr(repository, "calcular_totales", _fake_totales)
@@ -90,6 +107,7 @@ async def test_post_compra_alta_exitosa_calcula_totales(client, monkeypatch):
 
 
 @pytest.mark.anyio
+@pytest.mark.usefixtures("compra_fuera_del_tamiz")
 async def test_post_compra_dolares_calcula_bloque_pesificado(client, monkeypatch):
     monkeypatch.setattr(repository, "create_compra", lambda cabecera, lineas, vencimientos: 556)
     monkeypatch.setattr(repository, "calcular_totales", _fake_totales)
@@ -113,6 +131,7 @@ async def test_post_compra_dolares_sin_tipo_de_cambio_es_400(client, monkeypatch
     monkeypatch.setattr(repository, "create_compra", fake_create)
 
     body = {**VALID_BODY, "moneda": "Dolares"}
+    monkeypatch.setattr(repository, "buscar_documento_duplicado", lambda *a, **kw: None)
     async with httpx.AsyncClient(transport=client, base_url="http://test") as ac:
         response = await ac.post("/api/compras", json=body)
 
@@ -137,6 +156,7 @@ async def test_post_compra_referencia_invalida_es_400(client, monkeypatch):
     monkeypatch.setattr(repository, "create_compra", fake_create)
 
     body = {**VALID_BODY, "lineas": [{**VALID_BODY["lineas"][0], "idRubro": 999999}]}
+    monkeypatch.setattr(repository, "buscar_documento_duplicado", lambda *a, **kw: None)
     async with httpx.AsyncClient(transport=client, base_url="http://test") as ac:
         response = await ac.post("/api/compras", json=body)
 
@@ -272,6 +292,7 @@ async def test_put_compra_inexistente_es_404(client, monkeypatch):
 
 
 @pytest.mark.anyio
+@pytest.mark.usefixtures("compra_fuera_del_tamiz")
 async def test_put_compra_con_lock_valido_recalcula_totales(client, monkeypatch):
     monkeypatch.setattr(repository, "get_compra_cabecera", lambda id_compra: {"idCompra": 1})
     monkeypatch.setattr(repository_locks, "verificar_lock", lambda id_compra, token: True)
@@ -310,6 +331,7 @@ async def test_documento_duplicado_bloquea_alta(client, monkeypatch):
 
 
 @pytest.mark.anyio
+@pytest.mark.usefixtures("compra_fuera_del_tamiz")
 async def test_documento_duplicado_bloquea_edicion_pero_no_contra_si_misma(client, monkeypatch):
     """Al editar, el chequeo de duplicado excluye la propia compra (`excluir_id_compra`)."""
     captured = {}
@@ -524,6 +546,7 @@ async def test_get_documentos_relacionados(client, monkeypatch):
 
 
 @pytest.mark.anyio
+@pytest.mark.usefixtures("documentos_tipo_factura")
 async def test_agregar_documento_relacionado(client, monkeypatch):
     captured = {}
     monkeypatch.setattr(
@@ -551,6 +574,7 @@ async def test_agregar_documento_relacionado_inexistente_es_400(client, monkeypa
 
 
 @pytest.mark.anyio
+@pytest.mark.usefixtures("documentos_tipo_factura")
 async def test_quitar_documento_relacionado(client, monkeypatch):
     captured = {}
     monkeypatch.setattr(

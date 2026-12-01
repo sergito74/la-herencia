@@ -75,6 +75,7 @@ async def test_concurrent_detail_requests_do_not_serialize(client, monkeypatch):
 
     monkeypatch.setattr(repository, "get_compra_cabecera", slow_cabecera)
     monkeypatch.setattr(repository, "get_lineas_compra", slow_lineas)
+    monkeypatch.setattr(repository, "get_vencimientos_compra", lambda _: [])
 
     async with httpx.AsyncClient(transport=client, base_url="http://test") as ac:
         start = time.monotonic()

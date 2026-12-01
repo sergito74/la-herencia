@@ -5,7 +5,8 @@ from datetime import date
 
 import pytest
 
-from src.features.ordenes import repository
+from src.features.ordenes import documentos_contratista, repository
+from src.features.remitos import stock_datos
 from src.features.ordenes.repository import RequiereConfirmacion
 
 
@@ -284,3 +285,17 @@ def test_orden_sin_cultivo_persiste_rubro_y_centro_costos(monkeypatch):
     repository.crear_orden(datos, confirmar=True)
     cab_sql, cab_params = statements[0]([])
     assert "IdRubro" in cab_sql and 7 in cab_params and 3 in cab_params
+
+
+@pytest.fixture(autouse=True)
+def catalogo_y_recalculo_sinteticos(monkeypatch):
+    def buscar_producto(sql, params):
+        assert "dbo.vw_ProductosBase" in sql
+        assert len(params) == 1
+        return {"p": f"Producto {params[0]}", "nombre": f"Producto {params[0]}"}
+
+    monkeypatch.setattr(repository, "fetch_one", buscar_producto)
+    monkeypatch.setattr(stock_datos, "unidades_base", lambda: {100: "LTS"})
+    monkeypatch.setattr(repository, "_recalcular_imputacion_por_productos", lambda _: None)
+    monkeypatch.setattr(repository, "_unidad_base", lambda _: "LTS")
+    monkeypatch.setattr(documentos_contratista, "facturas_de_orden", lambda _: [])

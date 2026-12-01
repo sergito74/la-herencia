@@ -8,6 +8,7 @@ from src.features.resultado_cultivo import costos
 
 
 def _capturar(monkeypatch):
+    monkeypatch.setattr(costos.tamiz_repository, "config", lambda: {"activo": False})
     llamadas = []
     monkeypatch.setattr(costos, "fetch_all", lambda sql, params=(): llamadas.append((sql, params)) or [])
     monkeypatch.setattr(costos.mapeo, "idCultivo_a_destino", lambda i: 7)

@@ -92,6 +92,8 @@ def entorno(monkeypatch, tmp_path):
     monkeypatch.setattr(repository, "autorizacion_vigente", lambda idp: {"fecha": date(2026, 10, 27)} if estado["autorizado"] else None)
     monkeypatch.setattr(repository, "cerrar_corrida", lambda idc, est, **kw: estado.update(cerrada=(est, kw)))
     monkeypatch.setattr(repository, "auditar", lambda *a, **k: None)
+    monkeypatch.setattr(repository, "avance", lambda *a, **k: None)
+    monkeypatch.setattr(repository, "credencial_aceptada", lambda *a, **k: None)
     monkeypatch.setattr(repository, "suspender", lambda idp, motivo: estado.update(suspendido=motivo))
     monkeypatch.setattr(repository, "marcar_rechazada", lambda idc: estado.update(rechazada=True))
     monkeypatch.setattr(repository, "existe_documento", lambda idp, clave: False)

@@ -8,12 +8,18 @@ from __future__ import annotations
 import httpx
 import pytest
 
-from src.features.conciliacion_tesoreria import repository
+from src.features.conciliacion_tesoreria import repository, router
 from src.main import app
 
 
 @pytest.fixture
-def client():
+def client(monkeypatch):
+    def usuario_sintetico(sql, params):
+        assert "FROM dbo.AuthUsuarios WHERE IdUsuario = ?" in sql
+        assert len(params) == 1
+        return {"n": "tesoreria_prueba"}
+
+    monkeypatch.setattr(router, "fetch_one", usuario_sintetico)
     return httpx.ASGITransport(app=app)
 
 
@@ -75,11 +81,18 @@ async def test_post_conciliacion_simple(client, monkeypatch):
     assert body["idConciliacion"] == 88
     assert body["idContacto"] == 42
     assert body["importe"] == 60500.0
+    assert body["usuario"] == "tesoreria_prueba"
 
 
 @pytest.mark.anyio
-async def test_post_conciliacion_tarjetas_responde_400(client):
+async def test_post_conciliacion_tarjetas_responde_400(client, monkeypatch):
     """FR-002: Tarjetas se concilia exclusivamente desde su propio flujo (008/009)."""
+    def contacto_existente(sql, params):
+        assert "FROM dbo.Contactos WHERE IdContacto = ?" in sql
+        assert params == (42,)
+        return {"x": 1}
+
+    monkeypatch.setattr(repository, "fetch_one", contacto_existente)
     response = await _post(
         client, "/api/tesoreria/tarjetas/movimientos/1/conciliacion", {"idContacto": 42, "importe": 100.0}
     )

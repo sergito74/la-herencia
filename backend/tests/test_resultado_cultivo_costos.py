@@ -9,6 +9,7 @@ def test_costos_heredados_sin_destino_mapeado_devuelve_vacio(monkeypatch):
 
 
 def test_costos_heredados_respeta_signo(monkeypatch):
+    monkeypatch.setattr(costos.tamiz_repository, "config", lambda: {"activo": False})
     monkeypatch.setattr(costos.mapeo, "idCultivo_a_destino", lambda idc: 6)
 
     def fake_fetch_all(sql, params=()):
@@ -24,6 +25,7 @@ def test_costos_heredados_respeta_signo(monkeypatch):
 
 
 def test_maquinaria_usa_estimado_manual_y_no_duplica_lote_por_insumo(monkeypatch):
+    monkeypatch.setattr(costos.tamiz_repository, "config", lambda: {"activo": False})
     def fake(sql, params=()):
         if "Ordenes_Trabajo_Distrib d" in sql:
             return [dict(idOrdenInsumo=i, idOrdenTrabajo=501, idProducto=100,

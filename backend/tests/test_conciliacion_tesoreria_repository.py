@@ -229,23 +229,15 @@ def test_aplicar_conciliacion_rechaza_movimiento_con_traspaso_interno_activo(mon
 # --- Esquema real (solo lectura contra WC) --------------------------------
 
 
-def test_vista_cuenta_corriente_expone_la_rama_de_conciliacion_tesoreria():
-    """Lectura real de solo-lectura contra WC (sin insertar nada): confirma
-    que vw_MovimientosCuenta_Base compila con la rama nueva y resuelve sus
-    columnas/tipos sin error (T004-T006 ya aplicados contra WC — ver
-    scripts/crear_tabla_conciliaciones_tesoreria.py). No asume que la tabla
-    esté vacía: desde que la funcionalidad se usa en producción (primeras
-    conciliaciones reales confirmadas 2026-09-29), puede haber filas."""
-    from src.db.connection import fetch_all
-
-    filas = fetch_all(
-        "SELECT TOP 5 Fecha, IdContacto, [Razon Social], Documento, [Nro Documento], Deuda, Credito, Origen, IdOrigen "
-        "FROM dbo.vw_MovimientosCuenta_Base WHERE Origen = 'Conciliación Tesorería'"
-    )
-    for fila in filas:
-        assert fila["Documento"] == "Conciliación Tesorería"
-        assert fila["IdContacto"] is not None
-        assert (fila["Deuda"] or 0) > 0 or (fila["Credito"] or 0) > 0
+def test_vista_cuenta_corriente_expone_la_rama_de_conciliacion_tesoreria(consulta_vista_cuenta):
+    filas = consulta_vista_cuenta("""
+        SELECT IdContacto, Documento, Deuda, Credito, IdOrigen
+        FROM dbo.vw_MovimientosCuenta_Base WHERE Origen = N'Conciliación Tesorería'
+    """)
+    assert filas == [{
+        "IdContacto": 315, "Documento": "Conciliación Tesorería",
+        "Deuda": 300, "Credito": 0, "IdOrigen": 1,
+    }]
 
 
 @pytest.fixture(autouse=True)

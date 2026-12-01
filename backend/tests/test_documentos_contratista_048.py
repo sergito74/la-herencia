@@ -10,6 +10,7 @@ from src.features.ordenes import documentos_contratista as dc
 
 def _reparto_base(monkeypatch, neto=1000.0, ordenes=(10, 11), dist=None, rubro_orden=None):
     monkeypatch.setattr(imp_repo, "ordenes_vinculadas_a_compra", lambda idc: list(ordenes))
+    monkeypatch.setattr(imp_repo, "renglones_repartibles", lambda _: [])
     monkeypatch.setattr(imp_repo, "total_neto_compra",
                         lambda idc: {"moneda": "Pesos", "tipoDeCambio": None, "tipoDocumento": "Factura", "neto": neto})
     monkeypatch.setattr(imp_repo, "orden_trabajo_info",
@@ -57,6 +58,7 @@ def test_nc_replica_proporciones_en_negativo(monkeypatch):
 
 def test_nc_sin_factura_con_reparto_no_imputa(monkeypatch):
     monkeypatch.setattr(imp_repo, "factura_de_nota", lambda idnc: None)
+    monkeypatch.setattr(imp_repo, "total_neto_compra", lambda _: {"neto": 100})
     assert motor.evaluar_nota_relacionada(900) == []
 
 

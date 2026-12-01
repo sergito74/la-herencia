@@ -4,6 +4,8 @@ test_aplicaciones_pago_endpoints.py)."""
 
 from __future__ import annotations
 
+import pytest
+
 from fastapi.testclient import TestClient
 
 from src.auth.tokens import crear_token
@@ -139,3 +141,13 @@ def test_descartar_candidato(monkeypatch):
     assert response.status_code == 200
     assert response.json() == {"ok": True}
     assert llamado == {"origen": "Galicia", "idOrigen": 2633, "idContactoSugerido": 575}
+
+
+@pytest.fixture(autouse=True)
+def usuario_sintetico(monkeypatch):
+    def buscar_usuario(sql, params):
+        assert "dbo.AuthUsuarios" in sql
+        assert len(params) == 1
+        return {"n": "Usuario de prueba"}
+
+    monkeypatch.setattr("src.features.reasignacion_contacto.router.fetch_one", buscar_usuario)

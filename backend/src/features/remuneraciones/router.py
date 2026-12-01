@@ -10,7 +10,8 @@ from __future__ import annotations
 import mimetypes
 from datetime import date
 from decimal import Decimal
-from pydantic import BaseModel
+from typing import Literal
+from pydantic import BaseModel, Field
 
 from fastapi import APIRouter, HTTPException, Query, UploadFile
 from fastapi.responses import FileResponse
@@ -165,11 +166,15 @@ async def consultar_adicional(id_salario: int):
     return dato
 
 
+class GuardarAdicionalRequest(BaseModel):
+    redondeo: Decimal | None = Field(default=None, max_digits=18, decimal_places=2)
+
+
 @router.post("/{id_salario}/adicional")
-async def guardar_adicional(id_salario: int, request: Request):
+async def guardar_adicional(id_salario: int, request: Request, body: GuardarAdicionalRequest | None = None):
     try:
         usuario=str(getattr(request.state,"usuario",{}).get("idUsuario","sistema"))
-        dato=await run_in_threadpool(adicional.guardar,id_salario,usuario)
+        dato=await run_in_threadpool(adicional.guardar,id_salario,usuario,body.redondeo if body else None)
     except ValueError as exc:
         raise HTTPException(409,str(exc)) from exc
     if dato is None:
@@ -199,7 +204,7 @@ async def actualizar_liquidacion(id_salario: int, body: NuevaLiquidacionRequest)
 
 class PagoCajaAdicionalRequest(BaseModel):
     fecha: date
-    cuenta: str = "B"
+    cuenta: Literal["A", "B"] = "B"
 
 
 @router.post("/{id_salario}/adicional/pago-caja")
@@ -218,11 +223,22 @@ async def pagar_adicional_caja(id_salario: int, body: PagoCajaAdicionalRequest, 
     return dato
 
 
+@router.put("/{id_salario}/adicional/pago-caja/{id_movimiento}")
+async def editar_pago_adicional_caja(
+    id_salario: int, id_movimiento: int, body: PagoCajaAdicionalRequest, request: Request,
+):
+    usuario = str(getattr(request.state, "usuario", {}).get("idUsuario", "sistema"))
+    try:
+        return await run_in_threadpool(
+            adicional.editar_pago_caja_giamigli, id_salario, id_movimiento, body.fecha, body.cuenta, usuario,
+        )
+    except ValueError as exc:
+        raise HTTPException(409, str(exc)) from exc
+
+
 # ---- 18/11/2026: un solo pago para una o varias liquidaciones del mismo empleado ----
-from typing import Literal  # noqa: E402
 
 from fastapi import Request  # noqa: E402
-from pydantic import Field  # noqa: E402
 
 
 

@@ -1,6 +1,8 @@
 """Resultado por Cultivo/Campaña y consolidado de Campaña (resultado.py),
 sin tocar la base real."""
 
+import pytest
+
 from src.features.resultado_cultivo import resultado
 
 
@@ -143,3 +145,16 @@ def test_costo_dolares_faltante_se_declara_incompleto(monkeypatch):
     monkeypatch.setattr(resultado, "cantidad_cosechada", lambda *_: None)
     monkeypatch.setattr(resultado, "venta_neta", lambda *_: {"pesos": 0, "dolares": 0})
     assert resultado.resultado_cultivo(1, 32)["costeoDolaresIncompleto"] is True
+
+
+@pytest.fixture(autouse=True)
+def sin_ingresos_o_costos_adicionales(monkeypatch):
+    def sin_importe(*args):
+        return {"pesos": 0.0, "dolares": 0.0}
+
+    monkeypatch.setattr(resultado, "_costo_silo", sin_importe)
+    monkeypatch.setattr(resultado, "recupero_seguro", sin_importe)
+    monkeypatch.setattr(
+        resultado, "_no_liquidado",
+        lambda *_: {"pesos": 0.0, "dolares": 0.0, "kg": 0, "porcentaje": None, "estado": None},
+    )

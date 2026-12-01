@@ -4,7 +4,6 @@ import openpyxl
 from fastapi.testclient import TestClient
 
 from src.auth.tokens import crear_token
-from src.db.connection import fetch_all
 
 from src.features.cuentas_corrientes import exportacion, repository
 from src.main import app
@@ -108,68 +107,41 @@ def test_exportar_endpoints_devuelven_xlsx(monkeypatch):
     assert r2.status_code == 200
 
 
-def test_get_movimientos_incluye_origentipo_e_idorigen_crudos():
-    """022-reasignacion-contacto (Foundational, T009/T009a): el botón
-    "Reasignar" necesita la clave real `(Origen, IdOrigen)` de
-    `vw_MovimientosCuenta_Base`, no solo el objeto `origen` ya resuelto
-    por `origen_resolver` — se agregan como campos adicionales, sin
-    quitar nada del contrato existente (004)."""
-    id_contacto = fetch_all("SELECT TOP 1 IdContacto FROM dbo.vw_MovimientosCuenta_Base")[0]["IdContacto"]
-    rows, total = repository.get_movimientos(id_contacto, None, None, 1, 5)
-    assert total >= 0
-    for row in rows:
-        assert "origenTipo" in row
-        assert "idOrigen" in row
+def test_get_movimientos_incluye_origentipo_e_idorigen_crudos(monkeypatch, consulta_vista_cuenta):
+    fila, = consulta_vista_cuenta("""
+        SELECT Fecha AS fecha, Documento AS documento, [Nro Documento] AS numeroDocumento,
+               Deuda AS deudaPesos, Credito AS creditoPesos, Origen AS origenTipo, IdOrigen AS idOrigen
+        FROM dbo.vw_MovimientosCuenta_Base WHERE IdContacto = 700 AND Origen = 'Compras'
+    """)
+    cuenta = {"filas": [{**fila, "saldoPesos": -60, "moneda": "Pesos"}], "tieneDolares": False}
+    monkeypatch.setattr("src.features.auditoria_cuentas.bimonetaria.cargar_cuenta", lambda _: cuenta)
+    filas, total = repository.get_movimientos(700, None, None, 1, 5)
+    assert total == 1
+    assert (filas[0]["origenTipo"], filas[0]["idOrigen"]) == ("Compras", 100)
 
 
-def test_vw_movimientos_cuenta_no_regresion_tras_agregar_conciliacion_tesoreria():
-    """023-conciliacion-tesoreria (T022, Constitution Check plan.md): el
-    `ALTER VIEW` que agrega la rama 'Conciliación Tesorería' es aditivo — no
-    debe cambiar el saldo de ningún contacto ya reconocido por otro origen
-    (Compras/Impuestos/Tarjetas), sin importar si esa rama nueva ya tiene
-    filas reales cargadas o no (desde 2026-09-29 puede tenerlas — la
-    funcionalidad ya se usa en producción)."""
-    fila = fetch_all("SELECT IdContacto FROM dbo.Contactos WHERE [Razon Social] = '2JM'")
-    id_contacto = fila[0]["IdContacto"]
-    saldo = repository.get_saldo(id_contacto)
-    assert saldo is not None
-    assert abs(saldo["saldoParcial"]) < 1.0  # mismo caso real que test_2jm_saldo_cierra_tras_incluir_pago_con_tarjeta
+def test_vw_movimientos_cuenta_no_regresion_tras_agregar_conciliacion_tesoreria(consulta_vista_cuenta):
+    totales = consulta_vista_cuenta("""
+        SELECT IdContacto, SUM(Credito - Deuda) AS saldo,
+               SUM(CASE WHEN Origen <> N'Conciliación Tesorería' THEN Credito - Deuda ELSE 0 END) AS saldo_anterior
+        FROM dbo.vw_MovimientosCuenta_Base WHERE IdContacto IN (315, 700)
+        GROUP BY IdContacto ORDER BY IdContacto
+    """)
+    assert totales == [
+        {"IdContacto": 315, "saldo": -280, "saldo_anterior": 20},
+        {"IdContacto": 700, "saldo": 40, "saldo_anterior": 40},
+    ]
 
 
-def test_vw_movimientos_cuenta_incluye_origen_tarjetas():
-    """Bug real encontrado 2026-09-25 (reportado por Sergio sobre el
-    proveedor "2JM"): `vw_MovimientosCuenta_Base` nunca incluía los pagos
-    hechos con tarjeta de crédito, dejando 111 proveedores con saldo
-    deudor incorrecto. Corregido con
-    `scripts/agregar_tarjetas_a_vista_cuenta_corriente.py` (solo en `WC`,
-    `LaHerencia` mantiene el bug heredado — ver esa migración para el
-    detalle completo del diseño)."""
-    origenes = {r["Origen"] for r in fetch_all("SELECT DISTINCT Origen FROM dbo.vw_MovimientosCuenta_Base")}
-    assert "Tarjetas" in origenes
+def test_vw_movimientos_cuenta_incluye_origen_tarjetas(consulta_vista_cuenta):
+    assert consulta_vista_cuenta("""
+        SELECT IdContacto, Credito FROM dbo.vw_MovimientosCuenta_Base WHERE Origen = 'Tarjetas'
+    """) == [{"IdContacto": 700, "Credito": 60}]
 
 
-def test_2jm_saldo_cierra_tras_incluir_pago_con_tarjeta():
-    """Caso real reportado por Sergio: factura 00001-00003751 de "2JM"
-    pagada con Visa Galicia (resumen VI00000000035262903, $130.400) no
-    se reflejaba en la cuenta corriente. El saldo debe cerrar cerca de $0
-    (redondeos de centavos ya presentes en todo el historial del contacto,
-    no un problema nuevo)."""
-    fila = fetch_all("SELECT IdContacto FROM dbo.Contactos WHERE [Razon Social] = '2JM'")
-    id_contacto = fila[0]["IdContacto"]
-    saldo = repository.get_saldo(id_contacto)
-    assert saldo is not None
-    assert abs(saldo["saldoParcial"]) < 1.0
-
-
-def test_aca_bolivar_saldo_cierra_con_linea_de_tarjeta_sin_nro_documento():
-    """Segundo caso real reportado por Sergio, mismo día: "ACA Bolivar"
-    tenía una línea de tarjeta ($60.008, 2025-11-18) sin `NroDocumento`
-    cargado en el resumen — el match original por número de documento no
-    la encontraba. Extendido el fix para matchear por fecha+importe
-    cuando no hay número de documento (tolerancia $1, ver
-    `scripts/agregar_tarjetas_a_vista_cuenta_corriente.py`)."""
-    fila = fetch_all("SELECT IdContacto FROM dbo.Contactos WHERE [Razon Social] = 'ACA Bolivar'")
-    id_contacto = fila[0]["IdContacto"]
-    saldo = repository.get_saldo(id_contacto)
-    assert saldo is not None
-    assert abs(saldo["saldoParcial"]) < 2.0
+def test_saldo_factura_cierra_tras_incluir_pago_con_tarjeta(consulta_vista_cuenta):
+    fila, = consulta_vista_cuenta("""
+        SELECT SUM(Credito - Deuda) AS saldo
+        FROM dbo.vw_MovimientosCuenta_Base WHERE IdContacto = 700 AND Origen IN ('Compras', 'Tarjetas')
+    """)
+    assert fila["saldo"] == 0

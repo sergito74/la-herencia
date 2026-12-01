@@ -31,6 +31,9 @@ def test_pago_en_caja_es_pago_al_empleado_no_gasto():
 
 
 def test_un_solo_asiento_del_socio(monkeypatch):
+    monkeypatch.setattr("src.features.cuentas_socios.repository.fetch_one", lambda *_: {"x": 1})
+    monkeypatch.setattr("src.features.cuentas_socios.valuacion.a_fecha",
+                        lambda *_: {"importeUSD": 0.15, "importeKgCarne": 0.05})
     from types import SimpleNamespace
 
     monkeypatch.setattr(pagos, "liquidaciones", lambda ids: [

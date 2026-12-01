@@ -54,6 +54,9 @@ class RepoFalso:
         self.credenciales[idc]["blob"] = cifrado.cifrar(clave, cifrado.aad_clave(idc))
         return 1
 
+    def levantar_suspension_credencial(self, idc):
+        return []
+
     # portales
     def existe_nombre_portal(self, nombre, excepto=None):
         return any(p["nombre"] == nombre and p["idPortal"] != excepto for p in self.portales.values())

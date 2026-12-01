@@ -102,6 +102,7 @@ def test_sql_parametriza_percepcion_iva_independiente_de_iibb(operacion, valor):
 @pytest.mark.anyio
 async def test_post_put_get_conservan_percepciones_separadas(monkeypatch):
     almacen = {}
+    monkeypatch.setattr("src.features.imputacion.tamiz.repo.compra_en_alcance", lambda _: False)
 
     def guardar(cabecera, lineas, vencimientos):
         almacen.update(idCompra=123, **cabecera)

@@ -22,6 +22,7 @@ def escrito(monkeypatch):
     monkeypatch.setattr(repo, "execute_write_transaction", lambda fs: out.extend(f([]) for f in fs))
     monkeypatch.setattr(repo, "_recalcular_imputacion_por_productos", lambda _ids: None)
     monkeypatch.setattr(repo, "reparto_por_cultivo", lambda _id: [])
+    monkeypatch.setattr("src.features.ordenes.documentos_contratista.facturas_de_orden", lambda _: [])
     return out
 
 

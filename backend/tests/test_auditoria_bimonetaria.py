@@ -53,7 +53,23 @@ def test_cuenta_solo_en_pesos_no_cambia():
     assert not r["tieneDolares"] and r["saldoPesos"] == -600.0 and [f["saldoPesos"] for f in r["filas"]] == [-1000.0, -600.0]
 
 
-def test_arpov_en_la_base_real_cierra_en_pesos():
+def _cuentas_sinteticas(monkeypatch):
+    filas = {
+        454: [_fila(date(2021, 8, 1), "Factura", "F", 10, 0, "Compras", 1),
+              _fila(date(2021, 8, 17), "Pago", "P", 0, 1000, "Galicia", 3)],
+        450: [_fila(date(2021, 8, 1), "Factura", "G", 25, 0, "Compras", 2)],
+    }
+    compras = {1: {"moneda": "Dolares", "tc": 100, "ajusta": False},
+               2: {"moneda": "Pesos", "tc": 1, "ajusta": False}}
+    monkeypatch.setattr(b, "_vista_en_memoria", lambda *_: (filas, compras, {}))
+    monkeypatch.setattr(b, "_VISTA", {})
+    monkeypatch.setattr(b, "cotizacion_bna", lambda: b.CotizacionBNA(SERIE))
+    monkeypatch.setattr(b, "cuentas_con_tc_pactado", set)
+    monkeypatch.setattr(b, "cuentas_usd_tc_comprobante", set)
+
+
+def test_pago_en_pesos_cierra_factura_en_dolares(monkeypatch):
+    _cuentas_sinteticas(monkeypatch)
     r = b.cargar_cuenta(454)
     assert abs(r["saldoPesos"]) < 1.0 and r["tieneDolares"]
     assert [f["moneda"] for f in r["filas"]] == ["Dolares", "Pesos"]
@@ -79,7 +95,8 @@ def test_saldo_que_gobierna_es_el_de_la_moneda():
     assert r["gobierna"] == "Dolares" and r["saldoGobierna"] == r["saldoDolares"]
 
 
-def test_cargar_varias_cuentas_da_lo_mismo_que_una_por_una():
+def test_cargar_varias_cuentas_da_lo_mismo_que_una_por_una(monkeypatch):
+    _cuentas_sinteticas(monkeypatch)
     varias = b.cargar_cuentas([454, 450])
     for i in (454, 450):
         una = b.cargar_cuenta(i)

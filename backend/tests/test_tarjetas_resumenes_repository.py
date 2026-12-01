@@ -43,40 +43,27 @@ def test_saldo_pendiente_impuesto_inexistente_rechaza(monkeypatch):
 # --- T009/T021: buscar_documentos incluye Impuestos, sin romper Compras --
 
 
-def test_buscar_documentos_organismos_reales_devuelve_resultados():
-    """SC-004: los 4 organismos reales conocidos (WC, 2026-09-29) son
-    encontrables por el buscador."""
-    for organismo in ("AFIP", "ARBA", "Municipalidad", "UATRE"):
-        resultados = repository.buscar_documentos(organismo)
-        assert len(resultados) > 0, f"sin resultados para {organismo}"
-        assert any(d["origen"] == "Impuestos" for d in resultados), (
-            f"sin resultados de Impuestos para {organismo} (puede haber resultados de Compras mezclados)"
-        )
+@pytest.fixture
+def documentos_sinteticos(monkeypatch, consulta_vista_cuenta):
+    monkeypatch.setattr(repository, "fetch_all", consulta_vista_cuenta)
+    monkeypatch.setattr(repository.documentos_compartidos, "totales_imputados", lambda _: {})
 
 
-def test_buscar_documentos_nunca_incluye_impuesto_sin_organismo():
-    """FR-006 — verificado contra WC real: ningún resultado de Impuestos
-    corresponde a una fila con IdOrganismo nulo (la propia consulta ya lo
-    filtra; acá se confirma que no hay forma de colarlo buscando texto
-    vacío/comodín)."""
-    resultados = repository.buscar_documentos("a")
-    impuestos_sin_organismo = fetch_all(
-        "SELECT IdImpuesto FROM dbo.Impuestos WHERE IdOrganismo IS NULL"
-    )
-    ids_sin_organismo = {r["IdImpuesto"] for r in impuestos_sin_organismo}
-    for d in resultados:
-        if d["origen"] == "Impuestos":
-            assert d["idImpuesto"] not in ids_sin_organismo
+def test_buscar_documentos_por_organismo(documentos_sinteticos):
+    resultados = repository.buscar_documentos("Organismo")
+    assert [(d["origen"], d["idImpuesto"], d["saldoPendiente"]) for d in resultados] == [("Impuestos", 10, 500)]
 
 
-def test_buscar_documentos_compras_sigue_igual_que_antes():
-    """FR-007/US2: un proveedor real de Compras sigue devolviendo
-    resultados con origen 'Compras', mismos campos de siempre."""
-    resultados = repository.buscar_documentos("Primor")
-    assert len(resultados) > 0
-    assert all(d["origen"] == "Compras" for d in resultados)
-    assert all(d["idImpuesto"] is None for d in resultados)
-    assert all(d["saldoPendiente"] is not None for d in resultados)  # 026: saldo compartido
+def test_buscar_documentos_nunca_incluye_impuesto_sin_organismo(documentos_sinteticos):
+    assert repository.buscar_documentos("T-2") == []
+    assert {d["idImpuesto"] for d in repository.buscar_documentos("T-") if d["origen"] == "Impuestos"} == {10}
+
+
+def test_buscar_documentos_compras_sigue_igual_que_antes(documentos_sinteticos):
+    resultados = repository.buscar_documentos("Proveedor sintético")
+    assert [(d["origen"], d["idCompra"], d["idImpuesto"], d["saldoPendiente"]) for d in resultados] == [
+        ("Compras", 101, None, 100),
+    ]
 
 
 # --- T011a: saldo pendiente en cero no debe reaparecer ---------------------

@@ -33,6 +33,7 @@ def test_columnas_en_el_orden_actual_mas_las_dos_nuevas():
 
 
 def test_fuera_de_alcance_una_fila_como_hoy(monkeypatch):
+    monkeypatch.setattr(L, "_reparto_ordenes", lambda: ({}, set()))
     monkeypatch.setattr(L, "_renglones", lambda: [_base()])
     monkeypatch.setattr(L, "_fracciones", lambda: {})
     filas = L.armar_filas()
@@ -40,6 +41,7 @@ def test_fuera_de_alcance_una_fila_como_hoy(monkeypatch):
 
 
 def test_glifosato_tres_filas_que_suman_el_total(monkeypatch):
+    monkeypatch.setattr(L, "_reparto_ordenes", lambda: ({}, set()))
     monkeypatch.setattr(L, "_renglones", lambda: [_base(destinoTamiz="CultivoStock", total=1_000_000.01)])
     monkeypatch.setattr(L, "_fracciones", lambda: {1: [
         _fr(3, "Soja primera", "2026/2027", 200_000, 40), _fr(3, "Soja primera", "2026/2027", 200_000, 40),

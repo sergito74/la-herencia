@@ -138,6 +138,7 @@ async def test_get_resumen_detalle_con_lineas_totalcalculado_signo(client, monke
     ]
     monkeypatch.setattr(repository, "get_resumen_detalle", lambda id_resumen: cabecera)
     monkeypatch.setattr(repository, "get_lineas", lambda id_resumen: lineas)
+    monkeypatch.setattr(repository, "get_pagos", lambda id_resumen: [])
 
     async with httpx.AsyncClient(transport=client, base_url="http://test") as ac:
         response = await ac.get("/api/tarjetas-resumenes/1")
@@ -173,6 +174,7 @@ async def test_get_resumen_detalle_sin_lineas_no_es_error(client, monkeypatch):
     }
     monkeypatch.setattr(repository, "get_resumen_detalle", lambda id_resumen: cabecera)
     monkeypatch.setattr(repository, "get_lineas", lambda id_resumen: [])
+    monkeypatch.setattr(repository, "get_pagos", lambda id_resumen: [])
 
     async with httpx.AsyncClient(transport=client, base_url="http://test") as ac:
         response = await ac.get("/api/tarjetas-resumenes/2")
@@ -188,6 +190,7 @@ async def test_get_resumen_detalle_sin_lineas_no_es_error(client, monkeypatch):
 async def test_post_resumen_con_lineas_totalcalculado(client, monkeypatch):
     monkeypatch.setattr(repository, "create_resumen", lambda cabecera, lineas: 500)
     monkeypatch.setattr(repository, "get_lineas", lambda id_resumen: VALID_BODY["lineas"])
+    monkeypatch.setattr(repository, "get_pagos", lambda id_resumen: [])
     monkeypatch.setattr(repository, "hay_resumen_duplicado", lambda *a, **kw: False)
 
     async with httpx.AsyncClient(transport=client, base_url="http://test") as ac:
@@ -205,6 +208,7 @@ async def test_post_resumen_solo_cabecera(client, monkeypatch):
     body = {**VALID_BODY, "lineas": []}
     monkeypatch.setattr(repository, "create_resumen", lambda cabecera, lineas: 501)
     monkeypatch.setattr(repository, "get_lineas", lambda id_resumen: [])
+    monkeypatch.setattr(repository, "get_pagos", lambda id_resumen: [])
     monkeypatch.setattr(repository, "hay_resumen_duplicado", lambda *a, **kw: False)
 
     async with httpx.AsyncClient(transport=client, base_url="http://test") as ac:
@@ -227,6 +231,7 @@ async def test_post_resumen_sin_campos_requeridos_es_422(client):
 async def test_post_resumen_duplicado_no_bloquea(client, monkeypatch):
     monkeypatch.setattr(repository, "create_resumen", lambda cabecera, lineas: 502)
     monkeypatch.setattr(repository, "get_lineas", lambda id_resumen: VALID_BODY["lineas"])
+    monkeypatch.setattr(repository, "get_pagos", lambda id_resumen: [])
     monkeypatch.setattr(repository, "hay_resumen_duplicado", lambda *a, **kw: True)
 
     async with httpx.AsyncClient(transport=client, base_url="http://test") as ac:
@@ -317,6 +322,7 @@ async def test_put_resumen_con_lock_recalcula_total(client, monkeypatch):
 
     body = {**VALID_BODY, "impuestoSellos": 999.0}
     monkeypatch.setattr(repository, "get_lineas", lambda id_resumen: body["lineas"])
+    monkeypatch.setattr(repository, "get_pagos", lambda id_resumen: [])
 
     async with httpx.AsyncClient(transport=client, base_url="http://test") as ac:
         response = await ac.put("/api/tarjetas-resumenes/1", json=body, headers={"X-Lock-Token": "A"})
@@ -734,6 +740,10 @@ def test_search_resumenes_diferencia_dentro_de_tolerancia_es_conciliado(monkeypa
             else [{"idResumen": 430, "idTarjeta": 4, "tarjeta": "Visa Galicia", "codigo": "507261", "fechaCierre": "2021-10-28", "fechaVencimiento": "2021-11-08"}]
         ),
     )
+    monkeypatch.setattr(repository, "fetch_one", lambda sql, params: {"total": 1})
+    monkeypatch.setattr(repository, "get_compensaciones", lambda tarjeta: {
+        430: {"creditoAplicado": 0, "saldoPendiente": 0,
+              "creditoDisponible": 0, "compensaciones": []}})
     monkeypatch.setattr(repository, "auto_vincular_compras", lambda id_resumen: 0)
     monkeypatch.setattr(repository, "get_resumen_detalle", lambda id_resumen: {"impuestoSellos": 45410.88})
     monkeypatch.setattr(repository, "get_lineas", lambda id_resumen: [])
@@ -747,6 +757,7 @@ def test_search_resumenes_diferencia_dentro_de_tolerancia_es_conciliado(monkeypa
 
 
 def test_search_resumenes_diferencia_fuera_de_tolerancia_es_pendiente(monkeypatch):
+    monkeypatch.setattr(repository, "fetch_one", lambda sql, params: {"total": 1})
     monkeypatch.setattr(
         repository,
         "fetch_all",

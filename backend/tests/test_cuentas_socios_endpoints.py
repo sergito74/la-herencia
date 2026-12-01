@@ -4,6 +4,8 @@ test_aplicaciones_pago_endpoints.py)."""
 
 from __future__ import annotations
 
+import pytest
+
 from fastapi.testclient import TestClient
 
 from src.auth.tokens import crear_token
@@ -104,6 +106,7 @@ def test_anular_movimiento(monkeypatch):
 
 def test_detalle_socio_incluye_saldo_y_movimientos(monkeypatch):
     monkeypatch.setattr(repository, "listar_movimientos", lambda id_socio: [])
+    monkeypatch.setattr(repository, "deuda_actualizada", lambda id_socio: None)
     monkeypatch.setattr(
         repository, "calcular_saldo", lambda id_socio: {"saldoPesos": 0.0, "saldoUSD": 0.0, "saldoKgCarne": 0.0}
     )
@@ -148,3 +151,13 @@ def test_registrar_devolucion(monkeypatch):
     )
     assert response.status_code == 201
     assert response.json()["tipo"] == "Devolucion"
+
+
+@pytest.fixture(autouse=True)
+def usuario_sintetico(monkeypatch):
+    def buscar_usuario(sql, params):
+        assert "dbo.AuthUsuarios" in sql
+        assert len(params) == 1
+        return {"n": "Usuario de prueba"}
+
+    monkeypatch.setattr("src.features.cuentas_socios.router.fetch_one", buscar_usuario)

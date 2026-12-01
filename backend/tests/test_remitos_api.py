@@ -62,7 +62,10 @@ def test_rutas_estaticas_no_se_confunden_con_un_id(monkeypatch):
     monkeypatch.setattr(repository, "facturas_sin_remito", lambda *a, **k: {"items": [], "total": 0, "page": 1, "pageSize": 25})
     assert client.get("/api/remitos").status_code == 200
     assert client.get("/api/remitos/facturas-sin-remito").status_code == 200
-    assert client.get("/api/remitos/catalogos").status_code in (200, 500)  # consulta directa a la base
+    monkeypatch.setattr("src.features.remitos.router.fetch_all", lambda _: [{"id": 1, "nombre": "Campo de prueba"}])
+    respuesta = client.get("/api/remitos/catalogos")
+    assert respuesta.status_code == 200
+    assert respuesta.json()["establecimientos"][0]["nombre"] == "Campo de prueba"
 
 
 def test_confirmacion_pendiente_es_409_y_error_de_negocio_400(monkeypatch):

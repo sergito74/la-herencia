@@ -69,6 +69,9 @@ Este documento es la guía común de trabajo para Claude Code, Codex y cualquier
 
 ## Comunicación
 
+- **Barras de avance en colores visibles en el chat (Sergio, 30/11/2026):** al comienzo de cada actualización e informe de seguimiento, mostrar una barra de emojis por indicador, en líneas separadas. Usar 🟩 para completas o cerradas, 🟨 para parciales y ⬜ para pendientes o sin iniciar. Ejemplo: **Sanidad** 🟩🟩🟩🟩🟩🟩🟩🟩⬜⬜ · 11 de 14 (79 %). Insertar los emojis directamente en el mensaje, con sus recuentos. El tablero HTML puede enlazarse como complemento.
+- Presentar los informes en formato vertical, con títulos breves, un campo por bloque y listas cortas que entren en el ancho del chat. En auditoría, conservar el orden Tarea, Resultado, Hallazgos, Evidencia, Bloqueos y Próxima acción como secciones apiladas. Evitar tablas anchas y filas con campos separados por barras verticales.
+
 - Hablar con el usuario en español claro y coloquial. Explicar términos técnicos con palabras sencillas la primera vez.
 - Informar discrepancias, decisiones asumidas, riesgos concretos y verificaciones realizadas. No esconder incertidumbre ni convertir una inferencia en un hecho.
 

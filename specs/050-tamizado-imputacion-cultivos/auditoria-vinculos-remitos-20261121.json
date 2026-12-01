@@ -1,0 +1,1816 @@
+{
+ "vinculos": [],
+ "productos": [
+  {
+   "IdDetalleCompra": 2141365890,
+   "Factura": "1003-00000331",
+   "Fecha": "2016-07-11",
+   "Texto": "Boral (Sulfentrazone) (Bidon 5 Lts.) Girasol",
+   "IdFormulado hoy": 39071,
+   "Producto hoy": "TRAZONE",
+   "IdFormulado propuesto": 38365,
+   "Producto propuesto": "BORAL"
+  },
+  {
+   "IdDetalleCompra": 2141367085,
+   "Factura": "1003-00000331",
+   "Fecha": "2016-07-11",
+   "Texto": "Boral (Sulfentrazone) (Bidon 5 Lts.)",
+   "IdFormulado hoy": 39071,
+   "Producto hoy": "TRAZONE",
+   "IdFormulado propuesto": 38365,
+   "Producto propuesto": "BORAL"
+  },
+  {
+   "IdDetalleCompra": 2141367292,
+   "Factura": "1003-00000331",
+   "Fecha": "2016-07-11",
+   "Texto": "Boral (Sulfentrazone) (Bidon 5 Lts.)",
+   "IdFormulado hoy": 39071,
+   "Producto hoy": "TRAZONE",
+   "IdFormulado propuesto": 38365,
+   "Producto propuesto": "BORAL"
+  },
+  {
+   "IdDetalleCompra": 2141366349,
+   "Factura": "0149-00003552",
+   "Fecha": "2016-11-08",
+   "Texto": "Kg. Clorimuron",
+   "IdFormulado hoy": 37677,
+   "Producto hoy": "CLORIMUR",
+   "IdFormulado propuesto": 35652,
+   "Producto propuesto": "BACKUP WG"
+  },
+  {
+   "IdDetalleCompra": 2141367323,
+   "Factura": "0149-00003552",
+   "Fecha": "2016-11-08",
+   "Texto": "Kg. Clorimuron",
+   "IdFormulado hoy": 37677,
+   "Producto hoy": "CLORIMUR",
+   "IdFormulado propuesto": 35652,
+   "Producto propuesto": "BACKUP WG"
+  },
+  {
+   "IdDetalleCompra": 2141366418,
+   "Factura": "1003-00000943",
+   "Fecha": "2016-11-15",
+   "Texto": "Paraquat Secafol (Bidon x 10 L.)",
+   "IdFormulado hoy": 35740,
+   "Producto hoy": "ARAQUAT",
+   "IdFormulado propuesto": 36094,
+   "Producto propuesto": "ADAMA ESSENTIALS SECAFOL"
+  },
+  {
+   "IdDetalleCompra": 2141366522,
+   "Factura": "1003-00001969",
+   "Fecha": "2017-04-13",
+   "Texto": "Kg. Clorimuron Spin 25 (Sobre 200 gr.)",
+   "IdFormulado hoy": 37677,
+   "Producto hoy": "CLORIMUR",
+   "IdFormulado propuesto": 36539,
+   "Producto propuesto": "SPIN 25"
+  },
+  {
+   "IdDetalleCompra": 2141366989,
+   "Factura": "1125-00000666",
+   "Fecha": "2017-06-14",
+   "Texto": "Lts. Glifosato La Tijereta Platinum (Bidon x 20 L)",
+   "IdFormulado hoy": 31956,
+   "Producto hoy": "GLIFOSATO LA TIJERETA",
+   "IdFormulado propuesto": 36859,
+   "Producto propuesto": "LA TIJERETA PLATINUM"
+  },
+  {
+   "IdDetalleCompra": 2141367328,
+   "Factura": "1125-00000666",
+   "Fecha": "2017-06-14",
+   "Texto": "Lts. Glifosato La Tijereta Platinum (Bidon x 20 L)",
+   "IdFormulado hoy": 31956,
+   "Producto hoy": "GLIFOSATO LA TIJERETA",
+   "IdFormulado propuesto": 36859,
+   "Producto propuesto": "LA TIJERETA PLATINUM"
+  },
+  {
+   "IdDetalleCompra": 2141367329,
+   "Factura": "1125-00000666",
+   "Fecha": "2017-06-14",
+   "Texto": "Lts. Glifosato La Tijereta Platinum (Bidon x 20 L)",
+   "IdFormulado hoy": 31956,
+   "Producto hoy": "GLIFOSATO LA TIJERETA",
+   "IdFormulado propuesto": 36859,
+   "Producto propuesto": "LA TIJERETA PLATINUM"
+  },
+  {
+   "IdDetalleCompra": 2141367330,
+   "Factura": "1125-00000666",
+   "Fecha": "2017-06-14",
+   "Texto": "Lts. Glifosato La Tijereta Platinum (Bidon x 20 L)",
+   "IdFormulado hoy": 31956,
+   "Producto hoy": "GLIFOSATO LA TIJERETA",
+   "IdFormulado propuesto": 36859,
+   "Producto propuesto": "LA TIJERETA PLATINUM"
+  },
+  {
+   "IdDetalleCompra": 2141367331,
+   "Factura": "1125-00000666",
+   "Fecha": "2017-06-14",
+   "Texto": "Lts. Glifosato La Tijereta Platinum (Bidon x 20 L)",
+   "IdFormulado hoy": 31956,
+   "Producto hoy": "GLIFOSATO LA TIJERETA",
+   "IdFormulado propuesto": 36859,
+   "Producto propuesto": "LA TIJERETA PLATINUM"
+  },
+  {
+   "IdDetalleCompra": 2141367332,
+   "Factura": "1125-00000666",
+   "Fecha": "2017-06-14",
+   "Texto": "Lts. Glifosato La Tijereta Platinum (Bidon x 20 L)",
+   "IdFormulado hoy": 31956,
+   "Producto hoy": "GLIFOSATO LA TIJERETA",
+   "IdFormulado propuesto": 36859,
+   "Producto propuesto": "LA TIJERETA PLATINUM"
+  },
+  {
+   "IdDetalleCompra": 2141367333,
+   "Factura": "1125-00000666",
+   "Fecha": "2017-06-14",
+   "Texto": "Lts. Glifosato La Tijereta Platinum (Bidon x 20 L)",
+   "IdFormulado hoy": 31956,
+   "Producto hoy": "GLIFOSATO LA TIJERETA",
+   "IdFormulado propuesto": 36859,
+   "Producto propuesto": "LA TIJERETA PLATINUM"
+  },
+  {
+   "IdDetalleCompra": 2141367334,
+   "Factura": "1125-00000666",
+   "Fecha": "2017-06-14",
+   "Texto": "Lts. Glifosato La Tijereta Platinum (Bidon x 20 L)",
+   "IdFormulado hoy": 31956,
+   "Producto hoy": "GLIFOSATO LA TIJERETA",
+   "IdFormulado propuesto": 36859,
+   "Producto propuesto": "LA TIJERETA PLATINUM"
+  },
+  {
+   "IdDetalleCompra": 2141367335,
+   "Factura": "1125-00000666",
+   "Fecha": "2017-06-14",
+   "Texto": "Lts. Glifosato La Tijereta Platinum (Bidon x 20 L)",
+   "IdFormulado hoy": 31956,
+   "Producto hoy": "GLIFOSATO LA TIJERETA",
+   "IdFormulado propuesto": 36859,
+   "Producto propuesto": "LA TIJERETA PLATINUM"
+  },
+  {
+   "IdDetalleCompra": 2141367336,
+   "Factura": "1125-00000666",
+   "Fecha": "2017-06-14",
+   "Texto": "Lts. Glifosato La Tijereta Platinum (Bidon x 20 L)",
+   "IdFormulado hoy": 31956,
+   "Producto hoy": "GLIFOSATO LA TIJERETA",
+   "IdFormulado propuesto": 36859,
+   "Producto propuesto": "LA TIJERETA PLATINUM"
+  },
+  {
+   "IdDetalleCompra": 2141366740,
+   "Factura": "0149-00004154",
+   "Fecha": "2017-09-02",
+   "Texto": "Lts. Sulfentrazone",
+   "IdFormulado hoy": 39071,
+   "Producto hoy": "TRAZONE",
+   "IdFormulado propuesto": 38365,
+   "Producto propuesto": "BORAL"
+  },
+  {
+   "IdDetalleCompra": 2141366950,
+   "Factura": "0149-00004524",
+   "Fecha": "2017-11-08",
+   "Texto": "Litros Sulfentrazone",
+   "IdFormulado hoy": 39071,
+   "Producto hoy": "TRAZONE",
+   "IdFormulado propuesto": 38365,
+   "Producto propuesto": "BORAL"
+  },
+  {
+   "IdDetalleCompra": 2141368771,
+   "Factura": "0020-00168812",
+   "Fecha": "2018-10-08",
+   "Texto": "GLIFOSATO PLATINUM X 20 LTS.",
+   "IdFormulado hoy": 33994,
+   "Producto hoy": "FOSATO",
+   "IdFormulado propuesto": 36859,
+   "Producto propuesto": "LA TIJERETA PLATINUM"
+  },
+  {
+   "IdDetalleCompra": 2141368772,
+   "Factura": "0020-00168812",
+   "Fecha": "2018-10-08",
+   "Texto": "GLIFOSATO PLATINUM X 20 LTS.",
+   "IdFormulado hoy": 33994,
+   "Producto hoy": "FOSATO",
+   "IdFormulado propuesto": 36859,
+   "Producto propuesto": "LA TIJERETA PLATINUM"
+  },
+  {
+   "IdDetalleCompra": 2141368773,
+   "Factura": "0020-00168812",
+   "Fecha": "2018-10-08",
+   "Texto": "GLIFOSATO PLATINUM X 20 LTS.",
+   "IdFormulado hoy": 33994,
+   "Producto hoy": "FOSATO",
+   "IdFormulado propuesto": 36859,
+   "Producto propuesto": "LA TIJERETA PLATINUM"
+  },
+  {
+   "IdDetalleCompra": 2141368774,
+   "Factura": "0020-00168812",
+   "Fecha": "2018-10-08",
+   "Texto": "GLIFOSATO PLATINUM X 20 LTS.",
+   "IdFormulado hoy": 33994,
+   "Producto hoy": "FOSATO",
+   "IdFormulado propuesto": 36859,
+   "Producto propuesto": "LA TIJERETA PLATINUM"
+  },
+  {
+   "IdDetalleCompra": 2141368593,
+   "Factura": "0020-00168812",
+   "Fecha": "2018-10-08",
+   "Texto": "CURASEM FLOW SIST.GRANERO X 4.8 LTS",
+   "IdFormulado hoy": 38914,
+   "Producto hoy": "CURASEM",
+   "IdFormulado propuesto": 33922,
+   "Producto propuesto": "FLOW SYSTEMIC GRANERO"
+  },
+  {
+   "IdDetalleCompra": 2141368857,
+   "Factura": "0020-00168812",
+   "Fecha": "2018-10-08",
+   "Texto": "CURASEM FLOW SIST.GRANERO X 4.8 LTS",
+   "IdFormulado hoy": 38914,
+   "Producto hoy": "CURASEM",
+   "IdFormulado propuesto": 33922,
+   "Producto propuesto": "FLOW SYSTEMIC GRANERO"
+  },
+  {
+   "IdDetalleCompra": 2141369081,
+   "Factura": "0020-00168812",
+   "Fecha": "2018-10-08",
+   "Texto": "CURASEM FLOW SIST.GRANERO X 4.8 LTS",
+   "IdFormulado hoy": 38914,
+   "Producto hoy": "CURASEM",
+   "IdFormulado propuesto": 33922,
+   "Producto propuesto": "FLOW SYSTEMIC GRANERO"
+  },
+  {
+   "IdDetalleCompra": 2141368589,
+   "Factura": "0020-00168812",
+   "Fecha": "2018-10-08",
+   "Texto": "SULFENTRAZONE CAPAZ 50% 4 X 5 LTS.",
+   "IdFormulado hoy": 39071,
+   "Producto hoy": "TRAZONE",
+   "IdFormulado propuesto": 33067,
+   "Producto propuesto": "CAPAZ 50 SC "
+  },
+  {
+   "IdDetalleCompra": 2141368798,
+   "Factura": "0020-00183135",
+   "Fecha": "2019-04-03",
+   "Texto": "Lts. COADYUVANTE SILICONADO ARN EBC X 1 LT.",
+   "IdFormulado hoy": 39124,
+   "Producto hoy": "SILICONADO ARN EBC",
+   "IdFormulado propuesto": 38826,
+   "Producto propuesto": "METILADO SILICONADO ARN EBC"
+  },
+  {
+   "IdDetalleCompra": 2141369919,
+   "Factura": "0020-00202518",
+   "Fecha": "2020-02-10",
+   "Texto": "Lts. Sulfentrazone Capaz 50 SC",
+   "IdFormulado hoy": 39071,
+   "Producto hoy": "TRAZONE",
+   "IdFormulado propuesto": 33067,
+   "Producto propuesto": "CAPAZ 50 SC "
+  },
+  {
+   "IdDetalleCompra": 2141370265,
+   "Factura": "1125-00002786",
+   "Fecha": "2020-01-23",
+   "Texto": "Lts. Glifosato Sniper",
+   "IdFormulado hoy": 33994,
+   "Producto hoy": "FOSATO",
+   "IdFormulado propuesto": 34028,
+   "Producto propuesto": "SNIPER TM"
+  },
+  {
+   "IdDetalleCompra": 2141370270,
+   "Factura": "1125-00002786",
+   "Fecha": "2020-01-23",
+   "Texto": "Lts. Glifosato Sniper",
+   "IdFormulado hoy": 33994,
+   "Producto hoy": "FOSATO",
+   "IdFormulado propuesto": 34028,
+   "Producto propuesto": "SNIPER TM"
+  },
+  {
+   "IdDetalleCompra": 2141370271,
+   "Factura": "1125-00002786",
+   "Fecha": "2020-01-23",
+   "Texto": "Lts. Glifosato Sniper",
+   "IdFormulado hoy": 33994,
+   "Producto hoy": "FOSATO",
+   "IdFormulado propuesto": 34028,
+   "Producto propuesto": "SNIPER TM"
+  },
+  {
+   "IdDetalleCompra": 2141370849,
+   "Factura": "0020-00215282",
+   "Fecha": "2020-06-25",
+   "Texto": "Lts. Glifosato FULL II SIGMA",
+   "IdFormulado hoy": 33994,
+   "Producto hoy": "FOSATO",
+   "IdFormulado propuesto": 39023,
+   "Producto propuesto": "GLIFOSATO FULL SIGMA"
+  },
+  {
+   "IdDetalleCompra": 2141371062,
+   "Factura": "0020-00215282",
+   "Fecha": "2020-06-25",
+   "Texto": "Lts. Glifosato FULL II SIGMA",
+   "IdFormulado hoy": 33994,
+   "Producto hoy": "FOSATO",
+   "IdFormulado propuesto": 39023,
+   "Producto propuesto": "GLIFOSATO FULL SIGMA"
+  },
+  {
+   "IdDetalleCompra": 2141371063,
+   "Factura": "0020-00215282",
+   "Fecha": "2020-06-25",
+   "Texto": "Lts. Glifosato FULL II SIGMA",
+   "IdFormulado hoy": 33994,
+   "Producto hoy": "FOSATO",
+   "IdFormulado propuesto": 39023,
+   "Producto propuesto": "GLIFOSATO FULL SIGMA"
+  },
+  {
+   "IdDetalleCompra": 2141371064,
+   "Factura": "0020-00215282",
+   "Fecha": "2020-06-25",
+   "Texto": "Lts. Glifosato FULL II SIGMA",
+   "IdFormulado hoy": 33994,
+   "Producto hoy": "FOSATO",
+   "IdFormulado propuesto": 39023,
+   "Producto propuesto": "GLIFOSATO FULL SIGMA"
+  },
+  {
+   "IdDetalleCompra": 2141371065,
+   "Factura": "0020-00215282",
+   "Fecha": "2020-06-25",
+   "Texto": "Lts. Glifosato FULL II SIGMA",
+   "IdFormulado hoy": 33994,
+   "Producto hoy": "FOSATO",
+   "IdFormulado propuesto": 39023,
+   "Producto propuesto": "GLIFOSATO FULL SIGMA"
+  },
+  {
+   "IdDetalleCompra": 2141371277,
+   "Factura": "0020-00215282",
+   "Fecha": "2020-06-25",
+   "Texto": "Lts. Glifosato FULL II SIGMA",
+   "IdFormulado hoy": 33994,
+   "Producto hoy": "FOSATO",
+   "IdFormulado propuesto": 39023,
+   "Producto propuesto": "GLIFOSATO FULL SIGMA"
+  },
+  {
+   "IdDetalleCompra": 2141371278,
+   "Factura": "0020-00215282",
+   "Fecha": "2020-06-25",
+   "Texto": "Lts. Glifosato FULL II SIGMA",
+   "IdFormulado hoy": 33994,
+   "Producto hoy": "FOSATO",
+   "IdFormulado propuesto": 39023,
+   "Producto propuesto": "GLIFOSATO FULL SIGMA"
+  },
+  {
+   "IdDetalleCompra": 2141371279,
+   "Factura": "0020-00215282",
+   "Fecha": "2020-06-25",
+   "Texto": "Lts. Glifosato FULL II SIGMA",
+   "IdFormulado hoy": 33994,
+   "Producto hoy": "FOSATO",
+   "IdFormulado propuesto": 39023,
+   "Producto propuesto": "GLIFOSATO FULL SIGMA"
+  },
+  {
+   "IdDetalleCompra": 2141371033,
+   "Factura": "1125-00003259",
+   "Fecha": "2020-08-07",
+   "Texto": "SULFENTRAZONE BIDON 5 LT (ZAMBA)",
+   "IdFormulado hoy": 39071,
+   "Producto hoy": "TRAZONE",
+   "IdFormulado propuesto": 39085,
+   "Producto propuesto": "SULFENTRAZONE ZAMBA"
+  },
+  {
+   "IdDetalleCompra": 2141371582,
+   "Factura": "0020-00231707",
+   "Fecha": "2021-01-06",
+   "Texto": "Curasemilla Flow Sistemyc Granero x 4,8 Lts.",
+   "IdFormulado hoy": 38914,
+   "Producto hoy": "CURASEM",
+   "IdFormulado propuesto": 33922,
+   "Producto propuesto": "FLOW SYSTEMIC GRANERO"
+  },
+  {
+   "IdDetalleCompra": 2141371585,
+   "Factura": "0020-00231707",
+   "Fecha": "2021-01-06",
+   "Texto": "Curasemilla Flow Sistemyc Granero x 4,8 Lts.",
+   "IdFormulado hoy": 38914,
+   "Producto hoy": "CURASEM",
+   "IdFormulado propuesto": 33922,
+   "Producto propuesto": "FLOW SYSTEMIC GRANERO"
+  },
+  {
+   "IdDetalleCompra": 2141372622,
+   "Factura": "0020-00250734",
+   "Fecha": "2021-06-09",
+   "Texto": "GLIFOSATO 48% SNIPER X 20 L",
+   "IdFormulado hoy": 33994,
+   "Producto hoy": "FOSATO",
+   "IdFormulado propuesto": 34028,
+   "Producto propuesto": "SNIPER TM"
+  },
+  {
+   "IdDetalleCompra": 2141372054,
+   "Factura": "0020-00250734",
+   "Fecha": "2021-06-09",
+   "Texto": "JOYA (Flumioxazin 48% SC) X 5 L",
+   "IdFormulado hoy": 40139,
+   "Producto hoy": "JOYA",
+   "IdFormulado propuesto": 37613,
+   "Producto propuesto": "FLUMYZIN SC"
+  },
+  {
+   "IdDetalleCompra": 2141372334,
+   "Factura": "0020-00250734",
+   "Fecha": "2021-06-09",
+   "Texto": "JOYA (Flumioxazin 48% SC) X 5 L",
+   "IdFormulado hoy": 40139,
+   "Producto hoy": "JOYA",
+   "IdFormulado propuesto": 37613,
+   "Producto propuesto": "FLUMYZIN SC"
+  },
+  {
+   "IdDetalleCompra": 2141372336,
+   "Factura": "0020-00250734",
+   "Fecha": "2021-06-09",
+   "Texto": "JOYA (Flumioxazin 48% SC) X 5 L",
+   "IdFormulado hoy": 40139,
+   "Producto hoy": "JOYA",
+   "IdFormulado propuesto": 37613,
+   "Producto propuesto": "FLUMYZIN SC"
+  },
+  {
+   "IdDetalleCompra": 2141372605,
+   "Factura": "0020-00263993",
+   "Fecha": "2021-10-22",
+   "Texto": "FLOW SIST. GRANERO CURASEMILLA X 4,8",
+   "IdFormulado hoy": 38914,
+   "Producto hoy": "CURASEM",
+   "IdFormulado propuesto": 33922,
+   "Producto propuesto": "FLOW SYSTEMIC GRANERO"
+  },
+  {
+   "IdDetalleCompra": 2141372734,
+   "Factura": "0020-00263993",
+   "Fecha": "2021-10-22",
+   "Texto": "FLOW SIST. GRANERO CURASEMILLA X 4,8",
+   "IdFormulado hoy": 38914,
+   "Producto hoy": "CURASEM",
+   "IdFormulado propuesto": 33922,
+   "Producto propuesto": "FLOW SYSTEMIC GRANERO"
+  },
+  {
+   "IdDetalleCompra": 2141372903,
+   "Factura": "0020-00263993",
+   "Fecha": "2021-10-22",
+   "Texto": "FLOW SIST. GRANERO CURASEMILLA X 4,8",
+   "IdFormulado hoy": 38914,
+   "Producto hoy": "CURASEM",
+   "IdFormulado propuesto": 33922,
+   "Producto propuesto": "FLOW SYSTEMIC GRANERO"
+  },
+  {
+   "IdDetalleCompra": 2141372904,
+   "Factura": "0020-00263993",
+   "Fecha": "2021-10-22",
+   "Texto": "FLOW SIST. GRANERO CURASEMILLA X 4,8",
+   "IdFormulado hoy": 38914,
+   "Producto hoy": "CURASEM",
+   "IdFormulado propuesto": 33922,
+   "Producto propuesto": "FLOW SYSTEMIC GRANERO"
+  },
+  {
+   "IdDetalleCompra": 2141372606,
+   "Factura": "0020-00263993",
+   "Fecha": "2021-10-22",
+   "Texto": "METALAXIL 35 FS CURASEMILLA X 1 L",
+   "IdFormulado hoy": 38914,
+   "Producto hoy": "CURASEM",
+   "IdFormulado propuesto": 39074,
+   "Producto propuesto": "PROTEXIA FS"
+  },
+  {
+   "IdDetalleCompra": 2141372736,
+   "Factura": "0020-00263993",
+   "Fecha": "2021-10-22",
+   "Texto": "METALAXIL 35 FS CURASEMILLA X 1 L",
+   "IdFormulado hoy": 38914,
+   "Producto hoy": "CURASEM",
+   "IdFormulado propuesto": 39074,
+   "Producto propuesto": "PROTEXIA FS"
+  },
+  {
+   "IdDetalleCompra": 2141373387,
+   "Factura": "0020- 00289971",
+   "Fecha": "2022-05-19",
+   "Texto": "Lts. SULFATO DE AMONIO LIQUIDO X 20 L",
+   "IdFormulado hoy": null,
+   "Producto hoy": null,
+   "IdFormulado propuesto": 14935,
+   "Producto propuesto": "SULFATO DE AMONIO LIQUIDO LQ"
+  },
+  {
+   "IdDetalleCompra": 2141373568,
+   "Factura": "0020- 00289971",
+   "Fecha": "2022-05-19",
+   "Texto": "Lts. SULFATO DE AMONIO LIQUIDO X 20 L",
+   "IdFormulado hoy": null,
+   "Producto hoy": null,
+   "IdFormulado propuesto": 14935,
+   "Producto propuesto": "SULFATO DE AMONIO LIQUIDO LQ"
+  },
+  {
+   "IdDetalleCompra": 2141373569,
+   "Factura": "0020- 00289971",
+   "Fecha": "2022-05-19",
+   "Texto": "Lts. SULFATO DE AMONIO LIQUIDO X 20 L",
+   "IdFormulado hoy": null,
+   "Producto hoy": null,
+   "IdFormulado propuesto": 14935,
+   "Producto propuesto": "SULFATO DE AMONIO LIQUIDO LQ"
+  },
+  {
+   "IdDetalleCompra": 2141373570,
+   "Factura": "0020- 00289971",
+   "Fecha": "2022-05-19",
+   "Texto": "Lts. SULFATO DE AMONIO LIQUIDO X 20 L",
+   "IdFormulado hoy": null,
+   "Producto hoy": null,
+   "IdFormulado propuesto": 14935,
+   "Producto propuesto": "SULFATO DE AMONIO LIQUIDO LQ"
+  },
+  {
+   "IdDetalleCompra": 2141373571,
+   "Factura": "0020- 00289971",
+   "Fecha": "2022-05-19",
+   "Texto": "Lts. SULFATO DE AMONIO LIQUIDO X 20 L",
+   "IdFormulado hoy": null,
+   "Producto hoy": null,
+   "IdFormulado propuesto": 14935,
+   "Producto propuesto": "SULFATO DE AMONIO LIQUIDO LQ"
+  },
+  {
+   "IdDetalleCompra": 2141373465,
+   "Factura": "0020-00292987",
+   "Fecha": "2022-06-27",
+   "Texto": "Lts. DICAMBA 48% DURANOR ADVANCE baja vol",
+   "IdFormulado hoy": 39371,
+   "Producto hoy": "DURANOR ADVANCE",
+   "IdFormulado propuesto": 34807,
+   "Producto propuesto": "DURANOR"
+  },
+  {
+   "IdDetalleCompra": 2141373544,
+   "Factura": "0020-00292987",
+   "Fecha": "2022-06-27",
+   "Texto": "Lts. DICAMBA 48% DURANOR ADVANCE baja vol",
+   "IdFormulado hoy": 39371,
+   "Producto hoy": "DURANOR ADVANCE",
+   "IdFormulado propuesto": 34807,
+   "Producto propuesto": "DURANOR"
+  },
+  {
+   "IdDetalleCompra": 2141373545,
+   "Factura": "0020-00292987",
+   "Fecha": "2022-06-27",
+   "Texto": "Lts. DICAMBA 48% DURANOR ADVANCE baja vol",
+   "IdFormulado hoy": 39371,
+   "Producto hoy": "DURANOR ADVANCE",
+   "IdFormulado propuesto": 34807,
+   "Producto propuesto": "DURANOR"
+  },
+  {
+   "IdDetalleCompra": 2141373546,
+   "Factura": "0020-00292987",
+   "Fecha": "2022-06-27",
+   "Texto": "Lts. DICAMBA 48% DURANOR ADVANCE baja vol",
+   "IdFormulado hoy": 39371,
+   "Producto hoy": "DURANOR ADVANCE",
+   "IdFormulado propuesto": 34807,
+   "Producto propuesto": "DURANOR"
+  },
+  {
+   "IdDetalleCompra": 2141373547,
+   "Factura": "0020-00292987",
+   "Fecha": "2022-06-27",
+   "Texto": "Lts. DICAMBA 48% DURANOR ADVANCE baja vol",
+   "IdFormulado hoy": 39371,
+   "Producto hoy": "DURANOR ADVANCE",
+   "IdFormulado propuesto": 34807,
+   "Producto propuesto": "DURANOR"
+  },
+  {
+   "IdDetalleCompra": 2141375304,
+   "Factura": "0020-00292987",
+   "Fecha": "2022-06-27",
+   "Texto": "Lts. DICAMBA 48% DURANOR ADVANCE baja vol",
+   "IdFormulado hoy": 39371,
+   "Producto hoy": "DURANOR ADVANCE",
+   "IdFormulado propuesto": 34807,
+   "Producto propuesto": "DURANOR"
+  },
+  {
+   "IdDetalleCompra": 2141375305,
+   "Factura": "0020-00292987",
+   "Fecha": "2022-06-27",
+   "Texto": "Lts. DICAMBA 48% DURANOR ADVANCE baja vol",
+   "IdFormulado hoy": 39371,
+   "Producto hoy": "DURANOR ADVANCE",
+   "IdFormulado propuesto": 34807,
+   "Producto propuesto": "DURANOR"
+  },
+  {
+   "IdDetalleCompra": 2141375306,
+   "Factura": "0020-00292987",
+   "Fecha": "2022-06-27",
+   "Texto": "Lts. DICAMBA 48% DURANOR ADVANCE baja vol",
+   "IdFormulado hoy": 39371,
+   "Producto hoy": "DURANOR ADVANCE",
+   "IdFormulado propuesto": 34807,
+   "Producto propuesto": "DURANOR"
+  },
+  {
+   "IdDetalleCompra": 2141375307,
+   "Factura": "0020-00292987",
+   "Fecha": "2022-06-27",
+   "Texto": "Lts. DICAMBA 48% DURANOR ADVANCE baja vol",
+   "IdFormulado hoy": 39371,
+   "Producto hoy": "DURANOR ADVANCE",
+   "IdFormulado propuesto": 34807,
+   "Producto propuesto": "DURANOR"
+  },
+  {
+   "IdDetalleCompra": 2141373877,
+   "Factura": "0020-00292987",
+   "Fecha": "2022-06-27",
+   "Texto": "Lts. DICAMBA 48% DURANOR ADVANCE baja vol",
+   "IdFormulado hoy": 39371,
+   "Producto hoy": "DURANOR ADVANCE",
+   "IdFormulado propuesto": 34807,
+   "Producto propuesto": "DURANOR"
+  },
+  {
+   "IdDetalleCompra": 2141373466,
+   "Factura": "0020-00292987",
+   "Fecha": "2022-06-27",
+   "Texto": "Lts. FLUMIOXAZIN 48% BRUALI X 5 L",
+   "IdFormulado hoy": 39633,
+   "Producto hoy": "BRUALI",
+   "IdFormulado propuesto": 40047,
+   "Producto propuesto": "JAFAR"
+  },
+  {
+   "IdDetalleCompra": 2141373548,
+   "Factura": "0020-00292987",
+   "Fecha": "2022-06-27",
+   "Texto": "Lts. FLUMIOXAZIN 48% BRUALI X 5 L",
+   "IdFormulado hoy": 39633,
+   "Producto hoy": "BRUALI",
+   "IdFormulado propuesto": 40047,
+   "Producto propuesto": "JAFAR"
+  },
+  {
+   "IdDetalleCompra": 2141373549,
+   "Factura": "0020-00292987",
+   "Fecha": "2022-06-27",
+   "Texto": "Lts. FLUMIOXAZIN 48% BRUALI X 5 L",
+   "IdFormulado hoy": 39633,
+   "Producto hoy": "BRUALI",
+   "IdFormulado propuesto": 40047,
+   "Producto propuesto": "JAFAR"
+  },
+  {
+   "IdDetalleCompra": 2141373550,
+   "Factura": "0020-00292987",
+   "Fecha": "2022-06-27",
+   "Texto": "Lts. FLUMIOXAZIN 48% BRUALI X 5 L",
+   "IdFormulado hoy": 39633,
+   "Producto hoy": "BRUALI",
+   "IdFormulado propuesto": 40047,
+   "Producto propuesto": "JAFAR"
+  },
+  {
+   "IdDetalleCompra": 2141373470,
+   "Factura": "0020-00292987",
+   "Fecha": "2022-06-27",
+   "Texto": "Lts. SULFATO DE AMONIO LIQUIDO X 20 L",
+   "IdFormulado hoy": null,
+   "Producto hoy": null,
+   "IdFormulado propuesto": 14935,
+   "Producto propuesto": "SULFATO DE AMONIO LIQUIDO LQ"
+  },
+  {
+   "IdDetalleCompra": 2141373572,
+   "Factura": "0020-00292987",
+   "Fecha": "2022-06-27",
+   "Texto": "Lts. SULFATO DE AMONIO LIQUIDO X 20 L",
+   "IdFormulado hoy": null,
+   "Producto hoy": null,
+   "IdFormulado propuesto": 14935,
+   "Producto propuesto": "SULFATO DE AMONIO LIQUIDO LQ"
+  },
+  {
+   "IdDetalleCompra": 2141373573,
+   "Factura": "0020-00292987",
+   "Fecha": "2022-06-27",
+   "Texto": "Lts. SULFATO DE AMONIO LIQUIDO X 20 L",
+   "IdFormulado hoy": null,
+   "Producto hoy": null,
+   "IdFormulado propuesto": 14935,
+   "Producto propuesto": "SULFATO DE AMONIO LIQUIDO LQ"
+  },
+  {
+   "IdDetalleCompra": 2141373574,
+   "Factura": "0020-00292987",
+   "Fecha": "2022-06-27",
+   "Texto": "Lts. SULFATO DE AMONIO LIQUIDO X 20 L",
+   "IdFormulado hoy": null,
+   "Producto hoy": null,
+   "IdFormulado propuesto": 14935,
+   "Producto propuesto": "SULFATO DE AMONIO LIQUIDO LQ"
+  },
+  {
+   "IdDetalleCompra": 2141373575,
+   "Factura": "0020-00292987",
+   "Fecha": "2022-06-27",
+   "Texto": "Lts. SULFATO DE AMONIO LIQUIDO X 20 L",
+   "IdFormulado hoy": null,
+   "Producto hoy": null,
+   "IdFormulado propuesto": 14935,
+   "Producto propuesto": "SULFATO DE AMONIO LIQUIDO LQ"
+  },
+  {
+   "IdDetalleCompra": 2141373922,
+   "Factura": "0020-00292987",
+   "Fecha": "2022-06-27",
+   "Texto": "Lts. SULFATO DE AMONIO LIQUIDO X 20 L",
+   "IdFormulado hoy": null,
+   "Producto hoy": null,
+   "IdFormulado propuesto": 14935,
+   "Producto propuesto": "SULFATO DE AMONIO LIQUIDO LQ"
+  },
+  {
+   "IdDetalleCompra": 2141373923,
+   "Factura": "0020-00292987",
+   "Fecha": "2022-06-27",
+   "Texto": "Lts. SULFATO DE AMONIO LIQUIDO X 20 L",
+   "IdFormulado hoy": null,
+   "Producto hoy": null,
+   "IdFormulado propuesto": 14935,
+   "Producto propuesto": "SULFATO DE AMONIO LIQUIDO LQ"
+  },
+  {
+   "IdDetalleCompra": 2141373924,
+   "Factura": "0020-00292987",
+   "Fecha": "2022-06-27",
+   "Texto": "Lts. SULFATO DE AMONIO LIQUIDO X 20 L",
+   "IdFormulado hoy": null,
+   "Producto hoy": null,
+   "IdFormulado propuesto": 14935,
+   "Producto propuesto": "SULFATO DE AMONIO LIQUIDO LQ"
+  },
+  {
+   "IdDetalleCompra": 2141373904,
+   "Factura": "0020-00316792",
+   "Fecha": "2023-02-08",
+   "Texto": "LAMBDA CIALOTRINA 25% KARATE ZEON",
+   "IdFormulado hoy": null,
+   "Producto hoy": null,
+   "IdFormulado propuesto": 33310,
+   "Producto propuesto": "KARATE® CON TECNOLOGIA ZEON™"
+  },
+  {
+   "IdDetalleCompra": 2141373905,
+   "Factura": "0020-00316792",
+   "Fecha": "2023-02-08",
+   "Texto": "LAMBDA CIALOTRINA 25% KARATE ZEON",
+   "IdFormulado hoy": null,
+   "Producto hoy": null,
+   "IdFormulado propuesto": 33310,
+   "Producto propuesto": "KARATE® CON TECNOLOGIA ZEON™"
+  },
+  {
+   "IdDetalleCompra": 2141373906,
+   "Factura": "0020-00316792",
+   "Fecha": "2023-02-08",
+   "Texto": "LAMBDA CIALOTRINA 25% KARATE ZEON",
+   "IdFormulado hoy": null,
+   "Producto hoy": null,
+   "IdFormulado propuesto": 33310,
+   "Producto propuesto": "KARATE® CON TECNOLOGIA ZEON™"
+  },
+  {
+   "IdDetalleCompra": 2141375587,
+   "Factura": "0020-00316792",
+   "Fecha": "2023-02-08",
+   "Texto": "LAMBDA CIALOTRINA 25% KARATE ZEON",
+   "IdFormulado hoy": null,
+   "Producto hoy": null,
+   "IdFormulado propuesto": 33310,
+   "Producto propuesto": "KARATE® CON TECNOLOGIA ZEON™"
+  },
+  {
+   "IdDetalleCompra": 2141375588,
+   "Factura": "0020-00316792",
+   "Fecha": "2023-02-08",
+   "Texto": "LAMBDA CIALOTRINA 25% KARATE ZEON",
+   "IdFormulado hoy": null,
+   "Producto hoy": null,
+   "IdFormulado propuesto": 33310,
+   "Producto propuesto": "KARATE® CON TECNOLOGIA ZEON™"
+  },
+  {
+   "IdDetalleCompra": 2141375589,
+   "Factura": "0020-00316792",
+   "Fecha": "2023-02-08",
+   "Texto": "LAMBDA CIALOTRINA 25% KARATE ZEON",
+   "IdFormulado hoy": null,
+   "Producto hoy": null,
+   "IdFormulado propuesto": 33310,
+   "Producto propuesto": "KARATE® CON TECNOLOGIA ZEON™"
+  },
+  {
+   "IdDetalleCompra": 2141375590,
+   "Factura": "0020-00316792",
+   "Fecha": "2023-02-08",
+   "Texto": "LAMBDA CIALOTRINA 25% KARATE ZEON",
+   "IdFormulado hoy": null,
+   "Producto hoy": null,
+   "IdFormulado propuesto": 33310,
+   "Producto propuesto": "KARATE® CON TECNOLOGIA ZEON™"
+  },
+  {
+   "IdDetalleCompra": 2141373828,
+   "Factura": "0020-00316792",
+   "Fecha": "2023-02-08",
+   "Texto": "\tGLIFOSATO 54% FULL II SIGMA X 20 L",
+   "IdFormulado hoy": 33994,
+   "Producto hoy": "FOSATO",
+   "IdFormulado propuesto": 39023,
+   "Producto propuesto": "GLIFOSATO FULL SIGMA"
+  },
+  {
+   "IdDetalleCompra": 2141374306,
+   "Factura": "0020-00316792",
+   "Fecha": "2023-02-08",
+   "Texto": "\tGLIFOSATO 54% FULL II SIGMA X 20 L",
+   "IdFormulado hoy": 33994,
+   "Producto hoy": "FOSATO",
+   "IdFormulado propuesto": 39023,
+   "Producto propuesto": "GLIFOSATO FULL SIGMA"
+  },
+  {
+   "IdDetalleCompra": 2141374307,
+   "Factura": "0020-00316792",
+   "Fecha": "2023-02-08",
+   "Texto": "\tGLIFOSATO 54% FULL II SIGMA X 20 L",
+   "IdFormulado hoy": 33994,
+   "Producto hoy": "FOSATO",
+   "IdFormulado propuesto": 39023,
+   "Producto propuesto": "GLIFOSATO FULL SIGMA"
+  },
+  {
+   "IdDetalleCompra": 2141374308,
+   "Factura": "0020-00316792",
+   "Fecha": "2023-02-08",
+   "Texto": "\tGLIFOSATO 54% FULL II SIGMA X 20 L",
+   "IdFormulado hoy": 33994,
+   "Producto hoy": "FOSATO",
+   "IdFormulado propuesto": 39023,
+   "Producto propuesto": "GLIFOSATO FULL SIGMA"
+  },
+  {
+   "IdDetalleCompra": 2141374309,
+   "Factura": "0020-00316792",
+   "Fecha": "2023-02-08",
+   "Texto": "\tGLIFOSATO 54% FULL II SIGMA X 20 L",
+   "IdFormulado hoy": 33994,
+   "Producto hoy": "FOSATO",
+   "IdFormulado propuesto": 39023,
+   "Producto propuesto": "GLIFOSATO FULL SIGMA"
+  },
+  {
+   "IdDetalleCompra": 2141373896,
+   "Factura": "0020-00316792",
+   "Fecha": "2023-02-08",
+   "Texto": "\tGLIFOSATO 54% FULL II SIGMA X 20 L",
+   "IdFormulado hoy": 33994,
+   "Producto hoy": "FOSATO",
+   "IdFormulado propuesto": 39023,
+   "Producto propuesto": "GLIFOSATO FULL SIGMA"
+  },
+  {
+   "IdDetalleCompra": 2141373897,
+   "Factura": "0020-00316792",
+   "Fecha": "2023-02-08",
+   "Texto": "\tGLIFOSATO 54% FULL II SIGMA X 20 L",
+   "IdFormulado hoy": 33994,
+   "Producto hoy": "FOSATO",
+   "IdFormulado propuesto": 39023,
+   "Producto propuesto": "GLIFOSATO FULL SIGMA"
+  },
+  {
+   "IdDetalleCompra": 2141373898,
+   "Factura": "0020-00316792",
+   "Fecha": "2023-02-08",
+   "Texto": "\tGLIFOSATO 54% FULL II SIGMA X 20 L",
+   "IdFormulado hoy": 33994,
+   "Producto hoy": "FOSATO",
+   "IdFormulado propuesto": 39023,
+   "Producto propuesto": "GLIFOSATO FULL SIGMA"
+  },
+  {
+   "IdDetalleCompra": 2141373899,
+   "Factura": "0020-00316792",
+   "Fecha": "2023-02-08",
+   "Texto": "\tGLIFOSATO 54% FULL II SIGMA X 20 L",
+   "IdFormulado hoy": 33994,
+   "Producto hoy": "FOSATO",
+   "IdFormulado propuesto": 39023,
+   "Producto propuesto": "GLIFOSATO FULL SIGMA"
+  },
+  {
+   "IdDetalleCompra": 2141373900,
+   "Factura": "0020-00316792",
+   "Fecha": "2023-02-08",
+   "Texto": "\tGLIFOSATO 54% FULL II SIGMA X 20 L",
+   "IdFormulado hoy": 33994,
+   "Producto hoy": "FOSATO",
+   "IdFormulado propuesto": 39023,
+   "Producto propuesto": "GLIFOSATO FULL SIGMA"
+  },
+  {
+   "IdDetalleCompra": 2141373901,
+   "Factura": "0020-00316792",
+   "Fecha": "2023-02-08",
+   "Texto": "\tGLIFOSATO 54% FULL II SIGMA X 20 L",
+   "IdFormulado hoy": 33994,
+   "Producto hoy": "FOSATO",
+   "IdFormulado propuesto": 39023,
+   "Producto propuesto": "GLIFOSATO FULL SIGMA"
+  },
+  {
+   "IdDetalleCompra": 2141373902,
+   "Factura": "0020-00316792",
+   "Fecha": "2023-02-08",
+   "Texto": "\tGLIFOSATO 54% FULL II SIGMA X 20 L",
+   "IdFormulado hoy": 33994,
+   "Producto hoy": "FOSATO",
+   "IdFormulado propuesto": 39023,
+   "Producto propuesto": "GLIFOSATO FULL SIGMA"
+  },
+  {
+   "IdDetalleCompra": 2141374610,
+   "Factura": "0020-00316792",
+   "Fecha": "2023-02-08",
+   "Texto": "\tGLIFOSATO 54% FULL II SIGMA X 20 L",
+   "IdFormulado hoy": 33994,
+   "Producto hoy": "FOSATO",
+   "IdFormulado propuesto": 39023,
+   "Producto propuesto": "GLIFOSATO FULL SIGMA"
+  },
+  {
+   "IdDetalleCompra": 2141374611,
+   "Factura": "0020-00316792",
+   "Fecha": "2023-02-08",
+   "Texto": "\tGLIFOSATO 54% FULL II SIGMA X 20 L",
+   "IdFormulado hoy": 33994,
+   "Producto hoy": "FOSATO",
+   "IdFormulado propuesto": 39023,
+   "Producto propuesto": "GLIFOSATO FULL SIGMA"
+  },
+  {
+   "IdDetalleCompra": 2141374612,
+   "Factura": "0020-00316792",
+   "Fecha": "2023-02-08",
+   "Texto": "\tGLIFOSATO 54% FULL II SIGMA X 20 L",
+   "IdFormulado hoy": 33994,
+   "Producto hoy": "FOSATO",
+   "IdFormulado propuesto": 39023,
+   "Producto propuesto": "GLIFOSATO FULL SIGMA"
+  },
+  {
+   "IdDetalleCompra": 2141373832,
+   "Factura": "0020-00316792",
+   "Fecha": "2023-02-08",
+   "Texto": "\tCOADY METILADO SILICONADO ACTION X 10 L",
+   "IdFormulado hoy": 39124,
+   "Producto hoy": "SILICONADO ARN EBC",
+   "IdFormulado propuesto": 38592,
+   "Producto propuesto": "COADYUVANTE ACTION"
+  },
+  {
+   "IdDetalleCompra": 2141373907,
+   "Factura": "0020-00316792",
+   "Fecha": "2023-02-08",
+   "Texto": "\tCOADY METILADO SILICONADO ACTION X 10 L",
+   "IdFormulado hoy": 39124,
+   "Producto hoy": "SILICONADO ARN EBC",
+   "IdFormulado propuesto": 38592,
+   "Producto propuesto": "COADYUVANTE ACTION"
+  },
+  {
+   "IdDetalleCompra": 2141374605,
+   "Factura": "0020-00316792",
+   "Fecha": "2023-02-08",
+   "Texto": "\tCOADY METILADO SILICONADO ACTION X 10 L",
+   "IdFormulado hoy": 39124,
+   "Producto hoy": "SILICONADO ARN EBC",
+   "IdFormulado propuesto": 38592,
+   "Producto propuesto": "COADYUVANTE ACTION"
+  },
+  {
+   "IdDetalleCompra": 2141374606,
+   "Factura": "0020-00316792",
+   "Fecha": "2023-02-08",
+   "Texto": "\tCOADY METILADO SILICONADO ACTION X 10 L",
+   "IdFormulado hoy": 39124,
+   "Producto hoy": "SILICONADO ARN EBC",
+   "IdFormulado propuesto": 38592,
+   "Producto propuesto": "COADYUVANTE ACTION"
+  },
+  {
+   "IdDetalleCompra": 2141373823,
+   "Factura": "0020-00316792",
+   "Fecha": "2023-02-08",
+   "Texto": "CARFENTRAZONE 40% AURORA X 1 L",
+   "IdFormulado hoy": 39071,
+   "Producto hoy": "TRAZONE",
+   "IdFormulado propuesto": 34722,
+   "Producto propuesto": "AURORA 40 CE"
+  },
+  {
+   "IdDetalleCompra": 2141373903,
+   "Factura": "0020-00316792",
+   "Fecha": "2023-02-08",
+   "Texto": "CARFENTRAZONE 40% AURORA X 1 L",
+   "IdFormulado hoy": 39071,
+   "Producto hoy": "TRAZONE",
+   "IdFormulado propuesto": 34722,
+   "Producto propuesto": "AURORA 40 CE"
+  },
+  {
+   "IdDetalleCompra": 2141375573,
+   "Factura": "0020-00316792",
+   "Fecha": "2023-02-08",
+   "Texto": "CARFENTRAZONE 40% AURORA X 1 L",
+   "IdFormulado hoy": 39071,
+   "Producto hoy": "TRAZONE",
+   "IdFormulado propuesto": 34722,
+   "Producto propuesto": "AURORA 40 CE"
+  },
+  {
+   "IdDetalleCompra": 2141374613,
+   "Factura": "0020-00316797",
+   "Fecha": "2023-02-08",
+   "Texto": "GLIFOSATO 54% FULL II SIGMA X 20 L",
+   "IdFormulado hoy": 33994,
+   "Producto hoy": "FOSATO",
+   "IdFormulado propuesto": 39023,
+   "Producto propuesto": "GLIFOSATO FULL SIGMA"
+  },
+  {
+   "IdDetalleCompra": 2141374614,
+   "Factura": "0020-00316797",
+   "Fecha": "2023-02-08",
+   "Texto": "GLIFOSATO 54% FULL II SIGMA X 20 L",
+   "IdFormulado hoy": 33994,
+   "Producto hoy": "FOSATO",
+   "IdFormulado propuesto": 39023,
+   "Producto propuesto": "GLIFOSATO FULL SIGMA"
+  },
+  {
+   "IdDetalleCompra": 2141374615,
+   "Factura": "0020-00316797",
+   "Fecha": "2023-02-08",
+   "Texto": "GLIFOSATO 54% FULL II SIGMA X 20 L",
+   "IdFormulado hoy": 33994,
+   "Producto hoy": "FOSATO",
+   "IdFormulado propuesto": 39023,
+   "Producto propuesto": "GLIFOSATO FULL SIGMA"
+  },
+  {
+   "IdDetalleCompra": 2141374616,
+   "Factura": "0020-00316797",
+   "Fecha": "2023-02-08",
+   "Texto": "GLIFOSATO 54% FULL II SIGMA X 20 L",
+   "IdFormulado hoy": 33994,
+   "Producto hoy": "FOSATO",
+   "IdFormulado propuesto": 39023,
+   "Producto propuesto": "GLIFOSATO FULL SIGMA"
+  },
+  {
+   "IdDetalleCompra": 2141374916,
+   "Factura": "0020-00316797",
+   "Fecha": "2023-02-08",
+   "Texto": "GLIFOSATO 54% FULL II SIGMA X 20 L",
+   "IdFormulado hoy": 33994,
+   "Producto hoy": "FOSATO",
+   "IdFormulado propuesto": 39023,
+   "Producto propuesto": "GLIFOSATO FULL SIGMA"
+  },
+  {
+   "IdDetalleCompra": 2141373837,
+   "Factura": "0020-00316797",
+   "Fecha": "2023-02-08",
+   "Texto": "GLIFOSATO 54% FULL II SIGMA X 20 L",
+   "IdFormulado hoy": 33994,
+   "Producto hoy": "FOSATO",
+   "IdFormulado propuesto": 39023,
+   "Producto propuesto": "GLIFOSATO FULL SIGMA"
+  },
+  {
+   "IdDetalleCompra": 2141373838,
+   "Factura": "0020-00316797",
+   "Fecha": "2023-02-08",
+   "Texto": "CARFENTRAZONE 40% SHARK X 1 L",
+   "IdFormulado hoy": 39071,
+   "Producto hoy": "TRAZONE",
+   "IdFormulado propuesto": 33747,
+   "Producto propuesto": "SHARK 40 EC"
+  },
+  {
+   "IdDetalleCompra": 2141373847,
+   "Factura": "0020-00316797",
+   "Fecha": "2023-02-08",
+   "Texto": "AZOXI 20% CIPRO 8% LANFOR X 5 L",
+   "IdFormulado hoy": 38901,
+   "Producto hoy": "LANFOR",
+   "IdFormulado propuesto": 39188,
+   "Producto propuesto": "LANFOR PRO SC"
+  },
+  {
+   "IdDetalleCompra": 2141374607,
+   "Factura": "0020-00316797",
+   "Fecha": "2023-02-08",
+   "Texto": "AZOXI 20% CIPRO 8% LANFOR X 5 L",
+   "IdFormulado hoy": 38901,
+   "Producto hoy": "LANFOR",
+   "IdFormulado propuesto": 39188,
+   "Producto propuesto": "LANFOR PRO SC"
+  },
+  {
+   "IdDetalleCompra": 2141374918,
+   "Factura": "0020- 00320048",
+   "Fecha": "2023-03-08",
+   "Texto": "Lts. Glifosato Sniper 48%",
+   "IdFormulado hoy": 33994,
+   "Producto hoy": "FOSATO",
+   "IdFormulado propuesto": 34028,
+   "Producto propuesto": "SNIPER TM"
+  },
+  {
+   "IdDetalleCompra": 2141375342,
+   "Factura": "0020- 00320048",
+   "Fecha": "2023-03-08",
+   "Texto": "Lts. Glifosato Sniper 48%",
+   "IdFormulado hoy": 33994,
+   "Producto hoy": "FOSATO",
+   "IdFormulado propuesto": 34028,
+   "Producto propuesto": "SNIPER TM"
+  },
+  {
+   "IdDetalleCompra": 2141375343,
+   "Factura": "0020- 00320048",
+   "Fecha": "2023-03-08",
+   "Texto": "Lts. Glifosato Sniper 48%",
+   "IdFormulado hoy": 33994,
+   "Producto hoy": "FOSATO",
+   "IdFormulado propuesto": 34028,
+   "Producto propuesto": "SNIPER TM"
+  },
+  {
+   "IdDetalleCompra": 2141375344,
+   "Factura": "0020- 00320048",
+   "Fecha": "2023-03-08",
+   "Texto": "Lts. Glifosato Sniper 48%",
+   "IdFormulado hoy": 33994,
+   "Producto hoy": "FOSATO",
+   "IdFormulado propuesto": 34028,
+   "Producto propuesto": "SNIPER TM"
+  },
+  {
+   "IdDetalleCompra": 2141375345,
+   "Factura": "0020- 00320048",
+   "Fecha": "2023-03-08",
+   "Texto": "Lts. Glifosato Sniper 48%",
+   "IdFormulado hoy": 33994,
+   "Producto hoy": "FOSATO",
+   "IdFormulado propuesto": 34028,
+   "Producto propuesto": "SNIPER TM"
+  },
+  {
+   "IdDetalleCompra": 2141375346,
+   "Factura": "0020- 00320048",
+   "Fecha": "2023-03-08",
+   "Texto": "Lts. Glifosato Sniper 48%",
+   "IdFormulado hoy": 33994,
+   "Producto hoy": "FOSATO",
+   "IdFormulado propuesto": 34028,
+   "Producto propuesto": "SNIPER TM"
+  },
+  {
+   "IdDetalleCompra": 2141375347,
+   "Factura": "0020- 00320048",
+   "Fecha": "2023-03-08",
+   "Texto": "Lts. Glifosato Sniper 48%",
+   "IdFormulado hoy": 33994,
+   "Producto hoy": "FOSATO",
+   "IdFormulado propuesto": 34028,
+   "Producto propuesto": "SNIPER TM"
+  },
+  {
+   "IdDetalleCompra": 2141375618,
+   "Factura": "0020- 00320048",
+   "Fecha": "2023-03-08",
+   "Texto": "Lts. Glifosato Sniper 48%",
+   "IdFormulado hoy": 33994,
+   "Producto hoy": "FOSATO",
+   "IdFormulado propuesto": 34028,
+   "Producto propuesto": "SNIPER TM"
+  },
+  {
+   "IdDetalleCompra": 2141375619,
+   "Factura": "0020- 00320048",
+   "Fecha": "2023-03-08",
+   "Texto": "Lts. Glifosato Sniper 48%",
+   "IdFormulado hoy": 33994,
+   "Producto hoy": "FOSATO",
+   "IdFormulado propuesto": 34028,
+   "Producto propuesto": "SNIPER TM"
+  },
+  {
+   "IdDetalleCompra": 2141375620,
+   "Factura": "0020- 00320048",
+   "Fecha": "2023-03-08",
+   "Texto": "Lts. Glifosato Sniper 48%",
+   "IdFormulado hoy": 33994,
+   "Producto hoy": "FOSATO",
+   "IdFormulado propuesto": 34028,
+   "Producto propuesto": "SNIPER TM"
+  },
+  {
+   "IdDetalleCompra": 2141375621,
+   "Factura": "0020- 00320048",
+   "Fecha": "2023-03-08",
+   "Texto": "Lts. Glifosato Sniper 48%",
+   "IdFormulado hoy": 33994,
+   "Producto hoy": "FOSATO",
+   "IdFormulado propuesto": 34028,
+   "Producto propuesto": "SNIPER TM"
+  },
+  {
+   "IdDetalleCompra": 2141374542,
+   "Factura": "0149 - 00011506",
+   "Fecha": "2023-03-10",
+   "Texto": "Lts. Curasemilla Nova",
+   "IdFormulado hoy": 38914,
+   "Producto hoy": "CURASEM",
+   "IdFormulado propuesto": 33864,
+   "Producto propuesto": "CURASEMILLAS NOVA"
+  },
+  {
+   "IdDetalleCompra": 2141375616,
+   "Factura": "5850-00006190",
+   "Fecha": "2023-06-21",
+   "Texto": "Lts. Picloram Patron G24",
+   "IdFormulado hoy": 38523,
+   "Producto hoy": "PATRON",
+   "IdFormulado propuesto": 38470,
+   "Producto propuesto": "PICLORAM NOVA"
+  },
+  {
+   "IdDetalleCompra": 2141375617,
+   "Factura": "5850-00006190",
+   "Fecha": "2023-06-21",
+   "Texto": "Lts. Picloram Patron G24",
+   "IdFormulado hoy": 38523,
+   "Producto hoy": "PATRON",
+   "IdFormulado propuesto": 38470,
+   "Producto propuesto": "PICLORAM NOVA"
+  },
+  {
+   "IdDetalleCompra": 2141375074,
+   "Factura": "0020-00348391",
+   "Fecha": "2023-12-27",
+   "Texto": "Lts. Sulfato de Amonio LIQUIDO LQ",
+   "IdFormulado hoy": null,
+   "Producto hoy": null,
+   "IdFormulado propuesto": 14935,
+   "Producto propuesto": "SULFATO DE AMONIO LIQUIDO LQ"
+  },
+  {
+   "IdDetalleCompra": 2141375564,
+   "Factura": "0020-00348391",
+   "Fecha": "2023-12-27",
+   "Texto": "Lts. Sulfato de Amonio LIQUIDO LQ",
+   "IdFormulado hoy": null,
+   "Producto hoy": null,
+   "IdFormulado propuesto": 14935,
+   "Producto propuesto": "SULFATO DE AMONIO LIQUIDO LQ"
+  },
+  {
+   "IdDetalleCompra": 2141375565,
+   "Factura": "0020-00348391",
+   "Fecha": "2023-12-27",
+   "Texto": "Lts. Sulfato de Amonio LIQUIDO LQ",
+   "IdFormulado hoy": null,
+   "Producto hoy": null,
+   "IdFormulado propuesto": 14935,
+   "Producto propuesto": "SULFATO DE AMONIO LIQUIDO LQ"
+  },
+  {
+   "IdDetalleCompra": 2141375566,
+   "Factura": "0020-00348391",
+   "Fecha": "2023-12-27",
+   "Texto": "Lts. Sulfato de Amonio LIQUIDO LQ",
+   "IdFormulado hoy": null,
+   "Producto hoy": null,
+   "IdFormulado propuesto": 14935,
+   "Producto propuesto": "SULFATO DE AMONIO LIQUIDO LQ"
+  },
+  {
+   "IdDetalleCompra": 2141375567,
+   "Factura": "0020-00348391",
+   "Fecha": "2023-12-27",
+   "Texto": "Lts. Sulfato de Amonio LIQUIDO LQ",
+   "IdFormulado hoy": null,
+   "Producto hoy": null,
+   "IdFormulado propuesto": 14935,
+   "Producto propuesto": "SULFATO DE AMONIO LIQUIDO LQ"
+  },
+  {
+   "IdDetalleCompra": 2141375357,
+   "Factura": "0020-00348391",
+   "Fecha": "2023-12-27",
+   "Texto": "Lts. Sulfato de Amonio LIQUIDO LQ",
+   "IdFormulado hoy": null,
+   "Producto hoy": null,
+   "IdFormulado propuesto": 14935,
+   "Producto propuesto": "SULFATO DE AMONIO LIQUIDO LQ"
+  },
+  {
+   "IdDetalleCompra": 2141375358,
+   "Factura": "0020-00348391",
+   "Fecha": "2023-12-27",
+   "Texto": "Lts. Sulfato de Amonio LIQUIDO LQ",
+   "IdFormulado hoy": null,
+   "Producto hoy": null,
+   "IdFormulado propuesto": 14935,
+   "Producto propuesto": "SULFATO DE AMONIO LIQUIDO LQ"
+  },
+  {
+   "IdDetalleCompra": 2141375360,
+   "Factura": "0020-00348391",
+   "Fecha": "2023-12-27",
+   "Texto": "Lts. Sulfato de Amonio LIQUIDO LQ",
+   "IdFormulado hoy": null,
+   "Producto hoy": null,
+   "IdFormulado propuesto": 14935,
+   "Producto propuesto": "SULFATO DE AMONIO LIQUIDO LQ"
+  },
+  {
+   "IdDetalleCompra": 2141375749,
+   "Factura": "0020-00348391",
+   "Fecha": "2023-12-27",
+   "Texto": "Lts. Sulfato de Amonio LIQUIDO LQ",
+   "IdFormulado hoy": null,
+   "Producto hoy": null,
+   "IdFormulado propuesto": 14935,
+   "Producto propuesto": "SULFATO DE AMONIO LIQUIDO LQ"
+  },
+  {
+   "IdDetalleCompra": 2141375615,
+   "Factura": "5850-00006190",
+   "Fecha": "2023-06-21",
+   "Texto": "Lts. Picloram Patron G24",
+   "IdFormulado hoy": 38523,
+   "Producto hoy": "PATRON",
+   "IdFormulado propuesto": 38470,
+   "Producto propuesto": "PICLORAM NOVA"
+  },
+  {
+   "IdDetalleCompra": 2141375336,
+   "Factura": "5850-00006190",
+   "Fecha": "2023-06-21",
+   "Texto": "Lts. Picloram Nova",
+   "IdFormulado hoy": 38470,
+   "Producto hoy": "PICLORAM NOVA",
+   "IdFormulado propuesto": 37963,
+   "Producto propuesto": "GLORIUS MYL"
+  },
+  {
+   "IdDetalleCompra": 2141375522,
+   "Factura": "0020-00357850",
+   "Fecha": "2024-03-12",
+   "Texto": "CARFENTRAZONE 40% SHARK X 1 L",
+   "IdFormulado hoy": 39071,
+   "Producto hoy": "TRAZONE",
+   "IdFormulado propuesto": 33747,
+   "Producto propuesto": "SHARK 40 EC"
+  },
+  {
+   "IdDetalleCompra": 2141375526,
+   "Factura": "0020-00357849",
+   "Fecha": "2024-03-12",
+   "Texto": "S-METOLACLORO 96% SIGMA X 20 L",
+   "IdFormulado hoy": null,
+   "Producto hoy": null,
+   "IdFormulado propuesto": 39386,
+   "Producto propuesto": "METOLACLOR 96 SIGMA"
+  },
+  {
+   "IdDetalleCompra": 2141377101,
+   "Factura": "0020-00357849",
+   "Fecha": "2024-03-12",
+   "Texto": "S-METOLACLORO 96% SIGMA X 20 L",
+   "IdFormulado hoy": null,
+   "Producto hoy": null,
+   "IdFormulado propuesto": 39386,
+   "Producto propuesto": "METOLACLOR 96 SIGMA"
+  },
+  {
+   "IdDetalleCompra": 2141375524,
+   "Factura": "0020-00357849",
+   "Fecha": "2024-03-12",
+   "Texto": "SULFENTRAZONE 50% ADELFOS X 5 L",
+   "IdFormulado hoy": 39071,
+   "Producto hoy": "TRAZONE",
+   "IdFormulado propuesto": 39121,
+   "Producto propuesto": "ADELFOS"
+  },
+  {
+   "IdDetalleCompra": 2141375720,
+   "Factura": "0020-00357849",
+   "Fecha": "2024-03-12",
+   "Texto": "SULFENTRAZONE 50% ADELFOS X 5 L",
+   "IdFormulado hoy": 39071,
+   "Producto hoy": "TRAZONE",
+   "IdFormulado propuesto": 39121,
+   "Producto propuesto": "ADELFOS"
+  },
+  {
+   "IdDetalleCompra": 2141375523,
+   "Factura": "0020-00357849",
+   "Fecha": "2024-03-12",
+   "Texto": "CARFENTRAZONE 40% SHARK X 1 L",
+   "IdFormulado hoy": 39071,
+   "Producto hoy": "TRAZONE",
+   "IdFormulado propuesto": 33747,
+   "Producto propuesto": "SHARK 40 EC"
+  },
+  {
+   "IdDetalleCompra": 2141375662,
+   "Factura": "0020- 00046118",
+   "Fecha": "2024-01-11",
+   "Texto": "Lts. METRIBUZIN TRIBU SC",
+   "IdFormulado hoy": 38794,
+   "Producto hoy": "TRIBU",
+   "IdFormulado propuesto": 39169,
+   "Producto propuesto": "TRIBU 48 SC"
+  },
+  {
+   "IdDetalleCompra": 2141375673,
+   "Factura": "5850-00007063",
+   "Fecha": "2024-01-12",
+   "Texto": "Lts. GLIFOSATO 50,6%",
+   "IdFormulado hoy": 33994,
+   "Producto hoy": "FOSATO",
+   "IdFormulado propuesto": 35081,
+   "Producto propuesto": "SULFOSATO TOUCHDOWN S"
+  },
+  {
+   "IdDetalleCompra": 2141375750,
+   "Factura": "5850-00007063",
+   "Fecha": "2024-01-12",
+   "Texto": "Lts. GLIFOSATO 50,6%",
+   "IdFormulado hoy": 33994,
+   "Producto hoy": "FOSATO",
+   "IdFormulado propuesto": 35081,
+   "Producto propuesto": "SULFOSATO TOUCHDOWN S"
+  },
+  {
+   "IdDetalleCompra": 2141375751,
+   "Factura": "5850-00007063",
+   "Fecha": "2024-01-12",
+   "Texto": "Lts. GLIFOSATO 50,6%",
+   "IdFormulado hoy": 33994,
+   "Producto hoy": "FOSATO",
+   "IdFormulado propuesto": 35081,
+   "Producto propuesto": "SULFOSATO TOUCHDOWN S"
+  },
+  {
+   "IdDetalleCompra": 2141375752,
+   "Factura": "5850-00007063",
+   "Fecha": "2024-01-12",
+   "Texto": "Lts. GLIFOSATO 50,6%",
+   "IdFormulado hoy": 33994,
+   "Producto hoy": "FOSATO",
+   "IdFormulado propuesto": 35081,
+   "Producto propuesto": "SULFOSATO TOUCHDOWN S"
+  },
+  {
+   "IdDetalleCompra": 2141375753,
+   "Factura": "5850-00007063",
+   "Fecha": "2024-01-12",
+   "Texto": "Lts. GLIFOSATO 50,6%",
+   "IdFormulado hoy": 33994,
+   "Producto hoy": "FOSATO",
+   "IdFormulado propuesto": 35081,
+   "Producto propuesto": "SULFOSATO TOUCHDOWN S"
+  },
+  {
+   "IdDetalleCompra": 2141375997,
+   "Factura": "5850-00007063",
+   "Fecha": "2024-01-12",
+   "Texto": "Lts. GLIFOSATO 50,6%",
+   "IdFormulado hoy": 33994,
+   "Producto hoy": "FOSATO",
+   "IdFormulado propuesto": 35081,
+   "Producto propuesto": "SULFOSATO TOUCHDOWN S"
+  },
+  {
+   "IdDetalleCompra": 2141375829,
+   "Factura": "5850-00007262",
+   "Fecha": "2024-03-07",
+   "Texto": "Lts. Solomon x 5 Lts.",
+   "IdFormulado hoy": null,
+   "Producto hoy": null,
+   "IdFormulado propuesto": 36972,
+   "Producto propuesto": "SOLOMON O-TEQ"
+  },
+  {
+   "IdDetalleCompra": 2141378439,
+   "Factura": "5850-00007262",
+   "Fecha": "2024-03-07",
+   "Texto": "Lts. Solomon x 5 Lts.",
+   "IdFormulado hoy": null,
+   "Producto hoy": null,
+   "IdFormulado propuesto": 36972,
+   "Producto propuesto": "SOLOMON O-TEQ"
+  },
+  {
+   "IdDetalleCompra": 2141375826,
+   "Factura": "5850-00007228",
+   "Fecha": "2024-02-27",
+   "Texto": "Lts. GLIFOSATO POWER II BIDON 20LT",
+   "IdFormulado hoy": 33994,
+   "Producto hoy": "FOSATO",
+   "IdFormulado propuesto": 36639,
+   "Producto propuesto": "POWER PLUS II"
+  },
+  {
+   "IdDetalleCompra": 2141376514,
+   "Factura": "0020- 00373600",
+   "Fecha": "2024-07-31",
+   "Texto": "Lts. GLIFOSATO 54% EBC X 20 L",
+   "IdFormulado hoy": 33994,
+   "Producto hoy": "FOSATO",
+   "IdFormulado propuesto": 37012,
+   "Producto propuesto": "GLIFOSATO POWER ARN EBC"
+  },
+  {
+   "IdDetalleCompra": 2141376961,
+   "Factura": "0020- 00373600",
+   "Fecha": "2024-07-31",
+   "Texto": "Lts. GLIFOSATO 54% EBC X 20 L",
+   "IdFormulado hoy": 33994,
+   "Producto hoy": "FOSATO",
+   "IdFormulado propuesto": 37012,
+   "Producto propuesto": "GLIFOSATO POWER ARN EBC"
+  },
+  {
+   "IdDetalleCompra": 2141376962,
+   "Factura": "0020- 00373600",
+   "Fecha": "2024-07-31",
+   "Texto": "Lts. GLIFOSATO 54% EBC X 20 L",
+   "IdFormulado hoy": 33994,
+   "Producto hoy": "FOSATO",
+   "IdFormulado propuesto": 37012,
+   "Producto propuesto": "GLIFOSATO POWER ARN EBC"
+  },
+  {
+   "IdDetalleCompra": 2141376963,
+   "Factura": "0020- 00373600",
+   "Fecha": "2024-07-31",
+   "Texto": "Lts. GLIFOSATO 54% EBC X 20 L",
+   "IdFormulado hoy": 33994,
+   "Producto hoy": "FOSATO",
+   "IdFormulado propuesto": 37012,
+   "Producto propuesto": "GLIFOSATO POWER ARN EBC"
+  },
+  {
+   "IdDetalleCompra": 2141376755,
+   "Factura": "00011-00000796",
+   "Fecha": "2024-09-16",
+   "Texto": "Bolsas Sorgo Forrajero Kuntur",
+   "IdFormulado hoy": null,
+   "Producto hoy": null,
+   "IdFormulado propuesto": 100018715,
+   "Producto propuesto": "KUNTUR INTA PEMAN"
+  },
+  {
+   "IdDetalleCompra": 2141377364,
+   "Factura": "0020-00401515",
+   "Fecha": "2025-03-13",
+   "Texto": "\tCARFENTRAZONE 40% SHARK X 1 L",
+   "IdFormulado hoy": 39071,
+   "Producto hoy": "TRAZONE",
+   "IdFormulado propuesto": 33747,
+   "Producto propuesto": "SHARK 40 EC"
+  },
+  {
+   "IdDetalleCompra": 2141377089,
+   "Factura": "0020-00401515",
+   "Fecha": "2025-03-13",
+   "Texto": "\tGLIFOSATO 48% EBC GOLD X 20 L",
+   "IdFormulado hoy": 33994,
+   "Producto hoy": "FOSATO",
+   "IdFormulado propuesto": 35329,
+   "Producto propuesto": "GLIFOSATO 48 ARN EBC"
+  },
+  {
+   "IdDetalleCompra": 2141377070,
+   "Factura": "0020-00401515",
+   "Fecha": "2025-03-13",
+   "Texto": "\tGLIFOSATO 48% EBC GOLD X 20 L",
+   "IdFormulado hoy": 33994,
+   "Producto hoy": "FOSATO",
+   "IdFormulado propuesto": 35329,
+   "Producto propuesto": "GLIFOSATO 48 ARN EBC"
+  },
+  {
+   "IdDetalleCompra": 2141377090,
+   "Factura": "0020-00401515",
+   "Fecha": "2025-03-13",
+   "Texto": "SULFENTRAZONE 50% CAPAZ X 10 L",
+   "IdFormulado hoy": 39071,
+   "Producto hoy": "TRAZONE",
+   "IdFormulado propuesto": 33067,
+   "Producto propuesto": "CAPAZ 50 SC "
+  },
+  {
+   "IdDetalleCompra": 2141377067,
+   "Factura": "0020-00401515",
+   "Fecha": "2025-03-13",
+   "Texto": "SULFENTRAZONE 50% CAPAZ X 10 L",
+   "IdFormulado hoy": 39071,
+   "Producto hoy": "TRAZONE",
+   "IdFormulado propuesto": 33067,
+   "Producto propuesto": "CAPAZ 50 SC "
+  },
+  {
+   "IdDetalleCompra": 2141377080,
+   "Factura": "0020-00401515",
+   "Fecha": "2025-03-13",
+   "Texto": "\tATRAZINA 90% EBC X 10 KG",
+   "IdFormulado hoy": null,
+   "Producto hoy": null,
+   "IdFormulado propuesto": 39542,
+   "Producto propuesto": "ATRAZINA 90 % EBC"
+  },
+  {
+   "IdDetalleCompra": 2141377081,
+   "Factura": "0020-00401515",
+   "Fecha": "2025-03-13",
+   "Texto": "\tATRAZINA 90% EBC X 10 KG",
+   "IdFormulado hoy": null,
+   "Producto hoy": null,
+   "IdFormulado propuesto": 39542,
+   "Producto propuesto": "ATRAZINA 90 % EBC"
+  },
+  {
+   "IdDetalleCompra": 2141377069,
+   "Factura": "0020-00401515",
+   "Fecha": "2025-03-13",
+   "Texto": "\tATRAZINA 90% EBC X 10 KG",
+   "IdFormulado hoy": null,
+   "Producto hoy": null,
+   "IdFormulado propuesto": 39542,
+   "Producto propuesto": "ATRAZINA 90 % EBC"
+  },
+  {
+   "IdDetalleCompra": 2141377367,
+   "Factura": "0020-00401518",
+   "Fecha": "2025-03-13",
+   "Texto": "COADY METILADO ARN EBC X 20 L",
+   "IdFormulado hoy": 37933,
+   "Producto hoy": "METILADO ARN EBC",
+   "IdFormulado propuesto": 38826,
+   "Producto propuesto": "METILADO SILICONADO ARN EBC"
+  },
+  {
+   "IdDetalleCompra": 2141377412,
+   "Factura": "0020-00401518",
+   "Fecha": "2025-03-13",
+   "Texto": "COADY METILADO ARN EBC X 20 L",
+   "IdFormulado hoy": 37933,
+   "Producto hoy": "METILADO ARN EBC",
+   "IdFormulado propuesto": 38826,
+   "Producto propuesto": "METILADO SILICONADO ARN EBC"
+  },
+  {
+   "IdDetalleCompra": 2141377413,
+   "Factura": "0020-00401518",
+   "Fecha": "2025-03-13",
+   "Texto": "COADY METILADO ARN EBC X 20 L",
+   "IdFormulado hoy": 37933,
+   "Producto hoy": "METILADO ARN EBC",
+   "IdFormulado propuesto": 38826,
+   "Producto propuesto": "METILADO SILICONADO ARN EBC"
+  },
+  {
+   "IdDetalleCompra": 2141377372,
+   "Factura": "0020-00401519",
+   "Fecha": "2025-03-13",
+   "Texto": "Lts. Bifentrin 10% EBC",
+   "IdFormulado hoy": null,
+   "Producto hoy": null,
+   "IdFormulado propuesto": 36969,
+   "Producto propuesto": "BIFENTRIN ARN EBC"
+  },
+  {
+   "IdDetalleCompra": 2141380679,
+   "Factura": "0020-00401519",
+   "Fecha": "2025-03-13",
+   "Texto": "Lts. Bifentrin 10% EBC",
+   "IdFormulado hoy": null,
+   "Producto hoy": null,
+   "IdFormulado propuesto": 36969,
+   "Producto propuesto": "BIFENTRIN ARN EBC"
+  },
+  {
+   "IdDetalleCompra": 2141378305,
+   "Factura": "0020-00409044",
+   "Fecha": "2025-04-23",
+   "Texto": "COADY METILADO ARN EBC X 20 L",
+   "IdFormulado hoy": null,
+   "Producto hoy": null,
+   "IdFormulado propuesto": 37933,
+   "Producto propuesto": "METILADO ARN EBC"
+  },
+  {
+   "IdDetalleCompra": 2141377525,
+   "Factura": "0020-00409044",
+   "Fecha": "2025-04-23",
+   "Texto": "PARAQUAT 27,6% EBC X 20 L",
+   "IdFormulado hoy": 35740,
+   "Producto hoy": "ARAQUAT",
+   "IdFormulado propuesto": 39642,
+   "Producto propuesto": "PARAQUAT 27,6 ARN EBC"
+  },
+  {
+   "IdDetalleCompra": 2141377605,
+   "Factura": "0020-00409044",
+   "Fecha": "2025-04-23",
+   "Texto": "PARAQUAT 27,6% EBC X 20 L",
+   "IdFormulado hoy": 35740,
+   "Producto hoy": "ARAQUAT",
+   "IdFormulado propuesto": 39642,
+   "Producto propuesto": "PARAQUAT 27,6 ARN EBC"
+  },
+  {
+   "IdDetalleCompra": 2141378420,
+   "Factura": "0020-00409044",
+   "Fecha": "2025-04-23",
+   "Texto": "COADY SILICONADO ARN EBC X 1 L",
+   "IdFormulado hoy": null,
+   "Producto hoy": null,
+   "IdFormulado propuesto": 39124,
+   "Producto propuesto": "SILICONADO ARN EBC"
+  }
+ ],
+ "conflictos": []
+}

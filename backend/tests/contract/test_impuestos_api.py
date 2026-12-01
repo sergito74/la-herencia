@@ -45,6 +45,7 @@ async def test_list_impuestos_by_organismo(client, monkeypatch):
 
     monkeypatch.setattr(repository, "search_impuestos", fake_search)
 
+    monkeypatch.setattr("src.features.impuestos.particular.leer_resumen", lambda _: {})
     response = await _get(client, "/api/impuestos?organismo=ARBA")
     assert response.status_code == 200
     body = response.json()

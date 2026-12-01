@@ -65,6 +65,7 @@ async def test_list_remuneraciones_by_empleado(client, monkeypatch):
 
 @pytest.mark.anyio
 async def test_list_remuneraciones_sin_empleado_identificado(client, monkeypatch):
+    monkeypatch.setattr("src.features.remuneraciones.pagos.pagos_de", lambda _: {})
     fixture = dict(FIXTURE_REMUNERACION, empleado=None)
 
     def fake_search(empleado, periodo_liquidado, page, page_size):

@@ -130,3 +130,13 @@ def _sin_transacciones_reales_026(monkeypatch):
     from contextlib import nullcontext
     from src.db import connection
     monkeypatch.setattr(connection, 'reconciliation_transaction', nullcontext)
+
+
+@pytest.fixture(autouse=True)
+def usuario_sintetico(monkeypatch):
+    def buscar_usuario(sql, params):
+        assert "dbo.AuthUsuarios" in sql
+        assert len(params) == 1
+        return {"n": "Usuario de prueba"}
+
+    monkeypatch.setattr("src.features.traspasos_internos_tesoreria.router.fetch_one", buscar_usuario)

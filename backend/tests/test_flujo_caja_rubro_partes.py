@@ -194,6 +194,7 @@ def test_debito_de_resumen_se_reparte_por_rubros_de_sus_compras(monkeypatch):
 
 
 def test_impuesto_y_sueldo_caen_en_su_rubro(monkeypatch):
+    monkeypatch.setattr("src.features.impuestos.particular.fraccion_a_socios", lambda _: {})
     monkeypatch.setattr(atribucion, "_rubro_de_impuesto", lambda i, memo: "Ingresos Brutos")
     partes = atribucion.partes_desde_aplicaciones(
         [{"tipoDocumento": "Impuesto", "idDocumentoAplicado": 1, "importeAplicado": 60, "via": "tesoreria"},

@@ -1,10 +1,12 @@
 import io
 
+import pytest
+
 from fastapi.testclient import TestClient
 
 from src.auth.tokens import crear_token
 
-from src.features.tesoreria import confirmacion_carga, excel_import, repository
+from src.features.tesoreria import confirmacion_carga, excel_import, informes_tarjetas, repository
 from src.main import app
 
 client = TestClient(app)
@@ -160,6 +162,7 @@ def test_listar_cargas_medio_sin_historial_da_404():
 
 
 def test_movimiento_con_y_sin_carga_expone_idcarga(monkeypatch):
+    monkeypatch.setattr("src.features.tesoreria.router.estado_resolucion.esta_resuelto", lambda *_: "sin_conciliar")
     monkeypatch.setattr(
         repository,
         "get_movimientos",
@@ -175,3 +178,8 @@ def test_movimiento_con_y_sin_carga_expone_idcarga(monkeypatch):
     items = r.json()["items"]
     assert items[0]["idCarga"] == 9
     assert items[1]["idCarga"] is None
+
+
+@pytest.fixture(autouse=True)
+def sin_actualizacion_de_informes(monkeypatch):
+    monkeypatch.setattr(informes_tarjetas, "actualizar_si_cambio", lambda: None)

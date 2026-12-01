@@ -28,6 +28,9 @@ def mov(banco, dia, importe, id_mov, concepto="", interno=False, tipo=None, cont
 
 @pytest.fixture(autouse=True)
 def datos(monkeypatch):
+    monkeypatch.setattr(repository, "_sisa_reintegros_map", lambda: {})
+    monkeypatch.setattr(repository, "_partes_desde_compras_proveedor", lambda *_: None)
+    monkeypatch.setattr(repository, "_obtener_detalles_documentos", lambda *_: {})
     movimientos = [
         mov("Galicia", (1, 10), 1000.0, 1, contacto=5),
         mov("Galicia", (1, 20), -300.0, 2, contacto=6),
