@@ -81,11 +81,24 @@ def filas_a_renglones(filas: list[list[str]]) -> list[RenglonPortal]:
     return out
 
 
+def sin_pedidos(renglones: list[RenglonPortal], por_remitir: list[RenglonPortal]) -> list[RenglonPortal]:
+    """Pura. 01/12/2026: lo que el portal también muestra como «pendiente de remitir» es un pedido todavía no entregado
+    (su número no es de remito: el 17/11 se cargaron así 59111 y 61626, que después llegaron como 74258 y 73851).
+    No entra al stock ni se carga hasta que figure solo como remitido."""
+    pedidos = {r.remito for r in por_remitir}
+    return [r for r in renglones if r.remito not in pedidos]
+
+
 def leer_pendientes(pagina) -> list[RenglonPortal]:
-    """Lee del portal (sesión ya iniciada) la mercadería remitida pendiente de facturar. Solo consulta."""
+    """Lee del portal (sesión ya iniciada) la mercadería remitida pendiente de facturar, sin los pedidos que todavía
+    están pendientes de remitir. Solo consulta."""
+    return sin_pedidos(filas_a_renglones(_tabla(pagina, "merpenfac")), filas_a_renglones(_tabla(pagina, "merpenrem")))
+
+
+def _tabla(pagina, seccion: str) -> list[list[str]]:
     from src.features.boveda.conectores.espera import cargada, ir
 
-    ir(pagina, BASE + "merpenfac/", timeout=90000)
+    ir(pagina, BASE + seccion + "/", timeout=90000)
     if pagina.locator("[name=desde]").count():
         # El filtro por fecha solo consulta; lo pendiente no depende de la fecha: se pide desde hace 5 años.
         with pagina.expect_navigation(wait_until="load", timeout=120000):
@@ -93,9 +106,8 @@ def leer_pendientes(pagina) -> list[RenglonPortal]:
                 const y = document.querySelector('[name=hasta]'); if (y) y.value = h; x.form.submit(); }""",
                             [f"{date.today().year - 5}-01-01", date.today().isoformat()])
         cargada(pagina, timeout=90000)
-    filas = pagina.eval_on_selector_all(
+    return pagina.eval_on_selector_all(
         "table tbody tr", "e => e.map(r => [...r.querySelectorAll('td, th')].map(c => c.innerText.trim()))")
-    return filas_a_renglones(filas)
 
 
 # ------------------------------------------------------------------ artículos del portal ↔ productos del sistema

@@ -33,3 +33,14 @@ def test_unico_desempata_por_nombre_solo_si_la_diferencia_es_clara():
 
 def test_lista_formatea_cantidad_sin_tocar_la_descripcion():
     assert R._lista([_r("SOJA DM 46 E 25 Trat. STANDAR", 6400.5)]) == "SOJA DM 46 E 25 Trat. STANDAR (6400,5)"
+
+
+def test_pedido_pendiente_de_remitir_no_entra():
+    """Caso real del 17/11/2026: 61626 figuraba remitido y pendiente de remitir a la vez (era un pedido)."""
+    remitido = [
+        ["61626", "16/11/2026", "1770", "ORQUESTA ULTRA", "15,00", "15,00", "1543,5", "28,02", "420,26"],
+        ["68476", "22/06/2026", "1979", "GLIFOSATO 54% POWER PLUS II x 20 L", "840,00", "840,00", "1461", "5,42", "4.552,46"],
+    ]
+    por_remitir = [["61626", "16/11/2026", "1770", "ORQUESTA ULTRA", "15,00", "15,00", "1543,5", "28,02", "420,26"]]
+    rs = R.sin_pedidos(R.filas_a_renglones(remitido), R.filas_a_renglones(por_remitir))
+    assert [r.remito for r in rs] == ["00068476"]
