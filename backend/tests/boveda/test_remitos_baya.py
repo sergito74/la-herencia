@@ -15,7 +15,8 @@ def test_filas_a_renglones_toma_solo_renglones_de_remito():
     rs = R.filas_a_renglones(filas)
     assert [r.nro for r in rs] == ["0043-00074657", "0043-00074258"]
     assert rs[0].fecha == date(2026, 11, 30) and rs[0].articulo == "8394"
-    assert rs[1].cantidad == 6400.0 and rs[1].precio == 1.04 and rs[1].tc == 1580.0
+    assert rs[1].cantidad == 6400.0 and rs[1].tc == 1580.0
+    assert round(rs[1].cantidad * rs[1].precio, 2) == 6628.48  # total del portal, no 6.656 del precio redondeado
 
 
 def _r(desc: str, q: float = 40.0) -> R.RenglonPortal:

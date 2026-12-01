@@ -20,7 +20,7 @@ from collections import defaultdict
 from dataclasses import dataclass
 from datetime import date, datetime
 
-from src.db.connection import execute_write_transaction, fetch_all
+from src.db.connection import execute_write, execute_write_transaction, fetch_all
 
 log = logging.getLogger(__name__)
 
@@ -63,6 +63,12 @@ def _usd(v: float) -> str:
     return f"us$ {entero.replace(',', '.')},{dec}"
 
 
+def _precio(f: list[str]) -> float:
+    """El portal muestra el precio unitario redondeado a 2 decimales; el total del renglón es exacto: precio = total / cantidad."""
+    cantidad, total = _num(f[4]), _num(f[8])
+    return total / cantidad if cantidad and total else _num(f[7])
+
+
 def filas_a_renglones(filas: list[list[str]]) -> list[RenglonPortal]:
     """Pura: tabla «remitida pendiente de facturar» (remito, fecha, artículo, descripción, cantidad, pendiente, ref., precio US$
     … ) → renglones. Columnas: 0 remito, 1 fecha, 2 artículo, 3 descripción, 4 cantidad, 6 TC, 7 precio US$."""
@@ -71,7 +77,7 @@ def filas_a_renglones(filas: list[list[str]]) -> list[RenglonPortal]:
         if len(f) < 9 or not f[0].strip().isdigit():
             continue
         out.append(RenglonPortal(remito=f"{int(f[0]):08d}", fecha=_fecha(f[1]), articulo=f[2].strip(), descripcion=f[3].strip(),
-                                 cantidad=_num(f[4]), tc=_num(f[6]), precio=_num(f[7])))
+                                 cantidad=_num(f[4]), tc=_num(f[6]), precio=_precio(f)))
     return out
 
 
@@ -156,13 +162,19 @@ def mapeo() -> dict[str, dict]:
 def _registrar_aviso(nro: str, fecha: date | None, estado: str, motivo: str, id_remito: int | None, id_portal: int | None) -> None:
     from src.features.documentos_nuevos import avisos, repository as nuevos
 
+    sha = hashlib.sha256(f"baya-remito-{nro}".encode()).hexdigest()
     try:
-        nuevos.registrar_documento({
+        _, nuevo = nuevos.registrar_documento({
             "idRutinaCorrida": avisos.corrida_actual(), "origen": "portal", "idPortal": id_portal,
-            "sha256": hashlib.sha256(f"baya-remito-{nro}".encode()).hexdigest(), "ruta": "", "tipo": "remito",
+            "sha256": sha, "ruta": "", "tipo": "remito",
             "modulo": "remitos", "idContacto": BAYA, "fecha": fecha, "numero": nro, "total": None, "estado": estado,
             "motivo": motivo, "idRegistro": id_remito,
         })
+        if not nuevo and estado == "cargado_solo":
+            # Quedó «para cargar a mano» en una pasada anterior y ahora se cargó solo: pasa a «para revisar».
+            execute_write("UPDATE dbo.DocumentosNuevos SET Estado = 'cargado_solo', Motivo = ?, IdRegistro = ?, Revisado = NULL, "
+                          "RevisadoPor = NULL WHERE Sha256 = ? AND Modulo = 'remitos' AND Estado = 'para_cargar'",
+                          (motivo[:300], id_remito, sha))
     except Exception:
         log.exception("Remitos Bayá: no se pudo registrar el aviso del remito %s", nro)
 
@@ -193,7 +205,7 @@ def cargar_faltantes(renglones: list[RenglonPortal], id_portal: int | None = Non
             res["paraCargar"].append(nro)
             continue
         datos = {
-            "fecha": fecha.isoformat(), "idProveedor": BAYA, "nroRemito": nro, "idEstablecimiento": ESTABLECIMIENTO,
+            "fecha": fecha, "idProveedor": BAYA, "nroRemito": nro, "idEstablecimiento": ESTABLECIMIENTO,
             "observaciones": "Cargado solo desde el portal de Bayá Casal (pendiente de facturar)",
             "renglones": [{"idProducto": conocidos[r.articulo]["idProducto"], "cantidad": r.cantidad,
                            "unidad": conocidos[r.articulo]["unidad"]} for r in rs],
