@@ -716,6 +716,7 @@ export const cerrarSeguimientoTarea = (idTarea: number, idSeguimiento: number, n
 
 export type ModoTablero = "calendario" | "ganadero";
 export type CertezaJornada = "tentativo" | "oficial" | "confirmado";
+export type EstadoJornada = "planificada" | "preparada" | "ejecutada_parcial" | "ejecutada" | "cerrada_con_acta";
 
 export interface BurbujaTablero {
   idTarea: number;
@@ -725,15 +726,73 @@ export interface BurbujaTablero {
   actividad: string;
   certeza: CertezaJornada;
   estado: EstadoTarea;
+  estadoJornada?: EstadoJornada | null;
   alcance: "propia" | "terceros";
   dueno: string | null;
   cabezas: number | null;
+  cabezasPrevistas?: number | null;
+  cabezasPreparadas?: number | null;
+  cabezasEjecutadas?: number | null;
+  saldoCampania?: number | null;
+  actaPendiente?: boolean;
+  cantidadIntervenciones?: number;
   responsable: string;
   fechaProgramada: string | null;
   ventanaOficialDesde: string | null;
   ventanaOficialHasta: string | null;
   atrasada: boolean;
 }
+
+export interface JornadaDetalle {
+  idJornada: number;
+  actividad: string;
+  titulo: string;
+  alcance: "propia" | "terceros";
+  dueno: string | null;
+  establecimiento: string | null;
+  fechaTentativa: string | null;
+  certeza: CertezaJornada;
+  estadoJornada: EstadoJornada;
+  responsable: string;
+  instalaciones: string | null;
+  cabezasPrevistas: number | null;
+  cabezasPreparadas: number | null;
+  cabezasEjecutadas: number;
+  saldoJornada: number | null;
+  saldoCampania: number | null;
+  actaPendiente: boolean;
+  nota: string | null;
+  tareas: {
+    idJornadaTarea: number;
+    idTarea: number;
+    orden: number;
+    titulo: string;
+    tipoRecorrido: TipoRecorrido;
+    estado: EstadoTarea;
+    cabezasPrevistas: number | null;
+    cabezasPreparadas: number | null;
+  }[];
+  ejecuciones: {
+    idEjecucion: number;
+    idTarea: number | null;
+    fechaEjecucion: string;
+    cabezasEjecutadas: number;
+    esParcial: boolean;
+    nota: string | null;
+    usuario: string | null;
+  }[];
+  actas: {
+    idJornadaActa: number;
+    idActa: number;
+    cabezasActa: number;
+    diferenciaContraPrevistas: number | null;
+    diferenciaContraEjecutadas: number | null;
+    nota: string | null;
+  }[];
+}
+
+export const fetchJornadaSanidad = (idJornada: number) =>
+  apiGet<JornadaDetalle>(`/api/ganaderia/sanidad/jornadas/${idJornada}`);
 
 export interface MesBanda {
   mes: number;

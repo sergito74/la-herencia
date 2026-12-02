@@ -53,5 +53,18 @@ Reusa la tarea P1 ya entregada del 053 (revisación de toros, junio 2027).
 4. A 10 días de una jornada con insumo faltante, aviso + opción "Sergio genera pedido" (PA-08).
 **Esperado:** el año queda programado y editable; nada se compra; dosis no validadas quedan "a confirmar con el veterinario" (R7); modo ejercicio ganadero reagrupa para reporte (PA-05).
 
-## C. Cómo se verificará (cuando se implemente)
+## C. Cómo se verificará (y registro de ejecución TB05)
 Igual que 053: `pytest` aislado con datos simulados (sin ODBC ni red), `npm run build` + chequeo TS, Chromium a 390 px para el vistazo, y LocalDB privada desechable para el DDL con backup verificado antes de `--aplicar`. Ninguna prueba escribe datos reales.
+
+### Registro de ejecución · 02/12/2026 (Corte 1 ajuste + TB05)
+- **LocalDB desechable (`LaHerencia053TB05Dec02`, datos sintéticos, sin `WC`/`LaHerencia`):** `RUN_LOCALDB_TB05=1 pytest tests/ganaderia/test_jornadas_localdb.py -v` → **6/6 aprobadas**:
+  - Migración TB05 idempotente, `GanTarea` intacta, reversión limpia sin datos y bloqueo de reversión con datos operativos: **OK**.
+  - **PA-17** (reintento idempotente parcial 150 cab. sobre frasco 300 dosis → 1 aplicación, 150 dosis, saldo 110): **OK**.
+  - **PA-18** (concurrencia multihilo real 2×150 dosis sobre frasco 200 → 1ª OK deja 50, 2ª `409 SinStockOConfirmar`, 0 deadlocks): **OK**.
+  - **PA-19** (concurrencia/reintento trabajo veterinario + 2 observados + 2 seguimientos; conflicto `409` al reusar `IdTrabajo` con otra clave): **OK**.
+  - **PA-20** (concurrencia/reintento cierre con acta; conflicto `409` al reusar `IdActa` con otra clave): **OK**.
+  - **PA-21** (rollback atómico en jornada multi-intervención ante frasco vencido `422` → 0 trabajo, 0 ejecución, 0 baja de stock): **OK**.
+  - **PA-22** (2 jornadas 150 + 110 con precarga de saldo 110, ambas `ActaPendiente=1`, cierre con acta 258 cab. → `ActaPendiente=0` y `"Acta 258 / Ejecutadas 260 / Previstas 260 · Dif. −2"` sin bloqueo): **OK**.
+- **Regresiones aisladas (sin ODBC):** `pytest tests/ganaderia/test_tablero.py tests/ganaderia/test_jornadas.py tests/ganaderia/test_agenda.py tests/ganaderia/test_api_agenda.py tests/ganaderia/test_jornadas_localdb.py -q` → **47 aprobadas, 6 omitidas (LocalDB)**, incluida etiqueta visible «Revisación de toros» conservando valor interno `RevisiónToros` y permisos vigentes (PA-14).
+- **Frontend:** `npx tsc --noEmit` (salida 0) y `npm run build` (salida 0, 68 páginas, incluida `/ganaderia/sanidad/tablero`).
+- **Pendientes:** aplicación controlada del DDL del 053 y TB05 en `WC` con respaldo verificado cuando Sergio autorice; avanzar a TB06 (plantilla anual) cuando corresponda.

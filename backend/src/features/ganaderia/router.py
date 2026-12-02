@@ -4,14 +4,15 @@ from __future__ import annotations
 
 from datetime import date
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Request, UploadFile
+from fastapi import APIRouter, Depends, File, Form, Header, HTTPException, Query, Request, UploadFile
 from fastapi.responses import Response
 from pydantic import BaseModel
 from starlette.concurrency import run_in_threadpool
 
 from src.features.boveda.router import exigir_admin, usuario_actual
-from src.features.ganaderia import (agenda, conciliacion, configuracion, controles, costos, periodos, precios_cierre,
-                                    reservas, resultado, sanidad, stock, superficie, tablero, valuacion, veterinaria)
+from src.features.ganaderia import (agenda, conciliacion, configuracion, controles, costos, jornadas, periodos,
+                                    precios_cierre, reservas, resultado, sanidad, stock, superficie, tablero, valuacion,
+                                    veterinaria)
 
 router = APIRouter(prefix="/api/ganaderia", tags=["ganaderia"])
 
@@ -984,3 +985,198 @@ async def post_cerrar_seguimiento(id_tarea: int, id_seguimiento: int, body: Anul
                                   request: Request = None) -> dict:
     nota = body.motivo if body is not None else None
     return await run_in_threadpool(agenda.cerrar_seguimiento, id_seguimiento, nota, usuario_actual(request))
+
+
+# ---------------------------------------------------------------- Tablero de Sanidad · TB05 (Jornadas)
+# Contrato: specs/053-agenda-sanitaria/tablero/plan-tablero.md §3.
+# Mismos roles vigentes del 053 (sin tocar permisos.py); escrituras bajo ganaderia_transaction.
+
+
+class JornadaTareaIn(BaseModel):
+    idTarea: int
+    orden: int | None = None
+    cabezasPrevistas: int | None = None
+    cabezasPreparadas: int | None = None
+    nota: str | None = None
+
+
+class JornadaIn(BaseModel):
+    actividad: str
+    titulo: str
+    alcance: str = "propia"
+    idContactoDueno: int | None = None
+    idEstablecimiento: int | None = None
+    idCampaniaOficial: int | None = None
+    idTareaCampania: int | None = None
+    ejercicio: int
+    ejercicioGanadero: str | None = None
+    fechaTentativa: date | None = None
+    certeza: str = "tentativo"
+    responsable: str
+    instalaciones: str | None = None
+    cabezasPrevistas: int | None = None
+    cabezasPreparadas: int | None = None
+    nota: str | None = None
+    idTareas: list[int] | None = None
+    tareas: list[JornadaTareaIn] | None = None
+
+
+class JornadaUpdateIn(BaseModel):
+    actividad: str | None = None
+    titulo: str | None = None
+    fechaTentativa: date | None = None
+    certeza: str | None = None
+    responsable: str | None = None
+    instalaciones: str | None = None
+    cabezasPrevistas: int | None = None
+    cabezasPreparadas: int | None = None
+    nota: str | None = None
+    idTareas: list[int] | None = None
+    tareas: list[JornadaTareaIn] | None = None
+
+
+class TrabajoEjecucionIn(BaseModel):
+    tipo: str | None = None
+    fecha: date | None = None
+    categoria: int | None = None
+    cabezas: int | None = None
+    resultadoPositivo: int | None = None
+    resultadoNegativo: int | None = None
+    detalle: str | None = None
+    idCompra: int | None = None
+
+
+class EjecucionJornadaIn(BaseModel):
+    idTarea: int | None = None
+    fechaEjecucion: date | None = None
+    cabezasEjecutadas: int
+    esParcial: bool = False
+    actaPendiente: bool = False
+    claveIdempotencia: str | None = None
+    idTrabajo: int | None = None
+    trabajo: TrabajoEjecucionIn | None = None
+    observados: list[dict] | None = None
+    idAplicacion: int | None = None
+    aplicacion: AplicacionIn | None = None
+    nota: str | None = None
+
+
+class CierreActaJornadaIn(BaseModel):
+    idActa: int
+    idTareaCampania: int | None = None
+    consolidarCampania: bool = True
+    claveIdempotencia: str | None = None
+    nota: str | None = None
+
+
+@router.get("/sanidad/jornadas/{id_jornada}")
+async def get_jornada(id_jornada: int) -> dict:
+    j = await run_in_threadpool(jornadas.detalle_jornada, id_jornada)
+    if j is None:
+        raise HTTPException(status_code=404, detail="Esa jornada no existe.")
+    return j
+
+
+@router.post("/sanidad/jornadas", status_code=201, dependencies=[Depends(exigir_admin_o_campo)])
+async def post_jornada(body: JornadaIn, request: Request) -> dict:
+    try:
+        return await run_in_threadpool(jornadas.crear_jornada, body.model_dump(), usuario_actual(request))
+    except jornadas.ConflictoJornada as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@router.put("/sanidad/jornadas/{id_jornada}", dependencies=[Depends(exigir_admin_o_campo)])
+async def put_jornada(id_jornada: int, body: JornadaUpdateIn, request: Request) -> dict:
+    try:
+        return await run_in_threadpool(
+            jornadas.editar_jornada,
+            id_jornada,
+            body.model_dump(exclude_unset=True),
+            usuario_actual(request),
+        )
+    except jornadas.ConflictoJornada as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@router.post("/sanidad/jornadas/{id_jornada}/reprogramar", dependencies=[Depends(exigir_admin_o_campo)])
+async def post_reprogramar_jornada(id_jornada: int, body: ReprogramarIn, request: Request) -> dict:
+    try:
+        return await run_in_threadpool(
+            jornadas.reprogramar_jornada, id_jornada, body.fechaNueva, body.motivo, usuario_actual(request)
+        )
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@router.post("/sanidad/jornadas/{id_jornada}/ejecuciones", dependencies=[Depends(exigir_admin_o_campo)])
+async def post_ejecucion_jornada(
+    id_jornada: int,
+    body: EjecucionJornadaIn,
+    request: Request,
+    idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
+) -> dict:
+    try:
+        r = await run_in_threadpool(
+            jornadas.registrar_ejecucion,
+            id_jornada,
+            body.model_dump(),
+            usuario_actual(request),
+            clave_header=idempotency_key,
+        )
+    except jornadas.ConflictoJornada as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except sanidad.FrascoVencido as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except sanidad.SinStockOConfirmar as exc:
+        raise HTTPException(status_code=409, detail={"mensaje": str(exc), "faltantes": exc.faltantes}) from exc
+    except sanidad.ConfiguracionSanitariaInvalida as exc:
+        raise HTTPException(status_code=409, detail={"mensaje": str(exc)}) from exc
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    controles.invalidar()
+    return r
+
+
+@router.post("/sanidad/jornadas/{id_jornada}/cierre-acta", dependencies=[Depends(exigir_admin_o_campo)])
+async def post_cierre_acta_jornada(
+    id_jornada: int,
+    body: CierreActaJornadaIn,
+    request: Request,
+    idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
+) -> dict:
+    try:
+        r = await run_in_threadpool(
+            jornadas.cerrar_con_acta,
+            id_jornada,
+            body.model_dump(),
+            usuario_actual(request),
+            clave_header=idempotency_key,
+        )
+    except jornadas.ConflictoJornada as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    controles.invalidar()
+    return r
+
+
+@router.get("/sanidad/campanias/{id_tarea_campania}/saldo")
+async def get_saldo_campania(id_tarea_campania: int) -> dict:
+    try:
+        return await run_in_threadpool(jornadas.saldo_campania, id_tarea_campania)
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc

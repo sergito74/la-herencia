@@ -109,8 +109,8 @@ Capas nuevas, de menor a mayor riesgo:
   - **Cero filas existentes modificadas, migradas o borradas.** Ninguna tabla del 052 (`GanTrabajoVeterinario`, `GanAplicacionSanitaria`, `GanActaVacunacion`, `GanObservado`, `GanCampaniaOficial`, `GanFrasco`, stock) ni del 053 (`GanTarea*`) sufre `ALTER TABLE` ni cambios de contenido.
   - **Prerequisito:** el script DDL del 053 (`backend/scripts/ganaderia_agenda_20261201.py`) debe estar aplicado antes de ejecutar el de TB05, porque `GanJornada*` referencia `dbo.GanTarea(IdTarea)`. Ninguno de los dos scripts se aplica en `WC` sin autorización explícita de Sergio.
 - **Respaldo verificado (Constitución Principio II):**
-  - El script DDL futuro (`backend/scripts/ganaderia_tablero_jornadas_YYYYMMDD.py`, aún no creado) corre en **modo simulación por defecto** (sin `--aplicar`, no ejecuta DDL).
-  - Antes de probar en `WC`, se valida íntegramente en **LocalDB privada desechable** con datos sintéticos.
+  - El script DDL implementado (`backend/scripts/ganaderia_tablero_jornadas_20261202.py`) corre en **modo simulación por defecto** (sin `--aplicar` ni `--revertir`, no ejecuta DDL).
+  - Validado íntegramente el 02/12/2026 en **LocalDB privada desechable** (`LaHerencia053TB05Dec02`, eliminada al finalizar) con datos sintéticos: creación idempotente, `GanTarea` sin cambios, reversión limpia sin datos, rechazo de reversión con datos operativos y casos PA-17 a PA-22.
   - Al ejecutar con `--aplicar` (solo tras autorización de Sergio), invoca `_backup()` (mismo helper verificado de `ganaderia_tablas_20261125.py`): genera `BACKUP DATABASE [WC] TO DISK = '<carpeta_externa_fuera_de_git>\WC_pre_tablero_tb05_YYYYMMDD_HHMMSS.bak' WITH CHECKSUM, STATS = 10` y ejecuta `RESTORE VERIFYONLY FROM DISK = '...' WITH CHECKSUM` antes de abrir la transacción DDL. La ruta del `.bak` y la salida de verificación se registran en el avance.
 - **Plan de reversión (rollback):**
   1. *Fallo durante `--aplicar`:* transacción única con `ROLLBACK` automático; no queda ningún objeto creado.

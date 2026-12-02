@@ -23,7 +23,7 @@ from __future__ import annotations
 
 from datetime import date, timedelta
 
-from src.features.ganaderia import agenda, periodos
+from src.features.ganaderia import agenda, jornadas, periodos
 
 # Fronteras del panorama (TB02). «ahora» = hoy a 10 días; «proximo» = 11 a 28 días (las próximas cuatro semanas).
 DIAS_AHORA = 10
@@ -32,13 +32,23 @@ DIAS_PROXIMO = 28
 MODOS = ("calendario", "ganadero")
 
 
+_ETIQUETAS_SUBTIPO = {
+    "RevisiónToros": "Revisación de toros",
+}
+
+
+def _etiqueta_actividad(nombre: str) -> str:
+    limpio = (nombre or "").strip()
+    return _ETIQUETAS_SUBTIPO.get(limpio, limpio)
+
+
 def _actividad(t: dict) -> str:
     """Actividad para agrupar la banda (FR-T02): por actividad, no por producto ni categoría."""
     if t["tipoRecorrido"] == "trabajo" and (t.get("subtipoTrabajo") or "").strip():
-        return t["subtipoTrabajo"].strip()
+        return _etiqueta_actividad(t["subtipoTrabajo"])
     if t["tipoRecorrido"] == "destete":
         return "Destete"
-    return (t.get("titulo") or "").strip() or "Sin actividad"
+    return _etiqueta_actividad(t.get("titulo") or "") or "Sin actividad"
 
 
 def _certeza(t: dict) -> str:
@@ -64,23 +74,66 @@ def _anio_de(fecha_iso: str, modo: str, ejercicio: int) -> bool:
 
 
 def _burbuja(t: dict) -> dict:
-    """Una tarea como burbuja de la banda/panorama, en lenguaje de negocio (sin jornada todavía)."""
+    """Una tarea suelta como burbuja de la banda/panorama, en lenguaje de negocio."""
     return {
         "idTarea": t["idTarea"],
-        "idJornada": None,  # el corte 1 no agrupa jornadas: una burbuja por tarea
+        "idJornada": None,
         "titulo": t["titulo"],
         "tipoRecorrido": t["tipoRecorrido"],
         "actividad": _actividad(t),
         "certeza": _certeza(t),
         "estado": t["estado"],
+        "estadoJornada": None,
         "alcance": t["alcance"],
         "dueno": t.get("dueno"),
         "cabezas": t.get("cabezas"),
+        "cabezasPrevistas": t.get("cabezas"),
+        "cabezasPreparadas": None,
+        "cabezasEjecutadas": None,
+        "saldoCampania": None,
+        "actaPendiente": False,
+        "cantidadIntervenciones": 1,
         "responsable": t.get("responsable"),
         "fechaProgramada": t.get("fechaProgramada"),
         "ventanaOficialDesde": t.get("ventanaOficialDesde"),
         "ventanaOficialHasta": t.get("ventanaOficialHasta"),
         "atrasada": t.get("atrasada", False),
+    }
+
+
+def _burbuja_jornada(j: dict, hoy: date) -> dict:
+    """Una jornada persistida (TB05) como burbuja de la banda/panorama."""
+    tareas_j = j.get("tareas") or []
+    primera = tareas_j[0] if tareas_j else {}
+    cerrada = j["estadoJornada"] in ("ejecutada", "cerrada_con_acta")
+    estado_053 = "hecha" if cerrada else (primera.get("estado") or "prevista")
+    fecha = j.get("fechaTentativa")
+    atrasada = bool(fecha and not cerrada and agenda._d(fecha) < hoy)
+    v_desde = primera.get("ventanaOficialDesde")
+    v_hasta = primera.get("ventanaOficialHasta")
+    return {
+        "idTarea": primera.get("idTarea") or j.get("idTareaCampania") or 0,
+        "idJornada": j["idJornada"],
+        "titulo": j["titulo"],
+        "tipoRecorrido": primera.get("tipoRecorrido") or ("campania" if j.get("idTareaCampania") else "trabajo"),
+        "actividad": _etiqueta_actividad(j["actividad"]),
+        "certeza": j["certeza"],
+        "estado": estado_053,
+        "estadoJornada": j["estadoJornada"],
+        "alcance": j["alcance"],
+        "dueno": j.get("dueno"),
+        "cabezas": j.get("cabezasPrevistas"),
+        "cabezasPrevistas": j.get("cabezasPrevistas"),
+        "cabezasPreparadas": j.get("cabezasPreparadas"),
+        "cabezasEjecutadas": j.get("cabezasEjecutadas"),
+        "saldoCampania": j.get("saldoCampania"),
+        "actaPendiente": bool(j.get("actaPendiente")),
+        "cantidadIntervenciones": len(tareas_j),
+        "responsable": j.get("responsable"),
+        "fechaProgramada": fecha,
+        "ventanaOficialDesde": agenda._d(v_desde).isoformat() if v_desde else None,
+        "ventanaOficialHasta": agenda._d(v_hasta).isoformat() if v_hasta else None,
+        "atrasada": atrasada,
     }
 
 
@@ -161,7 +214,13 @@ def tablero(ejercicio: int, modo: str = "calendario", alcance: str | None = None
              else (date(ejercicio, 1, 1), date(ejercicio, 12, 31)))
     datos = agenda.tareas(alcance=alcance, rango_programado=rango,
                          id_establecimiento=id_establecimiento)
-    burbujas = [_burbuja(t) for t in datos["items"]]
+    jornadas_lista = jornadas.listar_para_tablero(
+        rango_programado=rango, alcance=alcance, id_establecimiento=id_establecimiento
+    )
+    tareas_en_jornada = {t["idTarea"] for j in jornadas_lista for t in j.get("tareas", [])}
+    burbujas = [_burbuja_jornada(j, hoy) for j in jornadas_lista] + [
+        _burbuja(t) for t in datos["items"] if t["idTarea"] not in tareas_en_jornada
+    ]
 
     # Registros sin mes verificable: «Por ubicar», sin reinterpretar su ejercicio (TB01). La ventana oficial
     # abierta sin fecha dispara un aviso de lectura a Sergio (FR-T14).

@@ -9,7 +9,7 @@ from datetime import date
 
 import pytest
 
-from src.features.ganaderia import agenda, tablero
+from src.features.ganaderia import agenda, jornadas, tablero
 
 
 def _tarea(**kw):
@@ -39,6 +39,7 @@ def agenda_fake(monkeypatch):
         return {"items": list(items), "recordatorios": []}
 
     monkeypatch.setattr(agenda, "tareas", fake_tareas)
+    monkeypatch.setattr(jornadas, "listar_para_tablero", lambda **k: [])
     for name in ("execute_write", "execute_write_transaction", "execute_insert_returning_id"):
         import src.db.connection as conn
         monkeypatch.setattr(conn, name, lambda *a, **k: pytest.fail("El tablero no debe escribir por consultar."))
@@ -66,7 +67,8 @@ def test_piloto_revisacion_de_toros_en_junio(agenda_fake):
     assert all(b["estado"] != "hecha" for grupo in t["panorama"].values() for b in grupo)
 
     # La banda ubica cada actividad fechada en su mes (índice 1..12 del eje calendario).
-    revis = next(f for f in t["banda"] if f["actividad"] == "RevisiónToros")
+    # El valor interno sigue siendo «RevisiónToros», pero la etiqueta visible es «Revisación de toros».
+    revis = next(f for f in t["banda"] if f["actividad"] == "Revisación de toros")
     assert revis["meses"][5]["jornadas"][0]["idTarea"] == 1  # junio = posición 6 → índice 5
     tacto = next(f for f in t["banda"] if f["actividad"] == "Tacto")
     assert tacto["meses"][3]["jornadas"][0]["idTarea"] == 2  # abril = posición 4 → índice 3

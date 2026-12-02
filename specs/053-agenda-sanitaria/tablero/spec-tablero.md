@@ -139,9 +139,9 @@ Sergio respondió "**cualquiera**" en 26 (programar/asignar/reprogramar), 38 (re
 
 ---
 
-## 10. Propuesta funcional TB05 · Jornadas, ejecución parcial y cierre con acta (borrador pendiente de validación)
+## 10. Implementación TB05 · Jornadas, ejecución parcial y cierre con acta (aprobada y verificada en pruebas aisladas)
 
-> **Estado:** Propuesta para validación de Sergio (02/12/2026, base `6e51a09`). **TB05 permanece abierta**; no se implementa código ni se aplican cambios de esquema hasta aprobación.
+> **Estado:** Aprobada por Sergio el 02/12/2026 e implementada desde `396c380`. **TB05 cerrada** en `tasks.md` con verificación completa en LocalDB desechable con datos sintéticos (migración, reversión y PA-17 a PA-22). Sin conexión a `WC`/`LaHerencia` ni aplicación de DDL productivo hasta autorización explícita.
 
 ### 10.1 Qué se reutiliza del 053 y qué faltaba cubrir
 - **Se reutiliza sin duplicar:** `GanTarea` (ciclo `prevista → validada → aprobada → hecha`, `reprogramada`, `pendiente`), `GanTareaEvento` (historial y motivo obligatorio al reprogramar), `GanTareaNecesidad`, `GanTareaSeguimiento` (sobre `GanObservado`), los endpoints y servicios de ejecución del 052/053 (`veterinaria.crear_trabajo`, `veterinaria.crear_observado`, `sanidad.registrar_aplicacion`, `veterinaria.importar_acta`), `GanCampaniaOficial`, los permisos vigentes (`permisos.py`, sin abrir roles) y el bloqueo compuesto `ganaderia_transaction("agenda-cierre")` (`sp_getapplock` en orden fijo `agenda → sanidad`).

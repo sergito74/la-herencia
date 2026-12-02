@@ -11,8 +11,8 @@ import { SideDrawer } from "@/components/ui/SideDrawer";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/States";
 import { formatFecha } from "@/lib/format";
 import {
-  fetchEstablecimientos, fetchTableroSanidad, fetchTareaAgenda,
-  type BurbujaTablero, type CertezaJornada, type ModoTablero,
+  fetchEstablecimientos, fetchJornadaSanidad, fetchTableroSanidad, fetchTareaAgenda,
+  type BurbujaTablero, type CertezaJornada, type EstadoJornada, type ModoTablero,
 } from "@/services/ganaderiaApi";
 
 const MESES = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"] as const;
@@ -27,7 +27,17 @@ const CERTEZA: Record<CertezaJornada, { simbolo: string; etiqueta: string; clase
 };
 
 const anioActual = () => new Date().getFullYear();
-const cabezasTexto = (c: number | null) => (c ? `${c} cab.` : "");
+const cabezasTexto = (c: number | null | undefined) => (c ? `${c} cab.` : "");
+const etiquetaActividad = (a: string) => (a === "RevisiónToros" ? "Revisación de toros" : a);
+const claveBurbuja = (b: BurbujaTablero) => (b.idJornada ? `j-${b.idJornada}` : `t-${b.idTarea}`);
+
+const ESTADO_JORNADA_ETIQUETA: Record<EstadoJornada, string> = {
+  planificada: "Planificada",
+  preparada: "Preparada",
+  ejecutada_parcial: "Ejecutada parcial",
+  ejecutada: "Ejecutada",
+  cerrada_con_acta: "Cerrada con acta",
+};
 
 /** Tablero anual de Sanidad 2027 (Corte 1, solo lectura): panorama Ahora/Próximo/Atrasado y banda anual por
  * actividad sobre la agenda del 053. El detalle y el registro de lo hecho se hacen con las acciones de la agenda. */
@@ -124,11 +134,11 @@ export default function TableroSanidadPage() {
                       <tbody>
                         {d.banda.map((fila) => (
                           <tr key={fila.actividad} className="border-t border-border">
-                            <th className="sticky left-0 z-10 bg-surface p-2 text-left font-medium">{fila.actividad}</th>
+                            <th className="sticky left-0 z-10 bg-surface p-2 text-left font-medium">{etiquetaActividad(fila.actividad)}</th>
                             {fila.meses.map((mes) => (
                               <td key={mes.mes} className="p-1 text-center align-middle">
                                 <div className="flex flex-wrap justify-center gap-1">
-                                  {mes.jornadas.map((b) => <Burbuja key={b.idTarea} b={b} onAbrir={setDetalle} />)}
+                                  {mes.jornadas.map((b) => <Burbuja key={claveBurbuja(b)} b={b} onAbrir={setDetalle} />)}
                                 </div>
                               </td>
                             ))}
@@ -144,7 +154,7 @@ export default function TableroSanidadPage() {
                 <section className="space-y-2">
                   <h2 className="text-base font-semibold">Por ubicar <span className="text-sm font-normal text-ink-secondary">· sin fecha programada</span></h2>
                   <div className="grid gap-2 sm:grid-cols-2">
-                    {d.porUbicar.map((b) => <Tarjeta key={b.idTarea} b={b} onAbrir={setDetalle} />)}
+                    {d.porUbicar.map((b) => <Tarjeta key={claveBurbuja(b)} b={b} onAbrir={setDetalle} />)}
                   </div>
                 </section>
               )}
@@ -187,7 +197,7 @@ function ColumnaPanorama({ titulo, pista, items, onAbrir, tono }: {
       </div>
       <p className="text-xs text-ink-secondary">{pista}</p>
       {items.length === 0 ? <p className="text-xs text-ink-muted">Nada por ahora.</p>
-        : visibles.map((b) => <Tarjeta key={b.idTarea} b={b} onAbrir={onAbrir} />)}
+        : visibles.map((b) => <Tarjeta key={claveBurbuja(b)} b={b} onAbrir={onAbrir} />)}
       {items.length > visibles.length && (
         <p className="text-xs text-ink-secondary">y {items.length - visibles.length} más…</p>
       )}
@@ -196,11 +206,12 @@ function ColumnaPanorama({ titulo, pista, items, onAbrir, tono }: {
 }
 
 function Tarjeta({ b, onAbrir }: { b: BurbujaTablero; onAbrir: (b: BurbujaTablero) => void }) {
+  const act = etiquetaActividad(b.actividad);
   return (
     <button type="button" onClick={() => onAbrir(b)}
       className="block w-full rounded-md border border-border bg-surface p-2 text-left text-sm hover:border-finance">
       <div className="flex items-center justify-between gap-2">
-        <span className="font-medium">{b.actividad}</span>
+        <span className="font-medium">{act}</span>
         <span className={`rounded-full border px-1.5 text-xs ${CERTEZA[b.certeza].clase}`} title={CERTEZA[b.certeza].etiqueta}>
           {CERTEZA[b.certeza].simbolo}
         </span>
@@ -211,19 +222,31 @@ function Tarjeta({ b, onAbrir }: { b: BurbujaTablero; onAbrir: (b: BurbujaTabler
         <span>· {b.responsable}</span>
         {b.alcance === "terceros" && <span>· {b.dueno}</span>}
       </div>
-      <div className="mt-1"><BadgeEstado estado={b.estado} atrasada={b.atrasada} /></div>
+      <div className="mt-1 flex flex-wrap items-center gap-1">
+        <BadgeEstado estado={b.estado} atrasada={b.atrasada} />
+        {b.estadoJornada === "ejecutada_parcial" && (
+          <span className="rounded-full border border-finance px-1.5 py-0.5 text-[11px] text-finance">Parcial</span>
+        )}
+        {b.actaPendiente && (
+          <span className="rounded-full border border-warning bg-warning-light px-1.5 py-0.5 text-[11px]">Acta pendiente</span>
+        )}
+      </div>
     </button>
   );
 }
 
 function Burbuja({ b, onAbrir }: { b: BurbujaTablero; onAbrir: (b: BurbujaTablero) => void }) {
   const c = CERTEZA[b.certeza];
+  const act = etiquetaActividad(b.actividad);
+  const sufijoActa = b.actaPendiente ? " · acta pendiente" : "";
   return (
     <button type="button" onClick={() => onAbrir(b)}
-      title={`${b.actividad} · ${c.etiqueta} · ${b.estado}${b.cabezas ? ` · ${b.cabezas} cab.` : ""}`}
-      aria-label={`${b.actividad}, ${c.etiqueta}, ${b.estado}`}
-      className={`inline-flex h-6 min-w-[1.5rem] items-center justify-center rounded-full border px-1 text-xs font-medium ${c.clase} ${b.atrasada && b.estado !== "hecha" ? "ring-1 ring-danger" : ""}`}>
-      {c.simbolo}
+      title={`${act} · ${c.etiqueta} · ${b.estado}${b.cabezas ? ` · ${b.cabezas} cab.` : ""}${sufijoActa}`}
+      aria-label={`${act}, ${c.etiqueta}, ${b.estado}${sufijoActa}`}
+      className={`inline-flex h-6 min-w-[1.5rem] items-center justify-center rounded-full border px-1 text-xs font-medium ${c.clase} ${
+        b.atrasada && b.estado !== "hecha" ? "ring-1 ring-danger" : b.actaPendiente ? "ring-1 ring-warning" : ""
+      }`}>
+      {c.simbolo}{b.actaPendiente ? "!" : ""}
     </button>
   );
 }
@@ -231,9 +254,20 @@ function Burbuja({ b, onAbrir }: { b: BurbujaTablero; onAbrir: (b: BurbujaTabler
 function DetalleDrawer({ burbuja, puedeRegistrar, onCerrar }: {
   burbuja: BurbujaTablero; puedeRegistrar: boolean; onCerrar: () => void;
 }) {
-  const q = useQuery({ queryKey: ["agenda", burbuja.idTarea], queryFn: () => fetchTareaAgenda(burbuja.idTarea) });
-  const t = q.data;
+  const qTarea = useQuery({
+    queryKey: ["agenda", burbuja.idTarea],
+    queryFn: () => fetchTareaAgenda(burbuja.idTarea),
+    enabled: burbuja.idTarea > 0,
+  });
+  const qJornada = useQuery({
+    queryKey: ["jornada-sanidad", burbuja.idJornada],
+    queryFn: () => fetchJornadaSanidad(burbuja.idJornada!),
+    enabled: burbuja.idJornada != null,
+  });
+  const t = qTarea.data;
+  const j = qJornada.data;
   const permiteCerrar = puedeRegistrar && t?.estado === "aprobada" && !t.anulado;
+  const diffTexto = (d: number | null) => (d == null ? "sin dato" : d < 0 ? `−${Math.abs(d)}` : d > 0 ? `+${d}` : "0");
   return (
     <SideDrawer open title={burbuja.titulo} onClose={onCerrar}>
       <div className="space-y-3 text-sm">
@@ -242,22 +276,89 @@ function DetalleDrawer({ burbuja, puedeRegistrar, onCerrar }: {
             {CERTEZA[burbuja.certeza].simbolo} {CERTEZA[burbuja.certeza].etiqueta}
           </span>
           <BadgeEstado estado={burbuja.estado} atrasada={burbuja.atrasada} />
+          {burbuja.estadoJornada && (
+            <span className="rounded-full border border-border px-2 py-0.5 text-xs text-ink-secondary">
+              {ESTADO_JORNADA_ETIQUETA[burbuja.estadoJornada]}
+            </span>
+          )}
+          {burbuja.actaPendiente && (
+            <span className="rounded-full border border-warning bg-warning-light px-2 py-0.5 text-xs">
+              Acta pendiente
+            </span>
+          )}
         </div>
 
         <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
-          <dt className="text-ink-secondary">Actividad</dt><dd>{burbuja.actividad}</dd>
+          <dt className="text-ink-secondary">Actividad</dt><dd>{etiquetaActividad(burbuja.actividad)}</dd>
           {burbuja.fechaProgramada && (<><dt className="text-ink-secondary">Fecha</dt><dd>{formatFecha(burbuja.fechaProgramada)}</dd></>)}
           {burbuja.ventanaOficialDesde && (
             <><dt className="text-ink-secondary">Ventana oficial</dt>
               <dd>{formatFecha(burbuja.ventanaOficialDesde)}{burbuja.ventanaOficialHasta ? ` al ${formatFecha(burbuja.ventanaOficialHasta)}` : ""}</dd></>)}
           <dt className="text-ink-secondary">Hacienda</dt>
           <dd>{burbuja.alcance === "terceros" ? `De terceros${burbuja.dueno ? ` · ${burbuja.dueno}` : ""}` : "Propia"}</dd>
-          {burbuja.cabezas != null && (<><dt className="text-ink-secondary">Cabezas</dt><dd>{burbuja.cabezas}</dd></>)}
+          {burbuja.idJornada == null && burbuja.cabezas != null && (
+            <><dt className="text-ink-secondary">Cabezas</dt><dd>{burbuja.cabezas}</dd></>
+          )}
+          {burbuja.idJornada != null && (
+            <>
+              <dt className="text-ink-secondary">Cabezas</dt>
+              <dd>
+                Previstas {j?.cabezasPrevistas ?? burbuja.cabezasPrevistas ?? "—"} · Preparadas{" "}
+                {j?.cabezasPreparadas ?? burbuja.cabezasPreparadas ?? "—"} · Ejecutadas{" "}
+                {j?.cabezasEjecutadas ?? burbuja.cabezasEjecutadas ?? 0}
+              </dd>
+              {(j?.saldoCampania ?? burbuja.saldoCampania) != null && (
+                <>
+                  <dt className="text-ink-secondary">Saldo de campaña</dt>
+                  <dd>{j?.saldoCampania ?? burbuja.saldoCampania} cab.</dd>
+                </>
+              )}
+            </>
+          )}
           <dt className="text-ink-secondary">Responsable</dt><dd>{burbuja.responsable}</dd>
           {t?.enlace?.detalle && (<><dt className="text-ink-secondary">Resultado</dt><dd>{t.enlace.detalle}</dd></>)}
         </dl>
 
-        {q.isLoading && <p className="text-xs text-ink-secondary">Cargando el detalle…</p>}
+        {(qTarea.isLoading || qJornada.isLoading) && <p className="text-xs text-ink-secondary">Cargando el detalle…</p>}
+
+        {j && j.tareas.length > 0 && (
+          <div className="rounded-md border border-border p-2">
+            <p className="text-xs font-medium text-ink-secondary">Intervenciones de la jornada</p>
+            <ul className="mt-1 list-disc pl-4 text-xs">
+              {j.tareas.map((it) => (
+                <li key={it.idJornadaTarea}>{it.titulo}</li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        {j && j.ejecuciones.length > 0 && (
+          <div className="rounded-md border border-border p-2">
+            <p className="text-xs font-medium text-ink-secondary">Ejecuciones registradas</p>
+            <ul className="mt-1 list-disc pl-4 text-xs">
+              {j.ejecuciones.map((ej) => (
+                <li key={ej.idEjecucion}>
+                  {formatFecha(ej.fechaEjecucion)} · {ej.cabezasEjecutadas} cab.
+                  {ej.esParcial ? " (parcial)" : ""}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        {j && j.actas.length > 0 && (
+          <div className="rounded-md border border-border p-2">
+            <p className="text-xs font-medium text-ink-secondary">Cierre con acta</p>
+            <ul className="mt-1 list-disc pl-4 text-xs">
+              {j.actas.map((a) => (
+                <li key={a.idJornadaActa}>
+                  Acta {a.cabezasActa} cab. · Dif. previstas {diffTexto(a.diferenciaContraPrevistas)} · Dif. ejecutadas {diffTexto(a.diferenciaContraEjecutadas)}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
         {t && t.seguimientos && t.seguimientos.length > 0 && (
           <div className="rounded-md border border-border p-2">
             <p className="text-xs font-medium text-ink-secondary">Seguimientos</p>
@@ -269,12 +370,14 @@ function DetalleDrawer({ burbuja, puedeRegistrar, onCerrar }: {
           </div>
         )}
 
-        <div className="border-t border-border pt-3">
-          <Link href={`/ganaderia/sanidad/agenda?tarea=${burbuja.idTarea}`}
-            className="inline-block h-8 rounded-sm bg-finance px-3 text-sm leading-8 text-white">
-            {permiteCerrar ? "Registrar lo hecho" : "Ver en la agenda"}
-          </Link>
-        </div>
+        {burbuja.idTarea > 0 && (
+          <div className="border-t border-border pt-3">
+            <Link href={`/ganaderia/sanidad/agenda?tarea=${burbuja.idTarea}`}
+              className="inline-block h-8 rounded-sm bg-finance px-3 text-sm leading-8 text-white">
+              {permiteCerrar ? "Registrar lo hecho" : "Ver en la agenda"}
+            </Link>
+          </div>
+        )}
       </div>
     </SideDrawer>
   );
