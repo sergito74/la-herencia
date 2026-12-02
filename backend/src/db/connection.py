@@ -77,7 +77,9 @@ def bank_statement_import_transaction(banco: str):
         yield
 
 
-_OPERACIONES_GANADERIA = ("valuacion", "sanidad", "recuento-stock")
+_OPERACIONES_GANADERIA = ("valuacion", "sanidad", "recuento-stock", "agenda", "agenda-cierre")
+
+_RECURSO_AGENDA = "LaHerencia:ganaderia:agenda"
 
 # TEC-016 (052): una aplicación sanitaria y una baja de stock ordinaria descuentan el mismo stock de
 # insumos. Comparten este recurso para que la lectura de existencia y la escritura de la baja se
@@ -100,6 +102,16 @@ def ganaderia_transaction(operacion: str, ejercicio: int | None = None):
         recurso = f"LaHerencia:ganaderia:valuacion:{ejercicio}"
     elif operacion == "sanidad":
         recurso = _RECURSO_SANIDAD
+    elif operacion == "agenda":
+        # 053: las escrituras puramente de agenda (crear, cambiar estado, reprogramar, anular) se serializan
+        # con un recurso propio, sin contender con la carga sanitaria.
+        recurso = _RECURSO_AGENDA
+    elif operacion == "agenda-cierre":
+        # 053 R2: el cierre de una tarea escribe la agenda (misma GanTarea que tocan las demás mutaciones) y
+        # además el 052 (trabajo/observado, con su baja de stock). Toma los dos recursos en una sola
+        # transacción para serializarse tanto contra las mutaciones de agenda como contra las escrituras de
+        # Sanidad. Orden fijo agenda→sanidad (ninguna vía toma sanidad→agenda), así no hay interbloqueo.
+        recurso = (_RECURSO_AGENDA, _RECURSO_SANIDAD)
     else:
         recurso = "LaHerencia:stock:recuento"
     with _applock_transaction(recurso, "Otra persona está grabando lo mismo en este momento. Volvé a intentar."):
@@ -120,7 +132,14 @@ def stock_baja_transaction():
 
 
 @contextmanager
-def _applock_transaction(recurso: str, mensaje_ocupado: str, timeout_ms: int = 10000):
+def _applock_transaction(recurso, mensaje_ocupado: str, timeout_ms: int = 10000):
+    """Toma uno o más `sp_getapplock` exclusivos en una sola transacción.
+
+    `recurso` puede ser un nombre (str) o una secuencia de nombres; en el segundo caso se adquieren en el
+    orden dado dentro de la misma transacción (un bloqueo compuesto). Mantener un orden global consistente
+    entre llamantes evita interbloqueos.
+    """
+    recursos = (recurso,) if isinstance(recurso, str) else tuple(recurso)
     _assert_target_is_wc()
     if _reconciliation_connection.get() is not None:
         yield
@@ -144,17 +163,18 @@ def _applock_transaction(recurso: str, mensaje_ocupado: str, timeout_ms: int = 1
     try:
         cursor = conn.cursor()
         cursor.execute("BEGIN TRANSACTION")
-        cursor.execute(
-            "SET NOCOUNT ON; DECLARE @r int; EXEC @r = sys.sp_getapplock "
-            "@Resource=?, @LockMode='Exclusive', @LockOwner='Transaction', "
-            "@LockTimeout=?; SELECT @r",
-            (recurso, timeout_ms),
-        )
-        while cursor.description is None:
-            if not cursor.nextset():
-                raise RuntimeError("El bloqueo no devolvió resultado.")
-        if cursor.fetchone()[0] < 0:
-            raise ValueError(mensaje_ocupado)
+        for recurso_actual in recursos:
+            cursor.execute(
+                "SET NOCOUNT ON; DECLARE @r int; EXEC @r = sys.sp_getapplock "
+                "@Resource=?, @LockMode='Exclusive', @LockOwner='Transaction', "
+                "@LockTimeout=?; SELECT @r",
+                (recurso_actual, timeout_ms),
+            )
+            while cursor.description is None:
+                if not cursor.nextset():
+                    raise RuntimeError("El bloqueo no devolvió resultado.")
+            if cursor.fetchone()[0] < 0:
+                raise ValueError(mensaje_ocupado)
         token = _reconciliation_connection.set(conn)
         yield
         cursor.execute("COMMIT TRANSACTION")

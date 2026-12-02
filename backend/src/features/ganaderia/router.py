@@ -10,8 +10,8 @@ from pydantic import BaseModel
 from starlette.concurrency import run_in_threadpool
 
 from src.features.boveda.router import exigir_admin, usuario_actual
-from src.features.ganaderia import (conciliacion, configuracion, controles, costos, periodos, precios_cierre, reservas,
-                                    resultado, sanidad, stock, superficie, valuacion, veterinaria)
+from src.features.ganaderia import (agenda, conciliacion, configuracion, controles, costos, periodos, precios_cierre,
+                                    reservas, resultado, sanidad, stock, superficie, valuacion, veterinaria)
 
 router = APIRouter(prefix="/api/ganaderia", tags=["ganaderia"])
 
@@ -185,6 +185,23 @@ def exigir_admin_o_campo(request: Request) -> None:
     payload = getattr(request.state, "usuario", None) or {}
     if payload.get("rol") not in ("Administrador", "Campo"):
         raise HTTPException(status_code=403, detail="Esta acción está habilitada para administración o carga de campo.")
+
+
+def exigir_admin_o_veterinario(request: Request) -> None:
+    """053: la validación clínica de la agenda (prevista → validada) es del veterinario (Miguel) o del admin.
+    La carga de campo prepara/reprograma/cierra, pero no valida el contenido sanitario (FR-002)."""
+    payload = getattr(request.state, "usuario", None) or {}
+    if payload.get("rol") not in ("Administrador", "Veterinario"):
+        raise HTTPException(status_code=403,
+                            detail="La validación clínica está habilitada para el veterinario o administración.")
+
+
+def exigir_admin_campo_o_veterinario(request: Request) -> None:
+    """053: volver una tarea a «pendiente» (edge «cambio clínico») lo puede hacer cualquiera de los tres roles
+    operativos de la agenda; la decisión vuelve luego al veterinario."""
+    payload = getattr(request.state, "usuario", None) or {}
+    if payload.get("rol") not in ("Administrador", "Campo", "Veterinario"):
+        raise HTTPException(status_code=403, detail="Esta acción está habilitada para los roles de la agenda.")
 
 
 @router.post("/recuentos", status_code=201, dependencies=[Depends(exigir_admin_o_campo)])
@@ -775,3 +792,182 @@ async def post_confirmar_cierre(ejercicio: int, body: ConfirmarCierreIn, request
     controles.invalidar()
     costos.invalidar()
     return r
+
+
+# ---------------------------------------------------------------- Agenda Sanitaria 2027 (053)
+# Capa de planificación sobre Sanidad. Contrato: specs/053-agenda-sanitaria/contracts/api-agenda.md.
+# Permisos reutilizados del 052 (no se crean nuevos): lectura y carga de campo para crear/validar/cerrar;
+# la aprobación de Sergio y la anulación son admin.
+
+
+class TareaIn(BaseModel):
+    tipoRecorrido: str
+    subtipoTrabajo: str | None = None
+    titulo: str
+    alcance: str
+    idContactoDueno: int | None = None
+    establecimiento: int | None = None
+    categoria: int | None = None
+    cabezas: int | None = None
+    instalaciones: str | None = None
+    ejercicio: int
+    fechaProgramada: date | None = None
+    fechaPrimerMovimiento: date | None = None
+    ventanaOficialDesde: date | None = None
+    ventanaOficialHasta: date | None = None
+    responsable: str
+    recordatorioDias: int | None = None
+    identificacionElectronica: bool | None = None
+    constanciaSigsa: str | None = None
+    nota: str | None = None
+
+
+class EstadoIn(BaseModel):
+    estado: str
+    motivo: str | None = None
+
+
+class ReprogramarIn(BaseModel):
+    fechaNueva: date
+    motivo: str
+
+
+class CerrarTrabajoIn(BaseModel):
+    fechaEfectiva: date | None = None
+    aplicacion: AplicacionIn | None = None
+    idActa: int | None = None
+    ventanaOficialDesde: date | None = None
+    ventanaOficialHasta: date | None = None
+    fechaProgramada: date | None = None
+    fechaIdentificacion: date | None = None
+    categoria: int | None = None
+    cabezas: int | None = None
+    resultadoPositivo: int | None = None
+    resultadoNegativo: int | None = None
+    detalle: str | None = None
+    idCompra: int | None = None
+    idTrabajo: int | None = None
+    observados: list[dict] | None = None
+    identificacionElectronica: bool | None = None
+    constanciaSigsa: str | None = None
+
+
+class NecesidadIn(BaseModel):
+    concepto: str
+    cantidadEstimada: float | None = None
+    unidad: str | None = None
+    nota: str | None = None
+
+
+@router.get("/agenda")
+async def get_agenda(ejercicio: int | None = None, estado: str | None = None, tipo: str | None = None,
+                     alcance: str | None = None, incluirAnuladas: bool = False) -> dict:
+    return await run_in_threadpool(agenda.tareas, ejercicio, estado, tipo, alcance, incluirAnuladas)
+
+
+@router.get("/agenda/{id_tarea}")
+async def get_tarea(id_tarea: int) -> dict:
+    t = await run_in_threadpool(agenda.tarea, id_tarea)
+    if t is None:
+        raise HTTPException(status_code=404, detail="Esa tarea no existe.")
+    return t
+
+
+@router.post("/agenda", status_code=201, dependencies=[Depends(exigir_admin_o_campo)])
+async def post_tarea(body: TareaIn, request: Request) -> dict:
+    try:
+        i = await run_in_threadpool(agenda.crear_tarea, body.model_dump(), usuario_actual(request))
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return {"idTarea": i}
+
+
+@router.put("/agenda/{id_tarea}", dependencies=[Depends(exigir_admin_o_campo)])
+async def put_tarea(id_tarea: int, body: TareaIn, request: Request) -> dict:
+    try:
+        return await run_in_threadpool(agenda.editar_tarea, id_tarea, body.model_dump(), usuario_actual(request))
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@router.post("/agenda/{id_tarea}/estado")
+async def post_estado(id_tarea: int, body: EstadoIn, request: Request) -> dict:
+    # Cada transición tiene su gate (contrato 053): la aprobación (→ aprobada) es prioridad/recursos de Sergio
+    # y exige admin; la validación clínica (→ validada) es del veterinario (o admin); volver a «pendiente» lo
+    # puede hacer cualquiera de los tres roles de la agenda.
+    if body.estado == "aprobada":
+        exigir_admin(request)
+    elif body.estado == "validada":
+        exigir_admin_o_veterinario(request)
+    else:
+        exigir_admin_campo_o_veterinario(request)
+    try:
+        return await run_in_threadpool(agenda.cambiar_estado, id_tarea, body.estado, body.motivo,
+                                       usuario_actual(request))
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@router.post("/agenda/{id_tarea}/reprogramar", dependencies=[Depends(exigir_admin_o_campo)])
+async def post_reprogramar(id_tarea: int, body: ReprogramarIn, request: Request) -> dict:
+    try:
+        return await run_in_threadpool(agenda.reprogramar, id_tarea, body.fechaNueva, body.motivo,
+                                       usuario_actual(request))
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@router.post("/agenda/{id_tarea}/cerrar", dependencies=[Depends(exigir_admin_o_campo)])
+async def post_cerrar(id_tarea: int, body: CerrarTrabajoIn, request: Request) -> dict:
+    try:
+        r = await run_in_threadpool(agenda.cerrar_trabajo, id_tarea, body.model_dump(), usuario_actual(request))
+    except sanidad.FrascoVencido as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except sanidad.SinStockOConfirmar as exc:
+        raise HTTPException(status_code=409, detail={"mensaje": str(exc), "faltantes": exc.faltantes}) from exc
+    except sanidad.ConfiguracionSanitariaInvalida as exc:
+        raise HTTPException(status_code=409, detail={"mensaje": str(exc)}) from exc
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    controles.invalidar()
+    return r
+
+
+@router.post("/agenda/{id_tarea}/anular", dependencies=[Depends(exigir_admin)])
+async def post_anular_tarea(id_tarea: int, body: AnularIn, request: Request) -> dict:
+    try:
+        return await run_in_threadpool(agenda.anular_tarea, id_tarea, body.motivo, usuario_actual(request))
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@router.post("/agenda/{id_tarea}/necesidades", status_code=201, dependencies=[Depends(exigir_admin_o_campo)])
+async def post_necesidad(id_tarea: int, body: NecesidadIn, request: Request) -> dict:
+    try:
+        i = await run_in_threadpool(agenda.agregar_necesidad, id_tarea, body.model_dump(), usuario_actual(request))
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return {"idNecesidad": i}
+
+
+@router.delete("/agenda/{id_tarea}/necesidades/{id_necesidad}", dependencies=[Depends(exigir_admin_o_campo)])
+async def delete_necesidad(id_tarea: int, id_necesidad: int) -> dict:
+    return await run_in_threadpool(agenda.quitar_necesidad, id_tarea, id_necesidad)
+
+
+@router.post("/agenda/{id_tarea}/seguimientos/{id_seguimiento}/cerrar",
+             dependencies=[Depends(exigir_admin_o_campo)])
+async def post_cerrar_seguimiento(id_tarea: int, id_seguimiento: int, body: AnularIn | None = None,
+                                  request: Request = None) -> dict:
+    nota = body.motivo if body is not None else None
+    return await run_in_threadpool(agenda.cerrar_seguimiento, id_seguimiento, nota, usuario_actual(request))

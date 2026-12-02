@@ -1,4 +1,4 @@
-import { apiGet, apiPost, apiPostForm, apiPut, apiPutForm } from "@/services/apiClient";
+import { apiDelete, apiGet, apiPost, apiPostForm, apiPut, apiPutForm } from "@/services/apiClient";
 
 export type VistaGanaderia = "ejercicio" | "campania";
 export type MonedaGanaderia = "USD" | "ARS";
@@ -532,7 +532,7 @@ export const fetchHistorialCarencia = (idAplicacion: number) =>
   apiGet<{ items: HistorialCarenciaItem[] }>(`/api/ganaderia/sanidad/aplicaciones/${idAplicacion}/carencia/historial`);
 
 export const registrarAplicacion = (body: Record<string, unknown>) =>
-  apiPost<{ idAplicacion: number; dosis: number; bajaStock: boolean; recuperoAFacturar?: boolean }>(
+  apiPost<{ idAplicacion: number; dosis: number; bajaStock: boolean; recuperoAFacturar?: boolean; carenciaDias?: number | null }>(
     "/api/ganaderia/sanidad/aplicaciones", body);
 
 // ---------- 052 E2 · Conciliación resultado ↔ flujo (FR-023, T080) ----------
@@ -570,3 +570,144 @@ export const fetchConciliacionFlujo = (ejercicio?: string | number, moneda: Mone
     ejercicio: ejercicio !== undefined ? String(ejercicio) : undefined,
     moneda,
   });
+
+// ---------- 053 · Agenda Sanitaria 2027 (capa de planificación sobre Sanidad) ----------
+
+export type TipoRecorrido = "trabajo" | "aplicacion" | "campania" | "destete";
+export type EstadoTarea = "prevista" | "validada" | "aprobada" | "hecha" | "reprogramada" | "pendiente";
+
+export interface EnlaceTarea {
+  tipo: TipoRecorrido;
+  id: number;
+  detalle?: string | null;
+}
+
+export interface SeguimientoTarea {
+  idSeguimiento: number;
+  idObservado: number;
+  caravana: string;
+  cuig: string | null;
+  motivo: string;
+  responsable: string | null;
+  fechaObjetivo: string | null;
+  cerrado: boolean;
+  nota: string | null;
+}
+
+export interface NecesidadTarea {
+  idNecesidad: number;
+  concepto: string;
+  cantidadEstimada: number | null;
+  unidad: string | null;
+  nota: string | null;
+}
+
+export interface EventoTarea {
+  tipo: string;
+  estadoAnterior: string | null;
+  estadoNuevo: EstadoTarea | null;
+  fechaAnterior: string | null;
+  fechaNueva: string | null;
+  motivo: string | null;
+  usuario: string | null;
+  fechaAlta: string | null;
+}
+
+export interface TareaAgenda {
+  idTarea: number;
+  tipoRecorrido: TipoRecorrido;
+  subtipoTrabajo: string | null;
+  titulo: string;
+  alcance: "propia" | "terceros";
+  idContactoDueno: number | null;
+  dueno: string | null;
+  idEstablecimiento: number | null;
+  establecimiento: string | null;
+  idCategoria: number | null;
+  categoria: string | null;
+  cabezas: number | null;
+  instalaciones: string | null;
+  ejercicio: number;
+  ventanaOficialDesde: string | null;
+  ventanaOficialHasta: string | null;
+  fechaProgramada: string | null;
+  fechaEfectiva: string | null;
+  responsable: string;
+  estado: EstadoTarea;
+  atrasada: boolean;
+  recordatorioDias: number;
+  identificacionElectronica: boolean;
+  constanciaSigsa: string | null;
+  fechaPrimerMovimiento?: string | null;
+  fechaIdentificacion?: string | null;
+  identificarAntesDe?: string | null;
+  idTrabajo: number | null;
+  idAplicacion: number | null;
+  idActa: number | null;
+  nota: string | null;
+  anulado: boolean;
+  enlace: EnlaceTarea | null;
+  eventos?: EventoTarea[];
+  seguimientos?: SeguimientoTarea[];
+  necesidades?: NecesidadTarea[];
+}
+
+export interface RecordatorioAgenda {
+  idTarea: number;
+  titulo: string;
+  fechaProgramada: string | null;
+  responsable: string;
+  atrasada: boolean;
+}
+
+export interface AgendaFiltros {
+  ejercicio?: number;
+  estado?: EstadoTarea;
+  tipo?: TipoRecorrido;
+  alcance?: "propia" | "terceros";
+  incluirAnuladas?: boolean;
+}
+
+export const fetchAgenda = (filtros: AgendaFiltros = {}) =>
+  apiGet<{ items: TareaAgenda[]; recordatorios: RecordatorioAgenda[] }>("/api/ganaderia/agenda", {
+    ejercicio: filtros.ejercicio,
+    estado: filtros.estado,
+    tipo: filtros.tipo,
+    alcance: filtros.alcance,
+    incluirAnuladas: filtros.incluirAnuladas ? "true" : undefined,
+  });
+
+export const fetchTareaAgenda = (idTarea: number) =>
+  apiGet<TareaAgenda>(`/api/ganaderia/agenda/${idTarea}`);
+
+export const crearTareaAgenda = (body: Record<string, unknown>) =>
+  apiPost<{ idTarea: number }>("/api/ganaderia/agenda", body);
+
+export const editarTareaAgenda = (idTarea: number, body: Record<string, unknown>) =>
+  apiPut<{ idTarea: number }>(`/api/ganaderia/agenda/${idTarea}`, body);
+
+export const cambiarEstadoTarea = (idTarea: number, estado: EstadoTarea, motivo?: string) =>
+  apiPost<{ idTarea: number; estado: EstadoTarea }>(`/api/ganaderia/agenda/${idTarea}/estado`,
+    { estado, motivo: motivo ?? null });
+
+export const reprogramarTarea = (idTarea: number, fechaNueva: string, motivo: string) =>
+  apiPost<{ idTarea: number; fechaProgramada: string }>(`/api/ganaderia/agenda/${idTarea}/reprogramar`,
+    { fechaNueva, motivo });
+
+export const cerrarTareaTrabajo = (idTarea: number, body: Record<string, unknown>) =>
+  apiPost<{ idTarea: number; estado: EstadoTarea; idTrabajo?: number | null;
+    dosis?: number; bajaStock?: boolean; recuperoAFacturar?: boolean; carenciaDias?: number | null }>(
+    `/api/ganaderia/agenda/${idTarea}/cerrar`, body);
+
+export const anularTareaAgenda = (idTarea: number, motivo: string) =>
+  apiPost<{ idTarea: number; anulado: boolean }>(`/api/ganaderia/agenda/${idTarea}/anular`, { motivo });
+
+export const agregarNecesidadTarea = (idTarea: number, body: Record<string, unknown>) =>
+  apiPost<{ idNecesidad: number }>(`/api/ganaderia/agenda/${idTarea}/necesidades`, body);
+
+export const quitarNecesidadTarea = (idTarea: number, idNecesidad: number) =>
+  apiDelete(`/api/ganaderia/agenda/${idTarea}/necesidades/${idNecesidad}`);
+
+export const cerrarSeguimientoTarea = (idTarea: number, idSeguimiento: number, nota?: string) =>
+  apiPost<{ idSeguimiento: number; cerrado: boolean }>(
+    `/api/ganaderia/agenda/${idTarea}/seguimientos/${idSeguimiento}/cerrar`, { motivo: nota ?? null });
