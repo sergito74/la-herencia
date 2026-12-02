@@ -36,6 +36,7 @@ class MovimientoCuentaSocio(BaseModel):
     huerfano: bool = False
     idOperacionCaja: int | None = None
     editable: bool = False
+    conciliacionPendiente: bool = False
 
 
 class DeudaActualizada(BaseModel):

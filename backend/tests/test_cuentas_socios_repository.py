@@ -221,12 +221,40 @@ def test_listar_movimientos_incluye_anulados_y_marca_huerfano(monkeypatch):
                 "usuario": "u", "anulada": True, "motivoAnulacion": "Error de asignación",
                 "proveedorOrigen": None, "numeroDocumentoOrigen": None, "huerfano": 1,
             },
-        ],
+        ] if "MovimientosCuentaSocio m" in sql else [],
     )
     resultado = repository.listar_movimientos(1)
     assert len(resultado) == 1
     assert resultado[0]["anulada"] is True
     assert resultado[0]["huerfano"] is True
+
+
+@pytest.mark.parametrize("estado,banco,fecha_banco,pendiente", [
+    ("Vigente", None, None, True),
+    ("Vigente", "galicia", "2026-12-02T00:00:00", False),
+    ("Anulada", None, "2026-12-02T00:00:00", False),
+])
+def test_listar_movimientos_refleja_dos_asientos_por_canje(monkeypatch, estado, banco, fecha_banco, pendiente):
+    def leer(sql, params):
+        assert params == (1,)
+        if "OperacionesCajaEfectivo" not in sql:
+            return []
+        return [{"idOperacionCaja": 29, "fecha": "2026-12-01T00:00:00", "importe": 400_000,
+                 "usuario": "prueba", "estado": estado, "motivoAnulacion": None,
+                 "banco": banco, "fechaBanco": fecha_banco}]
+
+    monkeypatch.setattr(repository, "fetch_all", leer)
+    haber, debe = repository.listar_movimientos(1)
+    assert (haber["tipo"], debe["tipo"]) == ("Devolucion", "AsignacionGasto")
+    assert haber["importe"] == debe["importe"] == 400_000
+    assert haber["idOperacionCaja"] == debe["idOperacionCaja"] == 29
+    assert haber["idMovimiento"] != debe["idMovimiento"]
+    assert debe["fecha"] == (fecha_banco or haber["fecha"])
+    assert debe["conciliacionPendiente"] is pendiente
+    for asiento in (haber, debe):
+        assert asiento["anulada"] is (estado == "Anulada")
+        assert not asiento["editable"]
+        assert asiento["importeUSD"] == asiento["importeKgCarne"] == 0
 
 
 def test_registrar_devolucion_inserta_movimiento_y_auditoria_en_una_transaccion(monkeypatch):

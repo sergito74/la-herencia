@@ -34,7 +34,7 @@ export function ConciliarCanjeSocio({ detalle }: { detalle: DetalleOperacionCaja
       {movimientos.isError && <p role="alert">No se pudieron cargar las transferencias. <button onClick={() => movimientos.refetch()}>Reintentar</button></p>}
       {!movimientos.isFetching && !movimientos.isError && opciones.length === 0 && <p>No hay transferencias disponibles por este importe en esa fecha. Podés revisar la fecha o conciliar después de cargar el resumen.</p>}
       <label className="block">Transferencia al socio<select className="block w-full rounded border border-border p-2" value={banco} onChange={e => setBanco(Number(e.target.value))}><option value={0}>Elegir transferencia</option>{opciones.map(m => <option key={m.id} value={m.id}>{coincide(m.texto) ? "✓ " : ""}{m.texto} · {formatMoneda(-m.importe)}</option>)}</select></label>
-      <p>Se conciliará la transferencia sin volver a registrar efectivo ni movimientos del socio.</p>
+      <p>La conciliación actualiza el renglón de la transferencia en la cuenta del socio.</p>
       <button className="rounded border border-border p-2 disabled:opacity-50" disabled={guardar.isPending || movimientos.isFetching || movimientos.isError || !opciones.some(m => m.id === banco)} onClick={() => guardar.mutate()}>{guardar.isPending ? "Conciliando…" : "Confirmar conciliación"}</button>
       {guardar.isError && <p role="alert">{guardar.error.message}</p>}
     </>}

@@ -37,6 +37,7 @@ const ORIGENES: Record<string, string> = {
   TarjetaLineaConsumo: "Consumo con tarjeta",
   ImpuestoParticular: "Impuesto particular",
   Caja038: "Caja de efectivo",
+  CanjeSocio: "Canje de efectivo",
   CajaGiamigli036: "Caja de efectivo",
   CondominioHist036: "Condominio LSC",
   Mutuo2018: "Mutuo 2018",
@@ -160,6 +161,7 @@ export function CuentaSocio({ idSocio }: { idSocio: number }) {
         <div title={m.usuario ? `Cargado por ${m.usuario}` : undefined}>
           <div>{m.motivo ?? "—"}</div>
           <div className={`text-xs ${m.huerfano ? "text-status-danger" : "text-ink-muted"}`}>{origenTexto(m)}</div>
+          {m.conciliacionPendiente && <div className="text-xs text-status-warning">Pendiente de conciliar con el banco</div>}
         </div>
       ),
     },

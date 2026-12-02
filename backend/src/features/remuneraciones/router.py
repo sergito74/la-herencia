@@ -318,8 +318,9 @@ async def cargar_recibo_pdf(archivo: UploadFile):
     from src.features.documentos_nuevos.lectores import sueldos
 
     def _cargar():
-        antes = {r["existente"] for r in sueldos.empleados_y_existentes(sueldos.leer(contenido)) if r["existente"]}
-        res = sueldos.cargar(contenido, "")
+        recibos = sueldos.leer(contenido)
+        antes = {r["existente"] for r in sueldos.empleados_y_existentes(recibos) if r["existente"]}
+        res = sueldos.cargar(contenido, "", recibos=recibos)
         return [{"idSalario": r["existente"], "empleado": r["empleado"], "periodo": r["periodo"],
                  "neto": float(r["neto"]), "yaEstaba": r["existente"] in antes} for r in res["recibos"]]
 

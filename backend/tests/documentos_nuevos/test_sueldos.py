@@ -7,6 +7,61 @@ import pytest
 
 from src.features.documentos_nuevos.lectores import sueldos
 
+
+TEXTO_ARCA = """ARCA
+Número de Recibo
+123456
+Datos del empleador
+Liquidación correspondiente al período noviembre 2026
+CUIL o CUIT
+27-048620944
+Datos del trabajador
+CUIL o CUIT
+27-00000000-0
+Nombre y apellido
+PERSONA DE PRUEBA
+Detalle
+Remuneración
+Antigüedad
+Otros
+Total
+100.000,20
+5.000,30
+0,50
+105.001,00
+Son Pesos
+"""
+
+
+def test_recibo_arca_lee_periodo_y_valida_centavos():
+    recibo = sueldos.leer_pagina(TEXTO_ARCA)
+    assert recibo["periodo"] == "Noviembre 2026"
+    assert recibo["neto"] == Decimal("105001.00")
+    assert recibo["valores"]["Ajuste"] == Decimal("0.50")
+    with pytest.raises(ValueError, match="cierran al centavo"):
+        sueldos.leer_pagina(TEXTO_ARCA.replace("105.001,00", "105.001,01"))
+
+
+def test_recibo_arca_escaneado_omite_copias_identicas_y_rechaza_distintas(monkeypatch):
+    from types import SimpleNamespace
+
+    pagina = SimpleNamespace(extract_text=lambda: "", images=[object()])
+    monkeypatch.setattr(sueldos.pdfplumber, "open", lambda archivo: nullcontext(
+        SimpleNamespace(pages=[pagina, pagina])))
+
+    def ocr(pdf, indice, *, alto_contraste=False):
+        return TEXTO_ARCA if alto_contraste else TEXTO_ARCA.replace("100.000,20", "100.000")
+
+    monkeypatch.setattr(sueldos, "_texto_escaneado", ocr)
+    recibo, = sueldos.leer(b"pdf de prueba")
+    assert recibo["pagina"] == 0
+    assert recibo["neto"] == Decimal("105001.00")
+
+    monkeypatch.setattr(sueldos, "_texto_escaneado", lambda pdf, indice: TEXTO_ARCA if indice == 0 else
+                        TEXTO_ARCA.replace("100.000,20", "100.000,21").replace("105.001,00", "105.001,01"))
+    with pytest.raises(ValueError, match="copias.*datos distintos"):
+        sueldos.leer(b"pdf de prueba")
+
 TEXTO = """C.U.I.T. EMPRESA:30-71211460-2
 Mensual 10 2026 APELLIDO NOMBRE 00000001 $ 1.000,00
 20-11111111-1 /

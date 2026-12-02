@@ -58,20 +58,39 @@ with MonkeyPatch.context() as patch:
     assert suite['_escalar']('SELECT IdContacto FROM dbo.[Movimientos BNA]') == 55
     print('Sin candidato: 100 pendiente. Con candidato: 0, un pago y contacto bancario asignado. Repetición: un pago.')
 
-    sql("INSERT dbo.Tarjetas_Resumenes VALUES (3,5,'2026-11-20')")
-    sql('INSERT dbo.TarjetasContacto VALUES (5,56)')
-    sql("INSERT dbo.[Movimientos BNA] ([Fecha / Hora Mov#], Concepto, Importe) "
-        "VALUES ('2026-11-20','CANDIDATO 2',-100), ('2026-11-20','CANDIDATO 3',-100)")
-    patch.setattr(cards, 'get_pagos_candidatos', lambda card_id: [
-        {'fecha': day, 'importe': 100, 'origen': 'BNA', 'idMovimiento': movement_id}
-        for movement_id in (3, 2)
-    ])
-    response = client.get('/api/tarjetas-resumenes/3')
-    assert response.status_code == 200, response.text
-    assert [payment['idMovimientoOrigen'] for payment in response.json()['pagos']] == [3]
-    assert tuple(sql('SELECT IdContacto FROM dbo.[Movimientos BNA] WHERE IdMovimientoBNA > 1 '
-                     'ORDER BY IdMovimientoBNA')[i][0] for i in range(2)) == (None, 56)
-    print('Dos pagos exactos: la consulta registra el primero que devuelve el buscador.')
+    for summary_id, label, amounts in (
+        (3, 'Pagos individuales A→B', (100, 100)),
+        (4, 'Pagos individuales B→A', (100, 100)),
+        (5, 'Pares A→B', (60, 40, 70, 30)),
+        (6, 'Pares B→A', (60, 40, 70, 30)),
+        (7, 'Par único', (60, 40)),
+    ):
+        card_id = summary_id + 2
+        contact_id = summary_id + 53
+        sql('INSERT dbo.Tarjetas_Resumenes VALUES (?,?,?)', (summary_id, card_id, day))
+        sql('INSERT dbo.TarjetasContacto VALUES (?,?)', (card_id, contact_id))
+        candidates = []
+        for amount in amounts:
+            movement_id = suite['_escalar'](
+                'INSERT dbo.[Movimientos BNA] ([Fecha / Hora Mov#], Concepto, Importe) '
+                'OUTPUT INSERTED.IdMovimientoBNA VALUES (?,?,?)', (day, 'AUDITORIA', -amount))
+            candidates.append({'fecha': day, 'importe': amount, 'origen': 'BNA', 'idMovimiento': movement_id})
+        if summary_id in (4, 6):
+            candidates.reverse()
+        patch.setattr(cards, 'get_pagos_candidatos', lambda requested_card: candidates if requested_card == card_id else [])
+        response = client.get(f'/api/tarjetas-resumenes/{summary_id}')
+        assert response.status_code == 200, response.text
+        payments = [row[0] for row in sql(
+            'SELECT IdMovimientoOrigen FROM dbo.Tarjetas_Resumenes_Pagos WHERE IdResumen = ? ORDER BY IdPago',
+            (summary_id,))]
+        contacts = [suite['_escalar']('SELECT IdContacto FROM dbo.[Movimientos BNA] WHERE IdMovimientoBNA = ?',
+                                      (c['idMovimiento'],)) for c in candidates]
+        assert [payment['idMovimientoOrigen'] for payment in response.json()['pagos']] == payments
+        assert contacts == [contact_id if c['idMovimiento'] in payments else None for c in candidates]
+        print(f'{label}: candidatos={[c["idMovimiento"] for c in candidates]}, pagos={payments}, contactos={contacts}, '
+              f'saldo={response.json()["saldoPendiente"]}')
+        if summary_id == 7:
+            assert payments == [c['idMovimiento'] for c in candidates]
 
     writes = []
     patch.setattr(summaries, 'get_lineas', lambda summary_id: [{

@@ -14,6 +14,7 @@ export interface CompraParticularCandidata {
 }
 
 export interface MovimientoCuentaSocio {
+  conciliacionPendiente?: boolean;
   idMovimiento: number;
   tipo: "AsignacionGasto" | "Devolucion";
   importe: number;

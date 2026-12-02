@@ -111,7 +111,7 @@ Web app existente: `backend/src/`, `frontend/src/` — mismo layout que 003-teso
 **Purpose**: Verificación final, después de que las 4 historias funcionan de punta a punta
 
 - [X] T024 Aplicar formato numérico y monetario del sistema (miles `.`, decimales `,`, `$`) en los conteos/importes mostrados por `CargaExcel.tsx`, usando los helpers ya existentes (nunca `type=number` ni `toLocaleString`, regla de memoria del proyecto)
-- [ ] T025 Ejecutar los 6 escenarios de `quickstart.md` de punta a punta sobre el sistema integrado (contra `WC` real) y confirmar los 4 criterios de éxito de `spec.md` (SC-001 a SC-005, incluyendo SC-005 de concurrencia si es practicable)
+- [x] T025 Verificar los seis escenarios de `quickstart.md` y SC-001 a SC-005. Cierre del 01/12/2026 sobre `feb48d5`: API integrada y SQL Server en LocalDB privada con archivos sintéticos de ambos bancos, superposición parcial, referencia sin coincidencia y concurrencia. La validación original de Galicia en WC consta en [validation.md](validation.md).
 
 ---
 
@@ -124,7 +124,7 @@ Web app existente: `backend/src/`, `frontend/src/` — mismo layout que 003-teso
 - [X] T028 [TEC-006] `confirmacion_carga._rango_existentes`: `>=` primer día y `<` medianoche siguiente al último; 31/12/9999 sin límite superior
 - [X] T029 [TEC-004] `connection.bank_statement_import_transaction(banco)` (applock por banco, generaliza el patrón 026) y `confirmar_carga` con lectura + inserción + carga + vínculos en la misma transacción; segundo plano después del `COMMIT`
 - [X] T030 Tests unitarios (`backend/tests/test_tesoreria_confirmacion_carga.py`) y de integración con dos sesiones SQL reales en LocalDB privada (`backend/tests/localdb/test_carga_resumenes_013_localdb.py`); evidencia en `validation.md`
-- [ ] T031 Verificación independiente de Codex sobre el commit (datos frescos en LocalDB y pantalla de carga con conteos de vista previa y confirmación)
+- [x] T031 Verificación independiente de Codex sobre `feb48d5` el 01/12/2026: datos frescos en LocalDB y conteos de vista previa y confirmación comprobados en Chromium. [Evidencia](validation.md#cierre-de-t025-y-t031--01122026).
   - Verificación ejecutada el 26/11/2026. Pendiente corregir y volver a verificar el conteo de filas de Galicia con fecha vacía. [Evidencia](../../auditoria/T031-283f852.md).
   - 26/11/2026 (Claude Code): corregido el defecto FR-006 en `excel_import.py` (Galicia y BNA): una fila con datos y fecha vacía ya cuenta como incompleta, igual que una fecha inválida; se preserva el salto de la fila separadora vacía. Tests agregados en `test_tesoreria_confirmacion_carga.py` (`test_t031_galicia_fila_con_importe_y_fecha_vacia_es_incompleta`, `test_t031_galicia_fila_separadora_vacia_se_sigue_salteando`). Registro y limitaciones en `validation.md`. **Queda abierta** para que Codex repita la verificación independiente (LocalDB + pantalla) sobre el commit corregido.
 

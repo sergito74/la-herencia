@@ -606,3 +606,50 @@ Codex vinculó las verificaciones independientes con `94b81f9` y confirmó que `
 - T088, reinicio y comprobación: `launcher/LaHerencia.ps1 -Reiniciar -NoBrowser`. Se verificó HTTP 200 en `http://127.0.0.1:8000/health` y `http://127.0.0.1:3000/login` con los nuevos procesos. T088 cerrada.
 - Cotejo de solo lectura del Plan Sanitario Valorizado 2026 con los catálogos de WC usando el resolvedor de la aplicación. De 76 filas, 53 son de productos o insumos y 0 quedaron aptas para cargar. Primer impedimento por fila: 36 sin coincidencia de categoría y 17 sin coincidencia inequívoca de producto. El plan real no se importó.
 - T084 cerrada: después del alta interactiva se verificó en WC que sierra existe, está activa y tiene rol Campo. La verificación no consultó ni mostró el hash ni la contraseña.
+
+## Recuento al 01/12/2026 · main en feb48d5
+
+- El listado de la 052 tiene 93 tareas marcadas y ninguna abierta. El commit cierra T084, T087 y T088 con la evidencia registrada arriba. Queda pendiente resolver las 53 filas de productos e insumos del plan real antes de importarlo.
+- Codex revisó los cuatro commits con coautoría de Claude posteriores a `b63058b`. Con `auditoria/052-pruebas-aisladas.py` y `PYTHONPATH` apuntando a `backend`, aprobó 16 pruebas de `tests/boveda/test_remitos_baya.py`, `tests/test_adicional_sierra.py` y `tests/test_crear_usuario.py`, con cero intentos ODBC y cero conexiones externas. Esta corrida se limitó a esos archivos. La suite general y la puesta en producción se toman del registro del 30/11.
+
+## Correspondencias del Plan Sanitario 2026 · 01/12/2026
+
+En `main` (`feb48d5`), el lector procesó el Excel original de `Documents/La Herencia/Ganaderia`. Se ejecutó el resolvedor sobre consultas de solo lectura a WC. El libro tiene 53 filas de productos e insumos, con dosis mensual presente en las 53. Hay 17 filas con categoría identificada y 36 con categoría pendiente. El catálogo sanitario de WC está vacío, por lo que las 53 filas también requieren dar de alta o identificar productos. El conteo anterior de 17 fallos de producto registraba el primer impedimento por fila.
+
+| Categoría del libro | Filas | Decisión necesaria |
+| --- | ---: | --- |
+| Terneros +6 meses | 6 | Definir cómo representar el tramo de edad. |
+| Terneros -6 meses | 6 | Definir cómo representar el tramo de edad. |
+| Terneras +8 meses | 7 | Definir cómo representar el tramo de edad. |
+| Terneras -8 meses | 4 | Definir cómo representar el tramo de edad. |
+| Vaquillonas +15 meses (servicio) | 11 | Confirmar la categoría para servicio. |
+| Vaquillonas +15 meses (venta) | 2 | Confirmar la categoría para venta. |
+
+Vacas (11), Novillos (2), Toros (2) y Toritos (2) coincidieron por nombre. Unificar ambos tramos de Terneros o de Terneras bajo la categoría general haría coincidir cuatro pares de filas de Aftosa, dos por sexo, en abril y noviembre. La clave del plan es categoría, mes y producto. Antes de elegir una correspondencia hay que definir si se conservan los tramos o se registra deliberadamente una regla común.
+
+| Concepto en el libro | Nombre comercial declarado | Unidad en el libro | Filas |
+| --- | --- | --- | ---: |
+| Aftosa | Bioaftogen | dosis | 18 |
+| Carbunclo | Biocarbogen | dosis | 2 |
+| Brucelosis | Brucelosis | dosis | 1 |
+| Diarrea neonatal | Rotatec J5 | dosis | 2 |
+| Neumonia | Biopoligen Air | dosis | 4 |
+| Clostridiales | Bioclostrigen J5 | dosis | 4 |
+| Reproductivas | Bioabortogen H | dosis | 2 |
+| Cobre | Glypondin | cc | 2 |
+| Sales Minerales | Sales Minerales | gr | 6 |
+| Ivermectina | Ivermectina 1% | cc | 2 |
+| Ricobendazol | Paraxane | cc | 2 |
+| Dectomax | Dectomax | cc | 1 |
+| Pomada antiparasitaria | Cacique | gr | 1 |
+| Insumos inseminación | Kit inseminacion | unidad | 2 |
+| Semen inseminación | Semen | dosis | 2 |
+| Vainas inseminación | Vainas | unidad | 2 |
+
+Se buscaron los 16 nombres comerciales como texto contenido en el nombre del catálogo de Compras. Las únicas búsquedas que devolvieron resultados fueron Cacique y Semen, sin identificación inequívoca del artículo sanitario. El libro fuente identifica el año calendario 2026. Sergio confirmó el 02/12/2026 que el destino es el año calendario 2027, del 01/01/2027 al 31/12/2027.
+
+El cotejo se reproduce con `leer_plan_valorizado`, `_resolver_plan` y las lecturas de `GanCategoria`, `GanCategoriaAlias`, `GanProductoSanitario` y `vw_ProductosBase`. El plan y los catálogos quedaron sin cambios.
+
+### Preparación de la vista previa 2027 · 02/12/2026
+
+El cotejo previo deja 0 de 53 filas listas para importar. Para la próxima vista previa, conservar por separado los tramos de edad y las vaquillonas de servicio y venta hasta aprobar sus correspondencias. Agrupar la revisión de artículos por los 16 nombres comerciales y sus unidades, y mantener como pendientes los candidatos sin identificación inequívoca. Presentar para decisión solo las equivalencias de categoría o producto que el cotejo no pueda resolver. Una vez confirmadas, comprobar que cada clave de categoría, mes y producto sea única para 2027. La revisión usa el Excel 2026 como fuente y no habilita la importación.

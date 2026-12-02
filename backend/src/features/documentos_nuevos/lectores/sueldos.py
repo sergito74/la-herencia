@@ -2,11 +2,15 @@
 from __future__ import annotations
 
 import io
+import os
 import re
+import subprocess
+import unicodedata
 from calendar import monthrange
 from datetime import datetime
 from decimal import Decimal
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import pdfplumber
 
@@ -51,7 +55,8 @@ def reconoce(texto: str) -> bool:
 
 
 def leer_pagina(texto: str) -> dict:
-    limpio = texto.replace("-", "").replace(" ", "")
+    if "Datos del empleador" in texto and "Datos del trabajador" in texto:
+        return _leer_pagina_arca(texto)
     if "RECIBO DE REMUNERACIONES" in texto and "C.U.I.T. EMPRESA:" not in texto:
         return _leer_pagina_casas_particulares(texto)
     empresa = re.search(r"C\.U\.I\.T\. EMPRESA:\s*([\d-]+)", texto)
@@ -118,13 +123,105 @@ def leer(pdf: bytes) -> list[dict]:
     with pdfplumber.open(io.BytesIO(pdf)) as doc:
         if not 1 <= len(doc.pages) <= 50:
             raise ValueError("Cantidad de páginas de recibos fuera de lo esperado")
-        paginas_recibo = [(i, p.extract_text() or "") for i, p in enumerate(doc.pages) if len(p.extract_text() or "") > 20]
-        if not paginas_recibo:
-            raise ValueError("El documento no contiene páginas con texto de recibos")
-        recibos = [dict(leer_pagina(texto), pagina=i) for i, texto in paginas_recibo]
-        if len({r["periodo"] for r in recibos}) != 1:
-            raise ValueError("El paquete contiene períodos distintos")
-        return recibos
+        textos = [(i, p.extract_text() or "", bool(p.images)) for i, p in enumerate(doc.pages)]
+    recibos, copias = [], {}
+    for i, texto, tiene_imagen in textos:
+        escaneado = len(texto.strip()) <= 20
+        if escaneado:
+            if not tiene_imagen:
+                continue
+            texto = _texto_escaneado(pdf, i)
+        try:
+            recibo = leer_pagina(texto)
+        except ValueError:
+            if not escaneado or "Datos del empleador" not in texto or "Datos del trabajador" not in texto:
+                raise
+            recibo = _leer_pagina_arca(texto, _texto_escaneado(pdf, i, alto_contraste=True))
+        numero_arca = recibo.pop("numeroArca", None)
+        if numero_arca is not None:
+            anterior = copias.get(numero_arca)
+            if anterior is not None:
+                if anterior != recibo:
+                    raise ValueError("Las copias del recibo de ARCA tienen datos distintos.")
+                continue
+            copias[numero_arca] = recibo
+        recibos.append(dict(recibo, pagina=i))
+    if not recibos:
+        raise ValueError("El documento no contiene páginas con texto de recibos")
+    if len({r["periodo"] for r in recibos}) != 1:
+        raise ValueError("El paquete contiene períodos distintos")
+    return recibos
+
+
+def _texto_escaneado(pdf: bytes, pagina: int, *, alto_contraste: bool = False) -> str:
+    import pypdfium2 as pdfium
+
+    windows = os.environ.get("SystemRoot")
+    if not windows:
+        raise ValueError("El reconocimiento de recibos escaneados requiere Windows.")
+    powershell = Path(windows) / "System32/WindowsPowerShell/v1.0/powershell.exe"
+    script = Path(__file__).with_name("ocr_recibo.ps1")
+    with TemporaryDirectory(prefix="recibo-ocr-") as temporal, pdfium.PdfDocument(pdf) as doc:
+        imagen = Path(temporal) / "recibo.png"
+        pagina_pdf = doc[pagina]
+        escala = min(4, 3600 / max(pagina_pdf.get_size()))
+        bitmap = pagina_pdf.render(scale=escala)
+        try:
+            pixels = bitmap.to_pil()
+            if alto_contraste:
+                # Una segunda lectura rescata centavos junto a líneas o sombras del papel.
+                pixels = pixels.convert("L").point(lambda px: 0 if px < 145 else 255)
+            pixels.save(imagen)
+        finally:
+            bitmap.close()
+            pagina_pdf.close()
+        try:
+            resultado = subprocess.run(
+                [str(powershell), "-NoProfile", "-NonInteractive", "-File", str(script), str(imagen)],
+                capture_output=True, encoding="utf-8", timeout=15, check=True,
+                creationflags=subprocess.CREATE_NO_WINDOW,
+            )
+        except (OSError, subprocess.SubprocessError) as exc:
+            raise ValueError("No se pudo reconocer el texto del recibo escaneado.") from exc
+    return resultado.stdout
+
+
+def _texto_normalizado(texto: str) -> str:
+    return unicodedata.normalize("NFKD", texto).encode("ascii", "ignore").decode().lower()
+
+
+def _leer_pagina_arca(texto: str, texto_importes: str | None = None) -> dict:
+    normal = _texto_normalizado(texto)
+    anterior, trabajador = normal.split("datos del trabajador", 1)
+    empleador = anterior.split("datos del empleador", 1)[1]
+    cuit = re.search(r"\bcuil o cuit\s*([\d-]{11,13})\b", empleador)
+    if not cuit or cuit[1].replace("-", "") != CUIT_LUCY:
+        raise ValueError("El recibo de casas particulares no corresponde al empleador registrado.")
+    periodo = re.search(r"liquidacion correspondiente al periodo\s+([a-z]+)\s+(\d{4})", empleador)
+    persona = re.search(r"cuil o cuit\s*([\d-]{11,13})\s*nombre y apellido\s*([^\n]+)", trabajador)
+    comprobante = re.search(r"numero de recibo\s*(\d+)\b", anterior)
+    if not periodo or not persona or not comprobante or len(persona[1].replace("-", "")) != 11:
+        raise ValueError("No se reconoce período, empleado o número del recibo de ARCA.")
+    meses = [mes.lower() for mes in MESES]
+    if periodo[1] not in meses:
+        raise ValueError("No se reconoce el mes del recibo de ARCA.")
+    mes, anio = meses.index(periodo[1]) + 1, int(periodo[2])
+    patron_detalle = r"^remuneracion\s*\nantiguedad\s*\notros\s*\ntotal\s*\n(.*?)^(?:son )?pesos\b"
+    conceptos = re.search(patron_detalle, normal, re.M | re.S)
+    importes = re.search(patron_detalle, _texto_normalizado(texto_importes), re.M | re.S) if texto_importes else conceptos
+    montos = re.findall(r"^[ \t]*(" + MONTO + r")[ \t]*$", importes[1], re.M) if importes else []
+    if not conceptos or len(montos) != 4:
+        raise ValueError("No se reconocen los conceptos o importes del recibo de ARCA.")
+    basico, antiguedad, otros, neto = map(numero, montos)
+    if min(basico, antiguedad, otros) < 0 or basico + antiguedad + otros != neto:
+        raise ValueError("Los conceptos del recibo no cierran al centavo contra el neto")
+    return {
+        "cuil": persona[1].replace("-", ""), "nombre": persona[2].strip().title(),
+        "mes": mes, "anio": anio, "periodo": f"{MESES[mes - 1]} {anio}", "neto": neto,
+        "fecha": datetime(anio, mes, monthrange(anio, mes)[1]),
+        "valores": {"Sueldo basico": basico, "Antiguedad": antiguedad, "Ajuste": otros},
+        "numeroArca": comprobante[1],
+    }
 
 
 def empleados_y_existentes(recibos: list[dict]) -> list[dict]:
@@ -152,11 +249,12 @@ def empleados_y_existentes(recibos: list[dict]) -> list[dict]:
     return preparados
 
 
-def cargar(pdf: bytes, ruta_paquete: str) -> dict:
+def cargar(pdf: bytes, ruta_paquete: str, *, recibos: list[dict] | None = None) -> dict:
     """El llamador guarda el paquete original; los recibos individuales nunca pisan archivos existentes."""
     import pypdfium2 as pdfium
 
-    recibos = leer(pdf)
+    if recibos is None:
+        recibos = leer(pdf)
     with reconciliation_transaction():
         preparados = empleados_y_existentes(recibos)
         nuevos = 0

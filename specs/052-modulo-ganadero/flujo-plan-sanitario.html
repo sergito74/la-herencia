@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cómo funciona el plan sanitario · La Herencia</title>
+<style>
+  :root { color-scheme:light; --ink:#172f29; --quiet:#456158; --paper:#f6f5ee; --line:#d8dfd6; --green:#28624f; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--paper); color:var(--ink); font:16px/1.55 system-ui,sans-serif; }
+  main { max-width:1020px; padding:42px 24px; margin:auto; }
+  h1,h2,h3,p { margin:0; }
+  h1 { max-width:760px; font:clamp(2.4rem,7vw,4.1rem)/1.04 Georgia,serif; margin:8px 0 14px; }
+  h2 { font:2rem/1.15 Georgia,serif; margin:30px 0 14px; }
+  h3 { font-size:1.05rem; margin-bottom:4px; }
+  p+p { margin-top:8px; }
+  ol { list-style:none; padding:0; margin:0; }
+  li, .panel { background:white; border:1px solid var(--line); border-radius:13px; padding:16px 20px; }
+  li { border-left:5px solid var(--green); }
+  li+li { position:relative; margin-top:22px; }
+  li+li::before { content:"↓"; position:absolute; top:-25px; left:16px; color:var(--green); }
+  .out { color:var(--quiet); }
+  .example { background:#e8f0e8; }
+  .exceptions { background:#fff1d2; }
+  a { color:#185343; text-underline-offset:3px; }
+  footer { margin-top:22px; }
+</style>
+<main>
+  <header>
+    <strong>La Herencia · Ganadería</strong>
+    <h1>Del plan sanitario al trabajo de campo</h1>
+    <p>Propuesta para ordenar el trabajo desde 2027, con responsables y un registro común.</p>
+  </header>
+  <section aria-labelledby="flujo">
+    <h2 id="flujo">Cómo circula la información</h2>
+    <ol>
+      <li><h3>Sergio, Administración y Marcelo Sierra preparan el ciclo</h3><p>Confirman lotes y cabezas, fechas de servicio, parición y destete, y resultados sanitarios disponibles. Marcelo aporta cambios del rodeo y disponibilidad de personal e instalaciones.</p><p class="out"><strong>Resultado.</strong> Una base de planificación con fecha, fuente y datos por confirmar.</p></li>
+      <li><h3>Miguel Basterrechea define qué trabajo corresponde</h3><p>Con esos datos y las reglas oficiales, define por lote o animal qué hay que hacer, cuándo, quién puede hacerlo y qué evidencia queda. El plan incluye campañas, revisaciones, diagnósticos, seguimiento y tratamientos indicados.</p><p class="out"><strong>Resultado.</strong> Una tarea con población objetivo, ventana, responsable y criterio de cierre.</p></li>
+      <li><h3>Administración, Stock y Compras preparan recursos</h3><p>Marcelo confirma la logística. Si hacen falta insumos, Stock calcula necesidades contra existencias aptas y Compras prepara faltantes. Administración estima también mano de obra y servicios. Cualquier sustitución que cambie la indicación vuelve a Miguel.</p><p class="out"><strong>Resultado.</strong> Presupuesto y recursos previstos para cada tarea.</p></li>
+      <li><h3>Miguel valida y Sergio aprueba la ejecución</h3><p>Miguel valida el contenido sanitario. Sergio decide prioridades y autoriza recursos. Administración publica las tareas, Compras gestiona los faltantes autorizados y Marcelo ve qué está programado y qué falta resolver.</p><p class="out"><strong>Resultado.</strong> Plan aprobado con una fecha de vigencia y cambios identificables.</p></li>
+      <li><h3>Marcelo, Miguel o el vacunador registran lo hecho</h3><p>Desde la tarea se registra fecha real, animales o lote, resultado, responsable y evidencia. Si se usó un producto, se registra su lote, el consumo y la carencia que corresponda. Se vinculan actas, resultados o facturas cuando apliquen.</p><p class="out"><strong>Resultado.</strong> Registro real asociado a la tarea, con stock y seguimiento cuando corresponda.</p></li>
+      <li><h3>Ventas, Administración y Miguel usan el resultado</h3><p>Ventas consulta carencias y restricciones antes de una salida. Administración contrasta consumos y costos previstos con los reales. Miguel revisa resultados y define seguimientos. Marcelo y Sergio ven lo hecho, lo pendiente y los motivos.</p><p class="out"><strong>Resultado.</strong> Las decisiones pendientes vuelven a la agenda y los resultados alimentan la planificación siguiente.</p></li>
+    </ol>
+  </section>
+  <section aria-labelledby="ejemplo">
+    <h2 id="ejemplo">Ejemplo · Revisación de toros antes del servicio</h2>
+    <div class="panel example"><p>En junio, Marcelo confirma los toros y prepara la manga. Miguel realiza la revisación y registra el resultado por toro. Los casos pendientes quedan con responsable y fecha de seguimiento, antes del inicio de servicio en octubre.</p></div>
+  </section>
+  <section aria-labelledby="cambios">
+    <h2 id="cambios">Cuando el trabajo cambia</h2>
+    <div class="panel exceptions"><p>Si cambia un lote, falta un insumo, demora un resultado o cambia una campaña, la tarea queda pendiente o se reprograma con motivo. Los cambios clínicos vuelven al veterinario y los gastos nuevos vuelven a Sergio. Lo ya realizado conserva su registro.</p></div>
+  </section>
+  <section aria-labelledby="puesta">
+    <h2 id="puesta">Cómo lo llevaríamos al sistema</h2>
+    <div class="panel"><p><strong>Primero.</strong> Definir el recorrido y probarlo con una revisación de toros, una aplicación que consume stock y una campaña que requiere acta.</p><p><strong>Después.</strong> Crear la agenda futura y enlazar cada tarea con las aplicaciones, trabajos veterinarios, actas, movimientos de stock y facturas que ya registra el sistema. Para campañas, distinguir la ventana oficial, la fecha programada y la fecha efectiva del acta.</p><p><strong>Por último.</strong> Completar el calendario con los lotes, responsables y fechas reales de 2027. Revisar el plan durante el año con lo que ocurra en el rodeo.</p></div>
+  </section>
+  <footer><a href="plan-sanitario-visual.html">Ver las áreas del plan sanitario 2027 en adelante</a></footer>
+</main>
+</html>

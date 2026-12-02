@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plan sanitario · La Herencia</title>
+<style>
+  :root { color-scheme: light; --ink:#172f29; --quiet:#49625a; --paper:#f6f5ee; --line:#d8dfd6; --green:#28624f; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--paper); color:var(--ink); font:16px/1.55 system-ui,sans-serif; }
+  main { max-width:1120px; margin:auto; padding:44px 24px; }
+  header { border-bottom:1px solid var(--line); padding-bottom:24px; }
+  h1,h2,h3,p { margin:0; }
+  h1 { font:clamp(2.5rem,7vw,4.3rem)/1.03 Georgia,serif; margin:5px 0 12px; }
+  h2 { font:2rem/1.15 Georgia,serif; margin-bottom:14px; }
+  h3 { font-size:1rem; margin-bottom:6px; }
+  p + p { margin-top:8px; }
+  .quiet { color:var(--quiet); }
+  section,aside { margin-top:30px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:14px; }
+  .horizon .card { border-top:4px solid var(--green); }
+  .horizon h3 { font:1.4rem Georgia,serif; }
+  .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:12px; }
+  .card { padding:15px; }
+  .cards + .cards { margin-top:12px; }
+  .work { grid-template-columns:repeat(auto-fit,minmax(min(100%,285px),1fr)); }
+  .work .card { border-left:4px solid var(--green); }
+  .record { font-size:.9rem; color:var(--quiet); }
+  .month { display:block; color:var(--green); font-weight:700; margin-bottom:4px; }
+  .notice { background:#fff0ce; padding:15px 18px; border-radius:12px; }
+  footer { margin-top:28px; padding-top:12px; border-top:1px solid var(--line); font-size:.9rem; }
+  a { color:#1d5948; text-underline-offset:3px; }
+  .dashboard { max-width:1440px; }
+  .metrics,.filters,.months { display:flex; flex-wrap:wrap; gap:10px; margin:16px 0; }
+  .metric { flex:1 1 140px; background:white; border:1px solid var(--line); padding:12px 16px; border-radius:10px; }
+  .metric strong { display:block; font-size:1.6rem; }
+  .filters label { display:grid; gap:4px; flex:1 1 175px; font-weight:600; }
+  select,input,button { font:inherit; color:inherit; border:1px solid #aabdb1; background:white; border-radius:7px; padding:7px 10px; }
+  button { cursor:pointer; }
+  .months button { flex:1 1 62px; }
+  .months button[aria-pressed=true] { background:var(--green); color:white; }
+  .table-wrap { overflow:auto; max-height:66vh; border:1px solid var(--line); border-radius:10px; margin-top:10px; }
+  table { width:100%; border-collapse:collapse; background:white; font-size:.9rem; }
+  th,td { text-align:left; padding:9px 11px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { position:sticky; top:0; background:#e5eee7; z-index:1; }
+  tbody tr:nth-child(even) { background:#f8faf7; }
+  .number { text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums; }
+  .status { color:#755010; }
+  .dashboard details { margin-top:20px; }
+  .dashboard summary { cursor:pointer; font-weight:700; }
+  @media(max-width:600px) { main { padding:24px 16px; } }
+</style>
+<main class="dashboard">
+  <header>
+    <strong>La Herencia · Ganadería</strong>
+    <h1>Plan sanitario 2027</h1>
+    <p>Tablero de planificación y control · Enero a diciembre</p>
+    <p class="quiet">Rodeo propio de La Herencia · Marcelo Sierra coordina las tareas · Miguel Basterrechea valida las indicaciones sanitarias.</p>
+  </header>
+
+  <section aria-labelledby="tablero">
+    <h2 id="tablero">Calendario y dosis por categoría</h2>
+    <p class="quiet">Borrador 2027 basado en el Excel 2026. Las dosis son valores de referencia del libro. Los meses del Excel son orientativos para las campañas oficiales.</p>
+    <div class="metrics">
+      <div class="metric"><strong id="total-productos"></strong>Filas de productos e insumos</div>
+      <div class="metric"><strong id="total-categorias"></strong>Filas con categoría pendiente</div>
+      <div class="metric"><strong>0</strong>Filas listas para importar</div>
+    </div>
+    <nav id="meses" class="months" aria-label="Filtrar por mes"></nav>
+    <div class="filters">
+      <label>Categoría<select id="categoria"><option value="">Todas</option></select></label>
+      <label>Tipo<select id="tipo"><option value="aplicacion">Productos e insumos</option><option value="">Todos los conceptos</option></select></label>
+      <label>Buscar<input type="search" id="buscar" placeholder="Actividad o producto"></label>
+    </div>
+    <p id="cantidad" class="quiet" role="status"></p>
+    <div class="table-wrap" tabindex="0" aria-label="Detalle mensual del plan">
+      <table>
+        <thead><tr><th>Mes</th><th>Categoría</th><th>Actividad o insumo</th><th class="number">Cantidad por cabeza y aplicación</th><th class="number">Aplicaciones al mes</th><th class="number">Total por cabeza al mes</th><th>Control</th></tr></thead>
+        <tbody id="filas"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section aria-labelledby="calendario">
+    <h2 id="calendario">Cronograma anual de La Herencia</h2>
+    <div class="table-wrap" tabindex="0" aria-label="Cronograma operativo">
+      <table><thead><tr><th>Período habitual</th><th>Tarea</th><th>Categoría</th><th>Qué controlar</th></tr></thead><tbody>
+        <tr><td>Enero a marzo</td><td>Cierre del servicio y preparación de otoño</td><td>Vacas, vaquillonas y lotes de cría</td><td>Cierre por lote, jornadas de tacto, destete y sangrados</td></tr>
+        <tr><td>Abril</td><td>Destete e identificación electrónica</td><td>Terneros y terneras</td><td>Fecha y lote. Identificación adelantada si salen antes. Registro en SIGSA</td></tr>
+        <tr><td>Abril a mayo</td><td>Tacto</td><td>Vacas y vaquillonas</td><td>Fecha y resultado por lote</td></tr>
+        <tr><td>Junio</td><td>Revisación de toros y preparación de parición</td><td>Toros y hembras preñadas</td><td>Aptitud, seguimiento de observados y lotes de parición</td></tr>
+        <tr><td>Julio a octubre</td><td>Parición y preparación del servicio</td><td>Vacas y vaquillonas</td><td>Recorridas, partos, condición, tamaño y peso según categoría</td></tr>
+        <tr><td>1 de octubre al 31 de diciembre</td><td>Servicio</td><td>Vacas y vaquillonas</td><td>Fechas por lote. Servicio natural o inseminación y repaso según categoría</td></tr>
+        <tr><td>Fin de octubre a principio de noviembre</td><td>Castración</td><td>Terneros machos</td><td>Fecha, lote, animales atendidos y seguimiento</td></tr>
+      </tbody></table>
+    </div>
+    <details><summary>Ver notas del cronograma</summary><div class="cards horizon">
+      <article class="card"><span class="month">Enero a marzo</span><h3>Cerrar servicio y preparar otoño</h3><p>Registrar el cierre del servicio, actualizar lotes y coordinar tacto, destete y sangrados con Miguel. Fechar las jornadas según los lotes y el calendario oficial.</p></article>
+      <article class="card"><span class="month">Abril y mayo</span><h3>Destete habitual en abril y tacto en abril o mayo</h3><p>Programar el destete general en abril y el diagnóstico de preñez en abril o mayo. Coordinar la identificación electrónica de los terneros al destete o antes si salen primero, y registrar los dispositivos en SIGSA.</p></article>
+      <article class="card"><span class="month">Junio</span><h3>Revisación de toros y preparación de parición</h3><p>Miguel revisa los toros. Marcelo prepara lotes e instalaciones para la parición. Acordar con Miguel el trabajo de preparto por lote y los seguimientos de toros observados.</p></article>
+      <article class="card"><span class="month">Julio a octubre</span><h3>Parición y preparación del servicio</h3><p>Prever partos desde julio, con posibles nacimientos tardíos en octubre. Marcelo recorre dos veces al día durante la parición, con especial atención a las vaquillonas de primer servicio. Antes de octubre, revisar el estado general de vacas y vaquillonas de segundo servicio, y el tamaño y peso de las vaquillonas de 15 meses.</p></article>
+      <article class="card"><span class="month">1 de octubre a 31 de diciembre</span><h3>Servicio</h3><p>Servicio natural para vacas y vaquillonas de segundo servicio. Inseminación y repaso con toro para las vaquillonas de 15 meses. Confirmar las fechas efectivas por lote.</p></article>
+      <article class="card"><span class="month">Fines de octubre a principios de noviembre</span><h3>Castración de terneros machos</h3><p>Programar la jornada con Marcelo y Miguel. Confirmar el lote, la fecha y el seguimiento. Registrar animales atendidos y novedades.</p></article>
+    </div>
+    </details>
+  </section>
+
+  <section aria-labelledby="categorias">
+    <h2 id="categorias">Qué planificar por categoría</h2>
+    <div class="cards work">
+      <article class="card"><h3>Vacas y vaquillonas de segundo servicio</h3><p>Servicio natural, tacto y seguimiento de vacías o con pérdidas. Evaluar condición antes del servicio. Revisar con Miguel la prevención reproductiva y de diarrea neonatal en función de la fecha prevista de parto.</p></article>
+      <article class="card"><h3>Vaquillonas de 15 meses</h3><p>Revisar tamaño, peso y desarrollo antes de la inseminación. Registrar inseminación, repaso y tacto. Separar el seguimiento de vacías, preñadas y primer parto hasta que pasen al grupo de segundo servicio.</p></article>
+      <article class="card"><h3>Terneros machos</h3><p>Atención al pie, castración, destete y salida. Revisar con Miguel prevención clostridial y respiratoria por cohorte, y acordar controles antes de vender. Registrar tratamientos y carencias que afecten la salida.</p></article>
+      <article class="card"><h3>Terneras de reposición</h3><p>Atención al pie, destete y recría hasta el primer servicio. Revisar prevención y refuerzos por cohorte. Seguir peso y desarrollo e identificar las que correspondan a la campaña oficial de brucelosis.</p></article>
+      <article class="card"><h3>Toros</h3><p>Revisación en junio, seguimiento de observados y confirmación de aptitud antes del servicio natural o del repaso.</p></article>
+      <article class="card"><h3>Hacienda de terceros en pastaje</h3><p>Mantener un listado propio de animales, dueño y responsable. Confirmar quién coordina y registra los trabajos y a quién corresponde cada costo.</p></article>
+    </div>
+  </section>
+
+  <section aria-labelledby="horizonte">
+    <h2 id="horizonte">Horizonte de planificación</h2>
+    <div class="cards horizon">
+      <article class="card"><h3>2027 · Programar</h3><p>Confirmar las ventanas oficiales para Bolívar. Fechar parición, destete y servicio. Acordar con el veterinario qué intervenciones corresponden por lote.</p></article>
+      <article class="card"><h3>2028 · Ajustar</h3><p>Actualizar las campañas y las fechas productivas. Ajustar la cobertura por categoría según los resultados sanitarios y los cambios del rodeo.</p></article>
+      <article class="card"><h3>2029 en adelante · Revisar cada año</h3><p>Verificar normativa y calendario, revisar el estado sanitario del rodeo y acordar responsables y presupuesto antes de cada ciclo.</p></article>
+    </div>
+  </section>
+
+  <section aria-labelledby="manejo">
+    <h2 id="manejo">Qué programar en cada etapa del rodeo</h2>
+    <div class="cards work">
+      <article class="card"><h3>Ingreso de animales</h3><p>Actualmente ingresan animales de Miguel, de procedencia conocida. Registrar origen y propietario. Si cambia la procedencia, consultar a Miguel qué controles aplicar.</p><p class="record"><strong>Registrar</strong> · Caravana, origen, propietario y fecha de ingreso.</p></article>
+      <article class="card"><h3>Antes del servicio</h3><p>Programar revisación de toros y definir si corresponden raspajes u otros controles venéreos. Revisar condición y aptitud de vacas y vaquillonas, antecedentes de abortos y prevención reproductiva por lote.</p><p class="record"><strong>Registrar</strong> · Toros aptos, resultados pendientes y lotes que entran a servicio.</p></article>
+      <article class="card"><h3>Después del servicio</h3><p>Fechar tacto o ecografía y revisar preñez por lote. Investigar pérdidas reproductivas con el veterinario. Acordar el manejo sanitario de animales vacíos, de descarte o con hallazgos.</p><p class="record"><strong>Registrar</strong> · Hembras evaluadas, preñez por lote, abortos y causas investigadas.</p></article>
+      <article class="card"><h3>Preparto, parición y cría al pie</h3><p>Preparar recorridas y atención de partos. Revisar prevención de diarrea neonatal, calostrado, identificación y seguimiento de los terneros con diarrea, enfermedad respiratoria o mortalidad.</p><p class="record"><strong>Registrar</strong> · Partos asistidos, nacidos vivos, casos y bajas hasta el destete.</p></article>
+      <article class="card"><h3>Destete y recría</h3><p>Armar lotes según edad, peso y antecedentes. Revisar clostridiales y respiratorias, y evaluar queratoconjuntivitis según incidencia. Programar seguimiento del crecimiento y decidir controles de parásitos o suplementación según el riesgo del lote.</p><p class="record"><strong>Registrar</strong> · Peso y estado del lote, casos respiratorios u oculares y respuesta a las medidas.</p></article>
+      <article class="card"><h3>Vigilancia y diagnósticos</h3><p>Miguel administra los sangrados de rutina para mantener el estatus de campo libre de brucelosis informado por Sergio. Conservar el antecedente de paratuberculosis y acordar con Miguel cuándo volver a investigar.</p><p class="record"><strong>Registrar</strong> · Muestra, resultado, animal o lote, acción acordada y fecha de seguimiento.</p></article>
+      <article class="card"><h3>Tratamientos y salidas</h3><p>Organizar el registro de enfermos, tratamientos, controles y bajas. Antes de vender o trasladar, comprobar carencias y requisitos sanitarios de destino.</p><p class="record"><strong>Registrar</strong> · Motivo, producto y lote, responsable, evolución y fecha habilitada de salida.</p></article>
+      <article class="card"><h3>Insumos, personal y presupuesto</h3><p>Estimar necesidades por lote y fecha. Planificar compras, revisar stock y vencimientos, y preparar instalaciones, cadena de frío y responsables de cada jornada.</p><p class="record"><strong>Registrar</strong> · Cantidad prevista, existencias, compras pendientes, costo y responsable.</p></article>
+    </div>
+  </section>
+
+  <section aria-labelledby="campanas">
+    <h2 id="campanas">Campañas a programar cada año</h2>
+    <p class="quiet">Al 1 de diciembre de 2026, sin fechas oficiales de 2027 verificadas para Bolívar. La agenda distingue la ventana oficial, la jornada acordada y la fecha efectiva del acta.</p>
+    <div class="cards" style="margin-top:12px">
+      <article class="card"><h3>Aftosa · Primera campaña</h3><p>Prever todas las categorías del esquema general y confirmar alcance y fecha con el vacunador.</p></article>
+      <article class="card"><h3>Aftosa · Segunda campaña</h3><p>Preparar el refuerzo de terneros y terneras según categoría en SIGSA y antecedente vacunal. Revisar antes de la campaña si corresponde recategorizar animales. Verificar el DT-e antes de cualquier salida sin contar con la excepción inicial de 15 días.</p></article>
+      <article class="card"><h3>Brucelosis · Vacunación y sangrados</h3><p>Identificar las terneras de 3 a 8 meses que correspondan a cada ventana oficial para cepa 19. Programar por separado los sangrados que administra Miguel para mantener el estatus libre informado.</p></article>
+      <article class="card"><h3>Carbunclo · Buenos Aires</h3><p>Programar la cobertura obligatoria de bovinos mayores de 8 meses. Confirmar con Miguel y el ente local la jornada y cómo quedará certificada.</p></article>
+    </div>
+    <aside class="notice">
+      <h3>Designación del vacunador para 2027</h3>
+      <p>Sin designación, el RENSPA sigue con el ente sanitario local. Si Sergio elige a Miguel, confirmar primero que esté acreditado para esta función y comunicar la elección por autogestión hasta el 15 de diciembre de 2026 inclusive. Una vez validada, abarca vacunaciones oficiales sistemáticas y estratégicas.</p>
+    </aside>
+  </section>
+
+  <section aria-labelledby="pendientes">
+    <h2 id="pendientes">Para cerrar el calendario 2027</h2>
+    <p>Asignar días de trabajo por lote dentro de las ventanas habituales. Validar las indicaciones por categoría y las ventanas oficiales. Definir quién guardará copia de las actas presentadas en FUNDEBO y quién revisará las condiciones de salida. Presupuestar todo el plan y emitir recordatorios por próxima tarea, fecha, responsable y pendiente.</p>
+  </section>
+  <footer>
+    <a href="flujo-plan-sanitario.html">Quién hace cada paso</a> ·
+    <a href="https://www.argentina.gob.ar/normativa/nacional/resoluci%C3%B3n-711-2025-417461/texto">Estrategia de vacunación antiaftosa</a> ·
+    <a href="https://www.argentina.gob.ar/normativa/nacional/norma-431270/texto">Designación 2027</a> ·
+    <a href="https://www.argentina.gob.ar/node/503793">Cambios de tránsito</a> ·
+    <a href="https://www.argentina.gob.ar/senasa/sistema-de-identificacion-electronica-de-animales">Identificación electrónica</a> ·
+    <a href="https://normas.gba.gob.ar/anexos/descargar/nqxqMpx4.pdf#page=8">Manual de carbunclo</a>
+  </footer>
+</main>
+</html>
+<script id="datos-plan" type="application/json">[{"categoria": "Vacas", "producto": "Aftosa", "mes": 4, "aplicacionesMes": 1, "dosisPorAnimal": 1.0, "dosisPorCabeza": 1.0, "unidad": "dosis", "tipoConcepto": "producto"}, {"categoria": "Vaquillonas +15 meses (servicio)", "producto": "Aftosa", "mes": 4, "aplicacionesMes": 1, "dosisPorAnimal": 1.0, "dosisPorCabeza": 1.0, "unidad": "dosis", "tipoConcepto": "producto"}, {"categoria": "Vaquillonas +15 meses (venta)", "producto": "Aftosa", "mes": 4, "aplicacionesMes": 1, "dosisPorAnimal": 1.0, "dosisPorCabeza": 1.0, "unidad": "dosis", "tipoConcepto": "producto"}, {"categoria": "Terneras +8 meses", "producto": "Aftosa", "mes": 4, "aplicacionesMes": 1, "dosisPorAnimal": 1.0, "dosisPorCabeza": 1.0, "unidad": "dosis", "tipoConcepto": "producto"}, {"categoria": "Terneras -8 meses", "producto": "Aftosa", "mes": 4, "aplicacionesMes": 1, "dosisPorAnimal": 1.0, "dosisPorCabeza": 1.0, "unidad": "dosis", "tipoConcepto": "producto"}, {"categoria": "Novillos", "producto": "Aftosa", "mes": 4, "aplicacionesMes": 1, "dosisPorAnimal": 1.0, "dosisPorCabeza": 1.0, "unidad": "dosis", "tipoConcepto": "producto"}, {"categoria": "Terneros +6 meses", "producto": "Aftosa", "mes": 4, "aplicacionesMes": 1, "dosisPorAnimal": 1.0, "dosisPorCabeza": 1.0, "unidad": "dosis", "tipoConcepto": "producto"}, {"categoria": "Terneros -6 meses", "producto": "Aftosa", "mes": 4, "aplicacionesMes": 1, "dosisPorAnimal": 1.0, "dosisPorCabeza": 1.0, "unidad": "dosis", "tipoConcepto": "producto"}, {"categoria": "Toros", "producto": "Aftosa", "mes": 4, "aplicacionesMes": 1, "dosisPorAnimal": 1.0, "dosisPorCabeza": 1.0, "unidad": "dosis", "tipoConcepto": "producto"}, {"categoria": "Toritos", "producto": "Aftosa", "mes": 4, "aplicacionesMes": 1, "dosisPorAnimal": 1.0, "dosisPorCabeza": 1.0, "unidad": "dosis", "tipoConcepto": "producto"}, {"categoria": "Vaquillonas +15 meses (servicio)", "producto": "Aftosa", "mes": 11, "aplicacionesMes": 1, "dosisPorAnimal": 1.0, "dosisPorCabeza": 1.0, "unidad": "dosis", "tipoConcepto": "producto"}, {"categoria": "Vaquillonas +15 meses (venta)", "producto": "Aftosa", "mes": 11, "aplicacionesMes": 1, "dosisPorAnimal": 1.0, "dosisPorCabeza": 1.0, "unidad": "dosis", "tipoConcepto": "producto"}, {"categoria": "Terneras +8 meses", "producto": "Aftosa", "mes": 11, "aplicacionesMes": 1, "dosisPorAnimal": 1.0, "dosisPorCabeza": 1.0, "unidad": "dosis", "tipoConcepto": "producto"}, {"categoria": "Terneras -8 meses", "producto": "Aftosa", "mes": 11, "aplicacionesMes": 1, "dosisPorAnimal": 1.0, "dosisPorCabeza": 1.0, "unidad": "dosis", "tipoConcepto": "producto"}, {"categoria": "Novillos", "producto": "Aftosa", "mes": 11, "aplicacionesMes": 1, "dosisPorAnimal": 1.0, "dosisPorCabeza": 1.0, "unidad": "dosis", "tipoConcepto": "producto"}, {"categoria": "Terneros +6 meses", "producto": "Aftosa", "mes": 11, "aplicacionesMes": 1, "dosisPorAnimal": 1.0, "dosisPorCabeza": 1.0, "unidad": "dosis", "tipoConcepto": "producto"}, {"categoria": "Terneros -6 meses", "producto": "Aftosa", "mes": 11, "aplicacionesMes": 1, "dosisPorAnimal": 1.0, "dosisPorCabeza": 1.0, "unidad": "dosis", "tipoConcepto": "producto"}, {"categoria": "Toritos", "producto": "Aftosa", "mes": 11, "aplicacionesMes": 1, "dosisPorAnimal": 1.0, "dosisPorCabeza": 1.0, "unidad": "dosis", "tipoConcepto": "producto"}, {"categoria": "Vacas", "producto": "Arancel aftosa", "mes": 4, "aplicacionesMes": 1, "dosisPorAnimal": 1.0, "dosisPorCabeza": 1.0, "unidad": "servicio", "tipoConcepto": "arancel"}, {"categoria": "Vaquillonas +15 meses (servicio)", "producto": "Arancel aftosa", "mes": 4, "aplicacionesMes": 1, "dosisPorAnimal": 1.0, "dosisPorCabeza": 1.0, "unidad": "servicio", "tipoConcepto": "arancel"}, {"categoria": "Vaquillonas +15 meses (venta)", "producto": "Arancel aftosa", "mes": 4, "aplicacionesMes": 1, "dosisPorAnimal": 1.0, "dosisPorCabeza": 1.0, "unidad": "servicio", "tipoConcepto": "arancel"}, {"categoria": "Terneras +8 meses", "producto": "Arancel aftosa", "mes": 4, "aplicacionesMes": 1, "dosisPorAnimal": 1.0, "dosisPorCabeza": 1.0, "unidad": "servicio", "tipoConcepto": "arancel"}, {"categoria": "Terneras -8 meses", "producto": "Arancel aftosa", "mes": 4, "aplicacionesMes": 1, "dosisPorAnimal": 1.0, "dosisPorCabeza": 1.0, "unidad": "servicio", "tipoConcepto": "arancel"}, {"categoria": "Novillos", "producto": "Arancel aftosa", "mes": 4, "aplicacionesMes": 1, "dosisPorAnimal": 1.0, "dosisPorCabeza": 1.0, "unidad": "servicio", "tipoConcepto": "arancel"}, {"categoria": "Terneros +6 meses", "producto": "Arancel aftosa", "mes": 4, "aplicacionesMes": 1, "dosisPorAnimal": 1.0, "dosisPorCabeza": 1.0, "unidad": "servicio", "tipoConcepto": "arancel"}, {"categoria": "Terneros -6 meses", "producto": "Arancel aftosa", "mes": 4, "aplicacionesMes": 1, "dosisPorAnimal": 1.0, "dosisPorCabeza": 1.0, "unidad": "servicio", "tipoConcepto": "arancel"}, {"categoria": "Toros", "producto": "Arancel aftosa", "mes": 4, "aplicacionesMes": 1, "dosisPorAnimal": 1.0, "dosisPorCabeza": 1.0, "unidad": "servicio", "tipoConcepto": "arancel"}, {"categoria": "Toritos", "producto": "Arancel aftosa", "mes": 4, "aplicacionesMes": 1, "dosisPorAnimal": 1.0, "dosisPorCabeza": 1.0, "unidad": "servicio", "tipoConcepto": "arancel"}, {"categoria": "Vacas", "producto": "Carbunclo", "mes": 11, "aplicacionesMes": 1, "dosisPorAnimal": 1.0, "dosisPorCabeza": 1.0, "unidad": "dosis", "tipoConcepto": "producto"}, {"categoria": "Toros", "producto": "Carbunclo", "mes": 11, "aplicacionesMes": 1, "dosisPorAnimal": 1.0, "dosisPorCabeza": 1.0, "unidad": "dosis", "tipoConcepto": "producto"}, {"categoria": "Vacas", "producto": "Arancel carbunclo", "mes": 11, "aplicacionesMes": 1, "dosisPorAnimal": 1.0, "dosisPorCabeza": 1.0, "unidad": "servicio", "tipoConcepto": "arancel"}, {"categoria": "Toros", "producto": "Arancel carbunclo", "mes": 11, "aplicacionesMes": 1, "dosisPorAnimal": 1.0, "dosisPorCabeza": 1.0, "unidad": "servicio", "tipoConcepto": "arancel"}, {"categoria": "Terneras +8 meses", "producto": "Brucelosis", "mes": 11, "aplicacionesMes": 1, "dosisPorAnimal": 1.0, "dosisPorCabeza": 1.0, "unidad": "dosis", "tipoConcepto": "producto"}, {"categoria": "Terneras +8 meses", "producto": "Arancel brucelosis", "mes": 11, "aplicacionesMes": 1, "dosisPorAnimal": 1.0, "dosisPorCabeza": 1.0, "unidad": "servicio", "tipoConcepto": "arancel"}, {"categoria": "Vacas", "producto": "Diarrea neonatal", "mes": 6, "aplicacionesMes": 1, "dosisPorAnimal": 1.0, "dosisPorCabeza": 1.0, "unidad": "dosis", "tipoConcepto": "producto"}, {"categoria": "Vaquillonas +15 meses (servicio)", "producto": "Diarrea neonatal", "mes": 6, "aplicacionesMes": 2, "dosisPorAnimal": 1.0, "dosisPorCabeza": 2.0, "unidad": "dosis", "tipoConcepto": "producto"}, {"categoria": "Terneros -6 meses", "producto": "Neumonia", "mes": 11, "aplicacionesMes": 2, "dosisPorAnimal": 1.0, "dosisPorCabeza": 2.0, "unidad": "dosis", "tipoConcepto": "producto"}, {"categoria": "Terneras -8 meses", "producto": "Neumonia", "mes": 11, "aplicacionesMes": 2, "dosisPorAnimal": 1.0, "dosisPorCabeza": 2.0, "unidad": "dosis", "tipoConcepto": "producto"}, {"categoria": "Terneras +8 meses", "producto": "Neumonia", "mes": 4, "aplicacionesMes": 1, "dosisPorAnimal": 1.0, "dosisPorCabeza": 1.0, "unidad": "dosis", "tipoConcepto": "producto"}, {"categoria": "Terneros +6 meses", "producto": "Neumonia", "mes": 4, "aplicacionesMes": 1, "dosisPorAnimal": 1.0, "dosisPorCabeza": 1.0, "unidad": "dosis", "tipoConcepto": "producto"}, {"categoria": "Terneros -6 meses", "producto": "Clostridiales", "mes": 11, "aplicacionesMes": 2, "dosisPorAnimal": 1.0, "dosisPorCabeza": 2.0, "unidad": "dosis", "tipoConcepto": "producto"}, {"categoria": "Terneras -8 meses", "producto": "Clostridiales", "mes": 11, "aplicacionesMes": 2, "dosisPorAnimal": 1.0, "dosisPorCabeza": 2.0, "unidad": "dosis", "tipoConcepto": "producto"}, {"categoria": "Terneras +8 meses", "producto": "Clostridiales", "mes": 4, "aplicacionesMes": 1, "dosisPorAnimal": 1.0, "dosisPorCabeza": 1.0, "unidad": "dosis", "tipoConcepto": "producto"}, {"categoria": "Terneros +6 meses", "producto": "Clostridiales", "mes": 4, "aplicacionesMes": 1, "dosisPorAnimal": 1.0, "dosisPorCabeza": 1.0, "unidad": "dosis", "tipoConcepto": "producto"}, {"categoria": "Vacas", "producto": "Reproductivas", "mes": 4, "aplicacionesMes": 1, "dosisPorAnimal": 1.0, "dosisPorCabeza": 1.0, "unidad": "dosis", "tipoConcepto": "producto"}, {"categoria": "Vaquillonas +15 meses (servicio)", "producto": "Reproductivas", "mes": 4, "aplicacionesMes": 1, "dosisPorAnimal": 1.0, "dosisPorCabeza": 1.0, "unidad": "dosis", "tipoConcepto": "producto"}, {"categoria": "Vacas", "producto": "Cobre", "mes": 4, "aplicacionesMes": 1, "dosisPorAnimal": 4.0, "dosisPorCabeza": 4.0, "unidad": "cc", "tipoConcepto": "producto"}, {"categoria": "Vaquillonas +15 meses (servicio)", "producto": "Cobre", "mes": 4, "aplicacionesMes": 1, "dosisPorAnimal": 3.0, "dosisPorCabeza": 3.0, "unidad": "cc", "tipoConcepto": "producto"}, {"categoria": "Vacas", "producto": "Sales Minerales", "mes": 6, "aplicacionesMes": 1, "dosisPorAnimal": 60.0, "dosisPorCabeza": 60.0, "unidad": "gr", "tipoConcepto": "producto"}, {"categoria": "Vaquillonas +15 meses (servicio)", "producto": "Sales Minerales", "mes": 6, "aplicacionesMes": 1, "dosisPorAnimal": 60.0, "dosisPorCabeza": 60.0, "unidad": "gr", "tipoConcepto": "producto"}, {"categoria": "Vacas", "producto": "Sales Minerales", "mes": 7, "aplicacionesMes": 1, "dosisPorAnimal": 60.0, "dosisPorCabeza": 60.0, "unidad": "gr", "tipoConcepto": "producto"}, {"categoria": "Vaquillonas +15 meses (servicio)", "producto": "Sales Minerales", "mes": 7, "aplicacionesMes": 1, "dosisPorAnimal": 60.0, "dosisPorCabeza": 60.0, "unidad": "gr", "tipoConcepto": "producto"}, {"categoria": "Vacas", "producto": "Sales Minerales", "mes": 8, "aplicacionesMes": 1, "dosisPorAnimal": 60.0, "dosisPorCabeza": 60.0, "unidad": "gr", "tipoConcepto": "producto"}, {"categoria": "Vaquillonas +15 meses (servicio)", "producto": "Sales Minerales", "mes": 8, "aplicacionesMes": 1, "dosisPorAnimal": 60.0, "dosisPorCabeza": 60.0, "unidad": "gr", "tipoConcepto": "producto"}, {"categoria": "Terneras +8 meses", "producto": "Ivermectina", "mes": 6, "aplicacionesMes": 1, "dosisPorAnimal": 4.0, "dosisPorCabeza": 4.0, "unidad": "cc", "tipoConcepto": "producto"}, {"categoria": "Terneros +6 meses", "producto": "Ivermectina", "mes": 6, "aplicacionesMes": 1, "dosisPorAnimal": 3.0, "dosisPorCabeza": 3.0, "unidad": "cc", "tipoConcepto": "producto"}, {"categoria": "Terneras +8 meses", "producto": "Ricobendazol", "mes": 11, "aplicacionesMes": 1, "dosisPorAnimal": 5.0, "dosisPorCabeza": 5.0, "unidad": "cc", "tipoConcepto": "producto"}, {"categoria": "Terneros +6 meses", "producto": "Ricobendazol", "mes": 11, "aplicacionesMes": 1, "dosisPorAnimal": 4.0, "dosisPorCabeza": 4.0, "unidad": "cc", "tipoConcepto": "producto"}, {"categoria": "Terneros -6 meses", "producto": "Dectomax", "mes": 11, "aplicacionesMes": 1, "dosisPorAnimal": 3.0, "dosisPorCabeza": 3.0, "unidad": "cc", "tipoConcepto": "producto"}, {"categoria": "Terneros -6 meses", "producto": "Pomada antiparasitaria", "mes": 11, "aplicacionesMes": 1, "dosisPorAnimal": 10.0, "dosisPorCabeza": 10.0, "unidad": "gr", "tipoConcepto": "producto"}, {"categoria": "Vacas", "producto": "Honorarios inseminación", "mes": 10, "aplicacionesMes": 1, "dosisPorAnimal": 1.0, "dosisPorCabeza": 1.0, "unidad": "servicio", "tipoConcepto": "servicio"}, {"categoria": "Vaquillonas +15 meses (servicio)", "producto": "Honorarios inseminación", "mes": 10, "aplicacionesMes": 1, "dosisPorAnimal": 1.0, "dosisPorCabeza": 1.0, "unidad": "servicio", "tipoConcepto": "servicio"}, {"categoria": "Vacas", "producto": "Insumos inseminación", "mes": 10, "aplicacionesMes": 1, "dosisPorAnimal": 1.0, "dosisPorCabeza": 1.0, "unidad": "unidad", "tipoConcepto": "insumo"}, {"categoria": "Vaquillonas +15 meses (servicio)", "producto": "Insumos inseminación", "mes": 10, "aplicacionesMes": 1, "dosisPorAnimal": 1.0, "dosisPorCabeza": 1.0, "unidad": "unidad", "tipoConcepto": "insumo"}, {"categoria": "Vacas", "producto": "Semen inseminación", "mes": 10, "aplicacionesMes": 1, "dosisPorAnimal": 1.0, "dosisPorCabeza": 1.0, "unidad": "dosis", "tipoConcepto": "insumo"}, {"categoria": "Vaquillonas +15 meses (servicio)", "producto": "Semen inseminación", "mes": 10, "aplicacionesMes": 1, "dosisPorAnimal": 1.0, "dosisPorCabeza": 1.0, "unidad": "dosis", "tipoConcepto": "insumo"}, {"categoria": "Vacas", "producto": "Vainas inseminación", "mes": 10, "aplicacionesMes": 1, "dosisPorAnimal": 1.0, "dosisPorCabeza": 1.0, "unidad": "unidad", "tipoConcepto": "insumo"}, {"categoria": "Vaquillonas +15 meses (servicio)", "producto": "Vainas inseminación", "mes": 10, "aplicacionesMes": 1, "dosisPorAnimal": 1.0, "dosisPorCabeza": 1.0, "unidad": "unidad", "tipoConcepto": "insumo"}, {"categoria": "Toros", "producto": "Revisión toros", "mes": 6, "aplicacionesMes": 1, "dosisPorAnimal": 1.0, "dosisPorCabeza": 1.0, "unidad": "servicio", "tipoConcepto": "servicio"}, {"categoria": "Toritos", "producto": "Revisión toros", "mes": 6, "aplicacionesMes": 1, "dosisPorAnimal": 1.0, "dosisPorCabeza": 1.0, "unidad": "servicio", "tipoConcepto": "servicio"}, {"categoria": "Vacas", "producto": "Honorarios tacto", "mes": 4, "aplicacionesMes": 1, "dosisPorAnimal": 1.0, "dosisPorCabeza": 1.0, "unidad": "servicio", "tipoConcepto": "servicio"}, {"categoria": "Vaquillonas +15 meses (servicio)", "producto": "Honorarios tacto", "mes": 4, "aplicacionesMes": 1, "dosisPorAnimal": 1.0, "dosisPorCabeza": 1.0, "unidad": "servicio", "tipoConcepto": "servicio"}, {"categoria": "Vacas", "producto": "Sangrado", "mes": 4, "aplicacionesMes": 1, "dosisPorAnimal": 1.0, "dosisPorCabeza": 1.0, "unidad": "servicio", "tipoConcepto": "servicio"}, {"categoria": "Vacas", "producto": "Análisis laboratorio", "mes": 4, "aplicacionesMes": 1, "dosisPorAnimal": 1.0, "dosisPorCabeza": 1.0, "unidad": "servicio", "tipoConcepto": "servicio"}, {"categoria": "Toros", "producto": "Análisis laboratorio", "mes": 6, "aplicacionesMes": 1, "dosisPorAnimal": 1.0, "dosisPorCabeza": 1.0, "unidad": "servicio", "tipoConcepto": "servicio"}, {"categoria": "Toritos", "producto": "Análisis laboratorio", "mes": 6, "aplicacionesMes": 1, "dosisPorAnimal": null, "dosisPorCabeza": null, "unidad": "servicio", "tipoConcepto": "servicio"}]</script>
+<script>
+  const rows = JSON.parse(document.querySelector('#datos-plan').textContent);
+  const months = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+  const matchedCategories = new Set(['Vacas','Novillos','Toros','Toritos']);
+  const applications = new Set(['producto','insumo']);
+  const format = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 3 });
+  const category = document.querySelector('#categoria');
+  const type = document.querySelector('#tipo');
+  const search = document.querySelector('#buscar');
+  const body = document.querySelector('#filas');
+  const monthNav = document.querySelector('#meses');
+  let activeMonth = 0;
+
+  const productRows = rows.filter(row => applications.has(row.tipoConcepto));
+  document.querySelector('#total-productos').textContent = productRows.length;
+  document.querySelector('#total-categorias').textContent = productRows.filter(row => !matchedCategories.has(row.categoria)).length;
+  for (const name of [...new Set(rows.map(row => row.categoria))].sort((a,b) => a.localeCompare(b,'es'))) {
+    category.add(new Option(name, name));
+  }
+  for (const name of [...new Set(rows.map(row => row.tipoConcepto))].sort()) {
+    type.add(new Option(name.charAt(0).toUpperCase() + name.slice(1), name));
+  }
+  const number = (value, unit = '') => value == null ? '—' : [format.format(value), unit].filter(Boolean).join(' ');
+  const normalize = value => value.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '');
+  function render() {
+    const query = normalize(search.value.trim());
+    const visible = rows.filter(row =>
+      (!activeMonth || row.mes === activeMonth) &&
+      (!category.value || row.categoria === category.value) &&
+      (!type.value || (type.value === 'aplicacion' ? applications.has(row.tipoConcepto) : row.tipoConcepto === type.value)) &&
+      normalize(row.producto).includes(query)
+    ).sort((a,b) => a.mes - b.mes || a.categoria.localeCompare(b.categoria,'es') || a.producto.localeCompare(b.producto,'es'));
+    document.querySelector('#cantidad').textContent = visible.length ? `${visible.length} filas en la vista` : 'No hay filas para estos filtros.';
+    body.replaceChildren();
+    for (const row of visible) {
+      const tr = body.insertRow();
+      const input = applications.has(row.tipoConcepto);
+      const status = !input ? 'Servicio o arancel del Excel' : matchedCategories.has(row.categoria) ? 'Producto por identificar' : 'Categoría y producto por identificar';
+      const values = [months[row.mes - 1], row.categoria, row.producto, number(row.dosisPorAnimal, row.unidad), number(row.aplicacionesMes), number(row.dosisPorCabeza, row.unidad), status];
+      values.forEach((value, index) => {
+        const cell = tr.insertCell();
+        cell.textContent = value;
+        if (index >= 3 && index <= 5) cell.className = 'number';
+        if (index === 6) cell.className = 'status';
+      });
+    }
+    for (const button of monthNav.children) button.setAttribute('aria-pressed', Number(button.value) === activeMonth);
+  }
+  for (const [index, month] of ['Todo el año', ...months].entries()) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.value = index;
+    button.textContent = month;
+    button.addEventListener('click', () => { activeMonth = index; render(); });
+    monthNav.append(button);
+  }
+  category.addEventListener('change', render);
+  type.addEventListener('change', render);
+  search.addEventListener('input', render);
+  render();
+</script>

@@ -169,3 +169,8 @@ T021 mails.py || T022 clasificador.py
 - [x] Integrar al barrido, separar hojas, conservar paquete/resumen y enlazar aviso a Remuneraciones.
 - [x] Verificar con pruebas sin escrituras en WC (56 pasan).
 - [x] Reprocesar octubre con respaldo verificado, revisar archivos individuales y verificar liquidaciones únicas; dejar lector integrado para la próxima apertura (aplicación cerrada al finalizar).
+
+### Recibos ARCA escaneados por subida directa — 02/12/2026
+
+- La subida de Remuneraciones admite el formato de casas particulares de ARCA sin texto seleccionable. Usa reconocimiento óptico local en Windows y contrasta los conceptos con el total al centavo. El concepto «Otros» se registra en Ajuste. El período sale del recibo y el original y duplicado coincidentes cuentan como una liquidación.
+- Verificado sobre main en feb48d5 más cambios locales. La ruta de subida recibió el PDF original, devolvió HTTP 201 para una liquidación de noviembre de 2026 y guardó una página de respaldo en una carpeta temporal, con empleado e inserción simulados. Pasaron 24 pruebas focalizadas. El archivo fuente y la base de producción quedaron intactos.

@@ -276,7 +276,52 @@ def listar_movimientos(id_socio: int) -> list[dict]:
              "huerfano": bool(f["huerfano"]), "idOperacionCaja": ops.get(f["idMovimiento"])}
         m["editable"] = editable(m)
         out.append(m)
-    return out
+    out.extend(_asientos_canje(id_socio))
+    return sorted(out, key=lambda m: (str(m["fecha"]).replace("T", " "), m["idMovimiento"]))
+
+
+def _asientos_canje(id_socio: int) -> list[dict]:
+    """El canje guardado es el respaldo de los dos asientos nominales en pesos."""
+    filas = fetch_all(
+        """
+        SELECT o.IdOperacion AS idOperacionCaja, CONVERT(datetime2, o.Fecha) AS fecha,
+               TRY_CONVERT(decimal(19,4), JSON_VALUE(o.Solicitud, '$.importe')) AS importe,
+               o.Usuario AS usuario, o.Estado AS estado, o.MotivoAnulacion AS motivoAnulacion,
+               b.Medio AS banco,
+               TRY_CONVERT(datetime2, COALESCE(JSON_VALUE(o.Contexto, '$.conciliacionBanco.fecha'),
+                                              JSON_VALUE(o.Contexto, '$.banco.fecha'))) AS fechaBanco
+        FROM dbo.OperacionesCajaEfectivo o
+        LEFT JOIN dbo.BancoOperacionCaja b ON b.IdOperacion = o.IdOperacion
+        WHERE o.Tipo = 'canje_socio' AND o.IdSocio = ? AND o.Estado IN ('Vigente', 'Anulada')
+        """,
+        (id_socio,),
+    )
+    asientos = []
+    for fila in filas:
+        id_op = fila["idOperacionCaja"]
+        importe = _f(fila["importe"])
+        if importe <= 0:
+            continue
+        anulada = fila["estado"] == "Anulada"
+        comun = {
+            "origen": "CanjeSocio", "idOrigen": id_op, "idOperacionCaja": id_op,
+            "importe": importe, "importeUSD": 0.0, "importeKgCarne": 0.0,
+            "usuario": fila["usuario"], "anulada": anulada,
+            "motivoAnulacion": fila["motivoAnulacion"], "editable": False,
+        }
+        asientos.append({
+            **comun, "idMovimiento": -2 * id_op - 1, "tipo": "Devolucion",
+            "fecha": fila["fecha"], "medio": "Efectivo",
+            "motivo": "Efectivo entregado a Giamigli",
+        })
+        pendiente = not fila["banco"] and not anulada
+        asientos.append({
+            **comun, "idMovimiento": -2 * id_op, "tipo": "AsignacionGasto",
+            "fecha": fila["fechaBanco"] or fila["fecha"], "medio": "Transferencia",
+            "motivo": "Transferencia de Giamigli al socio",
+            "conciliacionPendiente": pendiente,
+        })
+    return asientos
 
 
 def registrar_devolucion(id_socio: int, importe: float, fecha: date, medio: str, motivo: str, usuario: str) -> dict:
