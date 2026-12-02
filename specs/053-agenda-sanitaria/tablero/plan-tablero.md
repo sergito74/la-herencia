@@ -139,6 +139,9 @@ Capas nuevas, de menor a mayor riesgo:
 - **TB07 (Muestra diagnóstica y caravana — 100 % aditivo):**
   - Script DDL: `backend/scripts/ganaderia_tablero_muestras_20261202.py` (`dbo.GanMuestraDiagnostica`, `UX_GanMuestra_JornadaTubo`, `UX_GanMuestra_JornadaCaravana`, `IX_GanMuestra_Pendientes`).
   - Contratos: `GET /api/ganaderia/sanidad/muestras`, `POST /api/ganaderia/sanidad/jornadas/{id}/muestras`, `POST /api/ganaderia/sanidad/muestras/{id}/resultado`, `POST /api/ganaderia/sanidad/muestras/{id}/revisar` (Veterinario/Admin). Proyección de avisos vencidos/sin revisión/seguimiento en `GET /api/ganaderia/sanidad/tablero`.
+- **TB08 (Cantidades previstas, presupuesto, faltantes a 10 días y pedido manual — cero DDL nuevo):**
+  - Servicio: `backend/src/features/ganaderia/presupuesto.py`. Reutiliza en solo lectura stock 052 (`GanProductoSanitario`, `GanFrasco`, `GanAplicacionSanitaria`, `GanTrabajoVeterinario`, `Compras`/`Det_Compras`/`tblRemitoCompra`), necesidades 053 (`GanTareaNecesidad`, `GanTareaEvento`) y jornadas TB05 (`GanJornada*`).
+  - Contratos: `GET /api/ganaderia/sanidad/presupuesto` (solo lectura), proyección `avisos` (`faltante-insumo` a ≤ 10 días) y `presupuesto` en `GET /api/ganaderia/sanidad/tablero`, y `POST /api/ganaderia/sanidad/pedidos` (`exigir_admin`, solo Sergio: borrador manual sin crear compras ni enviar comunicaciones, con constancia auditada opcional en `GanTareaEvento`). Interfaz actualizada en `frontend/src/app/ganaderia/sanidad/tablero/page.tsx` y `frontend/src/services/ganaderiaApi.ts`.
 
 ## 3. Contratos nuevos (lectura primero; propuesta TB05 pendiente de validación)
 

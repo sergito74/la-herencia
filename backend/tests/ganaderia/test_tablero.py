@@ -9,7 +9,7 @@ from datetime import date
 
 import pytest
 
-from src.features.ganaderia import agenda, jornadas, muestras, tablero
+from src.features.ganaderia import agenda, jornadas, muestras, presupuesto, tablero
 
 
 def _tarea(**kw):
@@ -41,6 +41,7 @@ def agenda_fake(monkeypatch):
     monkeypatch.setattr(agenda, "tareas", fake_tareas)
     monkeypatch.setattr(jornadas, "listar_para_tablero", lambda **k: [])
     monkeypatch.setattr(muestras, "avisos_para_tablero", lambda *a, **k: [])
+    monkeypatch.setattr(presupuesto, "avisos_faltantes_para_tablero", lambda *a, **k: ([], None))
     for name in ("execute_write", "execute_write_transaction", "execute_insert_returning_id"):
         import src.db.connection as conn
         monkeypatch.setattr(conn, name, lambda *a, **k: pytest.fail("El tablero no debe escribir por consultar."))

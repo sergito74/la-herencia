@@ -11,8 +11,8 @@ from starlette.concurrency import run_in_threadpool
 
 from src.features.boveda.router import exigir_admin, usuario_actual
 from src.features.ganaderia import (agenda, conciliacion, configuracion, controles, costos, jornadas, muestras, periodos,
-                                    plantilla, precios_cierre, reservas, resultado, sanidad, stock, superficie, tablero,
-                                    valuacion, veterinaria)
+                                    plantilla, precios_cierre, presupuesto, reservas, resultado, sanidad, stock,
+                                    superficie, tablero, valuacion, veterinaria)
 
 router = APIRouter(prefix="/api/ganaderia", tags=["ganaderia"])
 
@@ -1376,6 +1376,65 @@ async def post_revisar_muestra(id_muestra: int, body: RevisarMuestraIn | None = 
     nota = body.nota if body is not None else None
     try:
         return await run_in_threadpool(muestras.marcar_revisada, id_muestra, nota, usuario_actual(request))
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+# ---------------------------------------------------------------- Tablero de Sanidad · TB08 (Presupuesto, faltantes y pedido manual)
+# Lectura sobre stock 052 + necesidades 053 + jornadas TB05 (sin crear compras ni enviar comunicaciones).
+# El pedido manual está reservado exclusivamente a Administrador (Sergio), sin tocar permisos.py.
+
+
+class PedidoItemIn(BaseModel):
+    concepto: str
+    cantidad: float
+    unidad: str | None = None
+    idProducto: int | None = None
+
+
+class PedidoManualIn(BaseModel):
+    idJornada: int | None = None
+    idTarea: int | None = None
+    ejercicio: int | None = None
+    hoy: date | None = None
+    items: list[PedidoItemIn] | None = None
+    nota: str | None = None
+    registrarConstancia: bool = True
+
+
+@router.get("/sanidad/presupuesto")
+async def get_presupuesto_sanidad(
+    ejercicio: int | None = None,
+    modo: str = "calendario",
+    alcance: str | None = None,
+    idEstablecimiento: int | None = None,
+) -> dict:
+    """Resumen de solo lectura: cantidades previstas, presupuesto estimado vs. real por jornada y faltantes a 10 días."""
+    anio = ejercicio if ejercicio is not None else date.today().year
+    try:
+        return await run_in_threadpool(
+            presupuesto.resumen_presupuesto,
+            anio,
+            modo,
+            alcance,
+            id_establecimiento=idEstablecimiento,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@router.post("/sanidad/pedidos", status_code=201, dependencies=[Depends(exigir_admin)])
+async def post_pedido_manual_sanidad(body: PedidoManualIn, request: Request) -> dict:
+    """Genera un borrador de pedido manual de insumos sanitarios (solo Sergio / Administrador).
+
+    No crea compras ni envía comunicaciones externas; deja constancia opcional en GanTareaEvento.
+    """
+    try:
+        return await run_in_threadpool(
+            presupuesto.generar_pedido_manual, body.model_dump(), usuario_actual(request)
+        )
     except LookupError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except ValueError as exc:

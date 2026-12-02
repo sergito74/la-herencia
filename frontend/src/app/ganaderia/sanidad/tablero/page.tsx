@@ -1,6 +1,6 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
 
@@ -12,7 +12,9 @@ import { EmptyState, ErrorState, LoadingState } from "@/components/ui/States";
 import { formatFecha } from "@/lib/format";
 import {
   fetchEstablecimientos, fetchJornadaSanidad, fetchTableroSanidad, fetchTareaAgenda,
-  type BurbujaTablero, type CertezaJornada, type EstadoJornada, type ModoTablero,
+  generarPedidoManualSanidad,
+  type AvisoTablero, type BurbujaTablero, type CertezaJornada, type EstadoJornada,
+  type ModoTablero, type PedidoManualRespuesta, type PresupuestoJornada, type ResumenAnualPresupuesto,
 } from "@/services/ganaderiaApi";
 
 const MESES = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"] as const;
@@ -30,6 +32,11 @@ const anioActual = () => new Date().getFullYear();
 const cabezasTexto = (c: number | null | undefined) => (c ? `${c} cab.` : "");
 const etiquetaActividad = (a: string) => (a === "RevisiónToros" ? "Revisación de toros" : a);
 const claveBurbuja = (b: BurbujaTablero) => (b.idJornada ? `j-${b.idJornada}` : `t-${b.idTarea}`);
+const formatoImporte = (monto: number | null | undefined, moneda: string) => {
+  if (monto == null) return "Pendiente";
+  const prefijo = moneda === "USD" ? "US$ " : "$ ";
+  return `${prefijo}${monto.toLocaleString("es-AR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+};
 
 const ESTADO_JORNADA_ETIQUETA: Record<EstadoJornada, string> = {
   planificada: "Planificada",
@@ -46,12 +53,42 @@ export default function TableroSanidadPage() {
   const rol = usuario?.rol;
   // «Registrar lo hecho» reutiliza las acciones del 053 (agenda): solo los roles operativos las tienen.
   const puedeRegistrar = rol === "Administrador" || rol === "Campo";
+  // FR-T10 / PA-08: generar pedido manual está reservado exclusivamente a Sergio (Administrador).
+  const puedePedir = rol === "Administrador";
 
   const [ejercicio, setEjercicio] = useState(() => Math.max(2027, anioActual()));
   const [modo, setModo] = useState<ModoTablero>("calendario");
   const [alcance, setAlcance] = useState<"" | "propia" | "terceros">("");
   const [detalle, setDetalle] = useState<BurbujaTablero | null>(null);
+  const [pedidoBorrador, setPedidoBorrador] = useState<PedidoManualRespuesta | null>(null);
+  const [errorPedido, setErrorPedido] = useState<string | null>(null);
   const [establecimiento, setEstablecimiento] = useState<number>();
+
+  const pedidoMut = useMutation({
+    mutationFn: generarPedidoManualSanidad,
+    onSuccess: (res) => {
+      setErrorPedido(null);
+      setPedidoBorrador(res);
+    },
+    onError: (err: unknown) => {
+      setErrorPedido(err instanceof Error ? err.message : "No se pudo armar el pedido manual.");
+    },
+  });
+
+  const pedirDesdeAviso = (a: AvisoTablero) => {
+    if (!puedePedir) return;
+    pedidoMut.mutate({
+      idJornada: a.idJornada ?? undefined,
+      idTarea: a.idTarea ?? undefined,
+      ejercicio,
+      items: a.concepto && a.faltante ? [{
+        concepto: a.concepto,
+        cantidad: a.faltante,
+        unidad: a.unidad ?? undefined,
+        idProducto: a.idProducto ?? undefined,
+      }] : undefined,
+    });
+  };
   const establecimientos = useQuery({ queryKey: ["ganaderia", "establecimientos"], queryFn: fetchEstablecimientos });
   const idEstablecimiento = establecimiento ?? establecimientos.data?.items.find(
     (item) => item.nombre.trim().toLowerCase() === "la herencia",
@@ -102,9 +139,63 @@ export default function TableroSanidadPage() {
               {d.avisos.length > 0 && (
                 <ul className="space-y-2">
                   {d.avisos.map((a, i) => (
-                    <li key={i} className="rounded-md border border-warning bg-warning-light p-2 text-sm">⚠ {a.texto}</li>
+                    <li key={i} className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-warning bg-warning-light p-2 text-sm">
+                      <span>⚠ {a.texto}</span>
+                      {a.tipo === "faltante-insumo" && puedePedir && (
+                        <button
+                          type="button"
+                          disabled={pedidoMut.isPending}
+                          onClick={() => pedirDesdeAviso(a)}
+                          className="h-7 rounded-sm bg-finance px-2.5 text-xs font-medium text-white disabled:opacity-50"
+                        >
+                          {pedidoMut.isPending ? "Armando…" : "Generar pedido"}
+                        </button>
+                      )}
+                    </li>
                   ))}
                 </ul>
+              )}
+
+              {errorPedido && (
+                <div className="rounded-md border border-danger bg-surface p-2 text-xs text-danger">
+                  {errorPedido}
+                </div>
+              )}
+
+              {pedidoBorrador && (
+                <section className="rounded-md border border-finance bg-surface p-3 text-sm space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="font-semibold">Pedido manual preparado</h3>
+                    <button
+                      type="button"
+                      onClick={() => setPedidoBorrador(null)}
+                      className="text-xs text-ink-secondary underline"
+                    >
+                      Cerrar
+                    </button>
+                  </div>
+                  <p className="text-xs text-ink-secondary">
+                    Borrador manual para gestionar la compra. No crea compras automáticas ni envía comunicaciones.
+                  </p>
+                  <ul className="list-disc pl-4 text-xs space-y-0.5">
+                    {pedidoBorrador.items.map((it, idx) => (
+                      <li key={idx}>
+                        {it.concepto}: {it.cantidad}{it.unidad ? ` ${it.unidad}` : ""}
+                        {it.subtotalEstimado != null && it.moneda
+                          ? ` · Estimado ${formatoImporte(it.subtotalEstimado, it.moneda)}`
+                          : " · Precio de referencia pendiente"}
+                      </li>
+                    ))}
+                  </ul>
+                  {Object.keys(pedidoBorrador.totalesEstimadosPorMoneda).length > 0 && (
+                    <p className="text-xs font-medium">
+                      Total estimado:{" "}
+                      {Object.entries(pedidoBorrador.totalesEstimadosPorMoneda)
+                        .map(([m, v]) => formatoImporte(v, m))
+                        .join(" · ")}
+                    </p>
+                  )}
+                </section>
               )}
 
               {/* Panorama primero (en móvil se apila; es lo primero que se ve). */}
@@ -158,11 +249,44 @@ export default function TableroSanidadPage() {
                   </div>
                 </section>
               )}
+
+              {d.presupuesto && (
+                <ResumenPresupuestoAnual resumen={d.presupuesto.resumenAnual} />
+              )}
             </div>
           );
         })()}
 
-      {detalle && <DetalleDrawer burbuja={detalle} puedeRegistrar={puedeRegistrar} onCerrar={() => setDetalle(null)} />}
+      {detalle && (
+        <DetalleDrawer
+          burbuja={detalle}
+          puedeRegistrar={puedeRegistrar}
+          puedePedir={puedePedir}
+          presupuestoJornada={
+            q.data?.presupuesto?.jornadas.find((pj) =>
+              detalle.idJornada != null
+                ? pj.idJornada === detalle.idJornada
+                : pj.idJornada == null && pj.idTarea === detalle.idTarea
+            ) ?? null
+          }
+          onGenerarPedido={(pj) => {
+            if (!puedePedir) return;
+            pedidoMut.mutate({
+              idJornada: pj.idJornada ?? undefined,
+              idTarea: pj.idTarea ?? undefined,
+              ejercicio,
+              items: pj.faltantes.map((f) => ({
+                concepto: f.concepto,
+                cantidad: f.faltante,
+                unidad: f.unidad ?? undefined,
+                idProducto: f.idProducto ?? undefined,
+              })),
+            });
+          }}
+          pidiendo={pedidoMut.isPending}
+          onCerrar={() => setDetalle(null)}
+        />
+      )}
     </div>
   );
 }
@@ -251,8 +375,99 @@ function Burbuja({ b, onAbrir }: { b: BurbujaTablero; onAbrir: (b: BurbujaTabler
   );
 }
 
-function DetalleDrawer({ burbuja, puedeRegistrar, onCerrar }: {
-  burbuja: BurbujaTablero; puedeRegistrar: boolean; onCerrar: () => void;
+function ResumenPresupuestoAnual({ resumen }: { resumen: ResumenAnualPresupuesto }) {
+  const tieneMonedas = resumen.monedas.length > 0;
+  return (
+    <section className="space-y-2">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 className="text-base font-semibold">
+          Presupuesto y costos del período{" "}
+          <span className="text-sm font-normal text-ink-secondary">· Estimado vs. Real por moneda</span>
+        </h2>
+        {(resumen.jornadasConDatosPendientes > 0 || resumen.jornadasConCostoRealPendiente > 0) && (
+          <span className="text-xs text-ink-secondary">
+            {resumen.jornadasConDatosPendientes > 0
+              ? `${resumen.jornadasConDatosPendientes} con datos pendientes`
+              : ""}
+            {resumen.jornadasConDatosPendientes > 0 && resumen.jornadasConCostoRealPendiente > 0 ? " · " : ""}
+            {resumen.jornadasConCostoRealPendiente > 0
+              ? `${resumen.jornadasConCostoRealPendiente} con costo real pendiente`
+              : ""}
+          </span>
+        )}
+      </div>
+
+      {!tieneMonedas ? (
+        <p className="rounded-md border border-border bg-surface p-3 text-xs text-ink-secondary">
+          Todavía no hay precios de referencia ni comprobantes con unidad compatible y moneda identificada para este período.
+        </p>
+      ) : (
+        <div className="grid gap-3 sm:grid-cols-2">
+          <TarjetaAlcancePresupuesto titulo="Hacienda propia" monedas={resumen.monedas} totales={resumen.propia} />
+          <TarjetaAlcancePresupuesto titulo="Hacienda de terceros" monedas={resumen.monedas} totales={resumen.terceros} />
+        </div>
+      )}
+    </section>
+  );
+}
+
+function TarjetaAlcancePresupuesto({
+  titulo,
+  monedas,
+  totales,
+}: {
+  titulo: string;
+  monedas: string[];
+  totales: ResumenAnualPresupuesto["propia"];
+}) {
+  const activas = monedas.filter((m) => totales[m]);
+  return (
+    <div className="rounded-md border border-border bg-surface p-3 text-sm space-y-2">
+      <h3 className="text-xs font-semibold uppercase tracking-wide text-ink-secondary">{titulo}</h3>
+      {activas.length === 0 ? (
+        <p className="text-xs text-ink-muted">Sin importes registrados.</p>
+      ) : (
+        <ul className="space-y-1.5 text-xs">
+          {activas.map((m) => {
+            const t = totales[m];
+            return (
+              <li key={m} className="rounded border border-border/70 bg-surface-sunken/40 p-2 space-y-0.5">
+                <div className="flex items-center justify-between font-medium">
+                  <span>{m}</span>
+                  <span>
+                    Estimado: {formatoImporte(t.estimado, m)} · Real:{" "}
+                    {t.real > 0 ? formatoImporte(t.real, m) : "Pendiente"}
+                  </span>
+                </div>
+                <div className="text-[11px] text-ink-secondary">
+                  Insumos est. {formatoImporte(t.insumosEstimado, m)} · Honorarios est.{" "}
+                  {formatoImporte(t.honorariosEstimado, m)}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+function DetalleDrawer({
+  burbuja,
+  puedeRegistrar,
+  puedePedir,
+  presupuestoJornada,
+  onGenerarPedido,
+  pidiendo,
+  onCerrar,
+}: {
+  burbuja: BurbujaTablero;
+  puedeRegistrar: boolean;
+  puedePedir: boolean;
+  presupuestoJornada: PresupuestoJornada | null;
+  onGenerarPedido: (pj: PresupuestoJornada) => void;
+  pidiendo: boolean;
+  onCerrar: () => void;
 }) {
   const qTarea = useQuery({
     queryKey: ["agenda", burbuja.idTarea],
@@ -367,6 +582,80 @@ function DetalleDrawer({ burbuja, puedeRegistrar, onCerrar }: {
                 <li key={s.idSeguimiento}>{s.caravana} · {s.motivo}{s.cerrado ? " (cerrado)" : ""}</li>
               ))}
             </ul>
+          </div>
+        )}
+
+        {presupuestoJornada && (presupuestoJornada.items.length > 0 || presupuestoJornada.comparacionPorMoneda.length > 0) && (
+          <div className="rounded-md border border-border p-2 space-y-2">
+            <p className="text-xs font-medium text-ink-secondary">Insumos, stock y costos</p>
+            {presupuestoJornada.items.length > 0 && (
+              <ul className="space-y-1.5 text-xs">
+                {presupuestoJornada.items.map((it, idx) => (
+                  <li key={it.idNecesidad ?? idx} className="rounded border border-border/60 p-1.5 space-y-0.5">
+                    <div className="font-medium">
+                      {it.concepto}{" "}
+                      <span className="font-normal text-ink-secondary">
+                        ({it.tipo === "honorario" ? "Honorarios" : "Insumo"})
+                      </span>
+                    </div>
+                    <div>
+                      Previsto:{" "}
+                      {it.cantidadPrevista != null
+                        ? `${it.cantidadPrevista}${it.unidad ? ` ${it.unidad}` : ""}`
+                        : "Pendiente"}
+                      {it.formula ? ` (${it.formula})` : ""}
+                    </div>
+                    {it.stockDisponible != null && (
+                      <div>
+                        Stock disponible: {it.stockDisponible}{it.unidad ? ` ${it.unidad}` : ""}
+                        {it.faltante != null && it.faltante > 0 && (
+                          <span className="ml-1 font-medium text-danger">
+                            · Faltan {it.faltante}{it.unidad ? ` ${it.unidad}` : ""}
+                          </span>
+                        )}
+                      </div>
+                    )}
+                    {it.costoEstimado != null && it.moneda && (
+                      <div>Estimado: {formatoImporte(it.costoEstimado, it.moneda)}</div>
+                    )}
+                    {it.datosPendientes.length > 0 && (
+                      <div className="text-[11px] text-ink-secondary">
+                        Pendiente: {it.datosPendientes.join(" ")}
+                      </div>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+
+            {presupuestoJornada.comparacionPorMoneda.length > 0 && (
+              <div className="border-t border-border pt-1.5 text-xs space-y-0.5">
+                {presupuestoJornada.comparacionPorMoneda.map((c) => (
+                  <div key={c.moneda}>
+                    <strong>{c.moneda}:</strong> Estimado {formatoImporte(c.estimado, c.moneda)} · Real{" "}
+                    {formatoImporte(c.real, c.moneda)}
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {presupuestoJornada.estadoCostoReal !== "verificado" &&
+              presupuestoJornada.motivosCostoRealPendiente.length > 0 && (
+                <p className="text-[11px] text-ink-secondary">
+                  Costo real: {presupuestoJornada.motivosCostoRealPendiente.join(" ")}
+                </p>
+              )}
+
+            {puedePedir && presupuestoJornada.faltantes.length > 0 && (
+              <button
+                type="button"
+                disabled={pidiendo}
+                onClick={() => onGenerarPedido(presupuestoJornada)}
+                className="h-7 rounded-sm bg-finance px-2.5 text-xs font-medium text-white disabled:opacity-50"
+              >
+                {pidiendo ? "Armando…" : "Generar pedido manual"}
+              </button>
+            )}
           </div>
         )}
 

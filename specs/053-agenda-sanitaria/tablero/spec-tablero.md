@@ -226,3 +226,20 @@ Relevamiento solicitado por Sergio (02/12/2026) sobre pautas técnicas vigentes 
 - El índice único `UX_GanMuestra_JornadaTubo` impide duplicar un tubo dentro de la misma jornada (`409`) y permite reutilizar el mismo número de tubo en otra jornada/campaña sin mezclar resultados.
 - Cargar un resultado `positivo` o `sospechoso` genera atómicamente `GanObservado` vía `veterinaria.crear_observado` y `GanTareaSeguimiento` en `ganaderia_transaction("agenda-cierre")`.
 - El Tablero (`tablero.py`) expone avisos de resultados vencidos, resultados pendientes de revisión manual y seguimientos abiertos, dirigidos al destinatario configurable (por defecto Miguel Basterrechea). La revisión clínica (`POST .../revisar`) requiere Veterinario o Administrador.
+
+---
+
+## 13. TB08 · Cantidades previstas, presupuesto estimado vs. real, faltantes a 10 días y pedido manual
+
+> **Estado:** Implementada y verificada en pruebas aisladas y LocalDB privada desechable el 02/12/2026 (Piloto 3 / PA-07 / PA-08 / FR-T09 / FR-T10). **Sin cambios de esquema (cero DDL nuevo)**; reutiliza stock 052, necesidades 053 y jornadas TB05.
+
+### 13.1 Reglas implementadas
+- **Cantidad prevista (`dosis × cabezas`):** calcula `dosisPorCabeza × cabezasPrevistas` cuando ambos datos están presentes, mostrando la unidad explícita y enumerando cualquier dato pendiente (dosis, cabezas, unidad, precio de referencia).
+- **Precios de referencia y monedas:** toma el último comprobante verificable (insumos desde `tblRemitoCompra`/`Det_Compras`/`Compras`; honorarios desde `GanTrabajoVeterinario.IdCompra`/`Compras`) **solo** si la unidad es estrictamente compatible (TEC-022, sin inventar equivalencias) y la moneda está identificada (`ARS` / `USD`). Nunca mezcla monedas ni aplica tipos de cambio implícitos.
+- **Estimado vs. real por jornada y total anual:** compara estimado y real por jornada (insumos y honorarios), con total anual separado por moneda (`ARS`, `USD`) y por alcance (`propia` vs. `terceros`). Si falta factura o evidencia del costo real, queda marcado explícitamente como **Pendiente**.
+- **Faltantes en ventana de 10 días:** compara la cantidad prevista con el saldo positivo de frascos vigentes del 052 (`vencimiento >= max(hoy, fechaJornada)`, regla TEC-020). Al entrar en la ventana de **≤ 10 días** (no a 11 días) y en hacienda propia, proyecta el aviso `faltante-insumo` en el tablero. La consulta, el cálculo y el aviso no escriben nada, no crean compras ni envían comunicaciones.
+- **Pedido manual de Sergio:** `POST /api/ganaderia/sanidad/pedidos` reservado exclusivamente a Administrador (`exigir_admin`; Campo, Veterinario y Lectura reciben `403`, sin modificar `permisos.py`). Arma un **borrador manual** (`estado = 'borrador_manual'`, `creoCompra = false`, `envioComunicacion = false`) con constancia auditada opcional en `GanTareaEvento` (`Tipo = 'nota'`).
+
+### 13.2 Decisiones abiertas para validación de Sergio
+1. **Circuito posterior del pedido manual:** hoy «Generar pedido» entrega un borrador manual listo para gestionar y deja constancia en `GanTareaEvento` sin tocar `Compras`. Confirmar si alcanza este circuito o si en un tramo posterior desea una tabla propia de pedidos internos / vínculo futuro con órdenes de compra.
+2. **Valuación de referencia:** se usa el último precio unitario con unidad compatible y moneda explícita, sin convertir ARS↔USD. Confirmar si prefiere mantenerlo estrictamente por moneda original o agregar además una referencia consolidada con dólar de gestión.

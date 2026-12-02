@@ -807,6 +807,134 @@ export interface FilaBanda {
 export interface AvisoTablero {
   tipo: string;
   texto: string;
+  destinatario?: string | null;
+  requierePedidoManual?: boolean;
+  idJornada?: number | null;
+  idTarea?: number | null;
+  idProducto?: number | null;
+  concepto?: string | null;
+  faltante?: number | null;
+  unidad?: string | null;
+  diasHasta?: number | null;
+}
+
+export interface PresupuestoItem {
+  idNecesidad: number | null;
+  idTarea: number | null;
+  idProducto: number | null;
+  tipo: "insumo" | "honorario";
+  concepto: string;
+  cabezas: number | null;
+  dosisPorCabeza: number | null;
+  cantidadPrevista: number | null;
+  unidad: string | null;
+  formula: string | null;
+  precioReferencia: number | null;
+  moneda: string | null;
+  fuentePrecio: string | null;
+  costoEstimado: number | null;
+  esEstimado: boolean;
+  stockDisponible: number | null;
+  faltante: number | null;
+  datosPendientes: string[];
+}
+
+export interface ComparacionMonedaJornada {
+  moneda: string;
+  estimado: number | null;
+  real: number | null;
+  diferencia: number | null;
+  insumosEstimado: number | null;
+  honorariosEstimado: number | null;
+  insumosReal: number | null;
+  honorariosReal: number | null;
+}
+
+export interface FaltanteInsumo {
+  idJornada: number | null;
+  idTarea: number | null;
+  idProducto: number | null;
+  concepto: string;
+  cantidadPrevista: number | null;
+  stockDisponible: number | null;
+  faltante: number;
+  unidad: string | null;
+  precioReferencia: number | null;
+  moneda: string | null;
+  subtotalFaltanteEstimado: number | null;
+  diasHasta: number | null;
+  enVentanaAviso: boolean;
+  tituloJornada: string;
+  actividad: string;
+  fechaProgramada: string | null;
+}
+
+export interface PresupuestoJornada {
+  idJornada: number | null;
+  idTarea: number | null;
+  titulo: string;
+  actividad: string;
+  alcance: "propia" | "terceros";
+  dueno: string | null;
+  fechaProgramada: string | null;
+  diasHasta: number | null;
+  enVentana10Dias: boolean;
+  cabezasPrevistas: number | null;
+  items: PresupuestoItem[];
+  estimadoPorMoneda: Record<string, number>;
+  realPorMoneda: Record<string, number>;
+  estadoCostoReal: "verificado" | "parcial" | "pendiente";
+  motivosCostoRealPendiente: string[];
+  comparacionPorMoneda: ComparacionMonedaJornada[];
+  faltantes: FaltanteInsumo[];
+  datosPendientes: string[];
+}
+
+export interface TotalesMonedaPresupuesto {
+  estimado: number;
+  real: number;
+  insumosEstimado: number;
+  honorariosEstimado: number;
+  insumosReal: number;
+  honorariosReal: number;
+}
+
+export interface ResumenAnualPresupuesto {
+  monedas: string[];
+  propia: Record<string, TotalesMonedaPresupuesto>;
+  terceros: Record<string, TotalesMonedaPresupuesto>;
+  totalGeneral: Record<string, TotalesMonedaPresupuesto>;
+  jornadasConDatosPendientes: number;
+  jornadasConCostoRealPendiente: number;
+}
+
+export interface PresupuestoTablero {
+  resumenAnual: ResumenAnualPresupuesto;
+  cantidadFaltantesVentana: number;
+  jornadas: PresupuestoJornada[];
+}
+
+export interface PedidoManualRespuesta {
+  estado: string;
+  generadoPor: string | null;
+  fechaGeneracion: string;
+  idJornada: number | null;
+  idTarea: number | null;
+  items: {
+    idProducto: number | null;
+    concepto: string;
+    cantidad: number;
+    unidad: string | null;
+    precioReferencia: number | null;
+    moneda: string | null;
+    subtotalEstimado: number | null;
+  }[];
+  totalesEstimadosPorMoneda: Record<string, number>;
+  textoResumen: string;
+  nota: string | null;
+  constanciaRegistrada: boolean;
+  creoCompra: boolean;
+  envioComunicacion: boolean;
 }
 
 export interface TableroSanidad {
@@ -818,8 +946,18 @@ export interface TableroSanidad {
   banda: FilaBanda[];
   porUbicar: BurbujaTablero[];
   avisos: AvisoTablero[];
+  presupuesto?: PresupuestoTablero | null;
 }
 
 export const fetchTableroSanidad = (ejercicio: number, modo: ModoTablero = "calendario",
                                    alcance?: "propia" | "terceros", idEstablecimiento?: number) =>
   apiGet<TableroSanidad>("/api/ganaderia/sanidad/tablero", { ejercicio, modo, alcance, idEstablecimiento });
+
+export const generarPedidoManualSanidad = (body: {
+  idJornada?: number | null;
+  idTarea?: number | null;
+  ejercicio?: number;
+  items?: { concepto: string; cantidad: number; unidad?: string | null; idProducto?: number | null }[];
+  nota?: string | null;
+  registrarConstancia?: boolean;
+}) => apiPost<PedidoManualRespuesta>("/api/ganaderia/sanidad/pedidos", body);
