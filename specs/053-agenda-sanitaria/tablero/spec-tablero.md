@@ -273,3 +273,61 @@ Relevamiento solicitado por Sergio (02/12/2026) sobre pautas técnicas vigentes 
 2. **Destinatarios reales y cobertura por tipo de aviso:** confirmar quién recibe cada aviso al celular (por defecto: Sergio para faltantes a 10 días y ventanas oficiales sin fecha; Miguel para resultados/seguimientos diagnósticos; Sierra para recordatorios operativos) y en qué medio/número verificado.
 3. **Consentimiento verificable y política operativa:** confirmar si el opt-in/opt-out se registra desde la pantalla del usuario autenticado o exige doble confirmación por el propio canal, además de ventana horaria permitida para avisos.
 4. **Autorización de prueba real y DDL:** autorizar la aplicación en `WC` (con respaldo verificado) de los scripts pendientes (TB07 y TB09) y la prueba real acotada cuando el proveedor esté definido.
+
+---
+
+## 15. TB10 · Matriz de permisos efectivos (API + Frontend) y revisión de cierre multi-jornada / multi-acta
+
+> **Estado:** Auditado y verificado con pruebas aisladas y LocalDB privada desechable el 02/12/2026 (sin modificar `permisos.py`, sin cambiar comportamiento de cierre hasta decisión de Sergio, sin tocar `WC`/`LaHerencia`/Access y manteniendo **TB09 abierta**).
+
+### 15.1 Matriz de permisos efectivos por responsabilidad (API + Frontend vs. Especificación 053)
+
+Se contrastaron `backend/src/auth/permisos.py`, `backend/src/features/ganaderia/router.py`, `frontend/src/app/ganaderia/sanidad/agenda/page.tsx`, `frontend/src/app/ganaderia/sanidad/tablero/page.tsx`, `frontend/src/app/ganaderia/sanidad/page.tsx` y `NavHeader.tsx`. Todos los permisos del 053 se mantienen intactos.
+
+1. **Aprobar / gestionar el plan** *(plantillas anuales, generación mensual de borradores, alta/edición/reprogramación de agenda y jornadas, arrastre entre años; anulación)*:
+   - **Administrador (Sergio):** permitido en API y Frontend en todas las acciones, incluida **anulación** (`POST /agenda/{id}/anular`).
+   - **Campo (Sierra):** permitido en API y Frontend para crear/publicar plantilla, generar borradores mensuales (nacen en `prevista`), crear/editar/reprogramar/arrastrar tareas y jornadas; **denegado (`403`)** en anulación.
+   - **Veterinario (Miguel):** **denegado (`403`)** en alta/edición/reprogramación de agenda/jornadas, plantillas y anulación. Solo lectura en Tablero/Agenda.
+   - **Lectura:** **denegado (`403`)** en toda escritura.
+2. **Aprobar recursos** *(pasar tarea `validada → aprobada`, generar pedido manual de insumos TB08, despachar/confirmar avisos TB09)*:
+   - **Administrador (Sergio):** **único rol permitido** en API (`exigir_admin`) y en Frontend (botón «Aprobar» en Agenda y «Generar pedido» en Tablero).
+   - **Campo (Sierra), Veterinario (Miguel) y Lectura:** **denegados (`403`)** en API y botones ocultos en Frontend. Coherencia 100 % API ↔ UI.
+3. **Registrar resultados** *(cierre de tareas en Agenda 053, ejecución parcial/total y cierre con acta en Jornadas TB05, carga de muestras y resultados TB07, carga en Sanidad 052)*:
+   - **Administrador (Sergio) y Campo (Sierra):** permitidos en API y Frontend en Agenda, Jornadas, Muestras diagnósticas y Sanidad 052.
+   - **Veterinario (Miguel):** **denegado (`403`)** en cierre de Agenda (`POST /agenda/{id}/cerrar`) y en ejecuciones/cierres de Jornadas (`POST /sanidad/jornadas/{id}/ejecuciones` y `cierre-acta`; en Tablero/Agenda no ve «Registrar lo hecho»). En cambio, **sí está permitido** para cargar muestras/resultados diagnósticos (`POST /sanidad/jornadas/{id}/muestras` y `POST /sanidad/muestras/{id}/resultado`) y para cargar trabajos/observados/aplicaciones en Sanidad 052 (`puedeCargarSanidad`).
+   - **Lectura:** **denegado (`403`)** en toda escritura.
+4. **Validación clínica** *(pasar tarea `prevista/reprogramada/pendiente → validada`, revisar resultado de muestra TB07, devolver tarea a `pendiente` por cambio clínico)*:
+   - **Administrador (Sergio) y Veterinario (Miguel):** permitidos en API (`exigir_admin_o_veterinario`) y Frontend (botón «Validar» en Agenda) para validación clínica y revisión de muestras (`POST /sanidad/muestras/{id}/revisar`).
+   - **Campo (Sierra):** **denegado (`403`)** en validación clínica y revisión de muestras; **sí permitido** (junto con Admin y Veterinario) para «Volver al veterinario» (`→ pendiente` con motivo obligatorio).
+   - **Lectura:** **denegado (`403`)** en toda escritura.
+
+**Decisiones de rol pendientes para aprobación de Sergio (sin aplicar cambios):**
+1. **Plan anual (resp. 48 vs. 053):** hoy `Administrador` y `Campo` pueden ajustar/publicar plantillas y generar borradores (`prevista`), mientras `Veterinario` recibe `403`. Confirmar si se mantiene así o si se habilita a `Veterinario` a editar/proponer borradores del plan (manteniendo `aprobada` solo para Sergio).
+2. **Registro de resultados por el Veterinario:** hoy `Veterinario` puede cargar resultados en Sanidad 052 y muestras diagnósticas TB07, pero no cerrar tareas de Agenda 053 ni ejecuciones de Jornadas TB05 (`403`). Confirmar si se mantiene esta separación (Campo registra el trabajo de corral y Veterinario valida/revisa) o si se habilita a `Veterinario` a registrar resultados de trabajos veterinarios desde Agenda/Jornadas.
+
+### 15.2 Revisión de cierre de campaña con varias jornadas y actas separadas (piloto sintético)
+
+Verificado en LocalDB desechable (`LaHerencia053TB10Dec02`, sin cambiar `jornadas.py`) con un piloto sintético de **Aftosa 1ª (260 cabezas previstas)**:
+- **Jornada 1:** 150 previstas, 150 ejecutadas (`ejecutada`, `ActaPendiente=True`, saldo campaña = `110`).
+- **Jornada 2:** precarga automática `110`; ejecución parcial de `60` (`ejecutada_parcial`, `ActaPendiente=True`, saldo J2 = `50`, saldo campaña = `50`).
+- **Tras cargar Acta 1 (`148` cab.) sobre J1 con `consolidarCampania=False`:**
+  - J1 pasa a `cerrada_con_acta` (`ActaPendiente=False`, conciliación `Acta 148 / Ejecutadas 150 / Previstas 150 · Dif. −2`).
+  - J2 **queda pendiente** (`ejecutada_parcial`, `ActaPendiente=True`, saldo J2 = `50`, saldo campaña = `50`).
+  - `saldo_campania` informa `previstas=260`, `ejecutadas=210`, `saldo=50`, `cabezasActa=148` (1 acta).
+  - **Reintentos:** repetir con la misma `claveIdempotencia` devuelve `reprocesado=True` sin duplicar; reintentar con distinta clave y el mismo `idActa` falla con `409 ConflictoJornada`.
+- **Tras completar las `50` cab. restantes en J2 y cargar Acta 2 (`110` cab.) con `consolidarCampania=False`:**
+  - J2 pasa a `cerrada_con_acta` (`ActaPendiente=False`); `saldo_campania` consolida ambas actas (`cabezasActa=258`, `ejecutadas=260`, `previstas=260`, `saldo=0`, `Dif. −2`).
+
+**Ambigüedades detectadas en la regla actual (requieren decisión de Sergio antes de cambiar comportamiento):**
+1. **Valor por defecto `consolidarCampania = True` en `cerrar_con_acta`:**
+   - *Ejemplo verificado en LocalDB:* con J1 ejecutada (`150`) y J2 en ejecución parcial (`60` de `110`), si se carga Acta 1 (`148` cab.) omitiendo `consolidarCampania=False`, el sistema cierra **también J2** (`cerrada_con_acta`), calcula diferencia `−112` contra las `260` previstas de toda la campaña y **bloquea registrar las 50 cabezas restantes de J2**.
+   - *Opción 1 (recomendada):* cambiar el default a `consolidarCampania = False` (cierre por jornada por defecto) y exigir confirmación explícita para consolidar toda la campaña con un acta única, bloqueando además consolidar si hay jornadas en `ejecutada_parcial` o `saldo > 0`.
+   - *Opción 2:* mantener `consolidarCampania = True` solo cuando no queden jornadas parciales ni saldo pendiente.
+2. **Cierre de la tarea raíz de campaña (`GanTarea`) con varias actas:**
+   - *Ejemplo verificado en LocalDB:* aun después de cerrar J1 (Acta 1, `148`) y J2 (Acta 2, `110`) con saldo `0`, la tarea raíz `GanTarea` permanece en estado `aprobada` (no pasa a `hecha`, y su columna `IdActa` solo admite un único acta).
+   - *Opción 1 (recomendada):* pasar automáticamente `GanTarea` a `hecha` cuando todas sus jornadas estén en `cerrada_con_acta` y el saldo sea `0`, conservando las N actas en `GanJornadaActa`.
+   - *Opción 2:* mantener el cierre de la tarea raíz manual mediante un botón explícito «Cerrar campaña» (permitiendo cerrarla incluso si quedaron pocas cabezas sin vacunar).
+3. **Segunda acta sobre una jornada ya `cerrada_con_acta`:**
+   - Hoy `cerrar_con_acta` no impide asociar otra acta nueva a una jornada ya cerrada.
+   - *Opción 1 (recomendada):* bloquear con `409` salvo marca explícita de «acta complementaria».
+   - *Opción 2:* permitir múltiples actas libres por jornada.
