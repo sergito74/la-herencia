@@ -140,7 +140,14 @@ export default function TableroSanidadPage() {
                 <ul className="space-y-2">
                   {d.avisos.map((a, i) => (
                     <li key={i} className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-warning bg-warning-light p-2 text-sm">
-                      <span>⚠ {a.texto}</span>
+                      <div className="space-y-0.5">
+                        <div>⚠ {a.texto}</div>
+                        {a.etiquetaCelular && (
+                          <div className="text-xs text-ink-secondary">
+                            {a.destinatario ? `Para ${a.destinatario} · ` : ""}{a.etiquetaCelular}
+                          </div>
+                        )}
+                      </div>
                       {a.tipo === "faltante-insumo" && puedePedir && (
                         <button
                           type="button"

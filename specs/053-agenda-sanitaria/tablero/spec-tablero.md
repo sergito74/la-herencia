@@ -243,3 +243,33 @@ Relevamiento solicitado por Sergio (02/12/2026) sobre pautas técnicas vigentes 
 ### 13.2 Decisiones abiertas para validación de Sergio
 1. **Circuito posterior del pedido manual:** hoy «Generar pedido» entrega un borrador manual listo para gestionar y deja constancia en `GanTareaEvento` sin tocar `Compras`. Confirmar si alcanza este circuito o si en un tramo posterior desea una tabla propia de pedidos internos / vínculo futuro con órdenes de compra.
 2. **Valuación de referencia:** se usa el último precio unitario con unidad compatible y moneda explícita, sin convertir ARS↔USD. Confirmar si prefiere mantenerlo estrictamente por moneda original o agregar además una referencia consolidada con dólar de gestión.
+
+---
+
+## 14. TB09 · Puerto de notificación al celular, consentimiento verificable, reintentos y deduplicación *(parcial — canal real pendiente)*
+
+> **Estado:** Flujo interno implementado y verificado con **datos sintéticos y adaptador simulado** (`AdaptadorCelularSimulado`, sin envíos reales) en LocalDB privada desechable el 02/12/2026 (PA-09 / FR-T11 / R6). **TB09 permanece abierta (`[ ]`)** porque el criterio de validar el **canal real al celular** requiere definiciones previas y una prueba real autorizada por Sergio. Script DDL aditivo `ganaderia_tablero_notificaciones_20261202.py` **aún no aplicado en `WC`** (al igual que el DDL pendiente de TB07).
+
+### 14.1 Relevamiento de avisos y canales existentes en el repositorio
+- **Avisos vigentes del Tablero de Sanidad (`tablero.py`):**
+  - `faltante-insumo` (a ≤ 10 días en hacienda propia, `presupuesto.py`) → destinatario previsto por la spec: **Sergio** (FR-T10 / resp. 41–42).
+  - `ventana-sin-fecha` (ventana oficial abierta sin fecha programada, `tablero.py`) → destinatario previsto: **Sergio** (FR-T14 / resp. 32).
+  - `diagnostico-vencido`, `diagnostico-sin-revision`, `diagnostico-seguimiento` (`muestras.py`) → destinatario configurable, por defecto **Miguel Basterrechea** (FR-T15 / resp. 39).
+  - Recordatorios de pantalla en Agenda (`agenda.py`, FR-014).
+- **Canales al celular reutilizables en el repositorio:** **ninguno**. Al 02/12/2026 no existe integración saliente de WhatsApp Business API, SMS/Twilio, Telegram, Web Push/VAPID ni correo automático saliente. La única referencia a WhatsApp en el código (`ordenes/planilla_matias.py`) es manual/informativa. Por ello se implementa el puerto desacoplado (`CanalNotificacion`) con adaptador seguro por defecto (`AdaptadorSoloPantalla`, sin red ni envíos reales) y `AdaptadorCelularSimulado` para pruebas.
+
+### 14.2 Qué quedó implementado y probado (simulado) vs. qué requiere prueba real autorizada
+- **Probado con datos sintéticos en LocalDB desechable (sin envíos reales):**
+  - Consentimiento verificable (`dbo.GanNotificacionConsentimiento`): registro y revocación por `(DestinatarioClave, Canal)` con fuente de verificación, sello temporal, autor y comprobante SHA-256 verificable. Sin consentimiento o tras revocación, el envío se retiene (`sin_consentimiento`), no invoca al adaptador y el aviso sigue visible en el tablero.
+  - Degradación segura ante canal indisponible (`AdaptadorSoloPantalla` y simulación `canal_indisponible`): no bloquea operaciones, no agota reintentos y conserva visible el aviso en el tablero con etiqueta en lenguaje de negocio (sin términos internos).
+  - Reintentos acotados con backoff ante fallas transitorias (`falla_transitoria` → `reintento_pendiente` → reintento tras ventana → `enviado`, o `fallido` tras `falla_permanente`/tope de intentos conservando el aviso visible).
+  - Deduplicación verificada en tres frentes: (a) reintentos/re-despachos de un aviso ya enviado (`ClaveDeduplicacion` + `UX_GanNotifEnv_Dedup`), (b) **ejecuciones concurrentes reales en 4 hilos** (`sp_getapplock` + índice único → exactamente 1 envío), y (c) **confirmaciones de entrega repetidas y concurrentes** (`ClaveEvento` + `UX_GanNotifInt_ClaveEvento` + monotonicidad de estado `entregado`).
+  - Recorrido verificado sobre **faltante de insumos a 10 días** respetando el destinatario previsto (**Sergio**), preservando permisos 053 (`permisos.py` intacto) y el pedido manual de Sergio (`POST /api/ganaderia/sanidad/pedidos` reservado a Administrador, cero escrituras en `Compras`).
+- **Simulado (no ejecutado contra proveedor real):** el transporte hacia el celular y la recepción de confirmaciones de entrega del proveedor (`AdaptadorCelularSimulado`).
+- **Pendiente de prueba real autorizada (bloquea cierre de TB09):** integrar el adaptador del proveedor elegido por Sergio, cargar credenciales fuera de Git, validar plantillas/opt-in reales y verificar entrega, reintento y confirmación real hacia un número autorizado.
+
+### 14.3 Decisiones pendientes para validación de Sergio
+1. **Proveedor / canal al celular:** elegir entre **WhatsApp Business API** (Meta / BSP con plantillas aprobadas y costo por conversación), **SMS** (p. ej. Twilio), **Telegram** o **notificaciones Push web (PWA)** sin costo de mensajería.
+2. **Destinatarios reales y cobertura por tipo de aviso:** confirmar quién recibe cada aviso al celular (por defecto: Sergio para faltantes a 10 días y ventanas oficiales sin fecha; Miguel para resultados/seguimientos diagnósticos; Sierra para recordatorios operativos) y en qué medio/número verificado.
+3. **Consentimiento verificable y política operativa:** confirmar si el opt-in/opt-out se registra desde la pantalla del usuario autenticado o exige doble confirmación por el propio canal, además de ventana horaria permitida para avisos.
+4. **Autorización de prueba real y DDL:** autorizar la aplicación en `WC` (con respaldo verificado) de los scripts pendientes (TB07 y TB09) y la prueba real acotada cuando el proveedor esté definido.

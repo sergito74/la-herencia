@@ -10,9 +10,9 @@ from pydantic import BaseModel
 from starlette.concurrency import run_in_threadpool
 
 from src.features.boveda.router import exigir_admin, usuario_actual
-from src.features.ganaderia import (agenda, conciliacion, configuracion, controles, costos, jornadas, muestras, periodos,
-                                    plantilla, precios_cierre, presupuesto, reservas, resultado, sanidad, stock,
-                                    superficie, tablero, valuacion, veterinaria)
+from src.features.ganaderia import (agenda, conciliacion, configuracion, controles, costos, jornadas, muestras,
+                                    notificaciones, periodos, plantilla, precios_cierre, presupuesto, reservas,
+                                    resultado, sanidad, stock, superficie, tablero, valuacion, veterinaria)
 
 router = APIRouter(prefix="/api/ganaderia", tags=["ganaderia"])
 
@@ -1434,6 +1434,137 @@ async def post_pedido_manual_sanidad(body: PedidoManualIn, request: Request) -> 
     try:
         return await run_in_threadpool(
             presupuesto.generar_pedido_manual, body.model_dump(), usuario_actual(request)
+        )
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+# ---------------------------------------------------------------- Tablero de Sanidad · TB09 (Notificaciones y consentimiento)
+# Puerto de notificación al celular con degradación segura (FR-T11 / §6 / R6 / PA-09).
+# Mismos permisos vigentes del 053 (sin tocar permisos.py); el adaptador por defecto nunca realiza envíos reales.
+
+
+class ConsentimientoNotifIn(BaseModel):
+    destinatarioClave: str | None = None
+    destinatarioNombre: str
+    canal: str
+    destinoRef: str | None = None
+    estado: str
+    fuenteVerificacion: str
+    nota: str | None = None
+
+
+class DespacharNotifIn(BaseModel):
+    ejercicio: int | None = None
+    modo: str = "calendario"
+    alcance: str | None = None
+    idEstablecimiento: int | None = None
+    hoy: date | None = None
+    canal: str | None = None
+    tipos: list[str] | None = None
+
+
+class ConfirmarEntregaIn(BaseModel):
+    referenciaProveedor: str
+    claveConfirmacion: str
+    estadoFinal: str = "entregado"
+    detalle: str | None = None
+
+
+@router.get("/sanidad/notificaciones")
+async def get_notificaciones_sanidad(
+    destinatarioClave: str | None = None,
+    estadoEntrega: str | None = None,
+    tipoAviso: str | None = None,
+    limite: int = 100,
+) -> dict:
+    """Lista el estado de entrega de avisos al celular (solo lectura)."""
+    items = await run_in_threadpool(
+        notificaciones.listar_notificaciones,
+        destinatario_clave=destinatarioClave,
+        estado_entrega=estadoEntrega,
+        tipo_aviso=tipoAviso,
+        limite=limite,
+    )
+    return {"items": items}
+
+
+@router.get("/sanidad/notificaciones/consentimientos")
+async def get_consentimientos_sanidad(destinatarioClave: str | None = None) -> dict:
+    """Lista los consentimientos verificables registrados (solo lectura)."""
+    items = await run_in_threadpool(notificaciones.listar_consentimientos, destinatarioClave)
+    return {"items": items}
+
+
+@router.post("/sanidad/notificaciones/consentimientos", status_code=201,
+             dependencies=[Depends(exigir_admin_campo_o_veterinario)])
+async def post_consentimiento_sanidad(body: ConsentimientoNotifIn, request: Request) -> dict:
+    """Registra o revoca consentimiento verificable.
+
+    Administrador puede registrar para cualquier destinatario; Campo y Veterinario solo para sí mismos.
+    """
+    u = usuario_actual(request)
+    rol = (getattr(request.state, "usuario", None) or {}).get("rol")
+    clave_obj = notificaciones.normalizar_destinatario_clave(body.destinatarioClave or body.destinatarioNombre)
+    if rol != "Administrador" and notificaciones.normalizar_destinatario_clave(u) != clave_obj:
+        raise HTTPException(status_code=403, detail="Solo podés gestionar tu propio consentimiento de avisos.")
+    try:
+        return await run_in_threadpool(notificaciones.registrar_consentimiento, body.model_dump(), u)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@router.post("/sanidad/notificaciones/despachar", dependencies=[Depends(exigir_admin)])
+async def post_despachar_notificaciones_sanidad(body: DespacharNotifIn, request: Request) -> dict:
+    """Despacha los avisos vigentes del Tablero por el puerto configurado (por defecto solo pantalla)."""
+    anio = body.ejercicio if body.ejercicio is not None else date.today().year
+    try:
+        return await run_in_threadpool(
+            notificaciones.despachar_avisos_tablero,
+            anio,
+            body.modo,
+            body.alcance,
+            hoy=body.hoy,
+            id_establecimiento=body.idEstablecimiento,
+            canal=body.canal,
+            tipos=body.tipos,
+            usuario=usuario_actual(request),
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@router.post("/sanidad/notificaciones/{id_notificacion}/reintentar", dependencies=[Depends(exigir_admin)])
+async def post_reintentar_notificacion_sanidad(
+    id_notificacion: int, request: Request, forzar: bool = False
+) -> dict:
+    """Reintenta un aviso pendiente/fallido respetando consentimiento y deduplicación."""
+    try:
+        return await run_in_threadpool(
+            notificaciones.reintentar_notificacion,
+            id_notificacion,
+            usuario=usuario_actual(request),
+            forzar=forzar,
+        )
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@router.post("/sanidad/notificaciones/confirmar", dependencies=[Depends(exigir_admin)])
+async def post_confirmar_entrega_sanidad(body: ConfirmarEntregaIn, request: Request) -> dict:
+    """Registra una confirmación de entrega del proveedor de forma idempotente."""
+    try:
+        return await run_in_threadpool(
+            notificaciones.confirmar_entrega,
+            body.referenciaProveedor,
+            body.claveConfirmacion,
+            estado_final=body.estadoFinal,
+            detalle=body.detalle,
+            usuario=usuario_actual(request),
         )
     except LookupError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc

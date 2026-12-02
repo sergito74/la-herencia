@@ -23,7 +23,7 @@ from __future__ import annotations
 
 from datetime import date, timedelta
 
-from src.features.ganaderia import agenda, jornadas, muestras, periodos, presupuesto
+from src.features.ganaderia import agenda, jornadas, muestras, notificaciones, periodos, presupuesto
 
 # Fronteras del panorama (TB02). «ahora» = hoy a 10 días; «proximo» = 11 a 28 días (las próximas cuatro semanas).
 DIAS_AHORA = 10
@@ -234,6 +234,9 @@ def tablero(ejercicio: int, modo: str = "calendario", alcance: str | None = None
             if (b["estado"] != "hecha" and inicio and fin and rango[0] <= hoy <= rango[1]
                     and agenda._d(inicio) <= hoy <= agenda._d(fin)):
                 avisos.append({"tipo": "ventana-sin-fecha",
+                               "destinatario": "Sergio",
+                               "idJornada": b["idJornada"],
+                               "idTarea": b["idTarea"],
                                "texto": f"La campaña «{b['titulo']}» tiene ventana oficial abierta sin fecha "
                                         f"programada. Revisá la fecha para avisar a tiempo."})
             continue
@@ -245,6 +248,9 @@ def tablero(ejercicio: int, modo: str = "calendario", alcance: str | None = None
         ejercicio, modo, alcance, hoy=hoy, id_establecimiento=id_establecimiento
     )
     avisos.extend(avisos_faltantes)
+    avisos = notificaciones.enriquecer_avisos_tablero(
+        avisos, hoy=hoy, id_establecimiento=id_establecimiento
+    )
 
     return {
         "ejercicio": ejercicio,

@@ -808,6 +808,11 @@ export interface AvisoTablero {
   tipo: string;
   texto: string;
   destinatario?: string | null;
+  destinatarioClave?: string | null;
+  estadoCelular?: string | null;
+  etiquetaCelular?: string | null;
+  intentosEnvio?: number;
+  visibleEnTablero?: boolean;
   requierePedidoManual?: boolean;
   idJornada?: number | null;
   idTarea?: number | null;
