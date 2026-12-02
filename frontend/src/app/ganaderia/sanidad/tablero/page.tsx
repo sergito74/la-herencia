@@ -83,10 +83,10 @@ export default function TableroSanidadPage() {
         </div>
       </PageHeader>
 
-      {q.isLoading ? <LoadingState />
-        : q.isError ? <ErrorState message="No se pudo cargar el tablero." onRetry={() => q.refetch()} />
+      {q.isError ? <ErrorState message="No se pudo cargar el tablero." onRetry={() => q.refetch()} />
+        : q.isPending || !q.data ? <LoadingState />
         : (() => {
-          const d = q.data!;
+          const d = q.data;
           return (
             <div className="space-y-5">
               {d.avisos.length > 0 && (
