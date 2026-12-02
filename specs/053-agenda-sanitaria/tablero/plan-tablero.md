@@ -124,10 +124,20 @@ Capas nuevas, de menor a mayor riesgo:
      No toca `GanTarea` ni ninguna tabla del 052.
   3. *Reversión si ya existieran datos operativos en `GanJornada*`:* no hacer `DROP TABLE` directo; congelar la vista/escritura de jornadas conservando los registros ya asentados en el 052 (que siguen íntegros e independientes), o restaurar el `.bak` verificado solo bajo ventana acordada y autorización explícita de Sergio.
 
-### 2.3 Cortes posteriores (sin cambios respecto al plan inicial)
+### 2.3 Corte 3 · TB06 (Plantilla anual versionada e historial de generación — 100 % aditivo)
 
-- **`GanPlantillaSanitaria` (corte 3):** actividad × categoría × ventana habitual (mes desde/hasta) × certeza inicial × recordatorioDías, por establecimiento. La generación crea `GanTarea`/`GanJornada` en estado `prevista`/`tentativo`. **No** guarda dosis clínicas no validadas (resp. 14/24): la dosis queda `"a confirmar"`.
-- **Muestra diagnóstica y caravana (FR-T15, corte 3/TB07):** reutilizar la identificación animal del 052; modelar número de tubo único dentro del muestreo, caravana vinculada y resultado asociado.
+- **Script DDL:** `backend/scripts/ganaderia_tablero_plantilla_20261202.py` (simula por defecto; `--aplicar` con respaldo verificado `_backup()`; `--revertir` en orden inverso de FKs solo sin datos cargados).
+- **Tablas nuevas (sin alterar `GanTarea` ni `GanJornada*`):**
+  - `dbo.GanPlantillaSanitaria`: cabecera versionada por establecimiento (`Version >= 1`, `Estado IN ('borrador','publicada','archivada')`, `UX_GanPSan_EstVersion`, `UX_GanPSan_EstPublicada`).
+  - `dbo.GanPlantillaItem`: actividades de cada versión (`ClaveActividad`, ventana `MesDesde..MesHasta`, `DiaTentativo`, `CertezaInicial`, `GenerarJornada`, `DosisClinica DEFAULT N'A confirmar'`, `FechaClinicaEstado DEFAULT N'A confirmar'`, `FuentePlan`, `EstadoConsenso`).
+  - `dbo.GanPlantillaGeneracion`: puente de idempotencia y trazabilidad (`UX_GanPGen_Unico (IdEstablecimiento, Anio, Mes, ClaveActividad)` → `IdPlantilla`, `VersionPlantilla`, `IdTarea`, `IdJornada`).
+- **Contratos TB06 (mismos permisos vigentes del 053, sin tocar `permisos.py`):**
+  - `GET /api/ganaderia/sanidad/plantillas` y `GET /api/ganaderia/sanidad/plantillas/{id}` (lectura).
+  - `POST /api/ganaderia/sanidad/plantillas` y `POST /api/ganaderia/sanidad/plantillas/{id}/publicar` (admin, campo).
+  - `POST /api/ganaderia/sanidad/plantillas/generar-mes` (admin, campo): generación mensual idempotente bajo `ganaderia_transaction("agenda")`.
+  - `POST /api/ganaderia/agenda/{id}/arrastrar` y `POST /api/ganaderia/sanidad/jornadas/{id}/arrastrar` (admin, campo): arrastre auditado al año siguiente conservando `IdTarea`, `GanTarea.Ejercicio` e historial en `GanTareaEvento`.
+- **Cortes posteriores (sin cambios):**
+  - **Muestra diagnóstica y caravana (FR-T15, corte 3/TB07):** reutilizar la identificación animal del 052; modelar número de tubo único dentro del muestreo, caravana vinculada y resultado asociado.
 
 ## 3. Contratos nuevos (lectura primero; propuesta TB05 pendiente de validación)
 

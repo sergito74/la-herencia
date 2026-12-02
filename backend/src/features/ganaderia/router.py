@@ -11,8 +11,8 @@ from starlette.concurrency import run_in_threadpool
 
 from src.features.boveda.router import exigir_admin, usuario_actual
 from src.features.ganaderia import (agenda, conciliacion, configuracion, controles, costos, jornadas, periodos,
-                                    precios_cierre, reservas, resultado, sanidad, stock, superficie, tablero, valuacion,
-                                    veterinaria)
+                                    plantilla, precios_cierre, reservas, resultado, sanidad, stock, superficie, tablero,
+                                    valuacion, veterinaria)
 
 router = APIRouter(prefix="/api/ganaderia", tags=["ganaderia"])
 
@@ -1180,3 +1180,121 @@ async def get_saldo_campania(id_tarea_campania: int) -> dict:
         return await run_in_threadpool(jornadas.saldo_campania, id_tarea_campania)
     except LookupError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+# ---------------------------------------------------------------- Tablero de Sanidad · TB06 (Plantilla y arrastre)
+# Mismos permisos vigentes del 053 (sin tocar permisos.py). Los borradores generados nacen en «prevista»
+# y siguen sujetos a validación clínica (Veterinario) y aprobación (Administrador/Sergio).
+
+
+class PlantillaItemIn(BaseModel):
+    claveActividad: str
+    actividad: str
+    titulo: str
+    tipoRecorrido: str
+    subtipoTrabajo: str | None = None
+    alcance: str = "propia"
+    idCategoria: int | None = None
+    mesDesde: int
+    mesHasta: int | None = None
+    diaTentativo: int | None = None
+    certezaInicial: str = "tentativo"
+    responsable: str
+    recordatorioDias: int | None = None
+    generarJornada: bool = True
+    dosisClinica: str | None = None
+    fechaClinicaEstado: str | None = None
+    fuentePlan: str
+    estadoConsenso: str = "pendiente_miguel"
+    nota: str | None = None
+
+
+class PlantillaIn(BaseModel):
+    idEstablecimiento: int
+    nombre: str
+    nota: str | None = None
+    items: list[PlantillaItemIn]
+
+
+class GenerarMesIn(BaseModel):
+    idEstablecimiento: int
+    anio: int
+    mes: int
+    idPlantilla: int | None = None
+
+
+class ArrastrarIn(BaseModel):
+    fechaNueva: date
+    motivo: str
+
+
+@router.get("/sanidad/plantillas")
+async def get_plantillas(idEstablecimiento: int | None = None) -> dict:
+    return {"items": await run_in_threadpool(plantilla.listar_plantillas, idEstablecimiento)}
+
+
+@router.get("/sanidad/plantillas/{id_plantilla}")
+async def get_plantilla(id_plantilla: int) -> dict:
+    p = await run_in_threadpool(plantilla.detalle_plantilla, id_plantilla)
+    if p is None:
+        raise HTTPException(status_code=404, detail="Esa versión de plantilla no existe.")
+    return p
+
+
+@router.post("/sanidad/plantillas", status_code=201, dependencies=[Depends(exigir_admin_o_campo)])
+async def post_plantilla(body: PlantillaIn, request: Request) -> dict:
+    try:
+        return await run_in_threadpool(plantilla.crear_version, body.model_dump(), usuario_actual(request))
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@router.post("/sanidad/plantillas/{id_plantilla}/publicar", dependencies=[Depends(exigir_admin_o_campo)])
+async def post_publicar_plantilla(id_plantilla: int, request: Request) -> dict:
+    try:
+        return await run_in_threadpool(plantilla.publicar_version, id_plantilla, usuario_actual(request))
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@router.post("/sanidad/plantillas/generar-mes", dependencies=[Depends(exigir_admin_o_campo)])
+async def post_generar_mes(body: GenerarMesIn, request: Request) -> dict:
+    try:
+        return await run_in_threadpool(
+            plantilla.generar_mes,
+            body.idEstablecimiento,
+            body.anio,
+            body.mes,
+            usuario_actual(request),
+            id_plantilla=body.idPlantilla,
+        )
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@router.post("/agenda/{id_tarea}/arrastrar", dependencies=[Depends(exigir_admin_o_campo)])
+async def post_arrastrar_tarea(id_tarea: int, body: ArrastrarIn, request: Request) -> dict:
+    try:
+        return await run_in_threadpool(
+            plantilla.arrastrar_tarea, id_tarea, body.fechaNueva, body.motivo, usuario_actual(request)
+        )
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@router.post("/sanidad/jornadas/{id_jornada}/arrastrar", dependencies=[Depends(exigir_admin_o_campo)])
+async def post_arrastrar_jornada(id_jornada: int, body: ArrastrarIn, request: Request) -> dict:
+    try:
+        return await run_in_threadpool(
+            plantilla.arrastrar_jornada, id_jornada, body.fechaNueva, body.motivo, usuario_actual(request)
+        )
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc

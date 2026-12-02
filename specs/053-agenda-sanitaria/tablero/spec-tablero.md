@@ -175,3 +175,29 @@ Sergio respondió "**cualquiera**" en 26 (programar/asignar/reprogramar), 38 (re
 6. **Protección ante concurrencia y reintentos:**
    - Toda escritura de ejecución parcial o cierre con acta requiere una **`ClaveIdempotencia`** (generada por intento en la interfaz o enviada en cabecera `Idempotency-Key`), bajo `ganaderia_transaction("agenda-cierre")` y protegida por índice `UNIQUE` en SQL Server. Un reintento por timeout o doble clic devuelve el resultado ya grabado **sin duplicar** bajas de stock, trabajos veterinarios, observados ni enlaces de acta.
    - Los enlaces a `IdTrabajo`, `IdAplicacion` e `IdActa` llevan índices únicos filtrados (`WHERE ... IS NOT NULL AND Anulado = 0`) como barrera física adicional en base de datos.
+
+
+---
+
+## 11. TB06 · Plantilla anual versionada, generación mensual idempotente, arrastre y consenso de fuentes 2027
+
+> **Estado:** Implementada y verificada en pruebas aisladas y LocalDB privada desechable el 02/12/2026 (base `b0fb4d7`). **No se aprueba ni se importa el plan real 2027.** Dosis y fechas clínicas pendientes permanecen como **«A confirmar»**.
+
+### 11.1 Reglas implementadas
+- **Versionado por establecimiento (`GanPlantillaSanitaria` + `GanPlantillaItem`):** cada establecimiento mantiene versiones numeradas (`borrador | publicada | archivada`), con a lo sumo una versión `publicada` activa y autoría registrada (`Usuario`, `FechaAlta`). Publicar una nueva versión archiva la anterior **sin reescribir** los borradores generados con versiones previas.
+- **Generación mensual idempotente (`GanPlantillaGeneracion`):** genera borradores de `GanTarea` (`Estado = 'prevista'`, conservando `GanTarea.Ejercicio`) y `GanJornada` (`EstadoJornada = 'planificada'`, `Certeza = CertezaInicial`) reutilizando `agenda.crear_tarea` y `jornadas.crear_jornada`. Corre bajo `ganaderia_transaction("agenda")` y clave única `(IdEstablecimiento, Anio, Mes, ClaveActividad)`: repetir o ejecutar en paralelo el mismo mes **no duplica borradores ni pisa ajustes manuales**.
+- **Control vigente intacto:** todos los borradores nacen en `prevista` y siguen sujetos a validación clínica (Veterinario) y aprobación de recursos (Administrador/Sergio) sin modificar `permisos.py`.
+- **Arrastre auditado entre años (FR-T08 / PA-06):** `arrastrar_tarea` y `arrastrar_jornada` mueven un pendiente a un año posterior conservando su `IdTarea`, su `IdJornada`, su `GanTarea.Ejercicio` histórico y su historial previo, y agregan un `GanTareaEvento` (`Tipo = 'reprograma'`) con autor (`Usuario`), fecha anterior (`FechaAnterior`), fecha nueva (`FechaNueva`), sello temporal (`FechaAlta`) y motivo obligatorio (`Arrastre AAAA→BBBB: ...`).
+
+### 11.2 Matriz de fuentes y consenso del Plan 2027 (piloto + actividades recurrentes)
+
+| Actividad | Ventana base | Fuente del plan 2027 | Confirmado | Pendiente de consenso / calendario oficial | Dosis y fecha clínica |
+|---|---|---|---|---|---|
+| **Destete** *(piloto)* | Abril | Respuestas de Sergio (01/12/2026) + lineamientos SENASA de identificación electrónica | Mes habitual de abril, identificación electrónica al destete (o antes del 1er movimiento) y constancia SIGSA | Ajuste fino por lote y fecha de primer movimiento | **A confirmar** |
+| **Tacto** *(piloto)* | Abril–Mayo | Respuestas de Sergio (01/12/2026) | Ventana operativa abril/mayo; servicio 1/10–31/12 | Fechas exactas por lote y seguimiento individual con Miguel | **A confirmar** |
+| **Revisación de toros** *(piloto)* | Junio | Respuestas de Sergio (01/12/2026) + piloto P1 del 053 | Ventana operativa en junio; etiqueta visible «Revisación de toros» (valor interno `RevisiónToros`) | Controles venéreos/raspaje pertinentes y fecha clínica exacta con Miguel | **A confirmar** |
+| **Aftosa 1ª y 2ª campaña** | 1ª otoño / 2ª refuerzo *(sin fecha 2027)* | Acta FUNDEBO 00094112 (9/4/2026, 258 bovinos), Res. 711/2025, Disp. 27/2026 | Cobertura general en 1ª campaña y refuerzo en 2ª para terneros/terneras vacunados; sin excepción de tránsito en 2ª | **Calendario oficial 2027 para Bolívar** (no publicado/verificado), recategorización previa y designación de vacunador (plazo 15/12/2026 si se designa privado acreditado) | **A confirmar** |
+| **Brucelosis (Cepa 19 y sangrados)** | Junto a 1ª campaña / rutina | Acta FUNDEBO 9/4/2026 (50 terneras), Programa SENASA, Res. 936/2025, respuestas de Sergio | Cepa 19 obligatoria a terneras de 3–8 meses; sangrados de mantenimiento de estatus libre como tarea independiente | Cohorte elegible 2027, pertinencia de RB51/DELTAPGM (Res. 936/2025) y cronograma de sangrados con Miguel | **A confirmar** |
+| **Carbunclo** | Anual *(sin fecha 2027)* | Excel histórico, «Plan Sanitario Miguel.pptx», Manual operativo PBA | Previsión anual para bovinos > 8 meses en Buenos Aires | Divergencia de categorías (Excel: vacas/toros; PPTX: agrega vaquillonas; PBA: > 8 meses) y fecha/producto con Miguel | **A confirmar** |
+| **Preparto / Diarrea neonatal, clostridiales, respiratorias, reproductivas, parásitos** | Según parición (jul–oct) y servicio (oct–dic) | «Plan Sanitario Miguel.pptx», Excel 2026, antecedentes de correos 2013/2017/2019 | Parición julio–octubre y servicio 1/10–31/12 (IATF en vaquillonas 15 meses + repaso) | Divergencias entre Excel y PPTX, marcas, dosis, refuerzos, queratoconjuntivitis y seguimiento de paratuberculosis con Miguel | **A confirmar** |
+| **Castración** | Fines de oct / principios de nov | Respuestas de Sergio (01/12/2026) | Ventana operativa fin de octubre / inicio de noviembre para machos | Fecha exacta por lote y manejo sanitario asociado con Miguel | **A confirmar** |

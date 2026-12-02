@@ -68,3 +68,15 @@ Igual que 053: `pytest` aislado con datos simulados (sin ODBC ni red), `npm run 
 - **Regresiones aisladas (sin ODBC):** `pytest tests/ganaderia/test_tablero.py tests/ganaderia/test_jornadas.py tests/ganaderia/test_agenda.py tests/ganaderia/test_api_agenda.py tests/ganaderia/test_jornadas_localdb.py -q` → **47 aprobadas, 6 omitidas (LocalDB)**, incluida etiqueta visible «Revisación de toros» conservando valor interno `RevisiónToros` y permisos vigentes (PA-14).
 - **Frontend:** `npx tsc --noEmit` (salida 0) y `npm run build` (salida 0, 68 páginas, incluida `/ganaderia/sanidad/tablero`).
 - **Pendientes:** aplicación controlada del DDL del 053 y TB05 en `WC` con respaldo verificado cuando Sergio autorice; avanzar a TB06 (plantilla anual) cuando corresponda.
+
+
+### Registro de ejecución · 02/12/2026 (TB06 · Plantilla versionada, generación mensual y arrastre)
+- **LocalDB desechable (`LaHerencia053TB06Dec02`, datos sintéticos, sin `WC`/`LaHerencia`):** `RUN_LOCALDB_TB06=1 pytest tests/ganaderia/test_plantilla_localdb.py -v` → **5/5 aprobadas**:
+  - Migración `ganaderia_tablero_plantilla_20261202.py` idempotente (doble aplicación), `GanTarea` y `GanJornada` intactas, reversión limpia sin datos y bloqueo de reversión con datos cargados: **OK**.
+  - Piloto sintético (destete en abril, tacto en abril/mayo, revisación de toros en junio): generación paralela (2 hilos simultáneos) para abril 2027 sin duplicados; reintento preserva ajustes manuales de título/cabezas/fecha/nota; dosis y fechas clínicas en «A confirmar»: **OK**.
+  - Publicación de v2 archiva v1 y **no reescribe** borradores generados con v1 (conservan `VersionPlantilla = 1` y sus ediciones), mientras nuevas actividades de v2 se generan con `VersionPlantilla = 2`: **OK**.
+  - Borradores nacen en `prevista`: Campo recibe `403` al validar/aprobar, Veterinario valida (`200`) pero recibe `403` al aprobar, Administrador aprueba (`200`), y cerrar antes de aprobar devuelve `422`: **OK**.
+  - Arrastre de jornada/tarea pendiente 2027→2028 (**PA-06**): conserva `IdTarea`, `IdJornada`, `GanTarea.Ejercicio = 2027` e historial previo; registra nuevo `GanTareaEvento` con autor (`sierra`), `fechaAnterior`, `fechaNueva`, `fechaAlta` y motivo (`Arrastre 2027→2028`), y aparece en el tablero 2028 sin duplicar: **OK**.
+- **Regresión TB05 LocalDB (`LaHerencia053TB05Dec02`):** `RUN_LOCALDB_TB05=1 pytest tests/ganaderia/test_jornadas_localdb.py -q` → **6/6 aprobadas**.
+- **Pruebas aisladas (sin ODBC):** `pytest tests/ganaderia/test_plantilla.py tests/ganaderia/test_jornadas.py tests/ganaderia/test_tablero.py tests/ganaderia/test_agenda.py tests/ganaderia/test_api_agenda.py -q` → **50/50 aprobadas**.
+- **UI:** sin cambios de interfaz en TB06.
