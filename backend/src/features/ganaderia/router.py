@@ -11,7 +11,7 @@ from starlette.concurrency import run_in_threadpool
 
 from src.features.boveda.router import exigir_admin, usuario_actual
 from src.features.ganaderia import (agenda, conciliacion, configuracion, controles, costos, periodos, precios_cierre,
-                                    reservas, resultado, sanidad, stock, superficie, valuacion, veterinaria)
+                                    reservas, resultado, sanidad, stock, superficie, tablero, valuacion, veterinaria)
 
 router = APIRouter(prefix="/api/ganaderia", tags=["ganaderia"])
 
@@ -863,6 +863,19 @@ class NecesidadIn(BaseModel):
 async def get_agenda(ejercicio: int | None = None, estado: str | None = None, tipo: str | None = None,
                      alcance: str | None = None, incluirAnuladas: bool = False) -> dict:
     return await run_in_threadpool(agenda.tareas, ejercicio, estado, tipo, alcance, incluirAnuladas)
+
+
+@router.get("/sanidad/tablero")
+async def get_tablero_sanidad(ejercicio: int | None = None, modo: str = "calendario",
+                              alcance: str | None = None, idEstablecimiento: int | None = None) -> dict:
+    """Tablero anual de Sanidad, Corte 1 (solo lectura). Reorganiza la agenda del 053 en panorama + banda
+    anual por actividad. El año/ejercicio se deriva de la fecha (§5); el tablero no escribe por consultar."""
+    anio = ejercicio if ejercicio is not None else date.today().year
+    try:
+        return await run_in_threadpool(tablero.tablero, anio, modo, alcance,
+                                       id_establecimiento=idEstablecimiento)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
 @router.get("/agenda/{id_tarea}")

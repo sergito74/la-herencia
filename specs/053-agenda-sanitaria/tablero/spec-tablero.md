@@ -1,0 +1,138 @@
+# Extensión 053 · Tablero anual de Sanidad 2027
+
+**Rama:** `feat/053-agenda-sanitaria` · **Base:** `978a575` · **Estado:** Preparación (sin código de producción)
+**Fecha:** 2026-12-02 · **Destino:** enero–diciembre 2027 (año calendario), con ejercicio ganadero abril–marzo como eje de reportes.
+
+> Esta es una **extensión coherente y acotada del 053**. El 053 (agenda de tareas, tres recorridos, cierre enlazado a Sanidad) está entregado y **verificado** (T001–T029, ver `spec.md` §Validación). **No se reabre ninguna de sus tareas cerradas ni se cambian sus controles.** Lo que sigue agrega una **capa de presentación y organización** (el tablero) sobre esa agenda, más entidades nuevas de **jornada**, **plantilla anual** y **certeza**, y resuelve la convivencia calendario/ejercicio. Los nuevos requisitos llevan prefijo **FR-T** para distinguirlos de los FR del 053.
+
+---
+
+## 1. Problema y por qué el tablero anterior se rechazó
+
+El tablero previo (`specs/052-modulo-ganadero/plan-sanitario-visual.html`) se rechazó porque **parece una planilla**: una tabla grande "Calendario y dosis por categoría" con encabezado fijo y decenas de filas (categoría × mes × producto), que obliga a leer mucho para entender qué hay que hacer. No responde de un vistazo la única pregunta operativa: **¿qué toca ahora, qué viene y qué está atrasado?**
+
+**Dirección propuesta a partir de las respuestas de Sergio:** un panorama **ahora / próximo / atrasado** arriba, y debajo una **banda anual compacta por actividad** (no por producto), con **jornada** y **detalle progresivo** (se abre al tocar, no todo a la vista). Reutilizar agenda, resultados, stock y auditoría del 052/053 sin duplicar.
+
+---
+
+## 2. Alcance de esta extensión
+
+- **Un solo establecimiento operativo:** La Herencia (ya no hay hacienda propia en San Pedro — respuesta 7). El tablero no ofrece selector de establecimiento propio; terceros se muestran con filtro (respuesta 8), mismo calendario.
+- **Planificación por establecimiento** (respuesta 9): el plan y las jornadas se arman para La Herencia; la estructura admite más establecimientos sin rediseño, pero el piloto es uno.
+- **El tablero lee la agenda del 053** (`GET /api/ganaderia/agenda`) y la reorganiza; agrega jornadas, plantilla anual y certeza. No reemplaza la pantalla de agenda ya entregada (`/ganaderia/sanidad/agenda`): la complementa como vista de entrada.
+- **Fuera de alcance (igual que 053):** importar el plan real, compras/avisos externos automáticos, integración SENASA/SIGSA, soporte offline (respuesta 30), DB productiva, commit/push/deploy.
+
+---
+
+## 3. Decisiones (clasificadas como pidió Sergio)
+
+### 3.1 Confirmadas por Sergio (no se discuten, se diseñan)
+- **Por actividad** (2): la banda anual agrupa por actividad (aftosa, tacto, revisación de toros, destete, desparasitación…), no por producto ni por categoría.
+- **Registrar lo hecho** (5): el tablero muestra y registra lo efectivamente realizado, no solo lo previsto.
+- **Actividades productivas incluidas** (6): servicio, parición, destete, tacto, identificación y castración conviven con lo sanitario en la misma banda anual (son hitos del rodeo, no solo vacunas).
+- **Solo La Herencia** (7); **terceros con filtro, mismo calendario** (8); **planificación por establecimiento** (9).
+- **Jornada con subtareas, tentativa** (10): una jornada agrupa varias tareas del mismo día/lote; su fecha es tentativa hasta confirmarse.
+- **Plantilla base reusable con ajustes** (11); **crear todo lo programado por mes** desde la plantilla (13).
+- **Varias jornadas por campaña** (31); **saldo visible para la segunda jornada** (20); **cabezas en tres momentos** (19): al programar, al preparar y al ejecutar.
+- **Tres niveles de certeza** (15): tentativo / oficial / confirmado, **distintos del estado** del 053.
+- **Tentativo = dosis × cabezas** (22): el presupuesto previsto se calcula, sin fijar dosis clínica.
+- **Separar costos propios/terceros** (45); **arrastrar pendiente al año siguiente conservando historia** (46); **calendario + ejercicio ganadero** (47).
+- **Vincular tubo de muestra diagnóstica a caravana** (37); **separar vaquillonas servicio/venta, tentativo** (17); **historial desde que existan documentos** (40); **faltantes a 10 días** (41); **Sergio genera el pedido** (42); **Sergio destinatario de la alerta si se abre ventana oficial sin fecha** (32).
+- **Admite "hecho" con acta pendiente tentativamente** (34); **mostrar diferencia acta/cabezas sin inventar aprobador** (35); nadie asignado a esa conciliación.
+- **Notificación al celular** (27); **sin soporte offline** (30).
+
+### 3.2 Delegadas a mi criterio ("proponelo vos": 1,3,4,12,16,18,21,23,25,28,29,33,36,39,43,44,49,50)
+Propuestas, todas revisables:
+- **(1) Entrada:** próximas cuatro semanas por defecto, con el año completo a un toque. **Nombre:** "**Tablero de Sanidad**" como vista de entrada del módulo Sanidad; subtítulo "Plan anual 2027". El término "agenda" queda para la lista detallada existente.
+- **(3/4) Avisos y tarjeta:** priorizar atraso, ventana oficial sin fecha y faltante a 10 días. Mostrar actividad, fecha o mes, estado y responsable; abrir al tocar para ver cabezas y lote. **Banda:** filas = **actividad**; columnas = **12 meses del año calendario**; dentro de cada celda, un punto/burbuja por jornada con color de certeza y badge de estado. Orden de filas por **próxima fecha** de la actividad (lo inminente arriba).
+- **Panorama superior:** tres columnas — **Ahora** (en ventana/jornada de hoy o próximos 10 días), **Próximo** (siguientes 30 días), **Atrasado** (vencidas no cerradas). Máx. 3–4 tarjetas por columna; el resto, "ver todas".
+- **(16/18) Categorías:** conservar los tramos de edad que cambian una práctica y mostrar solo categorías con actividad salvo filtro. **Granularidad de la banda:** una burbuja por **jornada**, no por tarea; la jornada abre el detalle progresivo (sus subtareas).
+- **Detalle progresivo:** nivel 1 banda → nivel 2 jornada (fecha, lote, responsable, cabezas en los tres momentos, certeza) → nivel 3 tarea del 053 (recorrido, enlace a Sanidad, resultado, observados, necesidades).
+- **(21) Dosis:** en el detalle de preparación, con unidad y total. **Presupuesto en pantalla:** total tentativo por actividad y por jornada (dosis×cabezas × costo de referencia si existe), marcado "estimado"; nunca dispara compra (FR-012 del 053).
+- **(23/25) Insumos:** mostrar producto previsto y aplicado por separado, con necesario, disponible y faltante. Mostrar vencimiento en la preparación. **Saldo/segunda jornada:** la jornada muestra "hechas / previstas / saldo" de cabezas; al crear una segunda jornada de la misma campaña, se precarga el saldo pendiente.
+- **(28/29) Notificación:** recordatorio por actividad-jornada a 10 días del faltante de insumo (41) y a `RecordatorioDias` de la fecha; destino celular con degradación segura (ver §6).
+- **(33) Avance de campaña:** cabezas trabajadas sobre previstas, con acreditadas por acta en detalle. **Reprogramación:** reusa `POST /agenda/{id}/reprogramar` del 053 (motivo obligatorio); la jornada reprograma sus subtareas en bloque con un único motivo.
+- **Conciliación acta/cabezas:** se muestra la diferencia como dato ("acta 258 / previstas 260 / −2"), sin bloquear ni asignar aprobador (35).
+- **(36–39) Diagnóstico:** tacto resumido por lote con detalle individual si existe; sangrado y raspaje por animal cuando se identifica la muestra. El número de tubo queda ligado a la caravana y al muestreo. Mostrar en el tablero resultados vencidos o con seguimiento pendiente. Miguel suele revisarlos manualmente; el destinatario del aviso es configurable.
+- **(43/44) Costos:** insumos y honorarios primero; separar propios y terceros y comparar por jornada con resumen anual.  cada jornada separa cabezas propias y de terceros; el presupuesto estimado y lo ejecutado se reparten por esa marca (reusa `Alcance` del 053).
+- **(12) Plantilla inicial propuesta:** servicio, parición, destete, tacto, identificación, castración, revisación de toros y campañas recurrentes como borradores mensuales. **(49/50) Primer corte:** ver §7 — empezar por la **vista de lectura** (panorama + banda) sobre la agenda existente, sin jornada ni plantilla, para validar la forma con Sergio antes de construir lo demás.
+
+### 3.3 Temas de consenso (no frenan el diseño; se diseñan "pendientes de acordar")
+- **Divergencias históricas de planes/fechas/dosis (14, 24):** hay que consensuarlas con una decisión registrada. El tablero **nunca inventa dosis ni ventanas**: muestra lo que viene del plan importado o del acta, y marca "a confirmar con el veterinario" lo que no esté validado. Cualquier persona autorizada puede confirmar dosis o cambio de producto (24), registrando autor.
+- **Ventanas oficiales 2027 Bolívar:** no verificadas; si se abre una ventana oficial sin fecha cargada, se **alerta a Sergio** (32).
+- **Designación del vacunador 2027 / actas FUNDEBO:** pendientes del 053, condicionan campañas; el tablero los muestra como avisos, no los resuelve.
+
+---
+
+## 4. Requisitos funcionales nuevos (FR-T)
+
+- **FR-T01 (Panorama).** El tablero MUST mostrar, de un vistazo y sin tablas anchas, tres grupos: **Ahora**, **Próximo** y **Atrasado**, derivados de la agenda del 053 (estado ≠ hecha, `FechaProgramada` y `atrasada`). Cada ítem dice actividad, fecha, responsable y cabezas previstas, en lenguaje de negocio (FR-015 del 053).
+- **FR-T02 (Banda anual por actividad).** El tablero MUST mostrar una banda anual compacta: filas = actividad, columnas = meses del año calendario 2027, una burbuja por **jornada** con color de **certeza** (tentativo/oficial/confirmado) y badge de **estado** del 053. Sin volcar dosis por fila.
+- **FR-T03 (Detalle progresivo).** El tablero MUST abrir el detalle en capas (banda → jornada → tarea 053) sin mostrar todo a la vez; el primer vistazo no debe exigir lectura de planilla.
+- **FR-T04 (Jornada con subtareas).** El sistema MUST permitir agrupar varias tareas del 053 en una **jornada** (mismo día/lote tentativo, responsable, instalaciones), con **cabezas en tres momentos** (programadas, preparadas, ejecutadas) y **saldo** visible; una campaña puede tener **varias jornadas** y la segunda precarga el saldo.
+- **FR-T05 (Certeza).** El sistema MUST registrar por jornada/fecha un nivel de **certeza** ∈ {tentativo, oficial, confirmado}, **independiente** del `Estado` del 053. "Oficial" se asocia a una ventana oficial cargada; "confirmado" a una fecha acordada.
+- **FR-T06 (Plantilla anual reusable).** El sistema MUST permitir una **plantilla base por establecimiento** (actividades × ventana habitual × categoría) y **generar las tareas/jornadas programadas de un año** a partir de ella (respuesta 13), ajustables, sin importar dosis clínicas no validadas.
+- **FR-T07 (Calendario + ejercicio ganadero).** El tablero MUST presentar el **año calendario** (ene–dic 2027) como eje principal y, para reportes, el **ejercicio ganadero abril–marzo** como agrupación derivada. Ambos se calculan desde `FechaProgramada`; ver §5.
+- **FR-T08 (Arrastre entre años).** El sistema MUST permitir **arrastrar una tarea/jornada pendiente al año siguiente conservando su historia** (reusa el historial de eventos del 053; no la recrea).
+- **FR-T09 (Cantidad y presupuesto).** Mostrar cantidad prevista = dosis × cabezas. Estimar costo con precio por unidad compatible y moneda explícita, más los costos de servicio disponibles. Separar propios y terceros. Si falta un precio o una dosis, indicar el dato pendiente. La estimación no genera compras.
+- **FR-T10 (Faltantes y pedido).** El sistema MUST avisar faltante de insumo a **10 días** de la fecha (respuesta 41) y dejar que **Sergio genere el pedido** (42); el tablero no compra.
+- **FR-T11 (Notificación al celular, degradación segura).** El sistema MUST poder notificar recordatorios al celular (27) y, si el canal no está disponible, **degradar sin perder el aviso**: el recordatorio sigue visible en el tablero (fuente de verdad) y queda en cola; nunca se pierde ni se bloquea la operación. Ver §6.
+- **FR-T12 (Diferencia acta/cabezas).** El tablero MUST mostrar la diferencia entre cabezas del acta y cabezas previstas (35/36) como dato informativo, sin bloquear el cierre ni inventar un aprobador.
+- **FR-T13 (Hecho con acta tentativamente pendiente).** El sistema MUST admitir marcar una jornada como hecha con **acta pendiente en estado tentativo** (34), distinguiéndola visualmente de la confirmada por acta.
+- **FR-T14 (Alerta ventana oficial sin fecha).** El sistema MUST **alertar a Sergio** si se abre una ventana oficial de campaña sin fecha programada cargada (32).
+- **FR-T15 (Muestra y caravana).** El registro de diagnóstico MUST vincular el tubo de la muestra con la caravana dentro de la jornada de muestreo y conservar el vínculo al incorporar el resultado y su seguimiento.
+- **FR-T16 (Autoría en acciones "de cualquiera").** Donde Sergio dijo "cualquiera" (26 programar/asignar/reprogramar; 38 recibir; 48 aprobar/modificar plan), el sistema MUST interpretarlo como **persona autorizada** y **registrar autor y fecha**, **sin** ampliar el acceso más allá de los roles del 053. Ver §8 (conflicto).
+
+---
+
+## 5. Año calendario vs ejercicio ganadero (persistencia, filtros, migración)
+
+**Problema.** El 053 persiste `GanTarea.Ejercicio int` (hoy = 2027) y `FechaProgramada date`. Sergio quiere el **año calendario** como eje y el **ejercicio ganadero abril–marzo** para reportes. Si `Ejercicio` se usa a la vez para "campaña" y para "año", queda ambiguo.
+
+**Decisión propuesta (sin tocar el esquema del 053):**
+1. **Fuente de verdad = `FechaProgramada`** (y `FechaEfectiva` al cerrar). Tanto el año calendario como el ejercicio ganadero se **derivan** de la fecha; no se agregan dos columnas ambiguas.
+   - Año calendario = `YEAR(FechaProgramada)`.
+   - Ejercicio ganadero = si `MONTH ≥ 4` → `AAAA/AAAA+1`; si `MONTH ≤ 3` → `AAAA-1/AAAA`. (abril 2027 → ejercicio 2027/28; febrero 2027 → ejercicio 2026/27.)
+2. **`GanTarea.Ejercicio` existente** conserva su significado y contrato. El tablero filtra las tareas fechadas por rango de fecha, incluyendo enero–marzo cuando la etiqueta anterior difiere. Una tarea sin fecha requiere año y mes planificado explícitos o una referencia verificable de plantilla/campaña. Los registros ambiguos se muestran como por ubicar, sin reinterpretar su ejercicio.
+3. **Filtros del tablero:** por defecto año calendario 2027. El selector ofrece además "ejercicio ganadero" para reportes; ese modo agrupa por el cálculo derivado, sin consultar una columna distinta.
+4. **Migración/compatibilidad:** ninguna migración de datos del 053 es necesaria (regla derivada, no persistida). Si en el futuro se necesitara fijar el ejercicio manualmente (p. ej. una tarea de marzo que pertenece a la campaña del ejercicio anterior), se agregaría una columna **opcional** `EjercicioGanadero nvarchar(9) NULL` que, si está presente, **prevalece** sobre el cálculo; mientras sea NULL, se deriva. Esto se deja anotado, no se implementa en el primer corte.
+
+**Riesgo abierto:** una misma campaña (p. ej. aftosa 1ª) puede cruzar el límite de ejercicio según corra la fecha; por eso el eje operativo es el **calendario** y el ejercicio es solo **agrupación de reporte**. A consensuar con Sergio si algún reporte necesita forzar el ejercicio de una tarea de borde.
+
+---
+
+## 6. Notificación al celular y degradación segura (FR-T11)
+
+- **Fuente de verdad = el tablero.** La notificación es un **espejo**, nunca el único canal. Si falla, el aviso sigue en Ahora/Atrasado.
+- **Canal:** se define como "Próximamente" hasta que Sergio elija medio (no se inventa integración). El diseño deja un **puerto de notificación** (interfaz) con una implementación "en pantalla" por defecto; una futura (SMS/WhatsApp/push web) se enchufa sin cambiar la lógica del tablero.
+- **Degradación segura:** envío en cola idempotente; reintentos acotados; si no hay canal, se marca "pendiente de envío" sin bloquear nada ni exponer el motivo técnico al usuario (FR-015 del 053: nada interno en pantalla; a lo sumo "aviso no enviado, visible en el tablero").
+- **Sin dato sensible** en el mensaje (Constitución: no loguear datos personales/credenciales).
+
+---
+
+## 7. Primer corte propuesto (respuestas 49/50)
+
+**Corte 1 — Vista de lectura (solo frontend + 1 endpoint de agregación).** Panorama Ahora/Próximo/Atrasado + banda anual por actividad, leyendo `GET /api/ganaderia/agenda` existente (sin jornada, sin plantilla). Agrega un endpoint de **lectura** `GET /api/ganaderia/sanidad/tablero?ejercicio=&modo=calendario|ganadero` que agrupa las tareas del 053 por actividad y mes y marca certeza derivada. **Valor:** valida con Sergio la forma "no planilla" antes de construir lo demás. **Riesgo bajo:** no escribe, no toca el esquema.
+
+Cortes siguientes (fuera de este corte, ya especificados arriba): Corte 2 jornada+certeza persistidas; Corte 3 plantilla anual y generación por mes; Corte 4 presupuesto/faltantes/pedido; Corte 5 notificación celular.
+
+---
+
+## 8. Conflicto con los controles del 053 (señalado, no resuelto aquí)
+
+Sergio respondió "**cualquiera**" en 26 (programar/asignar/reprogramar), 38 (recibir; Miguel revisa/aprueba manualmente) y 48 (aprobar/modificar el plan). El **053 tiene controles explícitos opuestos**:
+- `validada` solo la hace **veterinario/admin** (validación clínica); `aprobada` solo **admin** (Sergio) — ver `contracts/api-agenda.md` y `permisos.py`.
+- El cierre de contenido sanitario es de admin/campo; la aprobación es de Sergio.
+
+**Resolución de esta etapa (según encargo):** interpreto "cualquiera" como **persona autorizada con autoría registrada**, **no** acceso irrestricto (FR-T16). **No cambio los controles ni las validaciones clínicas del 053.** Queda el conflicto explícito para que Sergio decida:
+- ¿"Cualquiera puede aprobar/modificar el plan" (48) significa relajar que solo Sergio aprueba? El 053 reserva la aprobación a admin. **Propongo mantener 053**: cualquiera autorizado puede *programar/ajustar la plantilla*, pero la *aprobación de recursos* sigue siendo de Sergio, y la *validación clínica* del veterinario. Esto respeta la premisa de autoría sin abrir permisos.
+- Si Sergio quiere efectivamente abrir la aprobación, sería una **enmienda** separada al 053 (permisos + validaciones), no un cambio silencioso del tablero.
+
+---
+
+## 9. Reutilización (sin duplicar)
+
+- **Agenda/estados/reprogramación/cierre/observados/necesidades:** todo del 053 (`agenda.py`, `/api/ganaderia/agenda/*`).
+- **Resultados, trabajos, aplicaciones, actas, baja de stock FIFO, padrón:** del 052 (`veterinaria.*`, `sanidad.*`, `stock`).
+- **Auditoría:** helpers `_aud`/`_anula` del script del 052/053; eventos `GanTareaEvento` para arrastre e historial.
+- **Lo nuevo** se limita a: 1 vista de agregación de lectura (corte 1) y, en cortes siguientes, `GanJornada` + `GanJornadaTarea` (vínculo N:1 a `GanTarea`), `Certeza` por jornada, `GanPlantillaSanitaria`, y el puerto de notificación. Nada de esto modifica tablas del 052/053.

@@ -163,6 +163,7 @@ const NAV_ITEMS: NavItem[] = [
       { href: "/ganaderia/resultado", label: "Resultado ganadero", grupo: "Gestión" },
       { href: "/ganaderia/stock", label: "Stock de hacienda", exact: true },
       { href: "/ganaderia/sanidad", label: "Sanidad animal", exact: true },
+      { href: "/ganaderia/sanidad/tablero", label: "Tablero de Sanidad" },
       { href: "/ganaderia/sanidad/agenda", label: "Agenda sanitaria" },
       { href: "/ganaderia/cierre", label: "Valuación al cierre" },
       { href: "/ganaderia/controles", label: "Controles" },
@@ -194,6 +195,7 @@ const NAV_CAMPO: NavItem[] = [
   { href: "/ganaderia/stock/recuento", label: "Recuento hacienda", icon: ICONS.produccion },
   { href: "/produccion/stock/recuento", label: "Recuento insumos", icon: ICONS.compras },
   { href: "/ganaderia/sanidad", label: "Sanidad", icon: ICONS.produccion, exact: true },
+  { href: "/ganaderia/sanidad/tablero", label: "Tablero de Sanidad", icon: ICONS.produccion },
   { href: "/ganaderia/sanidad/agenda", label: "Agenda sanitaria", icon: ICONS.produccion },
 ];
 
@@ -201,6 +203,7 @@ const NAV_CAMPO: NavItem[] = [
 const NAV_VETERINARIO: NavItem[] = [
   { href: "/ganaderia/sanidad/aplicar", label: "Aplicar sanidad", icon: ICONS.produccion },
   { href: "/ganaderia/sanidad", label: "Sanidad", icon: ICONS.produccion, exact: true },
+  { href: "/ganaderia/sanidad/tablero", label: "Tablero de Sanidad", icon: ICONS.produccion },
   { href: "/ganaderia/sanidad/agenda", label: "Agenda sanitaria", icon: ICONS.produccion },
 ];
 

@@ -1,0 +1,48 @@
+# Pruebas de aceptación y recorridos piloto · Tablero anual de Sanidad 2027
+
+Extensión 053. Todo con **evidencia sintética**, aislado, sin tocar `WC`/`LaHerencia`. Referencia: `spec-tablero.md`, `plan-tablero.md`.
+
+## A. Pruebas de aceptación (criterios "no planilla" y FR-T)
+
+- **PA-01 (vistazo, R1/FR-T01/FR-T03).** Al abrir el tablero, el primer vistazo responde "¿qué toca ahora?" sin scroll ni tabla ancha: se ven Ahora/Próximo/Atrasado con ≤4 tarjetas por columna. El detalle de dosis/filas **no** aparece hasta abrir una jornada. *(Verificación visual Chromium a 390 px, como en 053.)*
+- **PA-02 (banda por actividad, FR-T02).** La banda muestra una fila por actividad y 12 columnas de mes; cada jornada es una burbuja con color de certeza y badge de estado. No hay filas producto×categoría a la vista.
+- **PA-03 (certeza ≠ estado, FR-T05).** Una jornada `tentativo` con tarea 053 en estado `aprobada` se ve con color tentativo y badge aprobada: las dos dimensiones coexisten y no se confunden.
+- **PA-04 (tres momentos y saldo, FR-T04/resp.19-20).** Una campaña con 260 programadas, 150 ejecutadas en la 1ª jornada muestra saldo 110; al crear la 2ª jornada se precarga 110.
+- **PA-05 (calendario/ejercicio, FR-T07/§5).** En modo calendario, una tarea de febrero 2027 cae en 2027; en modo ejercicio ganadero cae en 2026/27. Una de abril 2027 cae en 2027/28. Sin columnas nuevas (derivado de la fecha).
+- **PA-06 (arrastre, FR-T08).** Una jornada pendiente de 2027 arrastrada a 2028 conserva su historial de eventos; no se recrea la tarea 053.
+- **PA-07 (presupuesto estimado, FR-T09/SC-005 053).** La cantidad prevista es dosis×cabezas y el costo usa precio en unidad compatible y moneda explícita; el costo se muestra marcado "estimado", separado propios/terceros, y **no** genera compra ni aviso externo (ninguna escritura a Compras).
+- **PA-08 (faltante + pedido, FR-T10/resp.41-42).** A 10 días de una jornada con insumo faltante aparece el aviso; la acción "generar pedido" solo la ofrece a Sergio (admin) y no compra sola.
+- **PA-09 (notificación degradada, FR-T11/§6).** Sin canal celular configurado, el recordatorio sigue visible en el tablero y queda "pendiente de envío"; nada se bloquea ni se pierde; el mensaje no expone términos internos.
+- **PA-10 (diferencia acta/cabezas, FR-T12/resp.35).** Un acta de 258 contra 260 previstas muestra "−2" como dato, sin bloquear ni pedir aprobador.
+- **PA-11 (hecho con acta tentativa, FR-T13/resp.34).** Una jornada marcada hecha con `ActaTentativa=1` se distingue visualmente de la confirmada por acta.
+- **PA-12 (alerta ventana sin fecha, FR-T14/resp.32).** Al cargar una ventana oficial sin fecha programada, aparece un aviso dirigido a Sergio.
+- **PA-13 (muestra y caravana, FR-T15/resp.37).** Registrar un tubo en una jornada de sangrado, asociarlo a la caravana y adjuntar el resultado sin perder el vínculo. Un número igual en otra jornada no mezcla resultados.
+- **PA-14 (autoría sin abrir permisos, FR-T16/§8).** Programar/ajustar la plantilla registra autor; la **aprobación de recursos** sigue exigiendo admin (Sergio) y la **validación clínica** sigue exigiendo veterinario: los gates del 053 no cambian. Un rol Campo NO aprueba (403), igual que en 053.
+- **PA-15 (no duplicar, R9/T027 053).** El tablero nunca inserta en `GanTrabajoVeterinario`/`GanAplicacionSanitaria`/`GanActaVacunacion` por fuera de las funciones 052/053.
+- **PA-16 (lenguaje de negocio, FR-015 053).** Ningún texto del tablero expone id, tabla, código, estado interno; lo no construido dice "Próximamente".
+
+## B. Recorridos piloto (tres, concretos, con evidencia sintética)
+
+### Piloto 1 — "Un vistazo en junio: revisación de toros" (corte 1, solo lectura)
+Reusa la tarea P1 ya entregada del 053 (revisación de toros, junio 2027).
+1. Se precargan en LocalDB sintética 3 tareas 053: revisación de toros (jun, aprobada), tacto (abr, hecha), una campaña aftosa sin fecha (tentativa).
+2. Abrir el tablero en modo calendario 2027 con reloj de prueba fijado en junio y la campaña oficial abierta en la misma fecha.
+3. **Esperado:** Ahora/Próximo muestran la revisación de junio con responsable y cabezas; Atrasado vacío; la banda ubica cada actividad en su mes; la campaña sin fecha dispara aviso a Sergio (PA-12). Abrir la burbuja de junio muestra el detalle 053 (enlace al trabajo veterinario, observados) sin planilla (PA-01/03/12/16).
+**Valor:** valida la forma "no planilla" sobre datos reales del 053 sin construir jornada ni plantilla.
+
+### Piloto 2 — "Campaña de aftosa en dos jornadas con saldo" (corte 2)
+1. Crear jornada "Aftosa 1ª", certeza tentativo, 260 programadas; vincular las tareas 053 de aftosa por categoría.
+2. Ejecutar 1ª jornada: 150 ejecutadas, registrar la ejecución con acta pendiente (PA-11); ver diferencia acta/previstas (PA-10).
+3. Crear 2ª jornada: se precarga saldo 110 (PA-04); reprogramar con motivo (reusa 053).
+4. Pasar certeza a "oficial" al cargar la ventana oficial; badge de estado sigue el del 053.
+**Esperado:** saldo correcto, acta pendiente distinguible, cero escrituras fuera del 052/053 (PA-15), autoría registrada sin abrir permisos (PA-14).
+
+### Piloto 3 — "Generar el año desde la plantilla y presupuestar" (corte 3–4)
+1. Definir plantilla La Herencia: destete abril, tacto abr/may, revisación toros junio, aftosa 1ª/2ª, brucelosis, carbunclo (sin dosis clínicas validadas → "a confirmar").
+2. Generar las tareas/jornadas programadas de 2027 por mes (resp. 13) en estado prevista/tentativo.
+3. Ver cantidad prevista y presupuesto estimado con precio disponible por actividad, separado propios/terceros (PA-07), marcado estimado.
+4. A 10 días de una jornada con insumo faltante, aviso + opción "Sergio genera pedido" (PA-08).
+**Esperado:** el año queda programado y editable; nada se compra; dosis no validadas quedan "a confirmar con el veterinario" (R7); modo ejercicio ganadero reagrupa para reporte (PA-05).
+
+## C. Cómo se verificará (cuando se implemente)
+Igual que 053: `pytest` aislado con datos simulados (sin ODBC ni red), `npm run build` + chequeo TS, Chromium a 390 px para el vistazo, y LocalDB privada desechable para el DDL con backup verificado antes de `--aplicar`. Ninguna prueba escribe datos reales.

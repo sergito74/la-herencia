@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { useAuth } from "@/components/auth/AuthContext";
 import { DialogoCierreCampania } from "@/components/ganaderia/agenda/DialogoCierreCampania";
@@ -65,6 +65,10 @@ export default function AgendaSanitariaPage() {
   const [estado, setEstado] = useState<EstadoTarea | "">("");
   const [alta, setAlta] = useState(false);
   const [detalleId, setDetalleId] = useState<number | null>(null);
+  useEffect(() => {
+    const id = Number(new URLSearchParams(window.location.search).get("tarea"));
+    if (Number.isSafeInteger(id) && id > 0) setDetalleId(id);
+  }, []);
 
   const filtros: AgendaFiltros = { ejercicio, estado: estado || undefined };
   const agendaQ = useQuery({

@@ -183,7 +183,9 @@ def _enlace(f: dict) -> dict | None:
 
 
 def tareas(ejercicio: int | None = None, estado: str | None = None, tipo: str | None = None,
-           alcance: str | None = None, incluir_anuladas: bool = False) -> dict:
+           alcance: str | None = None, incluir_anuladas: bool = False, *,
+           rango_programado: tuple[date, date] | None = None,
+           id_establecimiento: int | None = None) -> dict:
     """Lista de tareas (FR-014), ordenadas por fecha programada, con los recordatorios vigentes/atrasados."""
     from src.db.connection import fetch_all
 
@@ -198,6 +200,12 @@ def tareas(ejercicio: int | None = None, estado: str | None = None, tipo: str | 
         filtros.append("t.TipoRecorrido = ?"); params.append(tipo)
     if alcance in ALCANCES:
         filtros.append("t.Alcance = ?"); params.append(alcance)
+    if rango_programado:
+        filtros.append("(t.FechaProgramada BETWEEN ? AND ? OR t.FechaProgramada IS NULL)")
+        params.extend(rango_programado)
+    if id_establecimiento is not None:
+        filtros.append("t.IdEstablecimiento = ?")
+        params.append(id_establecimiento)
     where = f"WHERE {' AND '.join(filtros)} " if filtros else ""
     filas = [_fila_tarea(f) for f in fetch_all(
         _SELECT_TAREA + where + "ORDER BY CASE WHEN t.FechaProgramada IS NULL THEN 1 ELSE 0 END, "

@@ -711,3 +711,56 @@ export const quitarNecesidadTarea = (idTarea: number, idNecesidad: number) =>
 export const cerrarSeguimientoTarea = (idTarea: number, idSeguimiento: number, nota?: string) =>
   apiPost<{ idSeguimiento: number; cerrado: boolean }>(
     `/api/ganaderia/agenda/${idTarea}/seguimientos/${idSeguimiento}/cerrar`, { motivo: nota ?? null });
+
+// ---------- 053 · Tablero anual de Sanidad 2027 (Corte 1, solo lectura sobre la agenda) ----------
+
+export type ModoTablero = "calendario" | "ganadero";
+export type CertezaJornada = "tentativo" | "oficial" | "confirmado";
+
+export interface BurbujaTablero {
+  idTarea: number;
+  idJornada: number | null;
+  titulo: string;
+  tipoRecorrido: TipoRecorrido;
+  actividad: string;
+  certeza: CertezaJornada;
+  estado: EstadoTarea;
+  alcance: "propia" | "terceros";
+  dueno: string | null;
+  cabezas: number | null;
+  responsable: string;
+  fechaProgramada: string | null;
+  ventanaOficialDesde: string | null;
+  ventanaOficialHasta: string | null;
+  atrasada: boolean;
+}
+
+export interface MesBanda {
+  mes: number;
+  jornadas: BurbujaTablero[];
+}
+
+export interface FilaBanda {
+  actividad: string;
+  meses: MesBanda[];
+}
+
+export interface AvisoTablero {
+  tipo: string;
+  texto: string;
+}
+
+export interface TableroSanidad {
+  ejercicio: number;
+  modo: ModoTablero;
+  alcance: "propia" | "terceros" | null;
+  hoy: string;
+  panorama: { ahora: BurbujaTablero[]; proximo: BurbujaTablero[]; atrasado: BurbujaTablero[] };
+  banda: FilaBanda[];
+  porUbicar: BurbujaTablero[];
+  avisos: AvisoTablero[];
+}
+
+export const fetchTableroSanidad = (ejercicio: number, modo: ModoTablero = "calendario",
+                                   alcance?: "propia" | "terceros", idEstablecimiento?: number) =>
+  apiGet<TableroSanidad>("/api/ganaderia/sanidad/tablero", { ejercicio, modo, alcance, idEstablecimiento });

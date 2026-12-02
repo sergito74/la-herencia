@@ -1,0 +1,281 @@
+"use client";
+
+import { useQuery } from "@tanstack/react-query";
+import Link from "next/link";
+import { useState } from "react";
+
+import { useAuth } from "@/components/auth/AuthContext";
+import { BadgeEstado } from "@/components/ganaderia/agenda/BadgeEstado";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { SideDrawer } from "@/components/ui/SideDrawer";
+import { EmptyState, ErrorState, LoadingState } from "@/components/ui/States";
+import { formatFecha } from "@/lib/format";
+import {
+  fetchEstablecimientos, fetchTableroSanidad, fetchTareaAgenda,
+  type BurbujaTablero, type CertezaJornada, type ModoTablero,
+} from "@/services/ganaderiaApi";
+
+const MESES = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"] as const;
+const MESES_GANADERO = ["Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic", "Ene", "Feb", "Mar"] as const;
+const inputCls = "h-8 rounded-md border border-border bg-surface px-2 text-sm";
+
+/** Certeza con texto + símbolo + color (no solo color): tentativo ○, oficial ◆, confirmado ●. */
+const CERTEZA: Record<CertezaJornada, { simbolo: string; etiqueta: string; clase: string }> = {
+  tentativo: { simbolo: "○", etiqueta: "Tentativo", clase: "border-border bg-surface-sunken text-ink-secondary" },
+  oficial: { simbolo: "◆", etiqueta: "Oficial", clase: "border-finance bg-surface text-finance" },
+  confirmado: { simbolo: "●", etiqueta: "Confirmado", clase: "border-status-success bg-status-success-bg text-status-success" },
+};
+
+const anioActual = () => new Date().getFullYear();
+const cabezasTexto = (c: number | null) => (c ? `${c} cab.` : "");
+
+/** Tablero anual de Sanidad 2027 (Corte 1, solo lectura): panorama Ahora/Próximo/Atrasado y banda anual por
+ * actividad sobre la agenda del 053. El detalle y el registro de lo hecho se hacen con las acciones de la agenda. */
+export default function TableroSanidadPage() {
+  const { usuario } = useAuth();
+  const rol = usuario?.rol;
+  // «Registrar lo hecho» reutiliza las acciones del 053 (agenda): solo los roles operativos las tienen.
+  const puedeRegistrar = rol === "Administrador" || rol === "Campo";
+
+  const [ejercicio, setEjercicio] = useState(() => Math.max(2027, anioActual()));
+  const [modo, setModo] = useState<ModoTablero>("calendario");
+  const [alcance, setAlcance] = useState<"" | "propia" | "terceros">("");
+  const [detalle, setDetalle] = useState<BurbujaTablero | null>(null);
+  const [establecimiento, setEstablecimiento] = useState<number>();
+  const establecimientos = useQuery({ queryKey: ["ganaderia", "establecimientos"], queryFn: fetchEstablecimientos });
+  const idEstablecimiento = establecimiento ?? establecimientos.data?.items.find(
+    (item) => item.nombre.trim().toLowerCase() === "la herencia",
+  )?.id;
+
+  const q = useQuery({
+    queryKey: ["tablero-sanidad", ejercicio, modo, alcance, idEstablecimiento],
+    queryFn: () => fetchTableroSanidad(ejercicio, modo, alcance || undefined, idEstablecimiento || undefined),
+    enabled: !establecimientos.isPending,
+  });
+
+  const meses = modo === "ganadero" ? MESES_GANADERO : MESES;
+  const subtitulo = modo === "ganadero" ? `Ejercicio ganadero ${ejercicio}/${String(ejercicio + 1).slice(-2)}` : `Año ${ejercicio}`;
+
+  return (
+    <div className="space-y-4">
+      <PageHeader
+        titulo={<span>Tablero de Sanidad <span className="text-sm font-normal text-ink-secondary">· {subtitulo}</span></span>}
+      >
+        <div className="flex flex-wrap items-center gap-2">
+          <select className={inputCls} value={ejercicio} onChange={(e) => setEjercicio(Number(e.target.value))} aria-label="Año">
+            {[anioActual() - 1, anioActual(), 2027, 2028].filter((v, i, a) => a.indexOf(v) === i).sort()
+              .map((a) => <option key={a} value={a}>{a}</option>)}
+          </select>
+          <select className={inputCls} value={modo} onChange={(e) => setModo(e.target.value as ModoTablero)} aria-label="Eje">
+            <option value="calendario">Año calendario</option>
+            <option value="ganadero">Ejercicio ganadero</option>
+          </select>
+          <select className={inputCls} value={alcance} onChange={(e) => setAlcance(e.target.value as "" | "propia" | "terceros")} aria-label="Hacienda">
+            <option value="">Propia y terceros</option>
+            <option value="propia">Solo propia</option>
+            <option value="terceros">Solo terceros</option>
+          </select>
+          <select className={inputCls} value={idEstablecimiento ?? 0}
+            onChange={(e) => setEstablecimiento(Number(e.target.value))} aria-label="Establecimiento">
+            <option value={0}>Todos los establecimientos</option>
+            {establecimientos.data?.items.map((item) => <option key={item.id} value={item.id}>{item.nombre}</option>)}
+          </select>
+        </div>
+      </PageHeader>
+
+      {q.isLoading ? <LoadingState />
+        : q.isError ? <ErrorState message="No se pudo cargar el tablero." onRetry={() => q.refetch()} />
+        : (() => {
+          const d = q.data!;
+          return (
+            <div className="space-y-5">
+              {d.avisos.length > 0 && (
+                <ul className="space-y-2">
+                  {d.avisos.map((a, i) => (
+                    <li key={i} className="rounded-md border border-warning bg-warning-light p-2 text-sm">⚠ {a.texto}</li>
+                  ))}
+                </ul>
+              )}
+
+              {/* Panorama primero (en móvil se apila; es lo primero que se ve). */}
+              <section className="grid gap-3 sm:grid-cols-3">
+                <ColumnaPanorama titulo="Ahora" pista="Hoy y los próximos 10 días" items={d.panorama.ahora} onAbrir={setDetalle} tono="now" />
+                <ColumnaPanorama titulo="Próximo" pista="Dentro de 11 a 28 días" items={d.panorama.proximo} onAbrir={setDetalle} tono="next" />
+                <ColumnaPanorama titulo="Atrasado" pista="Vencidas sin cerrar" items={d.panorama.atrasado} onAbrir={setDetalle} tono="late" />
+              </section>
+
+              {/* Banda anual por actividad (una fila por actividad × 12 meses). */}
+              <section className="space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h2 className="text-base font-semibold">Banda anual por actividad</h2>
+                  <Leyenda />
+                </div>
+                {d.banda.length === 0 ? (
+                  <EmptyState message="No hay actividades fechadas en este período." detalle="Cambiá de año o de eje, o revisá «Por ubicar»." />
+                ) : (
+                  <div className="overflow-x-auto rounded-md border border-border">
+                    <table className="w-full min-w-[640px] border-collapse text-sm">
+                      <thead>
+                        <tr className="bg-surface-sunken text-xs text-ink-secondary">
+                          <th className="sticky left-0 z-10 bg-surface-sunken p-2 text-left font-medium">Actividad</th>
+                          {meses.map((m) => <th key={m} className="p-1 text-center font-medium">{m}</th>)}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {d.banda.map((fila) => (
+                          <tr key={fila.actividad} className="border-t border-border">
+                            <th className="sticky left-0 z-10 bg-surface p-2 text-left font-medium">{fila.actividad}</th>
+                            {fila.meses.map((mes) => (
+                              <td key={mes.mes} className="p-1 text-center align-middle">
+                                <div className="flex flex-wrap justify-center gap-1">
+                                  {mes.jornadas.map((b) => <Burbuja key={b.idTarea} b={b} onAbrir={setDetalle} />)}
+                                </div>
+                              </td>
+                            ))}
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </section>
+
+              {d.porUbicar.length > 0 && (
+                <section className="space-y-2">
+                  <h2 className="text-base font-semibold">Por ubicar <span className="text-sm font-normal text-ink-secondary">· sin fecha programada</span></h2>
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    {d.porUbicar.map((b) => <Tarjeta key={b.idTarea} b={b} onAbrir={setDetalle} />)}
+                  </div>
+                </section>
+              )}
+            </div>
+          );
+        })()}
+
+      {detalle && <DetalleDrawer burbuja={detalle} puedeRegistrar={puedeRegistrar} onCerrar={() => setDetalle(null)} />}
+    </div>
+  );
+}
+
+function Leyenda() {
+  return (
+    <div className="flex flex-wrap items-center gap-2 text-xs text-ink-secondary">
+      {(Object.keys(CERTEZA) as CertezaJornada[]).map((c) => (
+        <span key={c} className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 ${CERTEZA[c].clase}`}>
+          {CERTEZA[c].simbolo} {CERTEZA[c].etiqueta}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+const TONOS = {
+  now: "border-finance",
+  next: "border-border",
+  late: "border-danger",
+} as const;
+
+function ColumnaPanorama({ titulo, pista, items, onAbrir, tono }: {
+  titulo: string; pista: string; items: BurbujaTablero[]; onAbrir: (b: BurbujaTablero) => void;
+  tono: keyof typeof TONOS;
+}) {
+  const visibles = items.slice(0, 4);
+  return (
+    <div className={`space-y-2 rounded-md border-l-4 bg-surface p-2 ${TONOS[tono]}`}>
+      <div className="flex items-baseline justify-between gap-2">
+        <h3 className="text-sm font-semibold">{titulo} <span className="text-ink-secondary">({items.length})</span></h3>
+      </div>
+      <p className="text-xs text-ink-secondary">{pista}</p>
+      {items.length === 0 ? <p className="text-xs text-ink-muted">Nada por ahora.</p>
+        : visibles.map((b) => <Tarjeta key={b.idTarea} b={b} onAbrir={onAbrir} />)}
+      {items.length > visibles.length && (
+        <p className="text-xs text-ink-secondary">y {items.length - visibles.length} más…</p>
+      )}
+    </div>
+  );
+}
+
+function Tarjeta({ b, onAbrir }: { b: BurbujaTablero; onAbrir: (b: BurbujaTablero) => void }) {
+  return (
+    <button type="button" onClick={() => onAbrir(b)}
+      className="block w-full rounded-md border border-border bg-surface p-2 text-left text-sm hover:border-finance">
+      <div className="flex items-center justify-between gap-2">
+        <span className="font-medium">{b.actividad}</span>
+        <span className={`rounded-full border px-1.5 text-xs ${CERTEZA[b.certeza].clase}`} title={CERTEZA[b.certeza].etiqueta}>
+          {CERTEZA[b.certeza].simbolo}
+        </span>
+      </div>
+      <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-secondary">
+        {b.fechaProgramada && <span>{formatFecha(b.fechaProgramada)}</span>}
+        {b.cabezas != null && <span>· {cabezasTexto(b.cabezas)}</span>}
+        <span>· {b.responsable}</span>
+        {b.alcance === "terceros" && <span>· {b.dueno}</span>}
+      </div>
+      <div className="mt-1"><BadgeEstado estado={b.estado} atrasada={b.atrasada} /></div>
+    </button>
+  );
+}
+
+function Burbuja({ b, onAbrir }: { b: BurbujaTablero; onAbrir: (b: BurbujaTablero) => void }) {
+  const c = CERTEZA[b.certeza];
+  return (
+    <button type="button" onClick={() => onAbrir(b)}
+      title={`${b.actividad} · ${c.etiqueta} · ${b.estado}${b.cabezas ? ` · ${b.cabezas} cab.` : ""}`}
+      aria-label={`${b.actividad}, ${c.etiqueta}, ${b.estado}`}
+      className={`inline-flex h-6 min-w-[1.5rem] items-center justify-center rounded-full border px-1 text-xs font-medium ${c.clase} ${b.atrasada && b.estado !== "hecha" ? "ring-1 ring-danger" : ""}`}>
+      {c.simbolo}
+    </button>
+  );
+}
+
+function DetalleDrawer({ burbuja, puedeRegistrar, onCerrar }: {
+  burbuja: BurbujaTablero; puedeRegistrar: boolean; onCerrar: () => void;
+}) {
+  const q = useQuery({ queryKey: ["agenda", burbuja.idTarea], queryFn: () => fetchTareaAgenda(burbuja.idTarea) });
+  const t = q.data;
+  const permiteCerrar = puedeRegistrar && t?.estado === "aprobada" && !t.anulado;
+  return (
+    <SideDrawer open title={burbuja.titulo} onClose={onCerrar}>
+      <div className="space-y-3 text-sm">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs ${CERTEZA[burbuja.certeza].clase}`}>
+            {CERTEZA[burbuja.certeza].simbolo} {CERTEZA[burbuja.certeza].etiqueta}
+          </span>
+          <BadgeEstado estado={burbuja.estado} atrasada={burbuja.atrasada} />
+        </div>
+
+        <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
+          <dt className="text-ink-secondary">Actividad</dt><dd>{burbuja.actividad}</dd>
+          {burbuja.fechaProgramada && (<><dt className="text-ink-secondary">Fecha</dt><dd>{formatFecha(burbuja.fechaProgramada)}</dd></>)}
+          {burbuja.ventanaOficialDesde && (
+            <><dt className="text-ink-secondary">Ventana oficial</dt>
+              <dd>{formatFecha(burbuja.ventanaOficialDesde)}{burbuja.ventanaOficialHasta ? ` al ${formatFecha(burbuja.ventanaOficialHasta)}` : ""}</dd></>)}
+          <dt className="text-ink-secondary">Hacienda</dt>
+          <dd>{burbuja.alcance === "terceros" ? `De terceros${burbuja.dueno ? ` · ${burbuja.dueno}` : ""}` : "Propia"}</dd>
+          {burbuja.cabezas != null && (<><dt className="text-ink-secondary">Cabezas</dt><dd>{burbuja.cabezas}</dd></>)}
+          <dt className="text-ink-secondary">Responsable</dt><dd>{burbuja.responsable}</dd>
+          {t?.enlace?.detalle && (<><dt className="text-ink-secondary">Resultado</dt><dd>{t.enlace.detalle}</dd></>)}
+        </dl>
+
+        {q.isLoading && <p className="text-xs text-ink-secondary">Cargando el detalle…</p>}
+        {t && t.seguimientos && t.seguimientos.length > 0 && (
+          <div className="rounded-md border border-border p-2">
+            <p className="text-xs font-medium text-ink-secondary">Seguimientos</p>
+            <ul className="mt-1 list-disc pl-4 text-xs">
+              {t.seguimientos.map((s) => (
+                <li key={s.idSeguimiento}>{s.caravana} · {s.motivo}{s.cerrado ? " (cerrado)" : ""}</li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        <div className="border-t border-border pt-3">
+          <Link href={`/ganaderia/sanidad/agenda?tarea=${burbuja.idTarea}`}
+            className="inline-block h-8 rounded-sm bg-finance px-3 text-sm leading-8 text-white">
+            {permiteCerrar ? "Registrar lo hecho" : "Ver en la agenda"}
+          </Link>
+        </div>
+      </div>
+    </SideDrawer>
+  );
+}
