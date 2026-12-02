@@ -13,7 +13,7 @@ from fastapi.testclient import TestClient
 
 from src.auth.tokens import crear_token
 from src.db import connection
-from src.features.ganaderia import agenda, jornadas, tablero
+from src.features.ganaderia import agenda, jornadas, muestras, tablero
 from src.main import app
 
 
@@ -257,6 +257,7 @@ def test_tablero_proyecta_jornadas_con_acta_pendiente_y_no_duplica_tareas(monkey
             }
         ],
     )
+    monkeypatch.setattr(muestras, "avisos_para_tablero", lambda *a, **k: [])
     t = tablero.tablero(2027, "calendario", hoy=date(2027, 6, 1))
     burbujas = [b for f in t["banda"] for m in f["meses"] for b in m["jornadas"]]
     assert len(burbujas) == 2  # 1 jornada de Aftosa (no duplicada con tarea 10) + 1 tarea suelta Revisación

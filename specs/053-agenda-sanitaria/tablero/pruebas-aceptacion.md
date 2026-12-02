@@ -80,3 +80,10 @@ Igual que 053: `pytest` aislado con datos simulados (sin ODBC ni red), `npm run 
 - **Regresión TB05 LocalDB (`LaHerencia053TB05Dec02`):** `RUN_LOCALDB_TB05=1 pytest tests/ganaderia/test_jornadas_localdb.py -q` → **6/6 aprobadas**.
 - **Pruebas aisladas (sin ODBC):** `pytest tests/ganaderia/test_plantilla.py tests/ganaderia/test_jornadas.py tests/ganaderia/test_tablero.py tests/ganaderia/test_agenda.py tests/ganaderia/test_api_agenda.py -q` → **50/50 aprobadas**.
 - **UI:** sin cambios de interfaz en TB06.
+
+
+### Registro de ejecución · 02/12/2026 (TB07 · Trazabilidad de tubo de muestra, caravana y seguimiento)
+- **LocalDB desechable (`LaHerencia053TB07Dec02`, datos sintéticos, sin `WC`/`LaHerencia`):** `RUN_LOCALDB_TB07=1 pytest tests/ganaderia/test_muestras_localdb.py -v` → **2/2 aprobadas**:
+  - Migración `ganaderia_tablero_muestras_20261202.py` idempotente + reversión limpia: **OK**.
+  - **PA-13 (piloto de sangrado):** tubo `T-01` en Jornada 1 (`positivo` → crea `GanObservado` + `GanTareaSeguimiento` conservando vínculo tubo↔caravana) y mismo tubo `T-01` en Jornada 2 (`negativo`) sin mezclar resultados; duplicado en misma jornada devuelve `409`; avisos `diagnostico-vencido`, `diagnostico-sin-revision` y `diagnostico-seguimiento` visibles en el Tablero; revisión por Veterinario (`miguel`) apaga `diagnostico-sin-revision`: **OK**.
+- **Suite aislada sin ODBC:** `pytest tests/ganaderia/test_muestras.py tests/ganaderia/test_plantilla.py tests/ganaderia/test_jornadas.py tests/ganaderia/test_tablero.py tests/ganaderia/test_agenda.py tests/ganaderia/test_api_agenda.py -q` → **52/52 aprobadas**.

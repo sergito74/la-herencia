@@ -201,3 +201,28 @@ Sergio respondió "**cualquiera**" en 26 (programar/asignar/reprogramar), 38 (re
 | **Carbunclo** | Anual *(sin fecha 2027)* | Excel histórico, «Plan Sanitario Miguel.pptx», Manual operativo PBA | Previsión anual para bovinos > 8 meses en Buenos Aires | Divergencia de categorías (Excel: vacas/toros; PPTX: agrega vaquillonas; PBA: > 8 meses) y fecha/producto con Miguel | **A confirmar** |
 | **Preparto / Diarrea neonatal, clostridiales, respiratorias, reproductivas, parásitos** | Según parición (jul–oct) y servicio (oct–dic) | «Plan Sanitario Miguel.pptx», Excel 2026, antecedentes de correos 2013/2017/2019 | Parición julio–octubre y servicio 1/10–31/12 (IATF en vaquillonas 15 meses + repaso) | Divergencias entre Excel y PPTX, marcas, dosis, refuerzos, queratoconjuntivitis y seguimiento de paratuberculosis con Miguel | **A confirmar** |
 | **Castración** | Fines de oct / principios de nov | Respuestas de Sergio (01/12/2026) | Ventana operativa fin de octubre / inicio de noviembre para machos | Fecha exacta por lote y manejo sanitario asociado con Miguel | **A confirmar** |
+
+
+### 11.3 Referencia técnica de Argentina (INTA / SENASA / MDA PBA) para completar el plan base 2027
+
+Relevamiento solicitado por Sergio (02/12/2026) sobre pautas técnicas vigentes en Argentina / Provincia de Buenos Aires para rodeos de cría bovina (las campañas oficiales 2027 de Bolívar y la designación de vacunador quedan **pendientes**):
+
+- **Carbunclo bacteridiano (MDA Provincia de Buenos Aires / SENASA):** vacunación **anual obligatoria** en la Provincia de Buenos Aires con vacuna anticarbunclosa (cepa Sterne atenuada) a bovinos mayores de 6–8 meses (según manual MDA PBA: > 8 meses; vacas, vaquillonas, toros y recría), con carga digital del acta en MDA. Prohibido cuerear animales muertos con sospecha.
+- **Brucelosis bovina (SENASA · Res. 936/2025):** vacunación obligatoria con **Cepa 19** a terneras de **3 a 8 meses**. La **Res. SENASA 936/2025** habilita vacunación estratégica voluntaria con **RB51** o **DELTAPGM** en hembras adultas de unidades con estatus sanitario definido (libre/negativo/caso o linderas) bajo veterinario acreditado en SIGSA. Sangrados de mantenimiento del estatus libre como tarea independiente.
+- **Reproductivas pre-servicio (INTA / cría Bs. As.):** 2 dosis separadas por 20–30 días (IBR, BVD, Leptospirosis, Campylobacteriosis), finalizando **30 a 60 días antes del servicio** (o previo a IATF en vaquillonas de 15 meses); refuerzo anual en vacas/vaquillonas y toros.
+- **Revisación y raspaje de toros (pre-servicio):** examen clínico/físico, **raspaje prepucial** (*Campylobacter fetus* y *Tritrichomonas foetus*) y sangrados oficiales de brucelosis/tuberculosis antes de largar toros al servicio.
+- **Diarrea neonatal (complejo entérico · preparto):** vacunación de la **madre gestante** en 2 dosis en el último tercio de gestación (**60 y 30 días antes del parto**) para transferencia de inmunidad calostral (ajustado a parición julio–octubre de La Herencia).
+- **Clostridiales (mancha, gangrena, enterotoxemia, tétanos):** 2 dosis de polivalente clostridial en terneros al pie a partir de los 2 meses con refuerzo a los 20–30 días (al destete/marcado), más refuerzo preparto en madres si corresponde.
+
+> Estas referencias arman la base técnica de Argentina para la plantilla 2027; la marca comercial, lote y fecha exacta de cada aplicación clínica se confirman al validar cada tarea en la agenda.
+
+---
+
+## 12. TB07 · Trazabilidad diagnóstica de tubo, caravana, resultado y seguimiento
+
+> **Estado:** Implementada y verificada en LocalDB privada desechable el 02/12/2026 (PA-13 / FR-T15 / R4). Script DDL aditivo `ganaderia_tablero_muestras_20261202.py` **aún no aplicado en `WC`** (espera autorización).
+
+- **`dbo.GanMuestraDiagnostica`** vincula `(IdJornada, NumeroTubo)` ↔ `Caravana` (`Cuig`) ↔ `IdTrabajo` (052) ↔ `IdObservado` (052) ↔ `IdSeguimiento` (053).
+- El índice único `UX_GanMuestra_JornadaTubo` impide duplicar un tubo dentro de la misma jornada (`409`) y permite reutilizar el mismo número de tubo en otra jornada/campaña sin mezclar resultados.
+- Cargar un resultado `positivo` o `sospechoso` genera atómicamente `GanObservado` vía `veterinaria.crear_observado` y `GanTareaSeguimiento` en `ganaderia_transaction("agenda-cierre")`.
+- El Tablero (`tablero.py`) expone avisos de resultados vencidos, resultados pendientes de revisión manual y seguimientos abiertos, dirigidos al destinatario configurable (por defecto Miguel Basterrechea). La revisión clínica (`POST .../revisar`) requiere Veterinario o Administrador.

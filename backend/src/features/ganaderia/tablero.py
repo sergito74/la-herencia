@@ -23,7 +23,7 @@ from __future__ import annotations
 
 from datetime import date, timedelta
 
-from src.features.ganaderia import agenda, jornadas, periodos
+from src.features.ganaderia import agenda, jornadas, muestras, periodos
 
 # Fronteras del panorama (TB02). «ahora» = hoy a 10 días; «proximo» = 11 a 28 días (las próximas cuatro semanas).
 DIAS_AHORA = 10
@@ -239,6 +239,8 @@ def tablero(ejercicio: int, modo: str = "calendario", alcance: str | None = None
             continue
         if _anio_de(b["fechaProgramada"], modo, ejercicio):
             del_periodo.append(b)
+
+    avisos.extend(muestras.avisos_para_tablero(hoy, id_establecimiento=id_establecimiento))
 
     return {
         "ejercicio": ejercicio,

@@ -136,8 +136,9 @@ Capas nuevas, de menor a mayor riesgo:
   - `POST /api/ganaderia/sanidad/plantillas` y `POST /api/ganaderia/sanidad/plantillas/{id}/publicar` (admin, campo).
   - `POST /api/ganaderia/sanidad/plantillas/generar-mes` (admin, campo): generación mensual idempotente bajo `ganaderia_transaction("agenda")`.
   - `POST /api/ganaderia/agenda/{id}/arrastrar` y `POST /api/ganaderia/sanidad/jornadas/{id}/arrastrar` (admin, campo): arrastre auditado al año siguiente conservando `IdTarea`, `GanTarea.Ejercicio` e historial en `GanTareaEvento`.
-- **Cortes posteriores (sin cambios):**
-  - **Muestra diagnóstica y caravana (FR-T15, corte 3/TB07):** reutilizar la identificación animal del 052; modelar número de tubo único dentro del muestreo, caravana vinculada y resultado asociado.
+- **TB07 (Muestra diagnóstica y caravana — 100 % aditivo):**
+  - Script DDL: `backend/scripts/ganaderia_tablero_muestras_20261202.py` (`dbo.GanMuestraDiagnostica`, `UX_GanMuestra_JornadaTubo`, `UX_GanMuestra_JornadaCaravana`, `IX_GanMuestra_Pendientes`).
+  - Contratos: `GET /api/ganaderia/sanidad/muestras`, `POST /api/ganaderia/sanidad/jornadas/{id}/muestras`, `POST /api/ganaderia/sanidad/muestras/{id}/resultado`, `POST /api/ganaderia/sanidad/muestras/{id}/revisar` (Veterinario/Admin). Proyección de avisos vencidos/sin revisión/seguimiento en `GET /api/ganaderia/sanidad/tablero`.
 
 ## 3. Contratos nuevos (lectura primero; propuesta TB05 pendiente de validación)
 

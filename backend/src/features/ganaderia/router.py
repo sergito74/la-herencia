@@ -10,7 +10,7 @@ from pydantic import BaseModel
 from starlette.concurrency import run_in_threadpool
 
 from src.features.boveda.router import exigir_admin, usuario_actual
-from src.features.ganaderia import (agenda, conciliacion, configuracion, controles, costos, jornadas, periodos,
+from src.features.ganaderia import (agenda, conciliacion, configuracion, controles, costos, jornadas, muestras, periodos,
                                     plantilla, precios_cierre, reservas, resultado, sanidad, stock, superficie, tablero,
                                     valuacion, veterinaria)
 
@@ -1294,6 +1294,88 @@ async def post_arrastrar_jornada(id_jornada: int, body: ArrastrarIn, request: Re
         return await run_in_threadpool(
             plantilla.arrastrar_jornada, id_jornada, body.fechaNueva, body.motivo, usuario_actual(request)
         )
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+# ---------------------------------------------------------------- Tablero de Sanidad · TB07 (Muestras diagnósticas)
+# Trazabilidad tubo ↔ caravana ↔ resultado ↔ seguimiento (FR-T15 / R4 / PA-13). Permisos 053 vigentes.
+
+
+class MuestraItemIn(BaseModel):
+    numeroTubo: str
+    caravana: str
+    cuig: str | None = None
+    nota: str | None = None
+
+
+class RegistrarMuestrasIn(BaseModel):
+    tipoMuestreo: str = "sangrado"
+    idTarea: int | None = None
+    idTrabajo: int | None = None
+    fechaToma: date | None = None
+    fechaLimiteResultado: date | None = None
+    destinatarioAviso: str | None = None
+    muestras: list[MuestraItemIn]
+
+
+class ResultadoMuestraIn(BaseModel):
+    estadoResultado: str
+    fechaResultado: date | None = None
+    resultadoDetalle: str | None = None
+    crearSeguimiento: bool = False
+    motivoObservado: str | None = None
+    destino: str | None = None
+    responsableSeguimiento: str | None = None
+    fechaObjetivoSeguimiento: date | None = None
+
+
+class RevisarMuestraIn(BaseModel):
+    nota: str | None = None
+
+
+@router.get("/sanidad/muestras")
+async def get_muestras(idJornada: int | None = None, soloPendientes: bool = False) -> dict:
+    return {"items": await run_in_threadpool(muestras.listar_muestras, id_jornada=idJornada, solo_pendientes=soloPendientes)}
+
+
+@router.post("/sanidad/jornadas/{id_jornada}/muestras", status_code=201,
+             dependencies=[Depends(exigir_admin_campo_o_veterinario)])
+async def post_muestras_jornada(id_jornada: int, body: RegistrarMuestrasIn, request: Request) -> dict:
+    try:
+        return await run_in_threadpool(
+            muestras.registrar_muestras, id_jornada, body.model_dump(), usuario_actual(request)
+        )
+    except muestras.ConflictoMuestra as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@router.post("/sanidad/muestras/{id_muestra}/resultado",
+             dependencies=[Depends(exigir_admin_campo_o_veterinario)])
+async def post_resultado_muestra(id_muestra: int, body: ResultadoMuestraIn, request: Request) -> dict:
+    try:
+        return await run_in_threadpool(
+            muestras.registrar_resultado, id_muestra, body.model_dump(), usuario_actual(request)
+        )
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@router.post("/sanidad/muestras/{id_muestra}/revisar",
+             dependencies=[Depends(exigir_admin_o_veterinario)])
+async def post_revisar_muestra(id_muestra: int, body: RevisarMuestraIn | None = None,
+                               request: Request = None) -> dict:
+    nota = body.nota if body is not None else None
+    try:
+        return await run_in_threadpool(muestras.marcar_revisada, id_muestra, nota, usuario_actual(request))
     except LookupError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except ValueError as exc:
