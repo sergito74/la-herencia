@@ -11,7 +11,7 @@ Base 053 en `978a575`. El orden sigue el [plan](plan-tablero.md) y las [pruebas 
 
 ## Cortes siguientes
 
-- [ ] TB05 Modelar jornadas y subtareas, cabezas previstas, preparadas y ejecutadas y saldo por campaña. Validar jornadas con varias intervenciones y registro parcial. Mantener separados el registro de ejecución y el cierre de campaña con acta. Probar concurrencia y reintentos de cierre sin duplicar bajas ni resultados.
+- [ ] TB05 Modelar jornadas y subtareas, cabezas previstas, preparadas y ejecutadas y saldo por campaña. Validar jornadas con varias intervenciones y registro parcial. Mantener separados el registro de ejecución y el cierre de campaña con acta. Probar concurrencia y reintentos de cierre sin duplicar bajas ni resultados. — *Propuesta preparada el 02/12/2026 en `spec-tablero.md` (§10), `plan-tablero.md` (§2–§4) y `pruebas-aceptacion.md` (PA-17 a PA-22). Queda abierta a la espera de validación de Sergio antes de implementar o aplicar cambios de esquema.*
 - [ ] TB06 Diseñar y probar plantilla base versionada por establecimiento. Generar borradores mensuales de forma idempotente. Preservar cambios manuales y auditar arrastres entre años. Registrar el consenso de fuentes antes de aprobar contenidos sanitarios de 2027.
 - [ ] TB07 Incorporar la trazabilidad de tubo de muestra, caravana, resultado y seguimiento con un piloto de sangrado. Reutilizar los resultados existentes y mantener visibles los pendientes de revisión.
 - [ ] TB08 Integrar cantidades, stock, aviso a diez días y pedido iniciado por Sergio. Medir costo estimado y real por jornada con total anual, moneda explícita y propios/terceros separados.

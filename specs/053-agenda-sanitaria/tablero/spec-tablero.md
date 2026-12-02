@@ -135,4 +135,43 @@ Sergio respondió "**cualquiera**" en 26 (programar/asignar/reprogramar), 38 (re
 - **Agenda/estados/reprogramación/cierre/observados/necesidades:** todo del 053 (`agenda.py`, `/api/ganaderia/agenda/*`).
 - **Resultados, trabajos, aplicaciones, actas, baja de stock FIFO, padrón:** del 052 (`veterinaria.*`, `sanidad.*`, `stock`).
 - **Auditoría:** helpers `_aud`/`_anula` del script del 052/053; eventos `GanTareaEvento` para arrastre e historial.
-- **Lo nuevo** se limita a: 1 vista de agregación de lectura (corte 1) y, en cortes siguientes, `GanJornada` + `GanJornadaTarea` (vínculo N:1 a `GanTarea`), `Certeza` por jornada, `GanPlantillaSanitaria`, y el puerto de notificación. Nada de esto modifica tablas del 052/053.
+- **Lo nuevo** se limita a: 1 vista de agregación de lectura (corte 1) y, en cortes siguientes, el bloque aditivo de jornadas (`GanJornada`, `GanJornadaTarea`, `GanJornadaEjecucion`, `GanJornadaActa`), `Certeza` por jornada, `GanPlantillaSanitaria`, y el puerto de notificación. Nada de esto modifica tablas del 052 ni del 053.
+
+---
+
+## 10. Propuesta funcional TB05 · Jornadas, ejecución parcial y cierre con acta (borrador pendiente de validación)
+
+> **Estado:** Propuesta para validación de Sergio (02/12/2026, base `6e51a09`). **TB05 permanece abierta**; no se implementa código ni se aplican cambios de esquema hasta aprobación.
+
+### 10.1 Qué se reutiliza del 053 y qué faltaba cubrir
+- **Se reutiliza sin duplicar:** `GanTarea` (ciclo `prevista → validada → aprobada → hecha`, `reprogramada`, `pendiente`), `GanTareaEvento` (historial y motivo obligatorio al reprogramar), `GanTareaNecesidad`, `GanTareaSeguimiento` (sobre `GanObservado`), los endpoints y servicios de ejecución del 052/053 (`veterinaria.crear_trabajo`, `veterinaria.crear_observado`, `sanidad.registrar_aplicacion`, `veterinaria.importar_acta`), `GanCampaniaOficial`, los permisos vigentes (`permisos.py`, sin abrir roles) y el bloqueo compuesto `ganaderia_transaction("agenda-cierre")` (`sp_getapplock` en orden fijo `agenda → sanidad`).
+- **Brechas que TB05 resuelve sin alterar tablas del 053:**
+  1. Hoy `GanTarea` registra una sola cifra de `Cabezas` (previstas) y cierra 1:1 en un solo paso (`IdTrabajo`/`IdAplicacion`/`IdActa`).
+  2. No permite agrupar varias intervenciones en una misma salida de corral/manga (**jornada multi-intervención**).
+  3. No admite **registros parciales** ni calcula el **saldo pendiente por campaña** para precargar una segunda jornada.
+  4. Hoy `_cerrar_con_acta` acopla el fin de una campaña a tener el acta cargada, impidiendo marcar "ejecutada en campo con acta pendiente" y conciliar después.
+
+### 10.2 Representación operativa propuesta
+1. **Jornada con varias intervenciones (`GanJornada` + `GanJornadaTarea`):**
+   - Una **jornada** representa un encierre u operativo real en un establecimiento (p. ej. *"Encierre junio · Revisación de toros + desparasitación"* o *"Aftosa 1ª · Jornada 1"*), con fecha tentativa, nivel de **certeza** (`tentativo | oficial | confirmado`), responsable, instalaciones y alcance (`propia | terceros`).
+   - Puede agrupar **una o varias tareas del 053** de distinto recorrido (p. ej. un `trabajo` + una `aplicacion` + un `destete` en el mismo día). Reprogramar la jornada propaga la nueva fecha y el mismo motivo obligatorio a todas sus subtareas abiertas vía `GanTareaEvento`.
+2. **Cabezas en tres momentos (FR-T04):**
+   - **Previstas:** al planificar la jornada/intervención (se precargan desde `GanTarea.Cabezas` o desde el saldo restante de la campaña).
+   - **Preparadas:** al organizar el encierre/corral antes de trabajar (permite verificar stock/dosis necesarias antes de la manga).
+   - **Ejecutadas:** suma derivada/sincronizada de las cabezas asentadas en los registros de ejecución vigentes de la jornada (no se edita a mano por fuera de una ejecución trazable).
+3. **Registros parciales (`GanJornadaEjecucion`):**
+   - Cada trabajo real en manga/corral genera un registro de ejecución vinculado a la jornada (y a la intervención/tarea 053 correspondiente), indicando fecha efectiva, cabezas ejecutadas y si es parcial.
+   - Si la intervención implica aplicación con stock o trabajo veterinario, la ejecución invoca exclusivamente `sanidad.registrar_aplicacion` o `veterinaria.crear_trabajo`/`crear_observado` dentro de la misma transacción y guarda el enlace (`IdAplicacion` o `IdTrabajo`).
+   - Mientras el acumulado ejecutado sea menor a las previstas de la jornada, la jornada queda en estado operativo **Ejecutada parcial** (admite otro registro parcial o pasar el saldo a una nueva jornada).
+4. **Saldo por campaña:**
+   - Para una campaña (identificada por tarea de campaña / `IdCampaniaOficial` + actividad + establecimiento + ejercicio + alcance):
+     - `PrevistasCampania` = cabezas previstas del plan de campaña (p. ej. `260`).
+     - `EjecutadasCampania` = suma de `CabezasEjecutadas` de todas las ejecuciones vigentes en todas las jornadas de esa campaña (p. ej. `150` en Jornada 1).
+     - `SaldoCampania = MAX(0, PrevistasCampania − EjecutadasCampania)` (`110` cab.). Si lo ejecutado supera lo previsto, se informa el excedente (`+N`) como dato sin bloquear.
+   - Al crear la **2ª jornada** de la misma campaña, `CabezasPrevistas` se precarga automáticamente con `SaldoCampania` (`110`).
+5. **Separación entre registro de ejecución y cierre con acta (FR-T12, FR-T13):**
+   - **Paso A — Registro de ejecución en campo:** asienta fecha real, cabezas trabajadas y (si aplica) consumo de stock/trabajo veterinario. En campañas sin acta aún emitida, la jornada pasa a **Ejecutada · acta pendiente** (`ActaPendiente = 1`), distinguida visualmente de la confirmada por acta. **No exige `idActa` para registrar el trabajo del día.**
+   - **Paso B — Cierre de campaña con acta (`GanJornadaActa`):** cuando llega el acta oficial (`GanActaVacunacion` registrada en Sanidad 052), se vincula a la campaña/jornada(s) cubierta(s), se apaga `ActaPendiente = 0` y se muestra la conciliación informativa de las tres cifras (`Acta 258 / Ejecutadas 260 / Previstas 260 · Dif. −2`), sin bloquear el cierre ni exigir un aprobador extra. Admite 1 acta consolidada para varias jornadas o N actas separadas (una por jornada).
+6. **Protección ante concurrencia y reintentos:**
+   - Toda escritura de ejecución parcial o cierre con acta requiere una **`ClaveIdempotencia`** (generada por intento en la interfaz o enviada en cabecera `Idempotency-Key`), bajo `ganaderia_transaction("agenda-cierre")` y protegida por índice `UNIQUE` en SQL Server. Un reintento por timeout o doble clic devuelve el resultado ya grabado **sin duplicar** bajas de stock, trabajos veterinarios, observados ni enlaces de acta.
+   - Los enlaces a `IdTrabajo`, `IdAplicacion` e `IdActa` llevan índices únicos filtrados (`WHERE ... IS NOT NULL AND Anulado = 0`) como barrera física adicional en base de datos.
