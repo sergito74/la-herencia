@@ -129,13 +129,24 @@ Documento preparado el 03/12/2026 desde `origin/main` (`dd8e366`) sobre la rama 
 
 ---
 
-## 4. Decisiones concretas de Sergio (con el agente Veterinario) para aprobar la vista previa 2027
+## 4. Decisiones aprobadas por Sergio (03/12/2026)
 
-1. **Aftosa 2ª campaña (noviembre):** ¿confirmás ajustar a la normativa vigente (solo refuerzo a terneros/terneras vacunados en 1ª) y sacar vaquillonas +15m, novillos y toritos que figuraban en el Excel 2026?
-2. **Brucelosis Cepa 19:** ¿confirmás aplicarla a **terneras de 3 a 8 meses** (corrigiendo el `+8 meses` del Excel 2026) junto a 1ª campaña/cohorte elegible, y descartar por ahora la vacunación voluntaria en adultas (RB51/DELTAPGM)?
-3. **Carbunclo anual:** ¿confirmás ampliar la cobertura a **todos los bovinos > 8 meses** (exigencia MDA PBA) en lugar de solo vacas y toros como en el Excel 2026?
-4. **Reproductivas (mes de aplicación):** ¿preferís pasarlas a **agosto–septiembre** (30–60 días antes del servicio 1/10, pauta INTA) o mantenerlas en **abril** junto al tacto?
-5. **IATF de octubre:** ¿en 2027 se inseminan **solo vaquillonas de 15 meses** o también **vacas**?
-6. **Validación clínica interna (dosis/marcas):** ¿avanzamos en el próximo tramo con el agente **Veterinario** para cerrar dosis, refuerzos (diarrea neonatal, clostridiales, respiratorias, antiparasitarios, cobre, sales) y el alta del catálogo sanitario (`GanProductoSanitario`)?
-7. **Equivalencias de categorías:** para las 6 categorías del Excel sin correspondencia directa, ¿preferís mapearlas a categorías existentes de `WC` o conservar tramos diferenciados por edad/destino (servicio vs. venta)?
-8. **Vacunador 2027 (plazo 15/12/2026):** ¿seguís con el ente local (FUNDEBO) o designás vacunador privado acreditado? *(El calendario oficial 2027 de Bolívar queda pendiente hasta su publicación).*
+1. **Aftosa 2ª campaña (noviembre) — Aprobada:** se recorta a **solo refuerzo de terneros/terneras vacunados en 1ª campaña** (Res. SENASA 711/2025 y Disp. 27/2026), retirando vaquillonas +15m, novillos y toritos del Excel 2026.
+2. **Brucelosis Cepa 19 — Aprobada:** se aplica a **terneras de 3 a 8 meses** (corrigiendo el `+8 meses` del Excel 2026) junto a 1ª campaña / cohorte elegible; se descarta por ahora vacunación voluntaria RB51/DELTAPGM en adultas.
+3. **Carbunclo anual — Aprobada:** cobertura completa a **todos los bovinos mayores de 8 meses** (exigencia MDA PBA) en lugar de solo vacas y toros.
+4. **Reproductivas — Aprobada:** **pasan a agosto–septiembre** (30–60 días pre-servicio 1/10, según pauta INTA cría Bs. As.).
+5. **IATF de octubre — Aprobada (configurable año a año):** la plantilla mantiene IATF en octubre y el alcance (solo vaquillonas de 15 meses o también vacas) **se define año a año** al confirmar la campaña.
+6. **Equivalencia de categorías — Aprobada:** las 6 categorías del Excel sin coincidencia literal **se mapean a categorías existentes en `GanCategoria` (`WC`) validadas por el agente Veterinario**, consolidando claves repetidas (p. ej. Aftosa en abril/noviembre por sexo) para que cada clave `(categoría, mes, producto)` sea única:
+   - `Terneros +6 meses` y `Terneros -6 meses` → `Terneros` (`IdCategoria = 2`, diferenciando actividad por etapa/mes: destete/recría vs. al pie/castración).
+   - `Terneras +8 meses` y `Terneras -8 meses` → `Terneras` (`IdCategoria = 1`, con la misma diferenciación por etapa/mes; y `Terneras 15 meses`, `IdCategoria = 3`, si aplica a recría mayor).
+   - `Vaquillonas +15 meses (servicio)` → `Vaquillonas 1-2` (`IdCategoria = 5`, o `Terneras 15 meses` según criterio clínico del agente Veterinario).
+   - `Vaquillonas +15 meses (venta)` → `Vaquillonas 1-2` / `Vaquillonas 2 dientes` (`IdCategoria = 5` / `6`, con nota de destino venta; sin duplicar Aftosa).
+7. **Validación clínica y catálogo — Aprobada:** el próximo tramo cierra con el agente **Veterinario** (sin intervención de Miguel) las dosis/esquemas clínicos (preparto, clostridiales, respiratorias, antiparasitarios, cobre, sales) y la propuesta de alta del catálogo sanitario (`GanProductoSanitario`).
+8. **Vacunador 2027 — Resuelto como opción seleccionable (sin pendiente):** la tarea de campaña mantiene **ambas opciones disponibles** (**Ente local FUNDEBO** / **Vacunador privado acreditado**) para seleccionarlo directamente cuando se tome la decisión. No queda como pendiente abierto.
+
+---
+
+## 5. Único pendiente externo real
+
+- **Calendario oficial 2027 de Bolívar (Aftosa 1ª y 2ª):** se completará en «Por ubicar» apenas SENASA/FUNDEBO publiquen las ventanas oficiales 2027.
+- **Próximo tramo interno:** cierre técnico con el agente **Veterinario** de dosis, esquemas clínicos, equivalencias finales de categorías y catálogo `GanProductoSanitario` (en aislamiento, antes de publicar la plantilla en `WC`).
