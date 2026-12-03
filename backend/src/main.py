@@ -161,6 +161,17 @@ def _arrancar_informes_estudio() -> None:
 
         informes_tarjetas.arrancar()
 
+
+@app.on_event("startup")
+def _arrancar_despachador_push_sanidad() -> None:
+    """TB09 (03/12/2026): despacha avisos del Tablero de Sanidad por Web Push solo si hay claves VAPID configuradas."""
+    import os
+
+    if os.environ.get("LA_HERENCIA_SIN_PLANIFICADOR") != "1":
+        from src.features.ganaderia import notificaciones
+
+        notificaciones.arrancar_despachador_push()
+
 # El frontend Next.js corre en un origen distinto (localhost:3000/3001) en
 # desarrollo. Sin esto, el navegador bloquea toda llamada a /api/* por
 # CORS aunque el backend responda 200 — nunca se detectó porque las

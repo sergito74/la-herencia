@@ -13,11 +13,15 @@ _COMUNES = ("/api/auth/",)
 _AREAS: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
     "Campo": (
         ("/api/ganaderia/", "/api/stock/"),
-        ("/api/ganaderia/sanidad/", "/api/ganaderia/recuentos", "/api/stock/existencias/recuento/carga/"),
+        ("/api/ganaderia/sanidad/", "/api/ganaderia/recuentos", "/api/ganaderia/agenda",
+         "/api/stock/existencias/recuento/carga/"),
     ),
     "Veterinario": (
-        ("/api/ganaderia/sanidad/", "/api/ganaderia/categorias", "/api/ganaderia/establecimientos"),
-        ("/api/ganaderia/sanidad/",),
+        ("/api/ganaderia/sanidad/", "/api/ganaderia/agenda", "/api/ganaderia/categorias",
+         "/api/ganaderia/establecimientos"),
+        # 053: el veterinario valida el contenido sanitario de la agenda (prevista → validada); el detalle
+        # de qué transición puede hacer cada rol lo decide la ruta `/agenda/{id}/estado`, no el middleware.
+        ("/api/ganaderia/sanidad/", "/api/ganaderia/agenda"),
     ),
 }
 

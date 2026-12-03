@@ -1,4 +1,4 @@
-import { apiGet, apiPost, apiPostForm, apiPut, apiPutForm } from "@/services/apiClient";
+import { apiDelete, apiGet, apiPost, apiPostForm, apiPut, apiPutForm } from "@/services/apiClient";
 
 export type VistaGanaderia = "ejercicio" | "campania";
 export type MonedaGanaderia = "USD" | "ARS";
@@ -532,7 +532,7 @@ export const fetchHistorialCarencia = (idAplicacion: number) =>
   apiGet<{ items: HistorialCarenciaItem[] }>(`/api/ganaderia/sanidad/aplicaciones/${idAplicacion}/carencia/historial`);
 
 export const registrarAplicacion = (body: Record<string, unknown>) =>
-  apiPost<{ idAplicacion: number; dosis: number; bajaStock: boolean; recuperoAFacturar?: boolean }>(
+  apiPost<{ idAplicacion: number; dosis: number; bajaStock: boolean; recuperoAFacturar?: boolean; carenciaDias?: number | null }>(
     "/api/ganaderia/sanidad/aplicaciones", body);
 
 // ---------- 052 E2 · Conciliación resultado ↔ flujo (FR-023, T080) ----------
@@ -570,3 +570,425 @@ export const fetchConciliacionFlujo = (ejercicio?: string | number, moneda: Mone
     ejercicio: ejercicio !== undefined ? String(ejercicio) : undefined,
     moneda,
   });
+
+// ---------- 053 · Agenda Sanitaria 2027 (capa de planificación sobre Sanidad) ----------
+
+export type TipoRecorrido = "trabajo" | "aplicacion" | "campania" | "destete";
+export type EstadoTarea = "prevista" | "validada" | "aprobada" | "hecha" | "reprogramada" | "pendiente";
+
+export interface EnlaceTarea {
+  tipo: TipoRecorrido;
+  id: number;
+  detalle?: string | null;
+}
+
+export interface SeguimientoTarea {
+  idSeguimiento: number;
+  idObservado: number;
+  caravana: string;
+  cuig: string | null;
+  motivo: string;
+  responsable: string | null;
+  fechaObjetivo: string | null;
+  cerrado: boolean;
+  nota: string | null;
+}
+
+export interface NecesidadTarea {
+  idNecesidad: number;
+  concepto: string;
+  cantidadEstimada: number | null;
+  unidad: string | null;
+  nota: string | null;
+}
+
+export interface EventoTarea {
+  tipo: string;
+  estadoAnterior: string | null;
+  estadoNuevo: EstadoTarea | null;
+  fechaAnterior: string | null;
+  fechaNueva: string | null;
+  motivo: string | null;
+  usuario: string | null;
+  fechaAlta: string | null;
+}
+
+export interface TareaAgenda {
+  idTarea: number;
+  tipoRecorrido: TipoRecorrido;
+  subtipoTrabajo: string | null;
+  titulo: string;
+  alcance: "propia" | "terceros";
+  idContactoDueno: number | null;
+  dueno: string | null;
+  idEstablecimiento: number | null;
+  establecimiento: string | null;
+  idCategoria: number | null;
+  categoria: string | null;
+  cabezas: number | null;
+  instalaciones: string | null;
+  ejercicio: number;
+  ventanaOficialDesde: string | null;
+  ventanaOficialHasta: string | null;
+  fechaProgramada: string | null;
+  fechaEfectiva: string | null;
+  responsable: string;
+  estado: EstadoTarea;
+  atrasada: boolean;
+  recordatorioDias: number;
+  identificacionElectronica: boolean;
+  constanciaSigsa: string | null;
+  fechaPrimerMovimiento?: string | null;
+  fechaIdentificacion?: string | null;
+  identificarAntesDe?: string | null;
+  idTrabajo: number | null;
+  idAplicacion: number | null;
+  idActa: number | null;
+  nota: string | null;
+  anulado: boolean;
+  enlace: EnlaceTarea | null;
+  eventos?: EventoTarea[];
+  seguimientos?: SeguimientoTarea[];
+  necesidades?: NecesidadTarea[];
+}
+
+export interface RecordatorioAgenda {
+  idTarea: number;
+  titulo: string;
+  fechaProgramada: string | null;
+  responsable: string;
+  atrasada: boolean;
+}
+
+export interface AgendaFiltros {
+  ejercicio?: number;
+  estado?: EstadoTarea;
+  tipo?: TipoRecorrido;
+  alcance?: "propia" | "terceros";
+  incluirAnuladas?: boolean;
+}
+
+export const fetchAgenda = (filtros: AgendaFiltros = {}) =>
+  apiGet<{ items: TareaAgenda[]; recordatorios: RecordatorioAgenda[] }>("/api/ganaderia/agenda", {
+    ejercicio: filtros.ejercicio,
+    estado: filtros.estado,
+    tipo: filtros.tipo,
+    alcance: filtros.alcance,
+    incluirAnuladas: filtros.incluirAnuladas ? "true" : undefined,
+  });
+
+export const fetchTareaAgenda = (idTarea: number) =>
+  apiGet<TareaAgenda>(`/api/ganaderia/agenda/${idTarea}`);
+
+export const crearTareaAgenda = (body: Record<string, unknown>) =>
+  apiPost<{ idTarea: number }>("/api/ganaderia/agenda", body);
+
+export const editarTareaAgenda = (idTarea: number, body: Record<string, unknown>) =>
+  apiPut<{ idTarea: number }>(`/api/ganaderia/agenda/${idTarea}`, body);
+
+export const cambiarEstadoTarea = (idTarea: number, estado: EstadoTarea, motivo?: string) =>
+  apiPost<{ idTarea: number; estado: EstadoTarea }>(`/api/ganaderia/agenda/${idTarea}/estado`,
+    { estado, motivo: motivo ?? null });
+
+export const reprogramarTarea = (idTarea: number, fechaNueva: string, motivo: string) =>
+  apiPost<{ idTarea: number; fechaProgramada: string }>(`/api/ganaderia/agenda/${idTarea}/reprogramar`,
+    { fechaNueva, motivo });
+
+export const cerrarTareaTrabajo = (idTarea: number, body: Record<string, unknown>) =>
+  apiPost<{ idTarea: number; estado: EstadoTarea; idTrabajo?: number | null;
+    dosis?: number; bajaStock?: boolean; recuperoAFacturar?: boolean; carenciaDias?: number | null }>(
+    `/api/ganaderia/agenda/${idTarea}/cerrar`, body);
+
+export const anularTareaAgenda = (idTarea: number, motivo: string) =>
+  apiPost<{ idTarea: number; anulado: boolean }>(`/api/ganaderia/agenda/${idTarea}/anular`, { motivo });
+
+export const agregarNecesidadTarea = (idTarea: number, body: Record<string, unknown>) =>
+  apiPost<{ idNecesidad: number }>(`/api/ganaderia/agenda/${idTarea}/necesidades`, body);
+
+export const quitarNecesidadTarea = (idTarea: number, idNecesidad: number) =>
+  apiDelete(`/api/ganaderia/agenda/${idTarea}/necesidades/${idNecesidad}`);
+
+export const cerrarSeguimientoTarea = (idTarea: number, idSeguimiento: number, nota?: string) =>
+  apiPost<{ idSeguimiento: number; cerrado: boolean }>(
+    `/api/ganaderia/agenda/${idTarea}/seguimientos/${idSeguimiento}/cerrar`, { motivo: nota ?? null });
+
+// ---------- 053 · Tablero anual de Sanidad 2027 (Corte 1, solo lectura sobre la agenda) ----------
+
+export type ModoTablero = "calendario" | "ganadero";
+export type CertezaJornada = "tentativo" | "oficial" | "confirmado";
+export type EstadoJornada = "planificada" | "preparada" | "ejecutada_parcial" | "ejecutada" | "cerrada_con_acta";
+
+export interface BurbujaTablero {
+  idTarea: number;
+  idJornada: number | null;
+  titulo: string;
+  tipoRecorrido: TipoRecorrido;
+  actividad: string;
+  certeza: CertezaJornada;
+  estado: EstadoTarea;
+  estadoJornada?: EstadoJornada | null;
+  alcance: "propia" | "terceros";
+  dueno: string | null;
+  cabezas: number | null;
+  cabezasPrevistas?: number | null;
+  cabezasPreparadas?: number | null;
+  cabezasEjecutadas?: number | null;
+  saldoCampania?: number | null;
+  actaPendiente?: boolean;
+  cantidadIntervenciones?: number;
+  responsable: string;
+  fechaProgramada: string | null;
+  ventanaOficialDesde: string | null;
+  ventanaOficialHasta: string | null;
+  atrasada: boolean;
+}
+
+export interface JornadaDetalle {
+  idJornada: number;
+  actividad: string;
+  titulo: string;
+  alcance: "propia" | "terceros";
+  dueno: string | null;
+  establecimiento: string | null;
+  fechaTentativa: string | null;
+  certeza: CertezaJornada;
+  estadoJornada: EstadoJornada;
+  responsable: string;
+  instalaciones: string | null;
+  cabezasPrevistas: number | null;
+  cabezasPreparadas: number | null;
+  cabezasEjecutadas: number;
+  saldoJornada: number | null;
+  saldoCampania: number | null;
+  actaPendiente: boolean;
+  nota: string | null;
+  tareas: {
+    idJornadaTarea: number;
+    idTarea: number;
+    orden: number;
+    titulo: string;
+    tipoRecorrido: TipoRecorrido;
+    estado: EstadoTarea;
+    cabezasPrevistas: number | null;
+    cabezasPreparadas: number | null;
+  }[];
+  ejecuciones: {
+    idEjecucion: number;
+    idTarea: number | null;
+    fechaEjecucion: string;
+    cabezasEjecutadas: number;
+    esParcial: boolean;
+    nota: string | null;
+    usuario: string | null;
+  }[];
+  actas: {
+    idJornadaActa: number;
+    idActa: number;
+    cabezasActa: number;
+    diferenciaContraPrevistas: number | null;
+    diferenciaContraEjecutadas: number | null;
+    nota: string | null;
+  }[];
+}
+
+export const fetchJornadaSanidad = (idJornada: number) =>
+  apiGet<JornadaDetalle>(`/api/ganaderia/sanidad/jornadas/${idJornada}`);
+
+export interface MesBanda {
+  mes: number;
+  jornadas: BurbujaTablero[];
+}
+
+export interface FilaBanda {
+  actividad: string;
+  meses: MesBanda[];
+}
+
+export interface AvisoTablero {
+  tipo: string;
+  texto: string;
+  destinatario?: string | null;
+  destinatarioClave?: string | null;
+  estadoCelular?: string | null;
+  etiquetaCelular?: string | null;
+  intentosEnvio?: number;
+  visibleEnTablero?: boolean;
+  requierePedidoManual?: boolean;
+  idJornada?: number | null;
+  idTarea?: number | null;
+  idProducto?: number | null;
+  concepto?: string | null;
+  faltante?: number | null;
+  unidad?: string | null;
+  diasHasta?: number | null;
+}
+
+export interface PresupuestoItem {
+  idNecesidad: number | null;
+  idTarea: number | null;
+  idProducto: number | null;
+  tipo: "insumo" | "honorario";
+  concepto: string;
+  cabezas: number | null;
+  dosisPorCabeza: number | null;
+  cantidadPrevista: number | null;
+  unidad: string | null;
+  formula: string | null;
+  precioReferencia: number | null;
+  moneda: string | null;
+  fuentePrecio: string | null;
+  costoEstimado: number | null;
+  esEstimado: boolean;
+  stockDisponible: number | null;
+  faltante: number | null;
+  datosPendientes: string[];
+}
+
+export interface ComparacionMonedaJornada {
+  moneda: string;
+  estimado: number | null;
+  real: number | null;
+  diferencia: number | null;
+  insumosEstimado: number | null;
+  honorariosEstimado: number | null;
+  insumosReal: number | null;
+  honorariosReal: number | null;
+}
+
+export interface FaltanteInsumo {
+  idJornada: number | null;
+  idTarea: number | null;
+  idProducto: number | null;
+  concepto: string;
+  cantidadPrevista: number | null;
+  stockDisponible: number | null;
+  faltante: number;
+  unidad: string | null;
+  precioReferencia: number | null;
+  moneda: string | null;
+  subtotalFaltanteEstimado: number | null;
+  diasHasta: number | null;
+  enVentanaAviso: boolean;
+  tituloJornada: string;
+  actividad: string;
+  fechaProgramada: string | null;
+}
+
+export interface PresupuestoJornada {
+  idJornada: number | null;
+  idTarea: number | null;
+  titulo: string;
+  actividad: string;
+  alcance: "propia" | "terceros";
+  dueno: string | null;
+  fechaProgramada: string | null;
+  diasHasta: number | null;
+  enVentana10Dias: boolean;
+  cabezasPrevistas: number | null;
+  items: PresupuestoItem[];
+  estimadoPorMoneda: Record<string, number>;
+  realPorMoneda: Record<string, number>;
+  estadoCostoReal: "verificado" | "parcial" | "pendiente";
+  motivosCostoRealPendiente: string[];
+  comparacionPorMoneda: ComparacionMonedaJornada[];
+  faltantes: FaltanteInsumo[];
+  datosPendientes: string[];
+}
+
+export interface TotalesMonedaPresupuesto {
+  estimado: number;
+  real: number;
+  insumosEstimado: number;
+  honorariosEstimado: number;
+  insumosReal: number;
+  honorariosReal: number;
+}
+
+export interface ResumenAnualPresupuesto {
+  monedas: string[];
+  propia: Record<string, TotalesMonedaPresupuesto>;
+  terceros: Record<string, TotalesMonedaPresupuesto>;
+  totalGeneral: Record<string, TotalesMonedaPresupuesto>;
+  jornadasConDatosPendientes: number;
+  jornadasConCostoRealPendiente: number;
+}
+
+export interface PresupuestoTablero {
+  resumenAnual: ResumenAnualPresupuesto;
+  cantidadFaltantesVentana: number;
+  jornadas: PresupuestoJornada[];
+}
+
+export interface PedidoManualRespuesta {
+  estado: string;
+  generadoPor: string | null;
+  fechaGeneracion: string;
+  idJornada: number | null;
+  idTarea: number | null;
+  items: {
+    idProducto: number | null;
+    concepto: string;
+    cantidad: number;
+    unidad: string | null;
+    precioReferencia: number | null;
+    moneda: string | null;
+    subtotalEstimado: number | null;
+  }[];
+  totalesEstimadosPorMoneda: Record<string, number>;
+  textoResumen: string;
+  nota: string | null;
+  constanciaRegistrada: boolean;
+  creoCompra: boolean;
+  envioComunicacion: boolean;
+}
+
+export interface TableroSanidad {
+  ejercicio: number;
+  modo: ModoTablero;
+  alcance: "propia" | "terceros" | null;
+  hoy: string;
+  panorama: { ahora: BurbujaTablero[]; proximo: BurbujaTablero[]; atrasado: BurbujaTablero[] };
+  banda: FilaBanda[];
+  porUbicar: BurbujaTablero[];
+  avisos: AvisoTablero[];
+  presupuesto?: PresupuestoTablero | null;
+}
+
+export const fetchTableroSanidad = (ejercicio: number, modo: ModoTablero = "calendario",
+                                   alcance?: "propia" | "terceros", idEstablecimiento?: number) =>
+  apiGet<TableroSanidad>("/api/ganaderia/sanidad/tablero", { ejercicio, modo, alcance, idEstablecimiento });
+
+export const generarPedidoManualSanidad = (body: {
+  idJornada?: number | null;
+  idTarea?: number | null;
+  ejercicio?: number;
+  items?: { concepto: string; cantidad: number; unidad?: string | null; idProducto?: number | null }[];
+  nota?: string | null;
+  registrarConstancia?: boolean;
+}) => apiPost<PedidoManualRespuesta>("/api/ganaderia/sanidad/pedidos", body);
+
+export interface PushConfigSanidad {
+  disponible: boolean;
+  publicKey: string | null;
+  suscripto: boolean;
+  dispositivosActivos: number;
+}
+
+export const fetchPushConfigSanidad = () =>
+  apiGet<PushConfigSanidad>("/api/ganaderia/sanidad/notificaciones/push/config");
+
+export const suscribirPushSanidad = (body: {
+  endpoint: string;
+  p256dh: string;
+  auth: string;
+  dispositivoLabel?: string;
+}) => apiPost<{ idSuscripcion: number; activa: boolean; consentimientoVerificado: boolean }>(
+  "/api/ganaderia/sanidad/notificaciones/push/suscripcion",
+  body,
+);
+
+export const desuscribirPushSanidad = (endpoint?: string) =>
+  apiPost<{ dispositivosActivos: number; consentimientoRevocado: boolean }>(
+    "/api/ganaderia/sanidad/notificaciones/push/desuscribir",
+    endpoint ? { endpoint } : {},
+  );

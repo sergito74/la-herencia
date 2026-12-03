@@ -4,14 +4,15 @@ from __future__ import annotations
 
 from datetime import date
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Request, UploadFile
+from fastapi import APIRouter, Depends, File, Form, Header, HTTPException, Query, Request, UploadFile
 from fastapi.responses import Response
 from pydantic import BaseModel
 from starlette.concurrency import run_in_threadpool
 
 from src.features.boveda.router import exigir_admin, usuario_actual
-from src.features.ganaderia import (conciliacion, configuracion, controles, costos, periodos, precios_cierre, reservas,
-                                    resultado, sanidad, stock, superficie, valuacion, veterinaria)
+from src.features.ganaderia import (agenda, conciliacion, configuracion, controles, costos, jornadas, muestras,
+                                    notificaciones, periodos, plantilla, precios_cierre, presupuesto, reservas,
+                                    resultado, sanidad, stock, superficie, tablero, valuacion, veterinaria)
 
 router = APIRouter(prefix="/api/ganaderia", tags=["ganaderia"])
 
@@ -185,6 +186,23 @@ def exigir_admin_o_campo(request: Request) -> None:
     payload = getattr(request.state, "usuario", None) or {}
     if payload.get("rol") not in ("Administrador", "Campo"):
         raise HTTPException(status_code=403, detail="Esta acción está habilitada para administración o carga de campo.")
+
+
+def exigir_admin_o_veterinario(request: Request) -> None:
+    """053: la validación clínica de la agenda (prevista → validada) es del veterinario (Miguel) o del admin.
+    La carga de campo prepara/reprograma/cierra, pero no valida el contenido sanitario (FR-002)."""
+    payload = getattr(request.state, "usuario", None) or {}
+    if payload.get("rol") not in ("Administrador", "Veterinario"):
+        raise HTTPException(status_code=403,
+                            detail="La validación clínica está habilitada para el veterinario o administración.")
+
+
+def exigir_admin_campo_o_veterinario(request: Request) -> None:
+    """053: volver una tarea a «pendiente» (edge «cambio clínico») lo puede hacer cualquiera de los tres roles
+    operativos de la agenda; la decisión vuelve luego al veterinario."""
+    payload = getattr(request.state, "usuario", None) or {}
+    if payload.get("rol") not in ("Administrador", "Campo", "Veterinario"):
+        raise HTTPException(status_code=403, detail="Esta acción está habilitada para los roles de la agenda.")
 
 
 @router.post("/recuentos", status_code=201, dependencies=[Depends(exigir_admin_o_campo)])
@@ -775,3 +793,838 @@ async def post_confirmar_cierre(ejercicio: int, body: ConfirmarCierreIn, request
     controles.invalidar()
     costos.invalidar()
     return r
+
+
+# ---------------------------------------------------------------- Agenda Sanitaria 2027 (053)
+# Capa de planificación sobre Sanidad. Contrato: specs/053-agenda-sanitaria/contracts/api-agenda.md.
+# Permisos reutilizados del 052 (no se crean nuevos): lectura y carga de campo para crear/validar/cerrar;
+# la aprobación de Sergio y la anulación son admin.
+
+
+class TareaIn(BaseModel):
+    tipoRecorrido: str
+    subtipoTrabajo: str | None = None
+    titulo: str
+    alcance: str
+    idContactoDueno: int | None = None
+    establecimiento: int | None = None
+    categoria: int | None = None
+    cabezas: int | None = None
+    instalaciones: str | None = None
+    ejercicio: int
+    fechaProgramada: date | None = None
+    fechaPrimerMovimiento: date | None = None
+    ventanaOficialDesde: date | None = None
+    ventanaOficialHasta: date | None = None
+    responsable: str
+    recordatorioDias: int | None = None
+    identificacionElectronica: bool | None = None
+    constanciaSigsa: str | None = None
+    nota: str | None = None
+
+
+class EstadoIn(BaseModel):
+    estado: str
+    motivo: str | None = None
+
+
+class ReprogramarIn(BaseModel):
+    fechaNueva: date
+    motivo: str
+
+
+class CerrarTrabajoIn(BaseModel):
+    fechaEfectiva: date | None = None
+    aplicacion: AplicacionIn | None = None
+    idActa: int | None = None
+    ventanaOficialDesde: date | None = None
+    ventanaOficialHasta: date | None = None
+    fechaProgramada: date | None = None
+    fechaIdentificacion: date | None = None
+    categoria: int | None = None
+    cabezas: int | None = None
+    resultadoPositivo: int | None = None
+    resultadoNegativo: int | None = None
+    detalle: str | None = None
+    idCompra: int | None = None
+    idTrabajo: int | None = None
+    observados: list[dict] | None = None
+    identificacionElectronica: bool | None = None
+    constanciaSigsa: str | None = None
+
+
+class NecesidadIn(BaseModel):
+    concepto: str
+    cantidadEstimada: float | None = None
+    unidad: str | None = None
+    nota: str | None = None
+
+
+@router.get("/agenda")
+async def get_agenda(ejercicio: int | None = None, estado: str | None = None, tipo: str | None = None,
+                     alcance: str | None = None, incluirAnuladas: bool = False) -> dict:
+    return await run_in_threadpool(agenda.tareas, ejercicio, estado, tipo, alcance, incluirAnuladas)
+
+
+@router.get("/sanidad/tablero")
+async def get_tablero_sanidad(ejercicio: int | None = None, modo: str = "calendario",
+                              alcance: str | None = None, idEstablecimiento: int | None = None) -> dict:
+    """Tablero anual de Sanidad, Corte 1 (solo lectura). Reorganiza la agenda del 053 en panorama + banda
+    anual por actividad. El año/ejercicio se deriva de la fecha (§5); el tablero no escribe por consultar."""
+    anio = ejercicio if ejercicio is not None else date.today().year
+    try:
+        return await run_in_threadpool(tablero.tablero, anio, modo, alcance,
+                                       id_establecimiento=idEstablecimiento)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@router.get("/agenda/{id_tarea}")
+async def get_tarea(id_tarea: int) -> dict:
+    t = await run_in_threadpool(agenda.tarea, id_tarea)
+    if t is None:
+        raise HTTPException(status_code=404, detail="Esa tarea no existe.")
+    return t
+
+
+@router.post("/agenda", status_code=201, dependencies=[Depends(exigir_admin_campo_o_veterinario)])
+async def post_tarea(body: TareaIn, request: Request) -> dict:
+    try:
+        i = await run_in_threadpool(agenda.crear_tarea, body.model_dump(), usuario_actual(request))
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return {"idTarea": i}
+
+
+@router.put("/agenda/{id_tarea}", dependencies=[Depends(exigir_admin_campo_o_veterinario)])
+async def put_tarea(id_tarea: int, body: TareaIn, request: Request) -> dict:
+    try:
+        return await run_in_threadpool(agenda.editar_tarea, id_tarea, body.model_dump(), usuario_actual(request))
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@router.post("/agenda/{id_tarea}/estado")
+async def post_estado(id_tarea: int, body: EstadoIn, request: Request) -> dict:
+    # Cada transición tiene su gate (contrato 053): la aprobación (→ aprobada) es prioridad/recursos de Sergio
+    # y exige admin; la validación clínica (→ validada) es del veterinario (o admin); volver a «pendiente» lo
+    # puede hacer cualquiera de los tres roles de la agenda.
+    if body.estado == "aprobada":
+        exigir_admin(request)
+    elif body.estado == "validada":
+        exigir_admin_o_veterinario(request)
+    else:
+        exigir_admin_campo_o_veterinario(request)
+    try:
+        return await run_in_threadpool(agenda.cambiar_estado, id_tarea, body.estado, body.motivo,
+                                       usuario_actual(request))
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@router.post("/agenda/{id_tarea}/reprogramar", dependencies=[Depends(exigir_admin_campo_o_veterinario)])
+async def post_reprogramar(id_tarea: int, body: ReprogramarIn, request: Request) -> dict:
+    try:
+        return await run_in_threadpool(agenda.reprogramar, id_tarea, body.fechaNueva, body.motivo,
+                                       usuario_actual(request))
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@router.post("/agenda/{id_tarea}/cerrar", dependencies=[Depends(exigir_admin_o_campo)])
+async def post_cerrar(id_tarea: int, body: CerrarTrabajoIn, request: Request) -> dict:
+    try:
+        r = await run_in_threadpool(agenda.cerrar_trabajo, id_tarea, body.model_dump(), usuario_actual(request))
+    except sanidad.FrascoVencido as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except sanidad.SinStockOConfirmar as exc:
+        raise HTTPException(status_code=409, detail={"mensaje": str(exc), "faltantes": exc.faltantes}) from exc
+    except sanidad.ConfiguracionSanitariaInvalida as exc:
+        raise HTTPException(status_code=409, detail={"mensaje": str(exc)}) from exc
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    controles.invalidar()
+    return r
+
+
+@router.post("/agenda/{id_tarea}/anular", dependencies=[Depends(exigir_admin)])
+async def post_anular_tarea(id_tarea: int, body: AnularIn, request: Request) -> dict:
+    try:
+        return await run_in_threadpool(agenda.anular_tarea, id_tarea, body.motivo, usuario_actual(request))
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@router.post("/agenda/{id_tarea}/necesidades", status_code=201, dependencies=[Depends(exigir_admin_o_campo)])
+async def post_necesidad(id_tarea: int, body: NecesidadIn, request: Request) -> dict:
+    try:
+        i = await run_in_threadpool(agenda.agregar_necesidad, id_tarea, body.model_dump(), usuario_actual(request))
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return {"idNecesidad": i}
+
+
+@router.delete("/agenda/{id_tarea}/necesidades/{id_necesidad}", dependencies=[Depends(exigir_admin_o_campo)])
+async def delete_necesidad(id_tarea: int, id_necesidad: int) -> dict:
+    return await run_in_threadpool(agenda.quitar_necesidad, id_tarea, id_necesidad)
+
+
+@router.post("/agenda/{id_tarea}/seguimientos/{id_seguimiento}/cerrar",
+             dependencies=[Depends(exigir_admin_o_campo)])
+async def post_cerrar_seguimiento(id_tarea: int, id_seguimiento: int, body: AnularIn | None = None,
+                                  request: Request = None) -> dict:
+    nota = body.motivo if body is not None else None
+    return await run_in_threadpool(agenda.cerrar_seguimiento, id_seguimiento, nota, usuario_actual(request))
+
+
+# ---------------------------------------------------------------- Tablero de Sanidad · TB05 (Jornadas)
+# Contrato: specs/053-agenda-sanitaria/tablero/plan-tablero.md §3.
+# Mismos roles vigentes del 053 (sin tocar permisos.py); escrituras bajo ganaderia_transaction.
+
+
+class JornadaTareaIn(BaseModel):
+    idTarea: int
+    orden: int | None = None
+    cabezasPrevistas: int | None = None
+    cabezasPreparadas: int | None = None
+    nota: str | None = None
+
+
+class JornadaIn(BaseModel):
+    actividad: str
+    titulo: str
+    alcance: str = "propia"
+    idContactoDueno: int | None = None
+    idEstablecimiento: int | None = None
+    idCampaniaOficial: int | None = None
+    idTareaCampania: int | None = None
+    ejercicio: int
+    ejercicioGanadero: str | None = None
+    fechaTentativa: date | None = None
+    certeza: str = "tentativo"
+    responsable: str
+    instalaciones: str | None = None
+    cabezasPrevistas: int | None = None
+    cabezasPreparadas: int | None = None
+    nota: str | None = None
+    idTareas: list[int] | None = None
+    tareas: list[JornadaTareaIn] | None = None
+
+
+class JornadaUpdateIn(BaseModel):
+    actividad: str | None = None
+    titulo: str | None = None
+    fechaTentativa: date | None = None
+    certeza: str | None = None
+    responsable: str | None = None
+    instalaciones: str | None = None
+    cabezasPrevistas: int | None = None
+    cabezasPreparadas: int | None = None
+    nota: str | None = None
+    idTareas: list[int] | None = None
+    tareas: list[JornadaTareaIn] | None = None
+
+
+class TrabajoEjecucionIn(BaseModel):
+    tipo: str | None = None
+    fecha: date | None = None
+    categoria: int | None = None
+    cabezas: int | None = None
+    resultadoPositivo: int | None = None
+    resultadoNegativo: int | None = None
+    detalle: str | None = None
+    idCompra: int | None = None
+
+
+class EjecucionJornadaIn(BaseModel):
+    idTarea: int | None = None
+    fechaEjecucion: date | None = None
+    cabezasEjecutadas: int
+    esParcial: bool = False
+    actaPendiente: bool = False
+    claveIdempotencia: str | None = None
+    idTrabajo: int | None = None
+    trabajo: TrabajoEjecucionIn | None = None
+    observados: list[dict] | None = None
+    idAplicacion: int | None = None
+    aplicacion: AplicacionIn | None = None
+    nota: str | None = None
+
+
+class CierreActaJornadaIn(BaseModel):
+    idActa: int
+    idTareaCampania: int | None = None
+    consolidarCampania: bool = False
+    actaComplementaria: bool = False
+    claveIdempotencia: str | None = None
+    nota: str | None = None
+
+
+@router.get("/sanidad/jornadas/{id_jornada}")
+async def get_jornada(id_jornada: int) -> dict:
+    j = await run_in_threadpool(jornadas.detalle_jornada, id_jornada)
+    if j is None:
+        raise HTTPException(status_code=404, detail="Esa jornada no existe.")
+    return j
+
+
+@router.post("/sanidad/jornadas", status_code=201, dependencies=[Depends(exigir_admin_campo_o_veterinario)])
+async def post_jornada(body: JornadaIn, request: Request) -> dict:
+    try:
+        return await run_in_threadpool(jornadas.crear_jornada, body.model_dump(), usuario_actual(request))
+    except jornadas.ConflictoJornada as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@router.put("/sanidad/jornadas/{id_jornada}", dependencies=[Depends(exigir_admin_campo_o_veterinario)])
+async def put_jornada(id_jornada: int, body: JornadaUpdateIn, request: Request) -> dict:
+    try:
+        return await run_in_threadpool(
+            jornadas.editar_jornada,
+            id_jornada,
+            body.model_dump(exclude_unset=True),
+            usuario_actual(request),
+        )
+    except jornadas.ConflictoJornada as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@router.post("/sanidad/jornadas/{id_jornada}/reprogramar", dependencies=[Depends(exigir_admin_campo_o_veterinario)])
+async def post_reprogramar_jornada(id_jornada: int, body: ReprogramarIn, request: Request) -> dict:
+    try:
+        return await run_in_threadpool(
+            jornadas.reprogramar_jornada, id_jornada, body.fechaNueva, body.motivo, usuario_actual(request)
+        )
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@router.post("/sanidad/jornadas/{id_jornada}/ejecuciones", dependencies=[Depends(exigir_admin_o_campo)])
+async def post_ejecucion_jornada(
+    id_jornada: int,
+    body: EjecucionJornadaIn,
+    request: Request,
+    idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
+) -> dict:
+    try:
+        r = await run_in_threadpool(
+            jornadas.registrar_ejecucion,
+            id_jornada,
+            body.model_dump(),
+            usuario_actual(request),
+            clave_header=idempotency_key,
+        )
+    except jornadas.ConflictoJornada as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except sanidad.FrascoVencido as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except sanidad.SinStockOConfirmar as exc:
+        raise HTTPException(status_code=409, detail={"mensaje": str(exc), "faltantes": exc.faltantes}) from exc
+    except sanidad.ConfiguracionSanitariaInvalida as exc:
+        raise HTTPException(status_code=409, detail={"mensaje": str(exc)}) from exc
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    controles.invalidar()
+    return r
+
+
+@router.post("/sanidad/jornadas/{id_jornada}/cierre-acta", dependencies=[Depends(exigir_admin_o_campo)])
+async def post_cierre_acta_jornada(
+    id_jornada: int,
+    body: CierreActaJornadaIn,
+    request: Request,
+    idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
+) -> dict:
+    try:
+        r = await run_in_threadpool(
+            jornadas.cerrar_con_acta,
+            id_jornada,
+            body.model_dump(),
+            usuario_actual(request),
+            clave_header=idempotency_key,
+        )
+    except jornadas.ConflictoJornada as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    controles.invalidar()
+    return r
+
+
+@router.get("/sanidad/campanias/{id_tarea_campania}/saldo")
+async def get_saldo_campania(id_tarea_campania: int) -> dict:
+    try:
+        return await run_in_threadpool(jornadas.saldo_campania, id_tarea_campania)
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+# ---------------------------------------------------------------- Tablero de Sanidad · TB06 (Plantilla y arrastre)
+# Mismos permisos vigentes del 053 (sin tocar permisos.py). Los borradores generados nacen en «prevista»
+# y siguen sujetos a validación clínica (Veterinario) y aprobación (Administrador/Sergio).
+
+
+class PlantillaItemIn(BaseModel):
+    claveActividad: str
+    actividad: str
+    titulo: str
+    tipoRecorrido: str
+    subtipoTrabajo: str | None = None
+    alcance: str = "propia"
+    idCategoria: int | None = None
+    mesDesde: int
+    mesHasta: int | None = None
+    diaTentativo: int | None = None
+    certezaInicial: str = "tentativo"
+    responsable: str
+    recordatorioDias: int | None = None
+    generarJornada: bool = True
+    dosisClinica: str | None = None
+    fechaClinicaEstado: str | None = None
+    fuentePlan: str
+    estadoConsenso: str = "pendiente_miguel"
+    nota: str | None = None
+
+
+class PlantillaIn(BaseModel):
+    idEstablecimiento: int
+    nombre: str
+    nota: str | None = None
+    items: list[PlantillaItemIn]
+
+
+class GenerarMesIn(BaseModel):
+    idEstablecimiento: int
+    anio: int
+    mes: int
+    idPlantilla: int | None = None
+
+
+class ArrastrarIn(BaseModel):
+    fechaNueva: date
+    motivo: str
+
+
+@router.get("/sanidad/plantillas")
+async def get_plantillas(idEstablecimiento: int | None = None) -> dict:
+    return {"items": await run_in_threadpool(plantilla.listar_plantillas, idEstablecimiento)}
+
+
+@router.get("/sanidad/plantillas/{id_plantilla}")
+async def get_plantilla(id_plantilla: int) -> dict:
+    p = await run_in_threadpool(plantilla.detalle_plantilla, id_plantilla)
+    if p is None:
+        raise HTTPException(status_code=404, detail="Esa versión de plantilla no existe.")
+    return p
+
+
+@router.post("/sanidad/plantillas", status_code=201, dependencies=[Depends(exigir_admin_campo_o_veterinario)])
+async def post_plantilla(body: PlantillaIn, request: Request) -> dict:
+    try:
+        return await run_in_threadpool(plantilla.crear_version, body.model_dump(), usuario_actual(request))
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@router.post("/sanidad/plantillas/{id_plantilla}/publicar", dependencies=[Depends(exigir_admin_campo_o_veterinario)])
+async def post_publicar_plantilla(id_plantilla: int, request: Request) -> dict:
+    try:
+        return await run_in_threadpool(plantilla.publicar_version, id_plantilla, usuario_actual(request))
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@router.post("/sanidad/plantillas/generar-mes", dependencies=[Depends(exigir_admin_campo_o_veterinario)])
+async def post_generar_mes(body: GenerarMesIn, request: Request) -> dict:
+    try:
+        return await run_in_threadpool(
+            plantilla.generar_mes,
+            body.idEstablecimiento,
+            body.anio,
+            body.mes,
+            usuario_actual(request),
+            id_plantilla=body.idPlantilla,
+        )
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@router.post("/agenda/{id_tarea}/arrastrar", dependencies=[Depends(exigir_admin_campo_o_veterinario)])
+async def post_arrastrar_tarea(id_tarea: int, body: ArrastrarIn, request: Request) -> dict:
+    try:
+        return await run_in_threadpool(
+            plantilla.arrastrar_tarea, id_tarea, body.fechaNueva, body.motivo, usuario_actual(request)
+        )
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@router.post("/sanidad/jornadas/{id_jornada}/arrastrar", dependencies=[Depends(exigir_admin_campo_o_veterinario)])
+async def post_arrastrar_jornada(id_jornada: int, body: ArrastrarIn, request: Request) -> dict:
+    try:
+        return await run_in_threadpool(
+            plantilla.arrastrar_jornada, id_jornada, body.fechaNueva, body.motivo, usuario_actual(request)
+        )
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+# ---------------------------------------------------------------- Tablero de Sanidad · TB07 (Muestras diagnósticas)
+# Trazabilidad tubo ↔ caravana ↔ resultado ↔ seguimiento (FR-T15 / R4 / PA-13). Permisos 053 vigentes.
+
+
+class MuestraItemIn(BaseModel):
+    numeroTubo: str
+    caravana: str
+    cuig: str | None = None
+    nota: str | None = None
+
+
+class RegistrarMuestrasIn(BaseModel):
+    tipoMuestreo: str = "sangrado"
+    idTarea: int | None = None
+    idTrabajo: int | None = None
+    fechaToma: date | None = None
+    fechaLimiteResultado: date | None = None
+    destinatarioAviso: str | None = None
+    muestras: list[MuestraItemIn]
+
+
+class ResultadoMuestraIn(BaseModel):
+    estadoResultado: str
+    fechaResultado: date | None = None
+    resultadoDetalle: str | None = None
+    crearSeguimiento: bool = False
+    motivoObservado: str | None = None
+    destino: str | None = None
+    responsableSeguimiento: str | None = None
+    fechaObjetivoSeguimiento: date | None = None
+
+
+class RevisarMuestraIn(BaseModel):
+    nota: str | None = None
+
+
+@router.get("/sanidad/muestras")
+async def get_muestras(idJornada: int | None = None, soloPendientes: bool = False) -> dict:
+    return {"items": await run_in_threadpool(muestras.listar_muestras, id_jornada=idJornada, solo_pendientes=soloPendientes)}
+
+
+@router.post("/sanidad/jornadas/{id_jornada}/muestras", status_code=201,
+             dependencies=[Depends(exigir_admin_campo_o_veterinario)])
+async def post_muestras_jornada(id_jornada: int, body: RegistrarMuestrasIn, request: Request) -> dict:
+    try:
+        return await run_in_threadpool(
+            muestras.registrar_muestras, id_jornada, body.model_dump(), usuario_actual(request)
+        )
+    except muestras.ConflictoMuestra as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@router.post("/sanidad/muestras/{id_muestra}/resultado",
+             dependencies=[Depends(exigir_admin_campo_o_veterinario)])
+async def post_resultado_muestra(id_muestra: int, body: ResultadoMuestraIn, request: Request) -> dict:
+    try:
+        return await run_in_threadpool(
+            muestras.registrar_resultado, id_muestra, body.model_dump(), usuario_actual(request)
+        )
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@router.post("/sanidad/muestras/{id_muestra}/revisar",
+             dependencies=[Depends(exigir_admin_o_veterinario)])
+async def post_revisar_muestra(id_muestra: int, body: RevisarMuestraIn | None = None,
+                               request: Request = None) -> dict:
+    nota = body.nota if body is not None else None
+    try:
+        return await run_in_threadpool(muestras.marcar_revisada, id_muestra, nota, usuario_actual(request))
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+# ---------------------------------------------------------------- Tablero de Sanidad · TB08 (Presupuesto, faltantes y pedido manual)
+# Lectura sobre stock 052 + necesidades 053 + jornadas TB05 (sin crear compras ni enviar comunicaciones).
+# El pedido manual está reservado exclusivamente a Administrador (Sergio), sin tocar permisos.py.
+
+
+class PedidoItemIn(BaseModel):
+    concepto: str
+    cantidad: float
+    unidad: str | None = None
+    idProducto: int | None = None
+
+
+class PedidoManualIn(BaseModel):
+    idJornada: int | None = None
+    idTarea: int | None = None
+    ejercicio: int | None = None
+    hoy: date | None = None
+    items: list[PedidoItemIn] | None = None
+    nota: str | None = None
+    registrarConstancia: bool = True
+
+
+@router.get("/sanidad/presupuesto")
+async def get_presupuesto_sanidad(
+    ejercicio: int | None = None,
+    modo: str = "calendario",
+    alcance: str | None = None,
+    idEstablecimiento: int | None = None,
+) -> dict:
+    """Resumen de solo lectura: cantidades previstas, presupuesto estimado vs. real por jornada y faltantes a 10 días."""
+    anio = ejercicio if ejercicio is not None else date.today().year
+    try:
+        return await run_in_threadpool(
+            presupuesto.resumen_presupuesto,
+            anio,
+            modo,
+            alcance,
+            id_establecimiento=idEstablecimiento,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@router.post("/sanidad/pedidos", status_code=201, dependencies=[Depends(exigir_admin)])
+async def post_pedido_manual_sanidad(body: PedidoManualIn, request: Request) -> dict:
+    """Genera un borrador de pedido manual de insumos sanitarios (solo Sergio / Administrador).
+
+    No crea compras ni envía comunicaciones externas; deja constancia opcional en GanTareaEvento.
+    """
+    try:
+        return await run_in_threadpool(
+            presupuesto.generar_pedido_manual, body.model_dump(), usuario_actual(request)
+        )
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+# ---------------------------------------------------------------- Tablero de Sanidad · TB09 (Notificaciones y consentimiento)
+# Puerto de notificación al celular con degradación segura (FR-T11 / §6 / R6 / PA-09).
+# Mismos permisos vigentes del 053 (sin tocar permisos.py); el adaptador por defecto nunca realiza envíos reales.
+
+
+class ConsentimientoNotifIn(BaseModel):
+    destinatarioClave: str | None = None
+    destinatarioNombre: str
+    canal: str
+    destinoRef: str | None = None
+    estado: str
+    fuenteVerificacion: str
+    nota: str | None = None
+
+
+class DespacharNotifIn(BaseModel):
+    ejercicio: int | None = None
+    modo: str = "calendario"
+    alcance: str | None = None
+    idEstablecimiento: int | None = None
+    hoy: date | None = None
+    canal: str | None = None
+    tipos: list[str] | None = None
+
+
+class ConfirmarEntregaIn(BaseModel):
+    referenciaProveedor: str
+    claveConfirmacion: str
+    estadoFinal: str = "entregado"
+    detalle: str | None = None
+
+
+class SuscripcionPushIn(BaseModel):
+    endpoint: str
+    p256dh: str
+    auth: str
+    dispositivoLabel: str | None = None
+    destinatarioClave: str | None = None
+    destinatarioNombre: str | None = None
+
+
+class DesuscribirPushIn(BaseModel):
+    endpoint: str | None = None
+    destinatarioClave: str | None = None
+
+
+@router.get("/sanidad/notificaciones/push/config")
+async def get_push_config_sanidad(request: Request) -> dict:
+    """Indica si las notificaciones push web están disponibles y si el usuario ya las activó."""
+    return await run_in_threadpool(notificaciones.config_push_para_usuario, usuario_actual(request))
+
+
+@router.post("/sanidad/notificaciones/push/suscripcion", status_code=201,
+             dependencies=[Depends(exigir_admin_campo_o_veterinario)])
+async def post_suscripcion_push_sanidad(body: SuscripcionPushIn, request: Request) -> dict:
+    """Registra la suscripción push del celular del usuario autenticado y otorga consentimiento verificable."""
+    u = usuario_actual(request)
+    rol = (getattr(request.state, "usuario", None) or {}).get("rol")
+    datos = body.model_dump()
+    if rol != "Administrador":
+        datos["destinatarioClave"] = notificaciones.normalizar_destinatario_clave(u)
+        datos["destinatarioNombre"] = u or "Usuario"
+    try:
+        return await run_in_threadpool(notificaciones.registrar_suscripcion_push, datos, u)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@router.post("/sanidad/notificaciones/push/desuscribir",
+             dependencies=[Depends(exigir_admin_campo_o_veterinario)])
+async def post_desuscribir_push_sanidad(
+    request: Request, body: DesuscribirPushIn | None = None
+) -> dict:
+    """Desactiva la suscripción push del dispositivo y revoca consentimiento si no quedan dispositivos activos."""
+    u = usuario_actual(request)
+    rol = (getattr(request.state, "usuario", None) or {}).get("rol")
+    clave = (
+        body.destinatarioClave
+        if (body and body.destinatarioClave and rol == "Administrador")
+        else notificaciones.normalizar_destinatario_clave(u)
+    )
+    endpoint = body.endpoint if body else None
+    return await run_in_threadpool(notificaciones.revocar_suscripcion_push, clave, endpoint, u)
+
+
+@router.get("/sanidad/notificaciones")
+async def get_notificaciones_sanidad(
+    destinatarioClave: str | None = None,
+    estadoEntrega: str | None = None,
+    tipoAviso: str | None = None,
+    limite: int = 100,
+) -> dict:
+    """Lista el estado de entrega de avisos al celular (solo lectura)."""
+    items = await run_in_threadpool(
+        notificaciones.listar_notificaciones,
+        destinatario_clave=destinatarioClave,
+        estado_entrega=estadoEntrega,
+        tipo_aviso=tipoAviso,
+        limite=limite,
+    )
+    return {"items": items}
+
+
+@router.get("/sanidad/notificaciones/consentimientos")
+async def get_consentimientos_sanidad(destinatarioClave: str | None = None) -> dict:
+    """Lista los consentimientos verificables registrados (solo lectura)."""
+    items = await run_in_threadpool(notificaciones.listar_consentimientos, destinatarioClave)
+    return {"items": items}
+
+
+@router.post("/sanidad/notificaciones/consentimientos", status_code=201,
+             dependencies=[Depends(exigir_admin_campo_o_veterinario)])
+async def post_consentimiento_sanidad(body: ConsentimientoNotifIn, request: Request) -> dict:
+    """Registra o revoca consentimiento verificable.
+
+    Administrador puede registrar para cualquier destinatario; Campo y Veterinario solo para sí mismos.
+    """
+    u = usuario_actual(request)
+    rol = (getattr(request.state, "usuario", None) or {}).get("rol")
+    clave_obj = notificaciones.normalizar_destinatario_clave(body.destinatarioClave or body.destinatarioNombre)
+    if rol != "Administrador" and notificaciones.normalizar_destinatario_clave(u) != clave_obj:
+        raise HTTPException(status_code=403, detail="Solo podés gestionar tu propio consentimiento de avisos.")
+    try:
+        return await run_in_threadpool(notificaciones.registrar_consentimiento, body.model_dump(), u)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@router.post("/sanidad/notificaciones/despachar", dependencies=[Depends(exigir_admin)])
+async def post_despachar_notificaciones_sanidad(body: DespacharNotifIn, request: Request) -> dict:
+    """Despacha los avisos vigentes del Tablero por el puerto configurado (push web o solo pantalla)."""
+    anio = body.ejercicio if body.ejercicio is not None else date.today().year
+    adaptador = notificaciones.AdaptadorWebPush() if body.canal == "push" else None
+    try:
+        return await run_in_threadpool(
+            notificaciones.despachar_avisos_tablero,
+            anio,
+            body.modo,
+            body.alcance,
+            hoy=body.hoy,
+            id_establecimiento=body.idEstablecimiento,
+            canal=body.canal,
+            adaptador=adaptador,
+            tipos=body.tipos,
+            usuario=usuario_actual(request),
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@router.post("/sanidad/notificaciones/{id_notificacion}/reintentar", dependencies=[Depends(exigir_admin)])
+async def post_reintentar_notificacion_sanidad(
+    id_notificacion: int, request: Request, forzar: bool = False, canal: str | None = None
+) -> dict:
+    """Reintenta un aviso pendiente/fallido respetando consentimiento y deduplicación."""
+    adaptador = notificaciones.AdaptadorWebPush() if canal == "push" else None
+    try:
+        return await run_in_threadpool(
+            notificaciones.reintentar_notificacion,
+            id_notificacion,
+            adaptador=adaptador,
+            usuario=usuario_actual(request),
+            forzar=forzar,
+        )
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@router.post("/sanidad/notificaciones/confirmar", dependencies=[Depends(exigir_admin)])
+async def post_confirmar_entrega_sanidad(body: ConfirmarEntregaIn, request: Request) -> dict:
+    """Registra una confirmación de entrega del proveedor de forma idempotente."""
+    try:
+        return await run_in_threadpool(
+            notificaciones.confirmar_entrega,
+            body.referenciaProveedor,
+            body.claveConfirmacion,
+            estado_final=body.estadoFinal,
+            detalle=body.detalle,
+            usuario=usuario_actual(request),
+        )
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
