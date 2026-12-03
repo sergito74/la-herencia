@@ -1352,3 +1352,108 @@ def enriquecer_avisos_tablero(
             enriquecido["visibleEnTablero"] = True
         salida.append(enriquecido)
     return salida
+
+
+# ---------------------------------------------------------------- proceso normal de despacho periódico (Web Push)
+
+_DESPACHADOR_INICIADO = False
+
+
+def ciclo_despacho_push(
+    *,
+    hoy: date | None = None,
+    ahora: datetime | None = None,
+    id_establecimiento: int | None = None,
+    adaptador: CanalNotificacion | None = None,
+    usuario: str = "planificador_sanidad",
+) -> dict:
+    """Recorre el circuito normal desde el Tablero hasta el canal Web Push (sin endpoint de diagnóstico).
+
+    1. Verifica si el canal push está configurado y si existen las tablas TB09 (degrada sin fallar).
+    2. Toma los avisos vigentes del Tablero (`tablero.tablero(...)`) y los despacha por `canal="push"`
+       con consentimiento verificable y deduplicación.
+    3. Reintenta notificaciones en `reintento_pendiente` cuya ventana de espera ya venció.
+    """
+    from src.db.connection import fetch_all
+    from src.features.ganaderia import webpush
+
+    adp = adaptador or AdaptadorWebPush()
+    if adaptador is None and webpush.config_vapid() is None:
+        return {"activo": False, "motivo": "sin_claves_vapid", "despachados": 0, "reintentados": 0, "items": []}
+    if not _tabla_existe("GanNotificacionEnvio") or not _tabla_existe("GanNotificacionSuscripcionPush"):
+        return {"activo": False, "motivo": "tablas_pendientes", "despachados": 0, "reintentados": 0, "items": []}
+
+    ref = hoy or date.today()
+    ts = _ahora_dt(ahora)
+    res_tablero = despachar_avisos_tablero(
+        ref.year,
+        "calendario",
+        None,
+        hoy=ref,
+        id_establecimiento=id_establecimiento,
+        canal="push",
+        adaptador=adp,
+        usuario=usuario,
+        ahora=ts,
+    )
+
+    pendientes_reintento = fetch_all(
+        "SELECT IdNotificacion AS idNotificacion FROM dbo.GanNotificacionEnvio "
+        "WHERE Anulado = 0 AND Canal = N'push' AND EstadoEntrega = N'reintento_pendiente' "
+        "AND (FechaProximoReintento IS NULL OR FechaProximoReintento <= ?)",
+        (ts,),
+    )
+    reintentos_out = []
+    ya_procesados = {int(it["idNotificacion"]) for it in res_tablero["items"]}
+    for row in pendientes_reintento:
+        nid = int(row["idNotificacion"])
+        if nid in ya_procesados:
+            continue
+        reintentos_out.append(
+            reintentar_notificacion(nid, adaptador=adp, usuario=usuario, ahora=ts)
+        )
+
+    return {
+        "activo": True,
+        "hoy": ref.isoformat(),
+        "despachados": len(res_tablero["items"]),
+        "reintentados": len(reintentos_out),
+        "items": res_tablero["items"] + reintentos_out,
+    }
+
+
+def arrancar_despachador_push() -> None:
+    """Arranca el hilo demonio periódico que despacha avisos del Tablero por Web Push.
+
+    Solo corre cuando hay claves VAPID configuradas fuera de Git y no está activo
+    `LA_HERENCIA_SIN_PLANIFICADOR=1`. Intervalo configurable con `LAHERENCIA_PUSH_INTERVALO_SEG` (default 300s).
+    """
+    global _DESPACHADOR_INICIADO
+    import logging
+    import os
+    import threading
+    import time
+    from src.features.ganaderia import webpush
+
+    if _DESPACHADOR_INICIADO:
+        return
+    if os.environ.get("LA_HERENCIA_SIN_PLANIFICADOR") == "1":
+        return
+    if webpush.config_vapid() is None:
+        return
+
+    _DESPACHADOR_INICIADO = True
+    log = logging.getLogger("src.features.ganaderia.notificaciones")
+    intervalo = max(30, int(os.environ.get("LAHERENCIA_PUSH_INTERVALO_SEG", "300")))
+
+    def _loop() -> None:
+        # Pequeña espera inicial al arrancar el servidor para no competir con el startup
+        time.sleep(15)
+        while True:
+            try:
+                ciclo_despacho_push()
+            except Exception as exc:
+                log.warning("Ciclo de despacho push Sanidad con error recuperable: %s", type(exc).__name__)
+            time.sleep(intervalo)
+
+    threading.Thread(target=_loop, daemon=True, name="despachador-push-sanidad").start()

@@ -624,3 +624,118 @@ def test_webpush_suscripcion_envio_reintento_y_expiracion_localdb(localdb_tb09):
     assert cfg["dispositivosActivos"] == 0
     rev = notificaciones.revocar_suscripcion_push("sergio", endpoint, "sergio")
     assert rev["consentimientoRevocado"] is True
+
+
+def test_piloto_completo_circuito_normal_tablero_a_navegador_localdb(localdb_tb09, tmp_path, monkeypatch):
+    """Prueba de punta a punta del piloto TB09 (sin endpoint de diagnóstico, sin envíos reales):
+    1. Claves VAPID cargadas desde archivo local fuera de Git (`LAHERENCIA_VAPID_FILE`).
+    2. Único aviso sintético preparado con `ganaderia_piloto_webpush_tb09.preparar_aviso_piloto()`.
+    3. Suscripción del celular de Sergio → consentimiento verificable automático.
+    4. Circuito normal (`ciclo_despacho_push`) lee `tablero.tablero(...)` y despacha el aviso cifrado
+       apuntando a `/ganaderia/sanidad/tablero`, quedando en `enviado` (NO `entregado`, porque la
+       respuesta HTTP 201 del proveedor no reemplaza la confirmación real en el teléfono).
+    5. Segunda corrida de `ciclo_despacho_push` no duplica el envío (exactamente 1 POST HTTP).
+    6. Revocar suscripción y preparar otro día → aviso sigue visible en el tablero.
+    7. Limpiar piloto deja 0 tareas sintéticas activas.
+    """
+    import json
+    import os
+    import struct
+    from cryptography.hazmat.primitives import hashes, serialization
+    from cryptography.hazmat.primitives.asymmetric import ec
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+    from cryptography.hazmat.primitives.kdf.hkdf import HKDF
+    from scripts import ganaderia_piloto_webpush_tb09 as piloto_script
+    from src.features.ganaderia import webpush
+
+    # 1. Guardar claves VAPID en archivo temporal fuera de Git y verificar carga automática
+    vapid_file = tmp_path / "webpush_vapid.json"
+    monkeypatch.setenv("LAHERENCIA_VAPID_FILE", str(vapid_file))
+    monkeypatch.delenv("LAHERENCIA_VAPID_PUBLIC_KEY", raising=False)
+    monkeypatch.delenv("LAHERENCIA_VAPID_PRIVATE_KEY", raising=False)
+    webpush.guardar_claves_vapid_local(ruta=vapid_file)
+    assert webpush.config_vapid() is not None
+
+    # 2. Preparar el único aviso sintético para Sergio en una fecha limpia (2028-03-10)
+    hoy_piloto = date(2028, 3, 10)
+    res_prep = piloto_script.preparar_aviso_piloto(hoy=hoy_piloto, id_establecimiento=1, usuario="sergio")
+    assert res_prep["creada"] is True
+    # Idempotencia de preparación
+    assert piloto_script.preparar_aviso_piloto(hoy=hoy_piloto, id_establecimiento=1, usuario="sergio")["creada"] is False
+
+    # 3. Suscribir celular sintético de Sergio
+    ua_priv = ec.generate_private_key(ec.SECP256R1())
+    ua_pub_bytes = ua_priv.public_key().public_bytes(
+        serialization.Encoding.X962, serialization.PublicFormat.UncompressedPoint
+    )
+    auth_secret = os.urandom(16)
+    endpoint = "https://fcm.googleapis.com/fcm/send/piloto-telefono-sergio"
+    notificaciones.registrar_suscripcion_push(
+        {
+            "destinatarioClave": "sergio",
+            "destinatarioNombre": "Sergio",
+            "endpoint": endpoint,
+            "p256dh": webpush._b64u_encode(ua_pub_bytes),
+            "auth": webpush._b64u_encode(auth_secret),
+            "dispositivoLabel": "Celular Sergio",
+        },
+        "sergio",
+    )
+
+    # 4. Ejecutar circuito normal (`ciclo_despacho_push`) con transporte HTTP interceptado
+    enviados_raw: list[bytes] = []
+
+    def fake_post(url, *, content, headers, timeout):
+        enviados_raw.append(content)
+        return type("Resp", (), {"status_code": 201, "headers": {"location": "fcm-piloto-001"}})()
+
+    adp = notificaciones.AdaptadorWebPush(http_post=fake_post)
+    ts = datetime(2028, 3, 10, 10, 0, 0)
+    c1 = notificaciones.ciclo_despacho_push(hoy=hoy_piloto, ahora=ts, id_establecimiento=1, adaptador=adp)
+    assert c1["activo"] is True
+    assert len(enviados_raw) == 1
+    item_piloto = next(it for it in c1["items"] if it["tipoAviso"] == "ventana-sin-fecha")
+    # Respuesta 201 del proveedor deja estado `enviado` (NO `entregado`: falta confirmación en el teléfono)
+    assert item_piloto["estadoEntrega"] == "enviado"
+    assert item_piloto["destinatarioClave"] == "sergio"
+
+    # Descifrar lo que recibiría el Service Worker del teléfono y comprobar que abre `/ganaderia/sanidad/tablero`
+    paquete = enviados_raw[0]
+    salt = paquete[:16]
+    _, idlen = struct.unpack("!IB", paquete[16:21])
+    as_pub = ec.EllipticCurvePublicKey.from_encoded_point(ec.SECP256R1(), paquete[21 : 21 + idlen])
+    shared = ua_priv.exchange(ec.ECDH(), as_pub)
+    ikm = HKDF(
+        algorithm=hashes.SHA256(), length=32, salt=auth_secret,
+        info=b"WebPush: info\x00" + ua_pub_bytes + paquete[21 : 21 + idlen],
+    ).derive(shared)
+    cek = HKDF(algorithm=hashes.SHA256(), length=16, salt=salt, info=b"Content-Encoding: aes128gcm\x00").derive(ikm)
+    nonce = HKDF(algorithm=hashes.SHA256(), length=12, salt=salt, info=b"Content-Encoding: nonce\x00").derive(ikm)
+    payload_sw = json.loads(AESGCM(cek).decrypt(nonce, paquete[21 + idlen :], None)[:-1].decode("utf-8"))
+    assert payload_sw["url"] == "/ganaderia/sanidad/tablero"
+    assert piloto_script.TITULO_PILOTO in payload_sw["body"]
+
+    # 5. Reintento / segunda corrida del circuito normal → NO duplica el envío
+    c2 = notificaciones.ciclo_despacho_push(
+        hoy=hoy_piloto, ahora=ts + timedelta(minutes=5), id_establecimiento=1, adaptador=adp
+    )
+    assert len(enviados_raw) == 1  # sigue en 1: cero duplicados
+    assert all(it["duplicado"] for it in c2["items"] if it["idNotificacion"] == item_piloto["idNotificacion"])
+
+    # 6. Revocar suscripción → nuevo día queda sin consentimiento, pero aviso SIGUE VISIBLE en el tablero
+    notificaciones.revocar_suscripcion_push("sergio", endpoint, "sergio")
+    hoy_sig = date(2028, 3, 11)
+    notificaciones.ciclo_despacho_push(
+        hoy=hoy_sig, ahora=ts + timedelta(days=1), id_establecimiento=1, adaptador=adp
+    )
+    assert len(enviados_raw) == 1  # no envió nada tras revocar
+    tab_post = tablero.tablero(2028, "calendario", hoy=hoy_sig, id_establecimiento=1)
+    av_piloto = next(a for a in tab_post["avisos"] if piloto_script.TITULO_PILOTO in a["texto"])
+    assert av_piloto["visibleEnTablero"] is True
+    assert av_piloto["estadoCelular"] == "sin_consentimiento"
+
+    # 7. Limpiar piloto
+    limp = piloto_script.limpiar_aviso_piloto(usuario="sergio")
+    assert limp["anuladas"] == 1
+    tab_limpio = tablero.tablero(2028, "calendario", hoy=hoy_sig, id_establecimiento=1)
+    assert not any(piloto_script.TITULO_PILOTO in a["texto"] for a in tab_limpio["avisos"])

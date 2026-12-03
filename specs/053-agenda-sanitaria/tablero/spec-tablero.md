@@ -269,10 +269,22 @@ Relevamiento solicitado por Sergio (02/12/2026) sobre pautas técnicas vigentes 
 - **Pendiente de prueba real autorizada (bloquea cierre de TB09):** integrar el adaptador del proveedor elegido por Sergio, cargar credenciales fuera de Git, validar plantillas/opt-in reales y verificar entrega, reintento y confirmación real hacia un número autorizado.
 
 ### 14.3 Decisiones pendientes para validación de Sergio
-1. **Proveedor / canal al celular:** elegir entre **WhatsApp Business API** (Meta / BSP con plantillas aprobadas y costo por conversación), **SMS** (p. ej. Twilio), **Telegram** o **notificaciones Push web (PWA)** sin costo de mensajería.
-2. **Destinatarios reales y cobertura por tipo de aviso:** confirmar quién recibe cada aviso al celular (por defecto: Sergio para faltantes a 10 días y ventanas oficiales sin fecha; Miguel para resultados/seguimientos diagnósticos; Sierra para recordatorios operativos) y en qué medio/número verificado.
-3. **Consentimiento verificable y política operativa:** confirmar si el opt-in/opt-out se registra desde la pantalla del usuario autenticado o exige doble confirmación por el propio canal, además de ventana horaria permitida para avisos.
-4. **Autorización de prueba real y DDL:** autorizar la aplicación en `WC` (con respaldo verificado) de los scripts pendientes (TB07 y TB09) y la prueba real acotada cuando el proveedor esté definido.
+1. **Proveedor / canal al celular:** **RESUELTO (03/12/2026)** → **Notificación Push en el celular desde la web** (Web Push RFC 8291/8292, sin costo de mensajería).
+2. **Destinatarios reales y cobertura por tipo de aviso:** Sergio (faltantes a 10 días y ventanas oficiales sin fecha); Miguel (diagnósticos); Sierra (recordatorios operativos).
+3. **Consentimiento verificable:** opt-in/opt-out directo desde la sesión del usuario en el Tablero («Activar avisos en este celular» / «Avisos en celular: Activos»).
+4. **Autorización específica pendiente para ejecutar el piloto real (TB09 sigue abierta `[ ]`):**
+   - Aplicar DDL TB09 (`ganaderia_tablero_notificaciones_20261202.py --aplicar`) en `WC` (TB07 queda fuera de este encargo).
+   - Generar claves VAPID fuera de Git (`%LOCALAPPDATA%\LaHerencia\webpush_vapid.json`).
+   - Preparar el único aviso sintético (`ganaderia_piloto_webpush_tb09.py --preparar`) y abrir acceso HTTPS hacia el frontend (puerto 3000) para confirmar recepción real en el teléfono.
+
+### 14.4 Preparación del piloto de punta a punta para el celular (03/12/2026)
+- **Acceso HTTPS desde el celular (mismo origen):** `frontend/next.config.mjs` reescribe `/api/:path*` hacia `http://127.0.0.1:8000/api/:path*` y `frontend/src/services/apiClient.ts` usa origen relativo `""` cuando el navegador accede desde un host remoto (no loopback). Así un único túnel HTTPS apuntando al puerto 3000 sirve frontend + API sin Mixed Content, sin abrir CORS y preservando la cookie de sesión en Android e iPhone. `manifest.json` (con ícono `icon-192.svg`) y `appleWebApp` en `layout.tsx` habilitan instalación PWA en iOS/Android.
+- **Claves VAPID fuera de Git:** `webpush.config_vapid()` lee variables `LAHERENCIA_VAPID_*` o el archivo local `%LOCALAPPDATA%\LaHerencia\webpush_vapid.json` (creado con `python -m scripts.ganaderia_piloto_webpush_tb09 --generar-claves`, nunca en Git ni logs).
+- **Proceso normal de despacho (sin endpoint de diagnóstico):** `notificaciones.ciclo_despacho_push()` lee los avisos vigentes de `tablero.tablero(...)`, despacha por `AdaptadorWebPush` con consentimiento verificable y deduplicación, y reintenta `reintento_pendiente` tras backoff. Montado en `backend/src/main.py` (`_arrancar_despachador_push_sanidad`, activo solo si existen claves VAPID y `LA_HERENCIA_SIN_PLANIFICADOR != "1"`).
+- **Confirmación real vs. respuesta del proveedor:** una respuesta HTTP 201 del servidor push deja el estado en `enviado`, **no** en `entregado`; TB09 solo se cierra cuando Sergio confirme que el aviso llegó a su teléfono, que al tocarlo abrió `/ganaderia/sanidad/tablero`, que un reintento no lo duplicó y que tras revocar o fallar el aviso sigue visible en el tablero.
+- **Plan de respaldo y reversión en `WC` (cuando Sergio autorice):**
+  - *Respaldo:* `ganaderia_tablero_notificaciones_20261202.py --aplicar` ejecuta `_backup()` (`BACKUP DATABASE [WC] ... WITH CHECKSUM` + `RESTORE VERIFYONLY`) antes de crear las 4 tablas aditivas (`GanNotificacionConsentimiento`, `GanNotificacionEnvio`, `GanNotificacionIntento`, `GanNotificacionSuscripcionPush`). Cero filas existentes modificadas; TB07 no se toca.
+  - *Reversión:* `--limpiar` en `ganaderia_piloto_webpush_tb09.py` anula el aviso sintético; `--revertir` en el script DDL elimina las 4 tablas TB09 en orden inverso de FKs si no hay datos operativos (o congelar/restaurar `.bak` con autorización).
 
 ---
 

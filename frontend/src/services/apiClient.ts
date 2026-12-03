@@ -15,8 +15,18 @@ import { QueryClient } from "@tanstack/react-query";
 // no está seteada o alguien la vuelve a poner en "localhost", este fallback
 // evita que el sistema entero se sienta colgado.
 const configurado = process.env.NEXT_PUBLIC_API_BASE_URL;
+const esOrigenRemoto =
+  typeof window !== "undefined" &&
+  window.location.hostname !== "127.0.0.1" &&
+  window.location.hostname !== "localhost";
+// En acceso remoto (p. ej. celular vía HTTPS) usa mismo origen `/api/*` (rewrites de Next.js)
+// para evitar Mixed Content y conservar cookies de sesión sin abrir CORS.
 export const API_BASE_URL =
-  configurado && !configurado.includes("localhost") ? configurado : "http://127.0.0.1:8000";
+  configurado && !configurado.includes("localhost")
+    ? configurado
+    : esOrigenRemoto
+      ? ""
+      : "http://127.0.0.1:8000";
 
 export class ApiError extends Error {
   status: number;

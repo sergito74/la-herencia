@@ -13,6 +13,11 @@ export const metadata: Metadata = {
   title: "La Herencia",
   description: "Sistema La Herencia",
   manifest: "/manifest.json",
+  appleWebApp: {
+    capable: true,
+    title: "La Herencia",
+    statusBarStyle: "default",
+  },
 };
 
 export default function RootLayout({

@@ -12,6 +12,7 @@ import json
 import os
 import struct
 import time
+from pathlib import Path
 from urllib.parse import urlparse
 
 import httpx
@@ -23,6 +24,16 @@ from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 ENV_VAPID_PUBLIC = "LAHERENCIA_VAPID_PUBLIC_KEY"
 ENV_VAPID_PRIVATE = "LAHERENCIA_VAPID_PRIVATE_KEY"
 ENV_VAPID_SUBJECT = "LAHERENCIA_VAPID_SUBJECT"
+ENV_VAPID_FILE = "LAHERENCIA_VAPID_FILE"
+
+
+def ruta_archivo_vapid() -> Path:
+    """Ruta local fuera de Git donde se pueden guardar las claves VAPID del servidor."""
+    custom = (os.environ.get(ENV_VAPID_FILE) or "").strip()
+    if custom:
+        return Path(custom)
+    base = os.environ.get("LOCALAPPDATA") or str(Path.home())
+    return Path(base) / "LaHerencia" / "webpush_vapid.json"
 
 
 def _b64u_encode(data: bytes) -> str:
@@ -36,13 +47,41 @@ def _b64u_decode(texto: str) -> bytes:
 
 
 def config_vapid() -> dict | None:
-    """Devuelve la configuración VAPID desde entorno, o None si aún no está configurada."""
+    """Devuelve la configuración VAPID desde entorno o archivo local fuera de Git, o None si falta."""
     pub = (os.environ.get(ENV_VAPID_PUBLIC) or "").strip()
     priv = (os.environ.get(ENV_VAPID_PRIVATE) or "").strip()
     subj = (os.environ.get(ENV_VAPID_SUBJECT) or "mailto:admin@laherencia.local").strip()
-    if not pub or not priv:
-        return None
-    return {"publicKey": pub, "privateKey": priv, "subject": subj}
+    if pub and priv:
+        return {"publicKey": pub, "privateKey": priv, "subject": subj}
+
+    ruta = ruta_archivo_vapid()
+    if ruta.is_file():
+        try:
+            data = json.loads(ruta.read_text(encoding="utf-8"))
+            f_pub = (data.get("publicKey") or "").strip()
+            f_priv = (data.get("privateKey") or "").strip()
+            f_subj = (data.get("subject") or subj).strip()
+            if f_pub and f_priv:
+                return {"publicKey": f_pub, "privateKey": f_priv, "subject": f_subj}
+        except Exception:
+            return None
+    return None
+
+
+def guardar_claves_vapid_local(
+    *, subject: str = "mailto:admin@laherencia.local", ruta: Path | None = None, forzar: bool = False
+) -> Path:
+    """Genera y guarda claves VAPID en un archivo local fuera de Git (nunca devuelve la clave privada)."""
+    destino = ruta or ruta_archivo_vapid()
+    if destino.exists() and not forzar:
+        return destino
+    pub, priv = generar_claves_vapid()
+    destino.parent.mkdir(parents=True, exist_ok=True)
+    destino.write_text(
+        json.dumps({"publicKey": pub, "privateKey": priv, "subject": subject}, indent=2),
+        encoding="utf-8",
+    )
+    return destino
 
 
 def generar_claves_vapid() -> tuple[str, str]:
