@@ -18,6 +18,18 @@ Documento actualizado el 03/12/2026 sobre la rama `feat/053-plan-2027-vista-prev
 7. **Dosis, esquemas y catálogo `GanProductoSanitario`:** revisados con el agente Veterinario contra prospectos oficiales y compras reales 2024–2026; queda **«A confirmar»** donde falte identificar producto, haya conflicto de fuentes o haga falta decisión clínica.
 8. **Vacunador 2027:** ambas opciones seleccionables en cada campaña oficial (**FUNDEBO** / **Vacunador privado acreditado**, Res. SENASA 201/2026 + Disp. 27/2026). No queda como pendiente abierto.
 
+### Decisiones adicionales aprobadas por Sergio tras la revisión del Veterinario (03/12/2026)
+
+9. **Aftosa 2ª campaña (noviembre) y recategorización SIGSA — Aprobada:** recategorizar destetados (12–15m) a `Novillitos` (`Id=4`) y `Terneras 15 meses` (`Id=3`) antes de noviembre (salen de 2ª campaña) y dejar los terneros/as al pie (1–4m) sujetos al criterio SIGSA / vacunador.
+10. **Categorías de vaquillonas — Aprobada:** usar `Vaquillonas 2 dientes` (`Id=6`) para servicio/tacto y pasarlas a `Vaquillonas preñadas` (`Id=7`) post-tacto; dejar `Vaquillonas 1-2` (`Id=5`) exclusivamente para venta.
+11. **Los 4 ajustes de calendario clínico — Aprobados:**
+    - **Brucelosis Cepa 19:** pasada única en **marzo** (toda la camada jul–oct tiene 5–8 meses).
+    - **Diarrea neonatal:** vaquillonas preñadas en **mayo (1ª)** y **junio (2ª)**; vacas preñadas refuerzo en **junio**.
+    - **Clostridiales + Respiratorias al pie:** separadas formalmente en **noviembre (1ª)** y **diciembre (2ª)**.
+    - **Reproductivas pre-servicio (ago–sep):** **2 dosis** en vaquillonas de 1er servicio (ago + sep), 1 dosis refuerzo en vacas (sep) y **sumar Toros (`Id=14`)**.
+12. **Estándar de marcas y dosis — Aprobado:** adoptar las compras reales recientes como estándar (`Cobrexilin Plus`, `Ivermectina 1%` por peso + HPG descartando `L.A. 3,15%`, `Ricobendazol` por peso, `Biopoligen HS`, `Bioclostrigen J5`, `Bioabortogen H`, `Rotatec J5`, `Bio-Carbogen 2`, `Cacique Pasta`); mantener **«A confirmar»** únicamente `Sales Minerales` (`60 g/día = 1,8 kg/mes`, marca/formulación) y la carencia de inyectables del pack `Dispocel`.
+13. **Vínculo técnico del catálogo sanitario con Compras — Aprobado:** habilitar **catálogo sanitario propio** (nombre, unidad, dosis, carencia) vinculado a los rubros de Compras (*Vacunas*, *Productos veterinarios*, *Inseminación*) sin mezclar con el catálogo agrícola (`vw_ProductosBase`).
+
 ---
 
 ## 2. Cierre de las 6 equivalencias de categorías contra `dbo.GanCategoria` (`WC`)
@@ -66,17 +78,19 @@ Documento actualizado el 03/12/2026 sobre la rama `feat/053-plan-2027-vista-prev
 
 *29 ítems de plantilla base → **36 borradores mensuales** en v1 (IATF solo vaquillonas) o **37 borradores** en v2 (IATF vaquillonas + vacas).*
 
-### Enero, Febrero y Marzo 2027
+### Enero y Febrero 2027
 - Sin aplicaciones programadas en la plantilla base.
-- *Recomendación clínica del Veterinario:* en **marzo** realizar recuento/recategorización previa a la 1ª campaña y evaluar **pasada única de Brucelosis Cepa 19** (toda la camada nacida jul–oct tiene 5–8 meses en marzo) y refuerzo pre-destete (15–21 días antes del destete de abril).
 
-### Abril 2027 *(9 borradores)*
-- **Aftosa 1ª campaña** — *Todo el rodeo (`Id=1..14`)* · **«Por ubicar»** · `2 ml IM profunda (1 dosis)` · Vacunador: **FUNDEBO / Vacunador privado acreditado**.
-- **Brucelosis Cepa 19** — *`Terneras` (`Id=1`, 3–8 meses, única de por vida)* · **«Por ubicar»** · `2 ml SC (1 dosis)` · Vacunador: **FUNDEBO / Vacunador privado acreditado** · *Evaluar pasada única en marzo.*
-- **Destete + ID electrónica + SIGSA** — *`Terneros` (`Id=2`)* y *`Terneras` (`Id=1`)* (cohorte 6–9m, antes del 1er movimiento) · Refuerzo `1d Neumonía + 1d Clostridiales` (**marca a confirmar**).
+### Marzo 2027 *(1 borrador — Decisión #11)*
+- **Brucelosis Cepa 19 (pasada única)** — *`Terneras` (`Id=1`, 5–8 meses en marzo, única de por vida)* · **«Por ubicar»** hasta confirmar fecha operativa · `2 ml SC (1 dosis)` · Vacunador: **FUNDEBO / Vacunador privado acreditado**.
+- *Manejo previo a 1ª campaña:* recuento/recategorización previa a abril y evaluar adelanto del refuerzo pre-destete (15–21 días antes del destete).
+
+### Abril 2027 *(8 borradores)*
+- **Aftosa 1ª campaña** — *Todo el rodeo (`Id=1..14`)* · **«Por ubicar»** · `2 ml IM profunda (1 dosis · Bioaftogen / oficial)` · Vacunador: **FUNDEBO / Vacunador privado acreditado**.
+- **Destete + ID electrónica + SIGSA** — *`Terneros` (`Id=2`)* y *`Terneras` (`Id=1`)* (cohorte 6–9m, antes del 1er movimiento) · Refuerzo `1d Biopoligen HS + 1d Bioclostrigen J5`.
 - **Tacto diagnóstico** — *`Vacas` (`Id=11`)* y *`Vaquillonas 2 dientes` (`Id=6`, destino servicio; excluye `Vaq 1-2` venta `Id=5`)* · Ventana abr–may; preñadas pasan a `Id=12` / `Id=7`.
 - **Sangrado de mantenimiento** — *`Vacas` (`Id=11`)* · Muestreo trazable TB07 (estatus libre).
-- **Cobre inyectable** — *`Vacas` (`Id=11`)* y *`Vaquillonas preñadas` (`Id=7`, excluye venta)* · **A confirmar** (`Cobrexilin Plus` 4–5 ml, carencia 0d vs `Glypondin` 3–4 ml, carencia 30d).
+- **Cobre inyectable** — *`Vacas` (`Id=11`, 5 ml)* y *`Vaquillonas preñadas` (`Id=7`, 4 ml; excluye venta)* · Estándar aprobado: `Cobrexilin Plus` (carencia 0 días).
 
 ### Mayo 2027 *(1 borrador)*
 - **Preparto · Diarrea neonatal (1ª dosis, 60d preparto)** — *`Vaquillonas preñadas` (`Id=7`, primíparas; excluye venta)* · `3 ml SC/IM` (`Rotatec J5`, **marca y adelanto a mayo a confirmar** para cubrir parición desde julio).
@@ -125,14 +139,8 @@ Documento actualizado el 03/12/2026 sobre la rama `feat/053-plan-2027-vista-prev
 
 ---
 
-## 6. Lista corta de decisiones que aún requieren aprobación de Sergio
+## 6. Pendientes remanentes (resueltos los 5 puntos de decisión el 03/12/2026)
 
-1. **Aftosa 2ª campaña (noviembre) y recategorización SIGSA:** confirmar recategorización previa de destetados (12–15m → `Novillitos` `Id=4` y `Terneras 15m` `Id=3`) y definir con el vacunador/SIGSA el corte para terneros/as al pie nacidos jul–oct (1–4m).
-2. **Categorías de Vaquillonas en `WC`:** confirmar `Id=6` (`Vaquillonas 2 dientes`) para servicio en octubre (o `Id=3`/`Id=5` si entoran a 15m) y pase post-tacto a `Id=7` (`Vaquillonas preñadas`).
-3. **Ajustes de calendario clínico recomendados por el Veterinario:**
-   - Brucelosis Cepa 19: ¿pasada única en **marzo** (toda la camada entre 5 y 8m) o doble tanda nov + abr?
-   - Diarrea neonatal: ¿adelantar 1ª dosis de vaquillonas preñadas a **mayo** (2ª + vacas en junio)?
-   - Clostridiales + Respiratorias al pie: ¿separar formalmente **noviembre (1ª)** y **diciembre (2ª)**?
-   - Reproductivas (ago–sep): ¿confirmar **2 dosis** en vaquillonas de 1er servicio y sumar **Toros (`Id=14`)**?
-4. **Cierre de productos/marcas y carencias en conflicto (ver catálogo propuesto):** elegir `Cobrexilin Plus` vs `Glypondin`; estandarizar `Ivermectina 1%` (35d) descartando `L.A. 3,15%` (122d); definir `Ricobendazol` `10%` vs `15%`; confirmar marcas de referencia para Neumonía, Clostridiales, Carbunclo y Diarrea; definir marca y unidad de `Sales Minerales` (`60 g/día = 1,8 kg/mes`); y verificar carencia de inyectables del pack `Dispocel`.
-5. **Vínculo técnico de `GanProductoSanitario` con Compras (`WC`):** hoy `vw_ProductosBase` solo contiene insumos agrícolas (`0/16` veterinarios) y `Det_Compras` carga sanidad con `IdFormulado = 0`. Definir si se dan de alta los 16 artículos en el catálogo base de Compras o si se habilita catálogo sanitario propio vinculado a rubros de Compras.
+1. **Calendario oficial 2027 de Bolívar (externo):** completar las fechas de las 4 campañas oficiales hoy en «Por ubicar» apenas SENASA/FUNDEBO publiquen las ventanas 2027, y confirmar con el vacunador/SIGSA el corte de terneros al pie (1–4m) en 2ª campaña.
+2. **Dos datos puntuales «A confirmar» en el catálogo:** marca/formulación de `Sales Minerales` (`60 g/día = 1,8 kg/mes`, magnesiada) y carencia de inyectables hormonales del pack `Dispocel` (más marbete local de carencia en `Bio-Carbogen 2`, `Ricobendazol` y `Dectomax` al momento de cargar el frasco).
+3. **Autorización de próximo tramo (implementación en `WC`):** adaptar `GanProductoSanitario` a catálogo sanitario propio vinculado a rubros de Compras (Decisión #13, con respaldo verificado) y, cuando Sergio lo disponga, dar de alta el catálogo y publicar la plantilla 2027 en `WC`.

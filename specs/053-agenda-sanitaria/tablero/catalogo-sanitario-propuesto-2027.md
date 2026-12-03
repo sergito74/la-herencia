@@ -11,9 +11,8 @@ Documento preparado el 03/12/2026 en la rama `feat/053-plan-2027-vista-previa` c
   - `2047893466` (*Vacunas*)
   - `2047893453` (*Productos veterinarios*)
   - `639489777` (*Inseminación*)
-- **Impacto antes de dar de alta:** `sanidad.guardar_producto` valida hoy `catalogo.existe_producto(id_producto)` contra `vw_ProductosBase`. Antes de cargar `GanProductoSanitario` en `WC`, Sergio debe definir si:
-  - **Opción A:** dar de alta los artículos sanitarios en el catálogo maestro detrás de `vw_ProductosBase`, o
-  - **Opción B:** permitir catálogo sanitario propio en `GanProductoSanitario` con nombre y vínculo opcional a `IdRubro`/artículo de Compras.
+- **Decisión aprobada por Sergio (03/12/2026 · Decisión #13):** **Opción B** — habilitar **catálogo sanitario propio** (nombre, unidad, dosis, carencia) vinculado a los rubros de Compras (*Vacunas*, *Productos veterinarios*, *Inseminación*), sin mezclar ni contaminar el catálogo agrícola (`vw_ProductosBase`).
+- **Estándar de marcas aprobado (Decisión #12):** adoptar las compras reales recientes (`Cobrexilin Plus`, `Ivermectina 1%` por peso + HPG descartando `L.A. 3,15%`, `Ricobendazol` por peso, `Biopoligen HS`, `Bioclostrigen J5`, `Bioabortogen H`, `Rotatec J5`, `Bio-Carbogen 2`, `Cacique Pasta`); dejar en **«A confirmar»** `Sales Minerales` (`60 g/día = 1,8 kg/mes`) y la carencia de inyectables del pack `Dispocel` (más verificación de marbete local en frasco al cargar `Bio-Carbogen 2`, `Ricobendazol` y `Dectomax`).
 
 ---
 

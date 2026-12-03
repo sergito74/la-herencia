@@ -95,19 +95,19 @@ def _items_plan_2027(*, incluir_iatf_vacas: bool = False) -> list[dict]:
         {
             "claveActividad": "brucelosis_cepa19_terneras",
             "actividad": "Brucelosis Cepa 19",
-            "titulo": "Brucelosis Cepa 19 · Terneras 3-8 meses",
+            "titulo": "Brucelosis Cepa 19 · Terneras 3-8 meses (pasada única marzo)",
             "tipoRecorrido": "campania",
             "idCategoria": 1,  # Terneras
-            "mesDesde": 4,
-            "mesHasta": 4,
+            "mesDesde": 3,
+            "mesHasta": 3,
             "diaTentativo": None,
             "certezaInicial": "tentativo",
             "responsable": "FUNDEBO / Vacunador privado acreditado",
             "dosisClinica": "2 ml SC (1 dosis única de por vida · Cepa 19)",
-            "fechaClinicaEstado": "Por ubicar (evaluar marzo)",
-            "fuentePlan": "SENASA Programa Brucelosis + Res. 936/2025 + Decisión #2 Sergio",
+            "fechaClinicaEstado": "Por ubicar (pasada única marzo)",
+            "fuentePlan": "SENASA Programa Brucelosis + Res. 936/2025 + Decisiones #2 y #11 Sergio",
             "estadoConsenso": "pendiente_oficial",
-            "nota": "Elegibilidad: hembras 3-8m, única de por vida (excluye >8m y adultas) | Vacunador: FUNDEBO / Vacunador privado acreditado",
+            "nota": "Elegibilidad: hembras 3-8m (5-8m en marzo), única de por vida (excluye >8m y adultas) | Vacunador: FUNDEBO / Vacunador privado acreditado",
         },
         {
             "claveActividad": "destete_terneros_m",
@@ -679,8 +679,8 @@ def test_vista_previa_final_plan_2027_aislada(localdb_plan2027):
     assert total_creados == 36
     assert len(creados_por_mes[1]) == 0
     assert len(creados_por_mes[2]) == 0
-    assert len(creados_por_mes[3]) == 0
-    assert len(creados_por_mes[4]) == 9   # Aftosa 1ª, Brucelosis, Destete M/H, Tacto V/Vaq, Sangrado, Cobre V/Vaq
+    assert len(creados_por_mes[3]) == 1   # Brucelosis Cepa 19 pasada única marzo (Decisión #11)
+    assert len(creados_por_mes[4]) == 8   # Aftosa 1ª, Destete M/H, Tacto V/Vaq, Sangrado, Cobre V/Vaq
     assert len(creados_por_mes[5]) == 1   # Preparto Diarrea 1ª Vaq
     assert len(creados_por_mes[6]) == 8   # Preparto Diarrea 2ª Vaq + Vacas, Rev Toros/Toritos, Antiparasit M/H, Sales V/Vaq
     assert len(creados_por_mes[7]) == 2   # Sales V/Vaq
