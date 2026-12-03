@@ -204,3 +204,23 @@ Ensayo ejecutado en instancia privada desechable `LaHerencia053Carga2027` (elimi
   - 2ª corrida inmediata (repetición): `creados = 0`, `omitidos = 1` (**0 duplicados**).
   - Estado final en `WC`: `GanTarea activas = 1`, `GanJornada activas = 1`, `GanPlantillaGeneracion = 1`; visible en Agenda 2027 y en «Por ubicar» del Tablero 2027.
 - **Pendientes siguientes (sin ejecutar aún):** generar **Abril 2027** (8 borradores operativos) y los meses restantes cuando Sergio lo disponga; crear el rubro exacto `Sanidad animal` (TEC-017) en `WC.dbo.Rubros` antes de registrar la primera aplicación con descuento de stock propio; completar los 8 pendientes del plan a medida que salgan las fechas oficiales 2027 de Bolívar y los marbetes/marca de los insumos.
+
+---
+
+## 8. Alta de rubro «Sanidad animal» y generación completa del calendario 2027 en `WC` (03/12/2026)
+
+**Autorización de Sergio (03/12/2026):** autorizó avanzar con los próximos pasos.
+
+- **Respaldo verificado previo (`CHECKSUM` + `RESTORE VERIFYONLY`):**
+  - `C:\Program Files\Microsoft SQL Server\MSSQL17.SQLEXPRESS\MSSQL\Backup\WC_pre_ganaderia_052_20261203_153916.bak`
+- **Rubro exacto «Sanidad animal» (TEC-017):**
+  - Creado en `WC.dbo.Rubros`: `IdRubro = 2047896509`, `Rubro = 'Sanidad animal'`, `Clasificacion = 'Costos'`, `IdClasifCostoCultivo = 5` (misma clasificación que `Vacunas`, `Productos Veterinarios`, `Inseminacion` y `Aranceles Vacunacion`).
+  - Verificado mediante `sanidad._rubro_baja_sanitaria() == 2047896509` (fila única exacta).
+- **Generación completa de los meses 1..12 de 2027 en `WC`:**
+  - **1ª corrida:** `35` borradores nuevos (Abr=8, May=1, Jun=8, Jul=2, Ago=3, Sep=3, Oct=1, Nov=7, Dic=2) + `1` omitido (Marzo 2027 ya existente) → **36 borradores totales** (coincidencia exacta con `vista-previa-plan-2027.md`).
+  - **2ª corrida inmediata (meses 1..12):** `0` creados, `36` omitidos (**0 duplicados**).
+  - **Estado final en `WC`:** `GanTarea activas = 36` (`36/36` en `prevista`), `GanJornada activas = 36` (`36/36` en `planificada`), `GanPlantillaGeneracion = 36`, `GanNotificacionEnvio activas = 0` (0 envíos push no solicitados).
+  - **Tablero 2027 en vivo:** `13` filas en la banda anual con fechas tentativas (abr–dic) y `4` campañas oficiales en **«Por ubicar»** (`Brucelosis Cepa 19`, `Aftosa 1ª`, `Aftosa 2ª`, `Carbunclo anual`).
+- **Pendientes que quedan abiertos (dependen de datos externos / compras reales, no se inventan):**
+  - **4 campañas oficiales Bolívar 2027 («Por ubicar»):** cargar ventanas oficiales y actas cuando SENASA / MDA PBA / FUNDEBO publiquen el calendario 2027.
+  - **4 insumos con puntos «A confirmar»:** `Sales Minerales invernales` (marca, formulación y rubro antes de junio 2027), `Ricobendazol inyectable` (concentración 15 % vs. 10 % y carencia en marbete antes de noviembre 2027), `Carbunclo Bio-Carbogen 2` (carencia en marbete al ingresar frasco) y `Kit Dispocel` (carencia de inyectables hormonales antes de octubre 2027).
