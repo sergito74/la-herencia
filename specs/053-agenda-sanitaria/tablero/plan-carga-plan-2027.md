@@ -100,3 +100,88 @@ Ensayo ejecutado en instancia privada desechable `LaHerencia053Carga2027` (elimi
   - Respaldo verificado: `C:\Program Files\Microsoft SQL Server\MSSQL17.SQLEXPRESS\MSSQL\Backup\WC_pre_ganaderia_052_20261203_144434.bak`
   - Resultado: `16` productos creados, `15` vínculos creados, `IdPlantilla = 1` (`Version = 1`, `Estado = 'borrador'`, `29` ítems).
 - **Verificación posterior (solo lectura):** re-simulación devolvió `0` a crear, `16` productos / `15` vínculos / `1` plantilla a reutilizar y `0` conflictos; `GanPlantillaGeneracion = 0` y `GanTarea activas = 0`. Paso 3 (publicación) sigue pendiente de autorización posterior.
+
+---
+
+## 6. Verificación previa y preparación del Paso 3 (03/12/2026 · desde `37cec32`)
+
+**Sin escrituras en `WC`, sin merge a `main`, sin despliegue, sin publicar plantilla y sin generar tareas reales.**
+
+### 6.1 Comprobación solo lectura en `WC`
+
+- **Plantilla v1 (`IdPlantilla = 1`):** sigue en `Estado = 'borrador'` (`Version = 1`, `Nombre = 'Plan Sanitario 2027 · La Herencia'`, `IdEstablecimiento = 1`, `FechaAlta = 2026-12-03 14:44:36`).
+- **Coincidencia exacta contra lo aprobado:**
+  - **29 ítems** en `GanPlantillaItem`: `0` faltantes, `0` sobrantes, `0` diferencias campo por campo.
+  - **16 productos** (`IdProducto 1001..1016`) en `GanProductoSanitario` + `GanProductoSanitarioCatalogo` (`sanidad.productos() = 16`): `0` diferencias campo por campo.
+  - **15 vínculos** en `GanProductoSanitarioRubro` (`Vacunas` 7, `Productos Veterinarios` 5, `Inseminacion` 3): `0` diferencias campo por campo.
+- **Ajustes manuales posteriores a la carga:** `0` productos con `AjustadoManual = 1` y `0` cambios manuales detectados en ítems/productos al momento de la verificación. Cualquier ajuste manual posterior se preserva automáticamente (ni `publicar_version` ni `generar_mes` ni una recarga sobreescriben cambios manuales).
+- **Estado operativo:** `GanPlantillaGeneracion = 0`, `GanTarea activas = 0` (1 histórica anulada del piloto Web Push TB09), `GanJornada activas = 0`, `GanFrasco activos = 0`, `GanCampaniaOficial = 0`, `conflictos = 0`.
+- **Nota operativa previa a ejecutar aplicaciones con stock (fuera de los 8 pendientes del plan):** en `WC.dbo.Rubros` aún no existe el rubro exacto `Sanidad animal` (TEC-017). No impide publicar la plantilla ni generar borradores; será requerido recién al registrar una aplicación que descuente stock propio.
+
+### 6.2 Clasificación de los 8 pendientes registrados
+
+**Ninguno de los 8 pendientes impide publicar v1 ni generar borradores mensuales** (`generar_mes` los preserva en estado `prevista` con la marca «A confirmar» o en «Por ubicar» sin inventar fechas).
+
+**Bloquean ejecutar o cerrar la actividad real cuando llegue su mes (6):**
+1. **Brucelosis Cepa 19 · Terneras 3-8 meses (`brucelosis_cepa19_terneras`, marzo):** sin calendario oficial 2027 de Bolívar. Puede quedar **«Por ubicar»** al generar; impide programar fecha oficial y cerrar la campaña con acta hasta publicar la ventana oficial y registrar el acta.
+2. **Aftosa 1ª campaña (`aftosa_1a_general`, abril):** ídem, queda **«Por ubicar»**; impide cerrar con acta hasta contar con ventana oficial 2027 y acta.
+3. **Aftosa 2ª campaña (`aftosa_2a_terneros_as`, noviembre):** ídem, queda **«Por ubicar»**; impide cerrar con acta hasta ventana oficial y acta.
+4. **Carbunclo anual obligatorio > 8 meses (`carbunclo_anual_gt8m`, noviembre):** ídem, queda **«Por ubicar»**; impide cerrar con acta hasta ventana oficial / acta digital MDA PBA.
+5. **Sales Minerales invernales (`IdProducto = 1009`, junio–agosto):** sin marca identificada, sin compras 2023–2026 y sin rubro de Compras. Puede quedar **«A confirmar»** al generar; impide comprar/cargar stock real y ejecutar la suplementación a partir de junio hasta definir producto y rubro.
+6. **Ricobendazol inyectable por peso (`IdProducto = 1011`, noviembre):** falta confirmar concentración (15 % vs. 10 %) y carencia en el marbete del frasco. Puede quedar **«A confirmar»** al generar; impide dosificar y ejecutar con seguridad clínica en noviembre hasta recibir el frasco real.
+
+**Pueden quedar «A confirmar» sin impedir generar ni registrar la actividad (2 — generan alerta TEC-030 hasta confirmar marbete):**
+7. **Carbunclo `Bio-Carbogen 2` (`IdProducto = 1002`, noviembre):** confirmar carencia en el marbete del frasco al dar de alta stock (biológico vivo Sterne).
+8. **Kit inseminación `Pack Dispocel Monouso 0,6 g` (`IdProducto = 1014`, octubre):** confirmar carencia de inyectables hormonales del pack ante eventual descarte a faena.
+
+### 6.3 Verificación de integración contra `origin/main` (worktree aislado)
+
+- **Ensayo en worktree aislado** (`origin/main` en `dd8e366` + `git merge --no-commit --no-ff feat/053-plan-2027-vista-previa`, eliminado al finalizar): **0 conflictos** (`10` archivos: `backend/` y `specs/053-agenda-sanitaria/`, `0` cambios en `frontend/`).
+- **Pruebas focalizadas sin ODBC (catálogo, plan sanitario, plantilla, tablero, agenda y permisos):**
+  - `pytest tests/ganaderia/test_api_sanidad.py tests/ganaderia/test_plan_sanitario.py tests/ganaderia/test_plantilla.py tests/ganaderia/test_tablero.py tests/ganaderia/test_agenda.py tests/ganaderia/test_api_agenda.py tests/ganaderia/test_tb10_permisos_y_cierre.py -q` → **118 aprobadas, 0 fallos** (`8.64 s`).
+- **Pruebas focalizadas LocalDB (catálogo propio, carga idempotente y TB06 plantilla/generación/arrastre):**
+  - `RUN_LOCALDB_CARGA2027=1 RUN_LOCALDB_TB06=1 pytest tests/ganaderia/test_carga_plan_2027_localdb.py tests/ganaderia/test_plantilla_localdb.py -v` → **8/8 aprobadas, 0 fallos** (`14.76 s`).
+
+### 6.4 Ensayo en LocalDB de publicación y mes inicial (`LaHerencia053Paso3Ensayo`, eliminada al cerrar)
+
+1. **Resguardo en borrador:** antes de publicar, `plantilla.generar_mes(1, 2027, 3, "sergio")` falló como corresponde (*«No hay una plantilla publicada para ese establecimiento»*).
+2. **Publicación v1:** `plantilla.publicar_version(1, "sergio")` pasó a `Estado = 'publicada'`; repetirla resultó idempotente y no generó tareas por sí sola.
+3. **Generación de Marzo 2027 (primer mes cronológico con actividad; enero y febrero tienen 0):**
+   - **1ª corrida:** creó **1 borrador** (`IdTarea = 1`, `IdJornada = 1`, estado `prevista` / `planificada`): `Brucelosis Cepa 19 · Terneras 3-8 meses (pasada única marzo)` (`Terneras`, sin fecha inventada, proyectado en **«Por ubicar»**).
+   - **2ª corrida (repetición inmediata) y 3ª corrida posterior:** `creados = 0`, `omitidos = 1` (**0 duplicados**).
+4. **Generación de Abril 2027 (primer mes operativo con fechas tentativas):**
+   - **1ª corrida:** creó **8 borradores** (`IdTarea = 2..9`, `IdJornada = 2..9`, todos en `prevista` / `planificada`):
+     - `Aftosa 1ª campaña (rodeo general)` (campaña, «Por ubicar», `FUNDEBO / Vacunador privado acreditado`)
+     - `Destete + ID electrónica + SIGSA · Terneros` (`Terneros`, `15/04/2027`)
+     - `Destete + ID electrónica + SIGSA · Terneras` (`Terneras`, `15/04/2027`)
+     - `Tacto diagnóstico · Vacas` (`Vacas`, `20/04/2027`)
+     - `Tacto diagnóstico · Vaquillonas servicio` (`Vaquillonas 2 dientes`, `20/04/2027`)
+     - `Sangrado mantenimiento estatus libre · Vacas` (`Vacas`, `20/04/2027`)
+     - `Cobre inyectable · Vacas` (`Vacas`, `20/04/2027`)
+     - `Cobre inyectable · Vaquillonas servicio` (`Vaquillonas preñadas`, `20/04/2027`)
+   - **2ª corrida (repetición inmediata):** `creados = 0`, `omitidos = 8` (**0 duplicados**).
+   - **Proyección en Tablero (`hoy = 01/04/2027`):** `4` filas en banda anual (`Destete e identificación`, `Sangrado de mantenimiento`, `Suplementación Cobre`, `Tacto`), `7` en «Próximo» y `2` campañas en «Por ubicar» (`Brucelosis Cepa 19`, `Aftosa 1ª campaña`).
+
+### 6.5 Plan de ejecución del Paso 3 en 3 operaciones separadas (pendiente de aprobación explícita de Sergio)
+
+**Mes inicial propuesto:** **Marzo 2027** (1er mes cronológico del calendario 2027 con actividad; crea exactamente **1 borrador** en «Por ubicar», impacto mínimo para validar el circuito real en `WC`). Como paso siguiente (o conjunto si Sergio prefiere ver la banda anual operativa desde el arranque): **Abril 2027** (8 borradores, 7 con fecha tentativa + Aftosa 1ª en «Por ubicar»).
+
+1. **Operación 3A — Integrar el código a `main` y reiniciar el backend (sin tocar `WC`):**
+   - *Motivo del orden:* `main` (`dd8e366`) aún no tiene el soporte de catálogo sanitario propio en `sanidad.py`; integrarlo primero garantiza que la aplicación lea correctamente los 16 productos propios y sus rubros. No hay cambios en `frontend/`.
+   - *Ejecución:* `git checkout main` → `git merge --no-ff feat/053-plan-2027-vista-previa` → `git push origin main` (si autorizado) → reiniciar el servicio backend en `127.0.0.1:8000`.
+   - *Comprobaciones posteriores:* `GET /api/ganaderia/sanidad/productos` devuelve `16` productos con nombres del catálogo propio y rubros; `GET /api/ganaderia/sanidad/plantillas?idEstablecimiento=1` devuelve `IdPlantilla = 1` en `borrador`; `GET /api/ganaderia/sanidad/tablero?ejercicio=2027` responde `200`; `GanTarea activas = 0`.
+   - *Reversión:* `git revert -m 1 <hash-merge>` (o `git reset --hard dd8e366` si no se pusheó) y reiniciar el backend. No modifica datos ni tablas en `WC`.
+
+2. **Operación 3B — Publicar la plantilla v1 (`IdPlantilla = 1`) en `WC`:**
+   - *Respaldo previo:* tomar respaldo verificado `_backup()` (`BACKUP DATABASE [WC] ... WITH CHECKSUM` + `RESTORE VERIFYONLY`) fuera de Git.
+   - *Ejecución:* `POST /api/ganaderia/sanidad/plantillas/1/publicar` (o `plantilla.publicar_version(1, "sergio")`). Cambia únicamente `Estado` de `'borrador'` a `'publicada'`, conservando ajustes manuales y sin generar tareas.
+   - *Comprobaciones posteriores:* `GanPlantillaSanitaria (IdPlantilla = 1)` muestra `Version = 1, Estado = 'publicada'`; `GanPlantillaItem = 29`; `GanPlantillaGeneracion = 0`; `GanTarea activas = 0`.
+   - *Reversión:* antes de generar tareas (o tras revertir 3C), volver `Estado = 'borrador'` en `dbo.GanPlantillaSanitaria WHERE IdPlantilla = 1` (vuelve a bloquear `generar_mes`), o restaurar el `.bak` verificado tomado antes de 3B.
+
+3. **Operación 3C — Generar tareas reales del mes inicial en `WC` (propuesta: Marzo 2027; opcionalmente Marzo + Abril 2027):**
+   - *Respaldo previo:* respaldo verificado `.bak` tomado inmediatamente antes de 3C (o reutilizar el de 3B si corren seguidas sin escrituras intermedias).
+   - *Ejecución:* `POST /api/ganaderia/sanidad/plantillas/generar-mes` con `{"idEstablecimiento": 1, "anio": 2027, "mes": 3}` (y `mes: 4` solo si Sergio aprueba también abril). Los borradores nacen en `prevista` / `planificada`, sujetos a validación clínica y aprobación; no descuentan stock ni crean compras/actas.
+   - *Comprobaciones posteriores:* verificar conteo `creados` (`1` en marzo; `8` en abril) y `omitidos = 0`; ejecutar una **2ª llamada inmediata** al mismo mes confirmando `creados = 0` y `omitidos = 1` (o `8`) (**0 duplicados**); validar proyección en `GET /api/ganaderia/sanidad/tablero?ejercicio=2027` y en la Agenda.
+   - *Reversión:*
+     - *Sin ejecuciones, trabajos, aplicaciones ni actas cargadas:* **restaurar el respaldo `.bak` verificado tomado antes de 3C** (limpia atómicamente `GanPlantillaGeneracion` —cuyo índice único `UX_GanPGen_Unico` no tiene columna `Anulado`— junto con `GanJornadaTarea`, `GanJornada`, `GanTareaEvento` y `GanTarea`, permitiendo regenerar el mes más adelante sin bloqueos). Anular puntualmente vía `agenda.anular_tarea` oculta el borrador pero mantiene el registro en `GanPlantillaGeneracion` para evitar recreaciones accidentales.
+     - *Si ya hubiera operaciones reales registradas:* no restaurar sin autorización explícita de Sergio; anular solo tareas no ejecutadas con motivo auditado.
