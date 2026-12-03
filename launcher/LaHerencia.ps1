@@ -1,4 +1,4 @@
-param([switch]$Stop, [switch]$Watch, [switch]$NoBrowser, [switch]$Dev, [switch]$Reiniciar)
+﻿param([switch]$Stop, [switch]$Watch, [switch]$NoBrowser, [switch]$Dev, [switch]$Reiniciar, [switch]$AutoApagado)
 
 $ErrorActionPreference = 'Stop'
 $Root      = Split-Path -Parent $PSScriptRoot
@@ -21,8 +21,10 @@ $ApiHealth = "http://127.0.0.1:$ApiPort/health"
 $ApiSesion = "http://127.0.0.1:$ApiPort/api/sesion"
 $Splash    = Join-Path $PSScriptRoot 'splash.html'
 
-# Apagado automatico: 10 min sin actividad, o cerrada la ultima pestana
-# (8 s de gracia para recargas; 120 s si el navegador nunca llego a abrirse).
+# Modo residente por defecto (03/12/2026): los servidores quedan activos en segundo
+# plano para atender el acceso HTTPS por Tailscale desde el celular y el despachador
+# de avisos Web Push aunque se cierre el navegador en la PC. Pasar -AutoApagado para
+# restaurar el apagado automatico por inactividad (10 min) o cierre de pestanas.
 $IdleLimitS       = 600
 $CloseGraceS      = 8
 $NeverOpenedGraceS = 120
@@ -311,17 +313,26 @@ if (-not (Wait-Until { Test-Url $WebProbe } 120)) {
     exit 1
 }
 
-# Plazos de apagado desde cero, recien ahora que todo responde.
-Invoke-RestMethod "$ApiSesion/inicio" -Method Post | Out-Null
+if ($AutoApagado) {
+    # Plazos de apagado desde cero, recien ahora que todo responde.
+    Invoke-RestMethod "$ApiSesion/inicio" -Method Post | Out-Null
 
-if (-not ($pids.watcher -and (Get-Process -Id $pids.watcher -ErrorAction SilentlyContinue))) {
-    $w = Start-Process -FilePath 'powershell.exe' `
-        -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', "`"$PSCommandPath`"", '-Watch' `
-        -WindowStyle Hidden -PassThru `
-        -RedirectStandardOutput (Join-Path $RunDir 'watcher.log') `
-        -RedirectStandardError  (Join-Path $RunDir 'watcher.err.log')
-    $pids.watcher = $w.Id
-    $pids | ConvertTo-Json | Set-Content $PidFile
+    if (-not ($pids.watcher -and (Get-Process -Id $pids.watcher -ErrorAction SilentlyContinue))) {
+        $w = Start-Process -FilePath 'powershell.exe' `
+            -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', "`"$PSCommandPath`"", '-Watch' `
+            -WindowStyle Hidden -PassThru `
+            -RedirectStandardOutput (Join-Path $RunDir 'watcher.log') `
+            -RedirectStandardError  (Join-Path $RunDir 'watcher.err.log')
+        $pids.watcher = $w.Id
+        $pids | ConvertTo-Json | Set-Content $PidFile
+    }
+} else {
+    # Modo residente: asegurar que no quede ningun vigilante anterior que apague los servidores.
+    Stop-Watchers
+    if ($pids.watcher) {
+        $pids.watcher = $null
+        $pids | ConvertTo-Json | Set-Content $PidFile
+    }
 }
 
 if ($listo -and -not $NoBrowser) { Start-Process $WebUrl }
