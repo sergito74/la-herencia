@@ -1,152 +1,138 @@
-# Vista previa revisable · Plan Sanitario 2027 (TB06 · borrador aislado)
+# Vista previa final · Plan Sanitario 2027 (TB06 · borrador aislado)
 
-Documento preparado el 03/12/2026 desde `origin/main` (`dd8e366`) sobre la rama `feat/053-plan-2027-vista-previa`. **No publica la plantilla ni importa datos en `WC`.**
+Documento actualizado el 03/12/2026 sobre la rama `feat/053-plan-2027-vista-previa` (base `34dad33`), con **revisión interna del agente Veterinario (`06-livestock-health-specialist`)**, sin contactar a Miguel. **No da de alta productos en `WC`, no publica la plantilla ni genera tareas reales.**
 
-> **Criterio de validación (decisión de Sergio, 03/12/2026):** la validación del Plan Sanitario 2027 es **interna** entre Sergio y el agente **Veterinario**, sin intervención de Miguel por el momento. Todas las dosis, marcas y fechas clínicas sin respaldo definitivo permanecen en **«A confirmar»**.
-
----
-
-## 1. Verificación técnica de la plantilla TB06 en entorno aislado
-
-- **Entorno:** LocalDB privada desechable (`LaHerencia053Plan2027Preview`, eliminada al cerrar; cero escrituras en `WC`).
-- **Plantilla simulada:** 15 actividades base para el año calendario 2027 (`01/01/2027`–`31/12/2027`) cargadas con `plantilla.crear_version` y `plantilla.generar_mes` (meses 1 a 12).
-- **Resultado comprobado:**
-  - Generación mensual idempotente en los 12 meses: **0 duplicados** al repetir `generar_mes` en cada mes.
-  - Proyección en `tablero.tablero(2027, "calendario")`: **11 filas fechadas tentativas** en la banda anual + **4 campañas oficiales sin fecha** en **«Por ubicar»** (Aftosa 1ª, Brucelosis Cepa 19, Aftosa 2ª y Carbunclo anual), hasta que se confirme el calendario oficial 2027 de Bolívar.
-  - Nota técnica detectada al validar TB06: el subtipo válido para IATF en `veterinaria.TIPOS_TRABAJO` es `IATF`, y `GanPlantillaItem.FechaClinicaEstado` admite hasta 40 caracteres (los comentarios largos van en `Nota`).
+- **Catálogo sanitario propuesto (`GanProductoSanitario`):** ver [catalogo-sanitario-propuesto-2027.md](catalogo-sanitario-propuesto-2027.md).
+- **Verificación aislada reproducible:** `backend/tests/ganaderia/test_plan_2027_preview_localdb.py`.
 
 ---
 
-## 2. Vista previa por mes calendario (Enero–Diciembre 2027)
+## 1. Base aplicada: 8 decisiones aprobadas por Sergio (03/12/2026)
 
-> **Fuentes contrastadas:** Excel histórico `Plan Sanitario Valorizado 2026.xlsx` (76 filas totales: 53 cargables de productos/insumos + 23 de servicios/aranceles), decisiones registradas de Sergio (01–03/12/2026), Acta FUNDEBO 00094112 (9/4/2026) y referencia técnica vigente de Argentina (SENASA Res. 711/2025, Disp. 27/2026, Res. 936/2025; MDA PBA; INTA cría Bs. As.).
+1. **Aftosa 2ª campaña (noviembre):** recortada a terneros/terneras (Res. SENASA 711/2025 + Disp. 21/2026 y 27/2026), retirando vaquillonas +15m, novillos y toritos del Excel 2026. *(Ver alerta biológica-SIGSA del Veterinario en §2.2.)*
+2. **Brucelosis Cepa 19:** terneras de **3 a 8 meses**, única dosis de por vida (corrige el error `+8 meses` del Excel 2026); sin RB51/DELTAPGM en adultas por ahora.
+3. **Carbunclo anual:** cobertura obligatoria a **todos los bovinos mayores de 8 meses** (MDA PBA).
+4. **Reproductivas:** trasladadas a **agosto–septiembre** (30–60 días pre-servicio 1/10, pauta INTA cría Bs. As.).
+5. **IATF de octubre:** configurable año a año (vaquillonas de servicio y/o vacas).
+6. **6 categorías del Excel sin coincidencia literal:** mapeadas a categorías existentes en `dbo.GanCategoria` (`WC`) y validadas por el agente Veterinario conservando reglas de elegibilidad.
+7. **Dosis, esquemas y catálogo `GanProductoSanitario`:** revisados con el agente Veterinario contra prospectos oficiales y compras reales 2024–2026; queda **«A confirmar»** donde falte identificar producto, haya conflicto de fuentes o haga falta decisión clínica.
+8. **Vacunador 2027:** ambas opciones seleccionables en cada campaña oficial (**FUNDEBO** / **Vacunador privado acreditado**, Res. SENASA 201/2026 + Disp. 27/2026). No queda como pendiente abierto.
+
+---
+
+## 2. Cierre de las 6 equivalencias de categorías contra `dbo.GanCategoria` (`WC`)
+
+> **Contexto biológico del rodeo:** servicio `1/10–31/12`, parición `jul–oct`, destete `abril`. La **cohorte N−1** (nacida jul–oct del año anterior) tiene 6–9 meses en abril (~190–200 kg), 8–11 meses en junio y **12–15 meses en noviembre (~280–300 kg)**. La **cohorte N** (nacida jul–oct del año en curso, «al pie») tiene **1–4 meses en noviembre (~70–130 kg)** y no existía en abril.
+
+### 2.1 Mapeo con `IdCategoria` y criterio clínico/zootécnico
+
+| Categoría en Excel 2026 | Filas | `IdCategoria` en `WC` | Nombre en `GanCategoria` | Criterio del mapeo y condiciones de elegibilidad que se conservan |
+|---|---:|---:|---|---|
+| **Terneros +6 meses** | 6 | **Abr–Jun:** `2`<br>**Nov:** `4` | `Terneros` (200 kg)<br>`Novillitos` (300 kg) | En abril (destete, 6–9m) y junio (8–11m) son `Terneros` (`Id=2`). En noviembre ya tienen **12–15m**: pasan a `Novillitos` (`Id=4`, `IdCategoriaSiguiente` de `Id=2`) para dosificación por peso (Ricobendazol) y **recategorización obligatoria previa en SIGSA** (Res. 711/2025), quedando excluidos de Aftosa 2ª campaña. |
+| **Terneros -6 meses** | 6 | `2` | `Terneros` (200 kg) | Cohorte al pie (1–4m en nov). En abril no existen terneros <6m en servicio estacional estricto (1ª campaña cubre 100% del stock). En noviembre llevan Neumonía 2d, Clostridiales 2d y Castración (`Dectomax` + `Cacique`). |
+| **Terneras +8 meses** | 7 | **Abr–Jun:** `1`<br>**Nov:** `3` | `Terneras` (190 kg)<br>`Terneras 15 meses` (280 kg) | En abril (destete, 6–9m) y junio (8–11m) son `Terneras` (`Id=1`). En noviembre tienen **12–15m**: pasan a `Terneras 15 meses` (`Id=3`, `IdCategoriaSiguiente` de `Id=1`), quedan excluidas de Aftosa 2ª campaña tras recategorizar en SIGSA y **excluidas de Brucelosis Cepa 19** (prohibida >8m por interferencia serológica). |
+| **Terneras -8 meses** | 4 | `1` | `Terneras` (190 kg) | Cohorte al pie (1–4m en nov). Recibe **Brucelosis Cepa 19** con condición **3 a 8 meses, única dosis de por vida**, además de Neumonía 2d y Clostridiales 2d en nov–dic. |
+| **Vaquillonas +15 meses (servicio)** | 11 | **Pre-servicio (ago–oct) y Tacto (abr):** `6`<br>**Preparto/invierno (may–ago):** `7` | `Vaquillonas 2 dientes` (`EsRepr=1`)<br>`Vaquillonas preñadas` (`EsRepr=1`) | El Excel mezclaba dos estados fisiológicos: vaquillonas en servicio (`Id=6`; *a confirmar si entoran a 15m en `Id=3` o `Id=5`*) y vaquillonas ya preñadas del ciclo anterior (`Id=7`: Diarrea neonatal, Sales invernales). Retira Aftosa nov; suma **Carbunclo anual (>8m)**. |
+| **Vaquillonas +15 meses (venta)** | 2 | `5` | `Vaquillonas 1-2` (`EsRepr=0`) | Destino venta/invernada (`EsRepr=0`). Retira Aftosa nov. Conserva únicamente **Aftosa 1ª campaña (abr)** y **Carbunclo anual (>8m)** si permanecen en el campo. **Sin** Tacto, Reproductivas, IATF, Diarrea neonatal ni Sales de vientres. |
+
+*(Las 4 categorías restantes ya coincidían por nombre en `WC`: `Vacas` `Id=11` / `Vacas preñadas` `Id=12`, `Novillos` `Id=8`, `Toritos` `Id=9`, `Toros` `Id=14`.)*
+
+### 2.2 Conflictos de clave `(IdCategoria, mes, producto)` y cómo representarlos antes de consolidar
+
+| Clave en conflicto | Filas origen | ¿Consolidar? | Conflicto de elegibilidad y representación propuesta |
+|---|---|---|---|
+| `(Id=2 Terneros, Abr, Aftosa)` | `Terneros +6m` + `Terneros -6m` | **Sí** | 1ª campaña cubre 100% de la categoría sin distinción de edad ni antecedentes. |
+| `(Id=1 Terneras, Abr, Aftosa)` | `Terneras +8m` + `Terneras -8m` | **Sí** | Mismo criterio que el anterior. |
+| `(Id=2 Terneros, Nov, Aftosa)` | `Terneros +6m` (12–15m, vacunados 1ª) vs `Terneros -6m` (1–4m al pie, sin 1ª) | **NO consolidar** | **Distinta edad, antecedente y estatus SIGSA.** Se resuelve recategorizando los de 12–15m a `Novillitos` (`Id=4`, excluidos de 2ª campaña) y dejando `Id=2` solo para al pie con regla explícita. |
+| `(Id=1 Terneras, Nov, Aftosa)` | `Terneras +8m` (12–15m, vacunadas 1ª) vs `Terneras -8m` (1–4m al pie, sin 1ª) | **NO consolidar** | Mismo conflicto: recategorizar >12m a `Terneras 15 meses` (`Id=3`, excluidas de 2ª campaña) y dejar `Id=1` solo para al pie. |
+| `(Id=5 Vaq 1-2, Abr, Aftosa)` *(solo si servicio y venta compartieran `Id=5`)* | `Vaq servicio` vs `Vaq venta` | **Sí** solo para Aftosa / **NO** para reproductivos | Si servicio usa `Id=6`/`Id=7` y venta usa `Id=5`, **no existe colisión**. Si en algún año compartieran `Id=5`, exigir discriminador de destino para no mezclar eventos reproductivos. |
+
+> **Alerta biológica-normativa del Veterinario (Aftosa 2ª campaña · noviembre):** Con parición jul–oct, los destetados de abril ya tienen 12–15m en noviembre y al recategorizarse en SIGSA (`Novillitos` / `Terneras 15m`, Res. 711/2025) salen de la 2ª campaña; en cambio, los terneros al pie nacidos jul–oct (1–4m) figuran como `Terneros/Terneras` en SIGSA y no recibieron 1ª campaña. No conviene un filtro rígido «solo vacunados en 1ª» que excluya terneros al pie exigidos por SIGSA/Disp. 21/2026: **dejar «A confirmar» el corte operativo con el vacunador/SIGSA**.
+
+**Representación en plantilla TB06 y modelo futuro del plan:**
+- En la plantilla TB06 actual (`GanPlantillaItem`), cada clave `ClaveActividad` discrimina categoría + etapa y guarda la regla explícita en `Nota` (`Elegibilidad: edad, sexo, destino, antecedentes`), verificada intacta al generar borradores.
+- Para una futura importación en `GanPlanSanitario` (clave actual `Ejercicio, IdCategoria, Mes, IdProducto`), se recomienda sumar antes discriminadores opcionales (`EdadMinMeses`, `EdadMaxMeses`, `DestinoFiltro`, `AntecedenteRequerido`) para impedir consolidaciones silenciosas entre cohortes con distinta elegibilidad.
+
+---
+
+## 3. Estado del calendario oficial 2027 de Bolívar
+
+- **Verificación web (03/12/2026):** SENASA publicó el marco normativo para 2027 (**Res. 201/2026** y **Disp. 27/2026** — libre elección entre Ente local FUNDEBO o Veterinario Privado Acreditado vía SIGTrámites, plazo 15/10–15/12/2026; **Res. 711/2025** — 2ª campaña exclusiva menores), pero **aún no se publicaron fechas oficiales 2027 de apertura y cierre para el Partido de Bolívar (PBA)**.
+- **Regla aplicada:** las 4 campañas oficiales (**Aftosa 1ª**, **Brucelosis Cepa 19**, **Aftosa 2ª** y **Carbunclo anual**) permanecen sin fecha fija (`fechaProgramada = None`) en **«Por ubicar»** hasta publicación oficial.
+
+---
+
+## 4. Vista previa final por mes y categoría (Enero–Diciembre 2027)
+
+*29 ítems de plantilla base → **36 borradores mensuales** en v1 (IATF solo vaquillonas) o **37 borradores** en v2 (IATF vaquillonas + vacas).*
 
 ### Enero, Febrero y Marzo 2027
-- Sin actividades programadas en la plantilla base (en **marzo** conviene preparar el recuento/recategorización previa a la 1ª campaña oficial).
+- Sin aplicaciones programadas en la plantilla base.
+- *Recomendación clínica del Veterinario:* en **marzo** realizar recuento/recategorización previa a la 1ª campaña y evaluar **pasada única de Brucelosis Cepa 19** (toda la camada nacida jul–oct tiene 5–8 meses en marzo) y refuerzo pre-destete (15–21 días antes del destete de abril).
 
-### Abril 2027 *(mes pico de otoño)*
-- **Aftosa 1ª campaña** *(en «Por ubicar» hasta calendario oficial)*
-  - **Categorías:** cobertura general (todas las categorías bovinas; 10 filas en Excel 2026).
-  - **Fuente:** Res. SENASA 711/2025 + Acta FUNDEBO 00094112 (9/4/2026, 258 bovinos) + Excel 2026.
-  - **Confirmado:** cobertura general en 1ª campaña.
-  - **Pendiente / A confirmar:** calendario oficial 2027 de Bolívar (no publicado), designación de vacunador (plazo 15/12/2026 si se designa privado), producto/dosis (`Bioaftogen` en Excel 2026).
-- **Brucelosis (Cepa 19)** *(en «Por ubicar» hasta fecha oficial)*
-  - **Categorías:** **terneras de 3 a 8 meses** (Acta FUNDEBO 9/4/2026: 50 terneras).
-  - **Fuente:** Programa SENASA + Res. 936/2025 + Acta FUNDEBO 9/4/2026 vs. Excel 2026.
-  - **Discrepancia detectada:** el Excel 2026 ubicaba Brucelosis en noviembre para `Terneras +8 meses`, lo cual contradice el rango obligatorio SENASA (**3 a 8 meses**).
-  - **Pendiente / A confirmar:** cohorte elegible 2027 (abril y/o primavera según parición jul–oct), y si se evalúa vacunación voluntaria estratégica RB51/DELTAPGM en adultas (Res. 936/2025).
-- **Destete + Identificación electrónica + SIGSA**
-  - **Categorías:** terneros y terneras destetados (`Terneros +6m`, `Terneras +8m` en Excel 2026).
-  - **Fuente:** decisiones Sergio (01/12/2026) + SENASA identificación electrónica + Excel 2026 (`Neumonia` y `Clostridiales` con ref. Destete).
-  - **Confirmado:** ventana de abril, identificación electrónica al destete o antes del 1er movimiento (lo que ocurra antes) y constancia SIGSA.
-  - **Pendiente / A confirmar:** fecha exacta por lote, dosis y esquema de refuerzo de clostridiales/respiratorias al destete.
-- **Tacto y sangrado de mantenimiento** *(ventana Abril–Mayo)*
-  - **Categorías:** `Vacas` y `Vaquillonas +15m (servicio)` (tacto); `Vacas` (sangrado y laboratorio en Excel 2026).
-  - **Fuente:** decisiones Sergio (ventana abr–may; servicio 1/10–31/12) + Excel 2026 + SENASA estatus libre.
-  - **Confirmado:** ventana operativa abril–mayo; sangrados como tarea independiente vinculable a TB07.
-  - **Pendiente / A confirmar:** fecha exacta por lote, aplicación de **Cobre** (`Glypondin` 4 cc/3 cc en Excel 2026) y si **Reproductivas** queda en abril o pasa a pre-servicio (ago–sep).
+### Abril 2027 *(9 borradores)*
+- **Aftosa 1ª campaña** — *Todo el rodeo (`Id=1..14`)* · **«Por ubicar»** · `2 ml IM profunda (1 dosis)` · Vacunador: **FUNDEBO / Vacunador privado acreditado**.
+- **Brucelosis Cepa 19** — *`Terneras` (`Id=1`, 3–8 meses, única de por vida)* · **«Por ubicar»** · `2 ml SC (1 dosis)` · Vacunador: **FUNDEBO / Vacunador privado acreditado** · *Evaluar pasada única en marzo.*
+- **Destete + ID electrónica + SIGSA** — *`Terneros` (`Id=2`)* y *`Terneras` (`Id=1`)* (cohorte 6–9m, antes del 1er movimiento) · Refuerzo `1d Neumonía + 1d Clostridiales` (**marca a confirmar**).
+- **Tacto diagnóstico** — *`Vacas` (`Id=11`)* y *`Vaquillonas 2 dientes` (`Id=6`, destino servicio; excluye `Vaq 1-2` venta `Id=5`)* · Ventana abr–may; preñadas pasan a `Id=12` / `Id=7`.
+- **Sangrado de mantenimiento** — *`Vacas` (`Id=11`)* · Muestreo trazable TB07 (estatus libre).
+- **Cobre inyectable** — *`Vacas` (`Id=11`)* y *`Vaquillonas preñadas` (`Id=7`, excluye venta)* · **A confirmar** (`Cobrexilin Plus` 4–5 ml, carencia 0d vs `Glypondin` 3–4 ml, carencia 30d).
 
-### Mayo 2027
-- Continuación de la ventana de **Tacto** si se divide por lotes (ver Abril).
+### Mayo 2027 *(1 borrador)*
+- **Preparto · Diarrea neonatal (1ª dosis, 60d preparto)** — *`Vaquillonas preñadas` (`Id=7`, primíparas; excluye venta)* · `3 ml SC/IM` (`Rotatec J5`, **marca y adelanto a mayo a confirmar** para cubrir parición desde julio).
 
-### Junio 2027 *(invierno / preparto / toros)*
-- **Revisación de toros**
-  - **Categorías:** `Toros` y `Toritos` (Excel 2026: Revisión toros + Análisis laboratorio).
-  - **Fuente:** decisiones Sergio (01/12/2026) + piloto P1 (053) + Excel 2026 + pauta INTA.
-  - **Confirmado:** ventana en junio; etiqueta visible «Revisación de toros».
-  - **Pendiente / A confirmar:** fecha clínica exacta, protocolo de raspaje prepucial (*Campylobacter* / *Tritrichomonas*) y sangrados oficiales.
-- **Preparto · Diarrea neonatal**
-  - **Categorías:** `Vacas` y `Vaquillonas +15m (servicio)` gestantes (parición jul–oct).
-  - **Fuente:** Excel 2026 (`Rotatec J5`: 1 dosis vacas, 2 dosis vaquillonas; mal rotulado `Pre Servicio` en el Excel) + pauta INTA cría Bs. As. (2 dosis a los 60 y 30 días preparto).
-  - **Pendiente / A confirmar:** esquema exacto (1 vs. 2 dosis en vacas y vaquillonas), marca y fechas según inicio de parición en julio.
-- **Antiparasitario invernal (recría)**
-  - **Categorías:** `Terneras +8m` y `Terneros +6m` (Excel 2026: `Ivermectina 1%`, 4 cc / 3 cc).
-  - **Fuente:** Excel 2026.
-  - **Pendiente / A confirmar:** droga, dosis y categorías de recría.
-- **Sales minerales (invierno)** *(Junio, Julio y Agosto)*
-  - **Categorías:** `Vacas` y `Vaquillonas +15m (servicio)`.
-  - **Fuente:** Excel 2026 (`60 gr/cab` en junio, julio y agosto).
-  - **Pendiente / A confirmar:** dosis diaria/mensual y si se mantiene en los tres meses de invierno.
+### Junio 2027 *(8 borradores)*
+- **Preparto · Diarrea neonatal (2ª dosis / refuerzo, 30d preparto)** — *`Vaquillonas preñadas` (`Id=7`, 2ª dosis)* y *`Vacas preñadas` (`Id=12`, refuerzo)* · `3 ml SC/IM` (**1 vs 2 dosis en vacas y marca a confirmar**).
+- **Revisación de toros** — *`Toros` (`Id=14`)* y *`Toritos` (`Id=9`)* · Clínica + raspaje prepucial (*Campylobacter* / *Tritrichomonas*) + sangrado oficial.
+- **Antiparasitario invernal (recría 8–11m)** — *`Terneros` (`Id=2`)* y *`Terneras` (`Id=1`)* · **A confirmar** (`1 ml/50 kg SC` por peso real, `Bagomectina 1%` carencia 35d + HPG previo; descartar `L.A. 3,15%` 122d).
+- **Sales minerales invernales (mes 1 de 3)** — *`Vacas preñadas` (`Id=12`)* y *`Vaquillonas preñadas` (`Id=7`)* · **A confirmar** (sin marca ni compras 2023–2026; aclarar `60 g/cab/día = 1,8 kg/mes`, magnesiada).
 
-### Julio 2027
-- **Sales minerales** (continuación de invierno; inicio de parición jul–oct).
+### Julio 2027 *(2 borradores)*
+- **Sales minerales invernales (mes 2 de 3)** — *`Vacas preñadas` (`Id=12`)* y *`Vaquillonas preñadas` (`Id=7`)* · Inicio de parición jul–oct.
 
-### Agosto y Septiembre 2027
-- **Sales minerales** (cierre en agosto).
-- **Reproductivas pre-servicio (IBR, BVD, Leptospirosis, Campylobacteriosis)** *(propuesta técnica a definir)*
-  - **Categorías:** `Vacas`, `Vaquillonas +15m (servicio)` y `Toros`.
-  - **Fuente:** pauta INTA cría Bs. As. (2 dosis separadas 20–30 días finalizando **30–60 días antes del servicio 1/10**, es decir ago–sep) vs. Excel 2026 (1 dosis `Bioabortogen H` en abril junto al tacto).
-  - **Pendiente / A confirmar:** definir si se mueve/refuerza en agosto–septiembre o se conserva en abril.
+### Agosto 2027 *(3 borradores)*
+- **Sales minerales invernales (mes 3 de 3)** — *`Vacas preñadas` (`Id=12`)* y *`Vaquillonas preñadas` (`Id=7`)*.
+- **Reproductivas pre-servicio (1ª dosis primovacunación)** — *`Vaquillonas 2 dientes` (`Id=6`, 30–60d pre-servicio 1/10; excluye venta `Id=5`)* · `5 ml SC` (`Bioabortogen H`, **confirmar 2 dosis**).
 
-### Octubre 2027 *(inicio de servicio 1/10–31/12)*
-- **Servicio / IATF**
-  - **Categorías:** `Vaquillonas +15m (servicio)` (confirmado con repaso por Sergio) y `Vacas` (figuraba en Excel 2026).
-  - **Fuente:** decisiones Sergio (servicio 1/10–31/12, IATF vaquillonas 15m + repaso) + Excel 2026 (Honorarios, Kit inseminación, Semen, Vainas).
-  - **Pendiente / A confirmar:** si en 2027 se inseminan solo vaquillonas 15m o también vacas; insumos/semen y fecha exacta.
+### Septiembre 2027 *(3 borradores)*
+- **Reproductivas pre-servicio (2ª dosis / refuerzo)** — *`Vaquillonas 2 dientes` (`Id=6`, 2ª dosis)*, *`Vacas` (`Id=11`, 1d refuerzo; excluye `Vacas conserva` `Id=13`)* y *`Toros` (`Id=14`, **inclusión y 1 vs 2d a confirmar**)* · `5 ml SC` (`Bioabortogen H`).
 
-### Noviembre 2027 *(primavera / 2ª campaña)*
-- **Aftosa 2ª campaña** *(en «Por ubicar» hasta calendario oficial)*
-  - **Categorías:** **solo refuerzo a terneros/terneras vacunados en 1ª campaña** (sin excepción de tránsito).
-  - **Fuente:** Res. SENASA 711/2025 + Disp. 27/2026 vs. Excel 2026.
-  - **Discrepancia detectada:** el Excel 2026 incluía además `Vaquillonas +15m`, `Novillos` y `Toritos` en noviembre.
-  - **Pendiente / A confirmar:** calendario oficial 2027 de Bolívar (no publicado) y confirmación de recorte a normativa vigente.
-- **Carbunclo anual** *(en «Por ubicar» hasta fecha definida)*
-  - **Categorías:** **todos los bovinos mayores de 8 meses** (vacas, toros, vaquillonas, novillos y recría > 8m).
-  - **Fuente:** MDA Provincia de Buenos Aires (vacunación anual obligatoria con acta digital) vs. Excel 2026 (solo `Vacas` y `Toros`).
-  - **Discrepancia detectada:** el Excel 2026 omitía vaquillonas y recría > 8 meses.
-  - **Pendiente / A confirmar:** cobertura completa > 8 meses, producto (`Biocarbogen` en Excel 2026) y fecha.
-- **Castración** *(ventana fin de octubre / inicio de noviembre)*
-  - **Categorías:** machos al pie (`Terneros -6m` en Excel 2026: `Dectomax` 3 cc + `Pomada antiparasitaria Cacique` 10 gr).
-  - **Fuente:** decisiones Sergio (01/12/2026) + Excel 2026.
-  - **Confirmado:** ventana operativa fin de octubre / inicio de noviembre.
-  - **Pendiente / A confirmar:** fecha exacta por lote y productos asociados.
-- **Clostridiales y respiratorias (terneros al pie)**
-  - **Categorías:** `Terneros -6m` y `Terneras -8m`.
-  - **Fuente:** Excel 2026 (`Bioclostrigen J5` 2 dosis + `Biopoligen Air` 2 dosis) + pauta INTA (2 dosis separadas 20–30 días a partir de los 2 meses).
-  - **Pendiente / A confirmar:** fechas de 1ª dosis y refuerzo, marcas y dosis.
-- **Antiparasitario de primavera (recría)**
-  - **Categorías:** `Terneras +8m` y `Terneros +6m` (Excel 2026: `Paraxane / Ricobendazol` 5 cc / 4 cc).
-  - **Fuente:** Excel 2026.
-  - **Pendiente / A confirmar:** droga, dosis y categorías.
+### Octubre 2027 *(1 borrador en v1 / 2 borradores en v2 — configurable año a año)*
+- **Servicio / IATF** — *`Vaquillonas 2 dientes` (`Id=6`, activa por defecto; excluye venta `Id=5`)* y *`Vacas` (`Id=11`, opcional configurable en cada campaña)* · `1 Kit Dispocel + 1 Semen + 1 Vaina` (**carencia de inyectables del pack a confirmar**).
 
-### Diciembre 2027
-- Cierre del servicio natural (31/12/2027); sin nuevas vacunaciones previstas en la plantilla base.
+### Noviembre 2027 *(7 borradores)*
+- **Aftosa 2ª campaña** — *Solo `Terneros`/`Terneras` SIGSA (`Id=1, 2`)* · **«Por ubicar»** · `2 ml IM profunda` · Excluye `Vaq`, `Novillos`, `Toritos` y recategorizados (`Id=3, 4`). **A confirmar** corte de terneros al pie (1–4m) con vacunador/SIGSA. Vacunador: **FUNDEBO / Vacunador privado acreditado**.
+- **Carbunclo anual obligatorio (> 8 meses)** — *Todos los bovinos > 8 meses (`Id=3..14`; excluye al pie `Id=1, 2`)* · **«Por ubicar»** · `2 ml SC` (**marca `Bio-Carbogen 2` vs `Providean` a confirmar**; sin antibióticos simultáneos). Vacunador: **FUNDEBO / Vacunador privado acreditado**.
+- **Castración + curabichera** — *`Terneros` (`Id=2`, machos al pie 1–4m)* · **A confirmar** (`Dectomax` `1 ml/50 kg` → 1,5–2,5 ml por peso real, carencia 50d + `Cacique Pasta` ~10 g, carencia 3d).
+- **Antiparasitario primavera (recría 12–15m)** — *`Novillitos` (`Id=4`)* y *`Terneras 15 meses` (`Id=3`)* · **A confirmar** (`Ricobendazol` por peso 260–300 kg; definir concentración `10%` carencia 49d vs `15%` 14–28d + HPG).
+- **Clostridiales + Respiratorias al pie (1ª dosis)** — *`Terneros` (`Id=2`)* y *`Terneras` (`Id=1`, ≥2–3m)* · **A confirmar** marca (`Bioclostrigen J5` / `Biopoligen HS` / `Respi 8 Querato`).
+
+### Diciembre 2027 *(2 borradores)*
+- **Clostridiales + Respiratorias al pie (2ª dosis refuerzo, 21–30 días post-1ª)** — *`Terneros` (`Id=2`)* y *`Terneras` (`Id=1`)*.
+- Cierre del servicio natural (31/12/2027).
 
 ---
 
-## 3. Contraste por categoría y equivalencias pendientes (Excel 2026 vs. `WC`)
+## 5. Verificación técnica ejecutada en aislamiento (03/12/2026)
 
-### Categorías (`GanCategoria` en `WC`)
-- **Ya coincidentes por nombre (17 de 53 filas cargables):** `Vacas` (11), `Novillos` (2), `Toros` (2), `Toritos` (2).
-- **Sin equivalencia directa (36 de 53 filas cargables — requieren decisión):**
-  1. `Terneros +6 meses` (6 filas) y `Terneros -6 meses` (6 filas) → en `WC` existe solo `Terneros`.
-  2. `Terneras +8 meses` (7 filas) y `Terneras -8 meses` (4 filas) → en `WC` existe solo `Terneras` y `Terneras 15 meses`.
-  3. `Vaquillonas +15 meses (servicio)` (11 filas) y `Vaquillonas +15 meses (venta)` (2 filas) → en `WC` existen `Vaquillonas 1-2`, `Vaquillonas 2 dientes`, `Vaquillonas preñadas`.
-  - **Alerta técnica:** unificar ambos tramos de edad de Terneros o Terneras bajo una sola categoría sin regla provocaría colisión de 4 pares de filas de Aftosa (abril y noviembre).
-
-### Productos e insumos (16 nombres comerciales del Excel 2026)
-- `GanProductoSanitario` en `WC` está vacío hoy: los 16 conceptos del Excel (`Bioaftogen`, `Biocarbogen`, `Brucelosis`, `Rotatec J5`, `Biopoligen Air`, `Bioclostrigen J5`, `Bioabortogen H`, `Glypondin`, `Sales Minerales`, `Ivermectina 1%`, `Paraxane`, `Dectomax`, `Cacique`, `Kit inseminacion`, `Semen`, `Vainas`) quedan **pendientes de alta/equivalencia** y confirmación de unidades antes de cualquier importación real.
+- **Prueba:** `RUN_LOCALDB_PLAN2027=1 pytest tests/ganaderia/test_plan_2027_preview_localdb.py -v` sobre instancia desechable `LaHerencia053Plan2027Final` (eliminada al finalizar; **cero escrituras en `WC`, `LaHerencia` ni Access**).
+- **Resultado:** **1/1 aprobada** (`4.13 s`).
+  - Confirmó existencia de las categorías mapeadas en `GanCategoria` (`Id=1, 2, 3, 4, 5, 6, 7, 9, 11, 12, 14`).
+  - Generó **36 borradores** en los 12 meses de 2027 (v1) con estado `prevista` y regla `Elegibilidad:` preservada en el 100% de las tareas.
+  - Regeneró los **12 meses completos** → **0 duplicados** (`0 creados`, `36 omitidos`).
+  - Confirmó **4 campañas oficiales en «Por ubicar»** (`fechaProgramada = None`) en `tablero.tablero(2027, "calendario")`, todas con ambas opciones de vacunador (`FUNDEBO / Vacunador privado acreditado`).
+  - Verificó **IATF de octubre configurable**: al publicar v2 habilitando `iatf_oct_vacas` y generar octubre, creó solo el borrador nuevo de `Vacas` (`1 creado`, `1 omitido`) sin duplicar ni pisar el borrador previo de `Vaquillonas`.
 
 ---
 
-## 4. Decisiones aprobadas por Sergio (03/12/2026)
+## 6. Lista corta de decisiones que aún requieren aprobación de Sergio
 
-1. **Aftosa 2ª campaña (noviembre) — Aprobada:** se recorta a **solo refuerzo de terneros/terneras vacunados en 1ª campaña** (Res. SENASA 711/2025 y Disp. 27/2026), retirando vaquillonas +15m, novillos y toritos del Excel 2026.
-2. **Brucelosis Cepa 19 — Aprobada:** se aplica a **terneras de 3 a 8 meses** (corrigiendo el `+8 meses` del Excel 2026) junto a 1ª campaña / cohorte elegible; se descarta por ahora vacunación voluntaria RB51/DELTAPGM en adultas.
-3. **Carbunclo anual — Aprobada:** cobertura completa a **todos los bovinos mayores de 8 meses** (exigencia MDA PBA) en lugar de solo vacas y toros.
-4. **Reproductivas — Aprobada:** **pasan a agosto–septiembre** (30–60 días pre-servicio 1/10, según pauta INTA cría Bs. As.).
-5. **IATF de octubre — Aprobada (configurable año a año):** la plantilla mantiene IATF en octubre y el alcance (solo vaquillonas de 15 meses o también vacas) **se define año a año** al confirmar la campaña.
-6. **Equivalencia de categorías — Aprobada:** las 6 categorías del Excel sin coincidencia literal **se mapean a categorías existentes en `GanCategoria` (`WC`) validadas por el agente Veterinario**, consolidando claves repetidas (p. ej. Aftosa en abril/noviembre por sexo) para que cada clave `(categoría, mes, producto)` sea única:
-   - `Terneros +6 meses` y `Terneros -6 meses` → `Terneros` (`IdCategoria = 2`, diferenciando actividad por etapa/mes: destete/recría vs. al pie/castración).
-   - `Terneras +8 meses` y `Terneras -8 meses` → `Terneras` (`IdCategoria = 1`, con la misma diferenciación por etapa/mes; y `Terneras 15 meses`, `IdCategoria = 3`, si aplica a recría mayor).
-   - `Vaquillonas +15 meses (servicio)` → `Vaquillonas 1-2` (`IdCategoria = 5`, o `Terneras 15 meses` según criterio clínico del agente Veterinario).
-   - `Vaquillonas +15 meses (venta)` → `Vaquillonas 1-2` / `Vaquillonas 2 dientes` (`IdCategoria = 5` / `6`, con nota de destino venta; sin duplicar Aftosa).
-7. **Validación clínica y catálogo — Aprobada:** el próximo tramo cierra con el agente **Veterinario** (sin intervención de Miguel) las dosis/esquemas clínicos (preparto, clostridiales, respiratorias, antiparasitarios, cobre, sales) y la propuesta de alta del catálogo sanitario (`GanProductoSanitario`).
-8. **Vacunador 2027 — Resuelto como opción seleccionable (sin pendiente):** la tarea de campaña mantiene **ambas opciones disponibles** (**Ente local FUNDEBO** / **Vacunador privado acreditado**) para seleccionarlo directamente cuando se tome la decisión. No queda como pendiente abierto.
-
----
-
-## 5. Único pendiente externo real
-
-- **Calendario oficial 2027 de Bolívar (Aftosa 1ª y 2ª):** se completará en «Por ubicar» apenas SENASA/FUNDEBO publiquen las ventanas oficiales 2027.
-- **Próximo tramo interno:** cierre técnico con el agente **Veterinario** de dosis, esquemas clínicos, equivalencias finales de categorías y catálogo `GanProductoSanitario` (en aislamiento, antes de publicar la plantilla en `WC`).
+1. **Aftosa 2ª campaña (noviembre) y recategorización SIGSA:** confirmar recategorización previa de destetados (12–15m → `Novillitos` `Id=4` y `Terneras 15m` `Id=3`) y definir con el vacunador/SIGSA el corte para terneros/as al pie nacidos jul–oct (1–4m).
+2. **Categorías de Vaquillonas en `WC`:** confirmar `Id=6` (`Vaquillonas 2 dientes`) para servicio en octubre (o `Id=3`/`Id=5` si entoran a 15m) y pase post-tacto a `Id=7` (`Vaquillonas preñadas`).
+3. **Ajustes de calendario clínico recomendados por el Veterinario:**
+   - Brucelosis Cepa 19: ¿pasada única en **marzo** (toda la camada entre 5 y 8m) o doble tanda nov + abr?
+   - Diarrea neonatal: ¿adelantar 1ª dosis de vaquillonas preñadas a **mayo** (2ª + vacas en junio)?
+   - Clostridiales + Respiratorias al pie: ¿separar formalmente **noviembre (1ª)** y **diciembre (2ª)**?
+   - Reproductivas (ago–sep): ¿confirmar **2 dosis** en vaquillonas de 1er servicio y sumar **Toros (`Id=14`)**?
+4. **Cierre de productos/marcas y carencias en conflicto (ver catálogo propuesto):** elegir `Cobrexilin Plus` vs `Glypondin`; estandarizar `Ivermectina 1%` (35d) descartando `L.A. 3,15%` (122d); definir `Ricobendazol` `10%` vs `15%`; confirmar marcas de referencia para Neumonía, Clostridiales, Carbunclo y Diarrea; definir marca y unidad de `Sales Minerales` (`60 g/día = 1,8 kg/mes`); y verificar carencia de inyectables del pack `Dispocel`.
+5. **Vínculo técnico de `GanProductoSanitario` con Compras (`WC`):** hoy `vw_ProductosBase` solo contiene insumos agrícolas (`0/16` veterinarios) y `Det_Compras` carga sanidad con `IdFormulado = 0`. Definir si se dan de alta los 16 artículos en el catálogo base de Compras o si se habilita catálogo sanitario propio vinculado a rubros de Compras.
