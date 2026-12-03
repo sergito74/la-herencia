@@ -65,9 +65,54 @@ def _d(v) -> date:
 
 # ----------------------------------------------------------------- T064: productos
 
+def _tiene_catalogo_propio() -> bool:
+    """Detecta si el DDL aditivo de catálogo sanitario propio está aplicado (degrada seguro)."""
+    from src.db.connection import fetch_one
+
+    try:
+        r = fetch_one("SELECT OBJECT_ID('dbo.GanProductoSanitarioCatalogo') AS oid")
+        return bool(r and r.get("oid") is not None)
+    except Exception:
+        return False
+
+
 def productos() -> list[dict]:
-    """Productos sanitarios con el nombre del producto de Compras y si les falta la carencia."""
+    """Productos sanitarios con su nombre (catálogo sanitario propio o Compras) y carencia."""
     from src.db.connection import fetch_all
+
+    if _tiene_catalogo_propio():
+        filas = fetch_all(
+            "SELECT p.IdProducto AS idProducto, p.Tipo AS tipo, p.DosisPorCabeza AS dosisPorCabeza, "
+            "p.UnidadDosis AS unidadDosis, p.CarenciaDias AS carenciaDias, p.FuenteCarencia AS fuenteCarencia, "
+            "COALESCE(c.Nombre, b.Producto) AS producto, c.ClaveSanitaria AS claveSanitaria, "
+            "c.MarcaReferencia AS marcaReferencia, c.EstadoDefinicion AS estadoDefinicion, "
+            "c.AjustadoManual AS ajustadoManual "
+            "FROM dbo.GanProductoSanitario p "
+            "LEFT JOIN dbo.GanProductoSanitarioCatalogo c ON c.IdProducto = p.IdProducto AND c.Anulado = 0 "
+            "LEFT JOIN dbo.vw_ProductosBase b ON b.IdProducto = p.IdProducto "
+            "ORDER BY COALESCE(c.Nombre, b.Producto), p.IdProducto"
+        )
+        rubros_por_prod: dict[int, list[dict]] = {}
+        try:
+            for rv in fetch_all(
+                "SELECT vr.IdProducto AS idProducto, vr.IdRubro AS idRubro, r.Rubro AS rubro, "
+                "vr.EsPrincipal AS esPrincipal "
+                "FROM dbo.GanProductoSanitarioRubro vr "
+                "JOIN dbo.Rubros r ON r.IdRubro = vr.IdRubro "
+                "WHERE vr.Anulado = 0 ORDER BY vr.EsPrincipal DESC, vr.IdRubro"
+            ):
+                rubros_por_prod.setdefault(int(rv["idProducto"]), []).append({
+                    "idRubro": int(rv["idRubro"]),
+                    "rubro": rv["rubro"],
+                    "esPrincipal": bool(rv["esPrincipal"]),
+                })
+        except Exception:
+            rubros_por_prod = {}
+        for f in filas:
+            f["sinCarencia"] = f["carenciaDias"] is None
+            f["ajustadoManual"] = bool(f.get("ajustadoManual"))
+            f["rubros"] = rubros_por_prod.get(int(f["idProducto"]), [])
+        return filas
 
     filas = fetch_all(
         "SELECT p.IdProducto AS idProducto, p.Tipo AS tipo, p.DosisPorCabeza AS dosisPorCabeza, "
@@ -81,7 +126,7 @@ def productos() -> list[dict]:
 
 def guardar_producto(id_producto: int, datos: dict, usuario: str | None) -> None:
     """Alta o edición (upsert por IdProducto) de un producto sanitario."""
-    from src.db.connection import execute_write
+    from src.db.connection import execute_write, fetch_one
     from src.features.remitos import catalogo
 
     if datos.get("tipo") not in TIPOS:
@@ -91,7 +136,14 @@ def guardar_producto(id_producto: int, datos: dict, usuario: str | None) -> None
         raise ValueError("La dosis por cabeza debe ser mayor a cero.")
     if not (datos.get("unidadDosis") or "").strip():
         raise ValueError("Indicá la unidad de la dosis (ml, cc, etc.).")
-    if not catalogo.existe_producto(id_producto):
+    es_propio = False
+    if _tiene_catalogo_propio():
+        prev_propio = fetch_one(
+            "SELECT 1 AS x FROM dbo.GanProductoSanitarioCatalogo WHERE IdProducto = ? AND Anulado = 0",
+            (id_producto,),
+        )
+        es_propio = prev_propio is not None
+    if not es_propio and not catalogo.existe_producto(id_producto):
         raise ValueError(f"El producto {id_producto} no existe en el catálogo de Compras.")
     # R14: la carencia (días de retiro) se carga a mano desde el prospecto o el marbete, con la fuente anotada.
     # Si se informa un valor —incluido el cero, que afirma «sin período de retiro»— hay que decir de dónde sale
@@ -113,6 +165,11 @@ def guardar_producto(id_producto: int, datos: dict, usuario: str | None) -> None
             "INSERT INTO dbo.GanProductoSanitario (IdProducto, Tipo, DosisPorCabeza, UnidadDosis, CarenciaDias, "
             "FuenteCarencia, Usuario) VALUES (?, ?, ?, ?, ?, ?, ?)",
             (id_producto, datos["tipo"], dosis, unidad, carencia, fuente, usuario))
+    if es_propio:
+        execute_write(
+            "UPDATE dbo.GanProductoSanitarioCatalogo SET AjustadoManual = 1 WHERE IdProducto = ? AND Anulado = 0",
+            (id_producto,),
+        )
 
 
 def productos_sin_carencia() -> list[dict]:
