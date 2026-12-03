@@ -96,4 +96,4 @@ En una instancia LocalDB desechable (`LaHerencia053PreTB07Dec03`, eliminada al f
 
 ## 6. Pendiente fuera de este tramo
 
-- **Validación del plan sanitario 2027 con Miguel:** consensuar dosis, marcas, categorías y fechas clínicas marcadas «A confirmar» en `spec-tablero.md`, además del calendario oficial 2027 de Bolívar y la designación del vacunador privado.
+- **Validación del plan sanitario 2027 (decisión de Sergio, 03/12/2026):** el plan sanitario 2027 se valida internamente entre Sergio y el agente **Veterinario**, **sin intervención de Miguel** por el momento (dosis, categorías, vacunas y fechas clínicas marcadas «A confirmar» en `spec-tablero.md`), junto con el calendario oficial 2027 de Bolívar cuando se publique.
