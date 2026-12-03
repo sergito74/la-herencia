@@ -849,7 +849,9 @@ def cerrar_con_acta(
     id_acta = int(datos.get("idActa") or 0)
     if id_acta <= 0:
         raise ValueError("Elegí un acta registrada en Sanidad.")
-    consolidar = bool(datos.get("consolidarCampania", True))
+    # TB10 (decisión Sergio 03/12/2026): cierre por jornada por defecto; consolidar campaña solo explícito.
+    consolidar = bool(datos.get("consolidarCampania", False))
+    acta_complementaria = bool(datos.get("actaComplementaria", False))
     nota = (datos.get("nota") or "").strip() or None
 
     with ganaderia_transaction("agenda-cierre"):
@@ -905,6 +907,11 @@ def cerrar_con_acta(
         )
         if j is None:
             raise LookupError("La jornada no existe.")
+        # TB10 (decisión 3, Opción 1): bloquear 2ª acta sobre jornada ya cerrada salvo marca complementaria.
+        if j["estadoJornada"] == "cerrada_con_acta" and not acta_complementaria:
+            raise ConflictoJornada(
+                "Esta jornada ya está cerrada con acta. Si necesitás agregar otra, marcala como acta complementaria."
+            )
 
         acta = fetch_one(
             "SELECT a.IdActa AS idActa, a.Fecha AS fecha, a.IdEstablecimiento AS idEstablecimiento, "
@@ -931,6 +938,16 @@ def cerrar_con_acta(
 
         if id_tarea_campania and consolidar:
             info_camp = _saldo_campania_en_tx(id_tarea_campania)
+            # TB10 (decisión 1, Opción 1): no consolidar si quedan jornadas parciales/abiertas o saldo > 0.
+            hay_parciales = any(
+                x["estadoJornada"] in ("planificada", "preparada", "ejecutada_parcial")
+                for x in info_camp["jornadas"]
+            )
+            if hay_parciales or (info_camp["saldo"] is not None and info_camp["saldo"] > 0):
+                raise ValueError(
+                    "No se puede consolidar toda la campaña con un solo acta mientras haya jornadas "
+                    "parciales o saldo pendiente. Cerrá esta jornada por separado."
+                )
             previstas = info_camp["previstas"]
             ejecutadas = info_camp["ejecutadas"]
         else:
@@ -963,6 +980,39 @@ def cerrar_con_acta(
                 (id_tarea_campania,),
             )
 
+        # TB10 (decisión 2, Opción 1): cerrar automáticamente la tarea raíz de campaña cuando todas
+        # sus jornadas estén cerradas con acta y el saldo de campaña sea 0.
+        campania_cerrada = False
+        if id_tarea_campania:
+            info_post = _saldo_campania_en_tx(id_tarea_campania)
+            todas_cerradas = bool(info_post["jornadas"]) and all(
+                x["estadoJornada"] == "cerrada_con_acta" and not x["actaPendiente"]
+                for x in info_post["jornadas"]
+            )
+            if todas_cerradas and info_post["saldo"] == 0:
+                t_raiz = fetch_one(
+                    "SELECT Estado AS estado, Anulado AS anulado FROM dbo.GanTarea WHERE IdTarea = ?",
+                    (id_tarea_campania,),
+                )
+                if t_raiz and not t_raiz["anulado"] and t_raiz["estado"] != "hecha":
+                    execute_write(
+                        "UPDATE dbo.GanTarea SET Estado = 'hecha', FechaEfectiva = COALESCE(FechaEfectiva, ?) "
+                        "WHERE IdTarea = ?",
+                        (acta["fecha"], id_tarea_campania),
+                    )
+                    execute_write(
+                        "INSERT INTO dbo.GanTareaEvento (IdTarea, Tipo, EstadoAnterior, EstadoNuevo, Motivo, Usuario) "
+                        "VALUES (?, 'cierre', ?, 'hecha', ?, ?)",
+                        (
+                            id_tarea_campania,
+                            t_raiz["estado"],
+                            f"Cierre automático de campaña: todas las jornadas cerradas con acta "
+                            f"({len(info_post['actas'])} acta/s, {info_post['cabezasActa']} cab.).",
+                            usuario,
+                        ),
+                    )
+                campania_cerrada = True
+
     return {
         "idJornadaActa": id_ja,
         "idJornada": id_jornada,
@@ -977,6 +1027,7 @@ def cerrar_con_acta(
         "claveIdempotencia": clave,
         "actaPendiente": False,
         "estadoJornada": "cerrada_con_acta",
+        "campaniaCerrada": campania_cerrada,
         "reprocesado": False,
     }
 

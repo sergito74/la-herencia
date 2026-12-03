@@ -887,7 +887,7 @@ async def get_tarea(id_tarea: int) -> dict:
     return t
 
 
-@router.post("/agenda", status_code=201, dependencies=[Depends(exigir_admin_o_campo)])
+@router.post("/agenda", status_code=201, dependencies=[Depends(exigir_admin_campo_o_veterinario)])
 async def post_tarea(body: TareaIn, request: Request) -> dict:
     try:
         i = await run_in_threadpool(agenda.crear_tarea, body.model_dump(), usuario_actual(request))
@@ -896,7 +896,7 @@ async def post_tarea(body: TareaIn, request: Request) -> dict:
     return {"idTarea": i}
 
 
-@router.put("/agenda/{id_tarea}", dependencies=[Depends(exigir_admin_o_campo)])
+@router.put("/agenda/{id_tarea}", dependencies=[Depends(exigir_admin_campo_o_veterinario)])
 async def put_tarea(id_tarea: int, body: TareaIn, request: Request) -> dict:
     try:
         return await run_in_threadpool(agenda.editar_tarea, id_tarea, body.model_dump(), usuario_actual(request))
@@ -926,7 +926,7 @@ async def post_estado(id_tarea: int, body: EstadoIn, request: Request) -> dict:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
-@router.post("/agenda/{id_tarea}/reprogramar", dependencies=[Depends(exigir_admin_o_campo)])
+@router.post("/agenda/{id_tarea}/reprogramar", dependencies=[Depends(exigir_admin_campo_o_veterinario)])
 async def post_reprogramar(id_tarea: int, body: ReprogramarIn, request: Request) -> dict:
     try:
         return await run_in_threadpool(agenda.reprogramar, id_tarea, body.fechaNueva, body.motivo,
@@ -1064,7 +1064,8 @@ class EjecucionJornadaIn(BaseModel):
 class CierreActaJornadaIn(BaseModel):
     idActa: int
     idTareaCampania: int | None = None
-    consolidarCampania: bool = True
+    consolidarCampania: bool = False
+    actaComplementaria: bool = False
     claveIdempotencia: str | None = None
     nota: str | None = None
 
@@ -1077,7 +1078,7 @@ async def get_jornada(id_jornada: int) -> dict:
     return j
 
 
-@router.post("/sanidad/jornadas", status_code=201, dependencies=[Depends(exigir_admin_o_campo)])
+@router.post("/sanidad/jornadas", status_code=201, dependencies=[Depends(exigir_admin_campo_o_veterinario)])
 async def post_jornada(body: JornadaIn, request: Request) -> dict:
     try:
         return await run_in_threadpool(jornadas.crear_jornada, body.model_dump(), usuario_actual(request))
@@ -1089,7 +1090,7 @@ async def post_jornada(body: JornadaIn, request: Request) -> dict:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
-@router.put("/sanidad/jornadas/{id_jornada}", dependencies=[Depends(exigir_admin_o_campo)])
+@router.put("/sanidad/jornadas/{id_jornada}", dependencies=[Depends(exigir_admin_campo_o_veterinario)])
 async def put_jornada(id_jornada: int, body: JornadaUpdateIn, request: Request) -> dict:
     try:
         return await run_in_threadpool(
@@ -1106,7 +1107,7 @@ async def put_jornada(id_jornada: int, body: JornadaUpdateIn, request: Request) 
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
-@router.post("/sanidad/jornadas/{id_jornada}/reprogramar", dependencies=[Depends(exigir_admin_o_campo)])
+@router.post("/sanidad/jornadas/{id_jornada}/reprogramar", dependencies=[Depends(exigir_admin_campo_o_veterinario)])
 async def post_reprogramar_jornada(id_jornada: int, body: ReprogramarIn, request: Request) -> dict:
     try:
         return await run_in_threadpool(
@@ -1241,7 +1242,7 @@ async def get_plantilla(id_plantilla: int) -> dict:
     return p
 
 
-@router.post("/sanidad/plantillas", status_code=201, dependencies=[Depends(exigir_admin_o_campo)])
+@router.post("/sanidad/plantillas", status_code=201, dependencies=[Depends(exigir_admin_campo_o_veterinario)])
 async def post_plantilla(body: PlantillaIn, request: Request) -> dict:
     try:
         return await run_in_threadpool(plantilla.crear_version, body.model_dump(), usuario_actual(request))
@@ -1249,7 +1250,7 @@ async def post_plantilla(body: PlantillaIn, request: Request) -> dict:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
-@router.post("/sanidad/plantillas/{id_plantilla}/publicar", dependencies=[Depends(exigir_admin_o_campo)])
+@router.post("/sanidad/plantillas/{id_plantilla}/publicar", dependencies=[Depends(exigir_admin_campo_o_veterinario)])
 async def post_publicar_plantilla(id_plantilla: int, request: Request) -> dict:
     try:
         return await run_in_threadpool(plantilla.publicar_version, id_plantilla, usuario_actual(request))
@@ -1259,7 +1260,7 @@ async def post_publicar_plantilla(id_plantilla: int, request: Request) -> dict:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
-@router.post("/sanidad/plantillas/generar-mes", dependencies=[Depends(exigir_admin_o_campo)])
+@router.post("/sanidad/plantillas/generar-mes", dependencies=[Depends(exigir_admin_campo_o_veterinario)])
 async def post_generar_mes(body: GenerarMesIn, request: Request) -> dict:
     try:
         return await run_in_threadpool(
@@ -1276,7 +1277,7 @@ async def post_generar_mes(body: GenerarMesIn, request: Request) -> dict:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
-@router.post("/agenda/{id_tarea}/arrastrar", dependencies=[Depends(exigir_admin_o_campo)])
+@router.post("/agenda/{id_tarea}/arrastrar", dependencies=[Depends(exigir_admin_campo_o_veterinario)])
 async def post_arrastrar_tarea(id_tarea: int, body: ArrastrarIn, request: Request) -> dict:
     try:
         return await run_in_threadpool(
@@ -1288,7 +1289,7 @@ async def post_arrastrar_tarea(id_tarea: int, body: ArrastrarIn, request: Reques
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
-@router.post("/sanidad/jornadas/{id_jornada}/arrastrar", dependencies=[Depends(exigir_admin_o_campo)])
+@router.post("/sanidad/jornadas/{id_jornada}/arrastrar", dependencies=[Depends(exigir_admin_campo_o_veterinario)])
 async def post_arrastrar_jornada(id_jornada: int, body: ArrastrarIn, request: Request) -> dict:
     try:
         return await run_in_threadpool(

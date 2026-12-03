@@ -60,6 +60,8 @@ export default function AgendaSanitariaPage() {
   const puedeCargar = rol === "Administrador" || rol === "Campo";
   // 053: la validación clínica (→ validada) es del veterinario o del admin, no de la carga de campo.
   const puedeValidar = rol === "Administrador" || rol === "Veterinario";
+  // TB10 (decisión Sergio 03/12/2026): Veterinario también puede proponer/editar/reprogramar el plan.
+  const puedeEditarPlan = puedeCargar || puedeValidar;
   const ejercicioInicial = Math.max(2027, ejercicioActual());
   const [ejercicio, setEjercicio] = useState(ejercicioInicial);
   const [estado, setEstado] = useState<EstadoTarea | "">("");
@@ -94,7 +96,7 @@ export default function AgendaSanitariaPage() {
           onChange={(e) => setEstado(e.target.value as EstadoTarea | "")}>
           {ESTADOS_FILTRO.map((e) => <option key={e.id} value={e.id}>{e.label}</option>)}
         </select>
-        {puedeCargar && (
+        {puedeEditarPlan && (
           <button type="button" className={btnPrimario} onClick={() => setAlta(true)}>Nueva tarea</button>
         )}
       </div>
@@ -403,7 +405,7 @@ function DetalleTarea({ idTarea, esAdmin, puedeCargar, puedeValidar, onCerrar }:
                 {puedeCargar && t.estado === "aprobada" && (
                   <button type="button" className={btnPrimario} onClick={() => setCerrando(true)}>Registrar realización</button>
                 )}
-                {puedeCargar && (
+                {(puedeCargar || puedeValidar) && (
                   <button type="button" className={btnSecundario} onClick={() => setReprogramando(true)}>Reprogramar</button>
                 )}
                 {(puedeCargar || puedeValidar) && t.estado !== "prevista" && (
@@ -411,7 +413,7 @@ function DetalleTarea({ idTarea, esAdmin, puedeCargar, puedeValidar, onCerrar }:
                     Volver al veterinario
                   </button>
                 )}
-                {puedeCargar && t.estado !== "validada" && t.estado !== "aprobada" && (
+                {(puedeCargar || puedeValidar) && t.estado !== "validada" && t.estado !== "aprobada" && (
                   <button type="button" className={btnSecundario} onClick={() => setEditando(true)}>Editar</button>
                 )}
                 {esAdmin && (

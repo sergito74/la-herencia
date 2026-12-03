@@ -110,16 +110,17 @@ def _payload_piloto():
 
 
 def test_permisos_tb06_respetan_roles_vigentes(db):
-    """Veterinario y Lectura reciben 403 en escrituras de plantilla, generación y arrastre."""
+    """TB10 (decisión Sergio 03/12/2026): Veterinario puede editar plantillas; Lectura sigue 403."""
     payload = _payload_piloto()
-    assert _cliente("Veterinario").post("/api/ganaderia/sanidad/plantillas", json=payload).status_code == 403
+    db.fetch_one_queue = [{"v": 0}]
+    assert _cliente("Veterinario").post("/api/ganaderia/sanidad/plantillas", json=payload).status_code == 201
     assert _cliente("Lectura").post("/api/ganaderia/sanidad/plantillas", json=payload).status_code == 403
-    assert _cliente("Veterinario").post("/api/ganaderia/sanidad/plantillas/1/publicar").status_code == 403
-    assert _cliente("Veterinario").post(
+    assert _cliente("Lectura").post("/api/ganaderia/sanidad/plantillas/1/publicar").status_code == 403
+    assert _cliente("Lectura").post(
         "/api/ganaderia/sanidad/plantillas/generar-mes",
         json={"idEstablecimiento": 1, "anio": 2027, "mes": 4},
     ).status_code == 403
-    assert _cliente("Veterinario").post(
+    assert _cliente("Lectura").post(
         "/api/ganaderia/agenda/1/arrastrar",
         json={"fechaNueva": "2028-04-15", "motivo": "Diferido"},
     ).status_code == 403

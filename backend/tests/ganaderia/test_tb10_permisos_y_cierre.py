@@ -78,21 +78,21 @@ def stubs_tb10(monkeypatch):
                     "fuentePlan": "Sintético",
                 }],
             },
-            {"Administrador", "Campo"},
+            {"Administrador", "Campo", "Veterinario"},
         ),
         (
             "publicar_plantilla",
             "POST",
             "/api/ganaderia/sanidad/plantillas/1/publicar",
             {},
-            {"Administrador", "Campo"},
+            {"Administrador", "Campo", "Veterinario"},
         ),
         (
             "generar_mes_plantilla",
             "POST",
             "/api/ganaderia/sanidad/plantillas/generar-mes",
             {"idEstablecimiento": 1, "anio": 2027, "mes": 4},
-            {"Administrador", "Campo"},
+            {"Administrador", "Campo", "Veterinario"},
         ),
         (
             "crear_tarea_agenda",
@@ -102,7 +102,7 @@ def stubs_tb10(monkeypatch):
                 "tipoRecorrido": "campania", "titulo": "Aftosa 1ª", "alcance": "propia",
                 "ejercicio": 2027, "responsable": "Sierra",
             },
-            {"Administrador", "Campo"},
+            {"Administrador", "Campo", "Veterinario"},
         ),
         (
             "anular_tarea_agenda",

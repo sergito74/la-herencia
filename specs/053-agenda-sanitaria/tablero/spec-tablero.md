@@ -331,3 +331,10 @@ Verificado en LocalDB desechable (`LaHerencia053TB10Dec02`, sin cambiar `jornada
    - Hoy `cerrar_con_acta` no impide asociar otra acta nueva a una jornada ya cerrada.
    - *Opción 1 (recomendada):* bloquear con `409` salvo marca explícita de «acta complementaria».
    - *Opción 2:* permitir múltiples actas libres por jornada.
+
+### 15.3 Decisiones aprobadas por Sergio el 03/12/2026 e implementadas
+- **Decisión 1 (Opción 1 — aplicada):** `consolidarCampania = False` por defecto en `cerrar_con_acta`. Consolidar toda la campaña solo es explícito y se bloquea (`422`) si quedan jornadas parciales/abiertas o `saldo > 0`.
+- **Decisión 2 (Opción 1 — aplicada):** cuando todas las jornadas de una campaña quedan en `cerrada_con_acta` con `saldo = 0`, la tarea raíz `GanTarea` pasa automáticamente a `hecha` registrando evento `cierre` en `GanTareaEvento`.
+- **Decisión 3 (Opción 1 — aplicada):** una 2ª acta sobre una jornada ya `cerrada_con_acta` devuelve `409 ConflictoJornada`, salvo que se marque explícitamente `actaComplementaria = True`.
+- **Decisión 4 («Puede editarlo» — aplicada):** `Veterinario` queda habilitado en API (`exigir_admin_campo_o_veterinario`, sin tocar `permisos.py`) y en Agenda UI para proponer/editar/publicar plantillas, generar borradores mensuales y crear/editar/reprogramar/arrastrar tareas y jornadas. La aprobación de recursos (`aprobada`), anulación, pedido manual y despacho de avisos siguen reservados a **Administrador (Sergio)**; la ejecución/cierre de tareas y jornadas sigue en **Administrador y Campo**.
+- **Decisión 5 («Canal real: Celular» — registrada, TB09 sigue abierta):** confirmado que el canal real es **celular**; falta únicamente confirmar el medio concreto (WhatsApp, SMS, Telegram o notificación push al celular) y el número autorizado para ejecutar la prueba real y cerrar TB09.

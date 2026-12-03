@@ -76,7 +76,7 @@ def db(monkeypatch):
 # ---------------------------------------------------------------- permisos vigentes (PA-14)
 
 def test_permisos_tb05_respetan_roles_053(db):
-    """Veterinario y Lectura no pueden crear/ejecutar/cerrar jornadas (403); Campo y Admin sí."""
+    """TB10 (decisión Sergio 03/12/2026): Veterinario puede planificar jornadas pero NO ejecutar/cerrar (403); Lectura 403."""
     payload = {
         "actividad": "Aftosa 1ª",
         "titulo": "Aftosa 1ª · Jornada 1",
@@ -85,7 +85,6 @@ def test_permisos_tb05_respetan_roles_053(db):
         "responsable": "Sierra",
         "idTareas": [1],
     }
-    assert _cliente("Veterinario").post("/api/ganaderia/sanidad/jornadas", json=payload).status_code == 403
     assert _cliente("Lectura").post("/api/ganaderia/sanidad/jornadas", json=payload).status_code == 403
     assert _cliente("Veterinario").post(
         "/api/ganaderia/sanidad/jornadas/1/ejecuciones",

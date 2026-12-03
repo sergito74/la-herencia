@@ -215,23 +215,35 @@ def test_piloto_dos_jornadas_ejecucion_parcial_y_actas_separadas(localdb_tb10):
     assert ej2a["saldoJornada"] == 50
     assert ej2a["saldoCampania"] == 50
 
-    # 4. Cargar Acta 1 (148 cabezas) solo para Jornada 1 (`consolidarCampania=False`)
+    # 4. Cargar Acta 1 (148 cabezas) solo para Jornada 1 (default consolidarCampania=False)
     acta1 = _crear_acta(localdb_tb10, "ACTA-TB10-001", "2027-04-10", 148, id_cat)
     c1 = jornadas.cerrar_con_acta(
         j1["idJornada"],
         {
             "idActa": acta1,
-            "consolidarCampania": False,
             "claveIdempotencia": "tb10-cierre-j1-a1",
         },
         "sierra",
     )
     assert c1["estadoJornada"] == "cerrada_con_acta"
     assert c1["actaPendiente"] is False
+    assert c1["campaniaCerrada"] is False
     assert c1["cabezasActa"] == 148
     assert c1["diferenciaContraPrevistas"] == -2
     assert c1["diferenciaContraEjecutadas"] == -2
     assert c1["reprocesado"] is False
+
+    # Decisión 3 (Opción 1): intentar cargar una 2ª acta distinta sobre J1 ya cerrada → 409 salvo actaComplementaria=True
+    acta_extra = _crear_acta(localdb_tb10, "ACTA-TB10-EXTRA", "2027-04-11", 2, id_cat)
+    with pytest.raises(jornadas.ConflictoJornada, match="acta complementaria"):
+        jornadas.cerrar_con_acta(
+            j1["idJornada"],
+            {
+                "idActa": acta_extra,
+                "claveIdempotencia": "tb10-cierre-j1-extra-bloqueado",
+            },
+            "sierra",
+        )
 
     # Verificar qué queda pendiente después de la 1ª acta
     det_j2 = jornadas.detalle_jornada(j2["idJornada"])
@@ -251,7 +263,6 @@ def test_piloto_dos_jornadas_ejecucion_parcial_y_actas_separadas(localdb_tb10):
         j1["idJornada"],
         {
             "idActa": acta1,
-            "consolidarCampania": False,
             "claveIdempotencia": "tb10-cierre-j1-a1",
         },
         "sierra",
@@ -264,7 +275,6 @@ def test_piloto_dos_jornadas_ejecucion_parcial_y_actas_separadas(localdb_tb10):
             j2["idJornada"],
             {
                 "idActa": acta1,
-                "consolidarCampania": False,
                 "claveIdempotencia": "tb10-cierre-otra-clave",
             },
             "sierra",
@@ -290,12 +300,12 @@ def test_piloto_dos_jornadas_ejecucion_parcial_y_actas_separadas(localdb_tb10):
         j2["idJornada"],
         {
             "idActa": acta2,
-            "consolidarCampania": False,
             "claveIdempotencia": "tb10-cierre-j2-a2",
         },
         "sierra",
     )
     assert c2["estadoJornada"] == "cerrada_con_acta"
+    assert c2["campaniaCerrada"] is True
     assert c2["diferenciaContraPrevistas"] == 0
 
     # Saldo consolidado de campaña con ambas actas separadas: 148 + 110 = 258 vs 260 previstas (Dif. -2)
@@ -309,20 +319,21 @@ def test_piloto_dos_jornadas_ejecucion_parcial_y_actas_separadas(localdb_tb10):
     assert len(saldo_final["actas"]) == 2
     assert all(j["estadoJornada"] == "cerrada_con_acta" and not j["actaPendiente"] for j in saldo_final["jornadas"])
 
-    # Evidencia TB10: la tarea raíz del 053 sigue en 'aprobada' (no cambia sola a 'hecha')
+    # Decisión 2 (Opción 1): la tarea raíz del 053 pasó automáticamente a 'hecha'
     t_raiz = agenda.tarea(id_camp)
-    assert t_raiz["estado"] == "aprobada"
+    assert t_raiz["estado"] == "hecha"
+    assert t_raiz["fechaEfectiva"] == "2027-04-16"
 
 
-def test_evidencia_ambiguedad_default_consolidar_campania(localdb_tb10):
-    """Demuestra el efecto del default `consolidarCampania=True` al cargar la 1ª acta cuando hay J2 parcial."""
+def test_regla_decision1_consolidar_bloqueado_con_parciales_y_acta_complementaria(localdb_tb10):
+    """Verifica Decisión 1 (default False + bloqueo de consolidar con saldo/parciales) y Decisión 3 (complementaria)."""
     with pyodbc.connect(localdb_tb10) as cn:
         id_cat = int(cn.cursor().execute("SELECT TOP 1 IdCategoria FROM dbo.GanCategoria").fetchone()[0])
 
     id_camp = agenda.crear_tarea(
         {
             "tipoRecorrido": "campania",
-            "titulo": "Aftosa 2ª 2027 (prueba default consolidar)",
+            "titulo": "Aftosa 2ª 2027 (reglas TB10 aprobadas)",
             "alcance": "propia",
             "establecimiento": 1,
             "cabezas": 260,
@@ -364,21 +375,41 @@ def test_evidencia_ambiguedad_default_consolidar_campania(localdb_tb10):
         "sierra",
     )
 
-    # Al omitir `consolidarCampania` (default True), cerrar J1 con Acta 1 (148) también cierra J2 prematuramente
+    # Decisión 1: pedir consolidarCampania=True con J2 parcial y saldo 50 → rechazado (ValueError / 422)
     acta_parcial = _crear_acta(localdb_tb10, "ACTA-TB10-B01", "2027-10-10", 148, id_cat)
-    res = jornadas.cerrar_con_acta(
-        j1["idJornada"],
-        {"idActa": acta_parcial, "claveIdempotencia": "tb10-b-cierre-default"},
-        "sierra",
-    )
-    assert res["diferenciaContraPrevistas"] == 148 - 260  # -112 contra toda la campaña
-    det_j2 = jornadas.detalle_jornada(j2["idJornada"])
-    assert det_j2["estadoJornada"] == "cerrada_con_acta"
-    assert det_j2["actaPendiente"] is False
-    # Y bloquea cargar las 50 cabezas restantes de J2
-    with pytest.raises(ValueError, match="ya está cerrada con acta"):
-        jornadas.registrar_ejecucion(
-            j2["idJornada"],
-            {"idTarea": id_camp, "fechaEjecucion": "2027-10-16", "cabezasEjecutadas": 50, "claveIdempotencia": "tb10-b-j2-p2"},
+    with pytest.raises(ValueError, match="mientras haya jornadas parciales o saldo pendiente"):
+        jornadas.cerrar_con_acta(
+            j1["idJornada"],
+            {"idActa": acta_parcial, "consolidarCampania": True, "claveIdempotencia": "tb10-b-consolidar-bloqueado"},
             "sierra",
         )
+
+    # Cerrar J1 con default (consolidarCampania=False) → J2 sigue abierta y admite las 50 cabezas restantes
+    res = jornadas.cerrar_con_acta(
+        j1["idJornada"],
+        {"idActa": acta_parcial, "claveIdempotencia": "tb10-b-cierre-j1"},
+        "sierra",
+    )
+    assert res["diferenciaContraPrevistas"] == -2
+    assert jornadas.detalle_jornada(j2["idJornada"])["estadoJornada"] == "ejecutada_parcial"
+
+    ej2_fin = jornadas.registrar_ejecucion(
+        j2["idJornada"],
+        {"idTarea": id_camp, "fechaEjecucion": "2027-10-16", "cabezasEjecutadas": 50, "claveIdempotencia": "tb10-b-j2-p2"},
+        "sierra",
+    )
+    assert ej2_fin["estadoJornada"] == "ejecutada"
+
+    # Decisión 3: acta complementaria explícita sobre J1 ya cerrada sí está permitida
+    acta_comp = _crear_acta(localdb_tb10, "ACTA-TB10-B-COMP", "2027-10-11", 2, id_cat)
+    res_comp = jornadas.cerrar_con_acta(
+        j1["idJornada"],
+        {
+            "idActa": acta_comp,
+            "actaComplementaria": True,
+            "claveIdempotencia": "tb10-b-cierre-j1-comp",
+        },
+        "sierra",
+    )
+    assert res_comp["estadoJornada"] == "cerrada_con_acta"
+    assert res_comp["cabezasActa"] == 2

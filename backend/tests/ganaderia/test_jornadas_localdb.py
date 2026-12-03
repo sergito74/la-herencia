@@ -817,11 +817,11 @@ def test_06_pa22_y_pa20_saldo_campania_separacion_ejecucion_y_cierre_con_acta(lo
         (id_acta, cat),
     )
 
-    # PA-20(a) + PA-22: 2 hilos concurrentes cierran con la MISMA ClaveIdempotencia
+    # PA-20(a) + PA-22: 2 hilos concurrentes cierran con la MISMA ClaveIdempotencia (acta consolidada explícita)
     def cerrar_misma_clave():
         return _cliente("Campo").post(
             f"/api/ganaderia/sanidad/jornadas/{id_j2}/cierre-acta",
-            json={"idActa": id_acta, "claveIdempotencia": "pa20-cierre-misma-clave"},
+            json={"idActa": id_acta, "consolidarCampania": True, "claveIdempotencia": "pa20-cierre-misma-clave"},
         )
 
     with ThreadPoolExecutor(max_workers=2) as pool:

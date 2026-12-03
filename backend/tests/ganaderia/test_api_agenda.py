@@ -122,16 +122,17 @@ def test_veterinario_no_aprueba(db):
     assert r.status_code == 403
 
 
-def test_veterinario_no_hace_otras_escrituras(db):
-    # El veterinario solo valida: no prepara, ni reprograma, ni cierra la agenda (eso es carga de campo/admin).
+def test_veterinario_edita_plan_pero_no_cierra_ni_anula(db):
+    # TB10 (decisión Sergio 03/12/2026): Veterinario puede proponer/editar/reprogramar el plan,
+    # pero NO aprueba recursos, NO anula y NO cierra tareas de agenda (403).
     vet = _cliente("Veterinario")
     assert vet.post("/api/ganaderia/agenda", json={
         "tipoRecorrido": "trabajo", "subtipoTrabajo": "RevisiónToros", "titulo": "x", "alcance": "propia",
-        "ejercicio": 2027, "responsable": "Miguel"}).status_code == 403
-    assert vet.post("/api/ganaderia/agenda/1/reprogramar",
-                    json={"fechaNueva": "2027-06-18", "motivo": "x"}).status_code == 403
+        "ejercicio": 2027, "responsable": "Miguel"}).status_code == 201
     assert vet.post("/api/ganaderia/agenda/1/cerrar",
                     json={"fechaEfectiva": "2027-06-11"}).status_code == 403
+    assert vet.post("/api/ganaderia/agenda/1/anular",
+                    json={"motivo": "x"}).status_code == 403
 
 
 def test_estado_transicion_invalida_422(db):
