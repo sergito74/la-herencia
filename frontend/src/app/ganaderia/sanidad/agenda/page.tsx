@@ -42,6 +42,17 @@ const EVENTOS: Record<string, string> = {
   estado: "Cambio de estado", reprograma: "Reprogramación", cierre: "Realización registrada", nota: "Nota",
 };
 
+const limpiarNotaNegocio = (nota?: string | null) => {
+  if (!nota) return "";
+  return nota
+    .replace(/\s*\(Id=[0-9.,/\s-]+(?:;\s*)?/gi, (m) => (m.includes(";") ? " (" : ""))
+    .replace(/\bId=[0-9.,/\s-]+\b/gi, "")
+    .replace(/\(\s*\)/g, "")
+    .replace(/\s{2,}/g, " ")
+    .replace(/\s+([·|])/g, " $1")
+    .trim();
+};
+
 const ESTADOS_FILTRO: { id: EstadoTarea | ""; label: string }[] = [
   { id: "", label: "Todos los estados" },
   { id: "prevista", label: "Previstas" },
@@ -386,6 +397,40 @@ function DetalleTarea({ idTarea, esAdmin, puedeCargar, puedeValidar, onCerrar }:
               {t.fechaEfectiva && <Dato label="Fecha efectiva" valor={formatFecha(t.fechaEfectiva)} />}
               <Dato label="Instalaciones" valor={t.instalaciones ?? "—"} />
             </dl>
+
+            {t.nota && (() => {
+              const notaVisible = limpiarNotaNegocio(t.nota);
+              const tienePendiente = /a confirmar|por ubicar/i.test(notaVisible);
+              return notaVisible ? (
+                <div className={`rounded-md border p-2.5 text-xs space-y-1 ${
+                  tienePendiente ? "border-warning bg-warning-light" : "border-border bg-surface-sunken/40"
+                }`}>
+                  <p className="font-medium text-ink-primary">
+                    {tienePendiente ? "Detalle clínico · datos a confirmar / por ubicar" : "Detalle clínico y notas"}
+                  </p>
+                  <p className="text-ink-secondary break-words">{notaVisible}</p>
+                </div>
+              ) : null;
+            })()}
+
+            {!t.anulado && t.estado !== "hecha" && (() => {
+              const pasos: string[] = [];
+              if (!t.fechaProgramada) pasos.push("Definir fecha programada (Por ubicar)");
+              if (t.tipoRecorrido === "campania" && (!t.ventanaOficialDesde || !t.ventanaOficialHasta)) {
+                pasos.push("Cargar ventana oficial 2027 al publicarse");
+              }
+              if (t.estado === "prevista" || t.estado === "reprogramada" || t.estado === "pendiente") {
+                pasos.push("Validación clínica (Veterinario o Administrador) y aprobación (Administrador)");
+              } else if (t.estado === "validada") {
+                pasos.push("Aprobación de recursos y prioridad (Administrador)");
+              }
+              return pasos.length > 0 ? (
+                <div className="rounded-md border border-border bg-surface-sunken/30 p-2.5 text-xs space-y-0.5">
+                  <p className="font-medium text-ink-primary">Antes de ejecutar</p>
+                  <p className="text-ink-secondary">{pasos.join(" · ")}.</p>
+                </div>
+              ) : null;
+            })()}
 
             {t.enlace && (
               <p className="rounded-md border border-status-success bg-status-success-bg p-2 text-sm text-status-success">

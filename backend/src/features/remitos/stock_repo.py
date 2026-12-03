@@ -41,6 +41,18 @@ def _d(v):
 
 # ------------------------------------------------------------------ existencias
 
+def _existe_producto_sanitario_propio(id_producto: int) -> bool:
+    """Comprueba si el producto pertenece al catálogo sanitario propio (disjunto de `vw_ProductosBase`)."""
+    try:
+        r = fetch_one(
+            "SELECT 1 AS x FROM dbo.GanProductoSanitarioCatalogo WHERE IdProducto = ? AND Anulado = 0",
+            (id_producto,),
+        )
+        return r is not None
+    except Exception:
+        return False
+
+
 def _productos_por_id(ids: list[int]) -> dict[int, dict]:
     if not ids:
         return {}
@@ -53,6 +65,23 @@ def _productos_por_id(ids: list[int]) -> dict[int, dict]:
             tuple(lote),
         ):
             out[p["idProducto"]] = p
+    faltantes = [pid for pid in ids if pid not in out]
+    if faltantes:
+        try:
+            for i in range(0, len(faltantes), 800):
+                lote = faltantes[i : i + 800]
+                marcas = ",".join("?" for _ in lote)
+                for p in fetch_all(
+                    "SELECT c.IdProducto AS idProducto, c.Nombre AS producto, p.Tipo AS tipo, "
+                    "c.MarcaReferencia AS ingredienteActivo "
+                    "FROM dbo.GanProductoSanitarioCatalogo c "
+                    "LEFT JOIN dbo.GanProductoSanitario p ON p.IdProducto = c.IdProducto "
+                    f"WHERE c.Anulado = 0 AND c.IdProducto IN ({marcas})",
+                    tuple(lote),
+                ):
+                    out[int(p["idProducto"])] = p
+        except Exception:
+            pass
     return out
 
 
@@ -230,7 +259,10 @@ def _validar_baja(datos: dict, sanitario: bool) -> tuple[list, dict[int, float]]
     for i, r in enumerate(datos["renglones"], start=1):
         if not r["cantidad"] or r["cantidad"] <= 0:
             raise ValueError([f"Renglón {i}: la cantidad debe ser mayor a cero."])
-        if not catalogo.existe_producto(r["idProducto"]):
+        existe = catalogo.existe_producto(r["idProducto"]) or (
+            sanitario and _existe_producto_sanitario_propio(r["idProducto"])
+        )
+        if not existe:
             raise ValueError([f"Renglón {i}: el producto {r['idProducto']} no existe."])
         base = _convertir_a_base(r["idProducto"], r["cantidad"], r.get("unidad"))
         acumulado[r["idProducto"]] = acumulado.get(r["idProducto"], 0.0) + base
