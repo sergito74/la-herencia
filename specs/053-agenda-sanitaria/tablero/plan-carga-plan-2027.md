@@ -185,3 +185,22 @@ Ensayo ejecutado en instancia privada desechable `LaHerencia053Carga2027` (elimi
    - *Reversión:*
      - *Sin ejecuciones, trabajos, aplicaciones ni actas cargadas:* **restaurar el respaldo `.bak` verificado tomado antes de 3C** (limpia atómicamente `GanPlantillaGeneracion` —cuyo índice único `UX_GanPGen_Unico` no tiene columna `Anulado`— junto con `GanJornadaTarea`, `GanJornada`, `GanTareaEvento` y `GanTarea`, permitiendo regenerar el mes más adelante sin bloqueos). Anular puntualmente vía `agenda.anular_tarea` oculta el borrador pero mantiene el registro en `GanPlantillaGeneracion` para evitar recreaciones accidentales.
      - *Si ya hubiera operaciones reales registradas:* no restaurar sin autorización explícita de Sergio; anular solo tareas no ejecutadas con motivo auditado.
+
+---
+
+## 7. Registro de ejecución autorizada del Paso 3 (03/12/2026)
+
+**Autorización explícita de Sergio (03/12/2026):** aprobó los 3 puntos (3A, 3B y 3C con mes inicial Marzo 2027).
+
+- **Operación 3A — Integración a `main` y reinicio de backend:**
+  - Merge `--no-ff` de `feat/053-plan-2027-vista-previa` (`52b8b0c`) en `main` → commit **`1efe1ee`** pusheado a `origin/main` (0 conflictos; `launcher/LaHerencia.ps1` y archivos locales sin seguimiento preservados).
+  - Backend reiniciado sobre `main` (`127.0.0.1:8000`, `PID 8300`, `/health = 200`). Frontend (`127.0.0.1:3000`) sin cambios requeridos.
+  - Comprobación posterior: `sanidad.productos() = 16` (16 con nombre propio, 15 con rubro), plantilla `IdPlantilla = 1` en `borrador`, `GanTarea activas = 0`.
+- **Operación 3B — Respaldo verificado y publicación de plantilla v1 en `WC`:**
+  - Respaldo verificado (`WITH CHECKSUM` + `RESTORE VERIFYONLY`): `C:\Program Files\Microsoft SQL Server\MSSQL17.SQLEXPRESS\MSSQL\Backup\WC_pre_ganaderia_052_20261203_153451.bak`
+  - `plantilla.publicar_version(1, "sergio")` → `IdPlantilla = 1`, `Version = 1`, `Estado = 'publicada'`, `29` ítems conservados, `0` generaciones y `0` tareas creadas al publicar.
+- **Operación 3C — Generación del mes inicial Marzo 2027 en `WC` y verificación de idempotencia:**
+  - 1ª corrida (`plantilla.generar_mes(1, 2027, 3, "sergio")`): creó **1 borrador** (`IdTarea = 2`, `IdJornada = 1`, estado `prevista`, categoría `Terneras`, `fechaProgramada = None` — **«Por ubicar»**): *Brucelosis Cepa 19 · Terneras 3-8 meses (pasada única marzo)*.
+  - 2ª corrida inmediata (repetición): `creados = 0`, `omitidos = 1` (**0 duplicados**).
+  - Estado final en `WC`: `GanTarea activas = 1`, `GanJornada activas = 1`, `GanPlantillaGeneracion = 1`; visible en Agenda 2027 y en «Por ubicar» del Tablero 2027.
+- **Pendientes siguientes (sin ejecutar aún):** generar **Abril 2027** (8 borradores operativos) y los meses restantes cuando Sergio lo disponga; crear el rubro exacto `Sanidad animal` (TEC-017) en `WC.dbo.Rubros` antes de registrar la primera aplicación con descuento de stock propio; completar los 8 pendientes del plan a medida que salgan las fechas oficiales 2027 de Bolívar y los marbetes/marca de los insumos.
