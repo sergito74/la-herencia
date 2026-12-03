@@ -84,3 +84,12 @@ Borrador probado de punta a punta: **Cobre inyectable · Vacas** (20/04/2027, `C
 2. **Cuando se publiquen fechas oficiales 2027 de Bolívar:** cargar las ventanas oficiales de *Brucelosis*, *Aftosa 1ª*, *Aftosa 2ª* y *Carbunclo*, y confirmar vacunador (*FUNDEBO* o privado acreditado).
 3. **Al definir o recibir los 4 insumos pendientes:** completar marca/rubro de *Sales Minerales* (antes de junio), concentración/carencia en marbete de *Ricobendazol* (antes de noviembre) y carencia en marbete de *Bio-Carbogen 2* y *Kit Dispocel*.
 4. **Antes de la primera aplicación con descuento de stock de un insumo propio:** asegurarse de haber cargado el remito/ingreso de stock y el frasco del producto correspondiente.
+
+---
+
+## 7. Integración y despliegue ejecutados (03/12/2026)
+
+- **Merge en `main`:** `feat/053-revision-operativa-plan-2027` (`4e8ad52`) integrada en `main` en **`34929cb`** y pusheada a `origin/main`.
+- **Frontend compilado en `main`:** `npm run build` (`68/68` páginas, salida `0`).
+- **Servicios residentes reiniciados y verificados (`200 OK`):** backend (`127.0.0.1:8000`, `PID 32148`), frontend (`127.0.0.1:3000`, `PID 19200`) y Tailscale HTTPS (`https://laptop-6mfrgtc3.taila57542.ts.net/ganaderia/sanidad/tablero`).
+- **Estado:** despliegue completo sin tareas técnicas pendientes.
