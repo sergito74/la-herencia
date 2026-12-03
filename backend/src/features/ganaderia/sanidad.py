@@ -86,6 +86,7 @@ def productos() -> list[dict]:
             "p.UnidadDosis AS unidadDosis, p.CarenciaDias AS carenciaDias, p.FuenteCarencia AS fuenteCarencia, "
             "COALESCE(c.Nombre, b.Producto) AS producto, c.ClaveSanitaria AS claveSanitaria, "
             "c.MarcaReferencia AS marcaReferencia, c.EstadoDefinicion AS estadoDefinicion, "
+            "c.NotaClinica AS notaClinica, c.FuenteVerificable AS fuenteVerificable, "
             "c.AjustadoManual AS ajustadoManual "
             "FROM dbo.GanProductoSanitario p "
             "LEFT JOIN dbo.GanProductoSanitarioCatalogo c ON c.IdProducto = p.IdProducto AND c.Anulado = 0 "
@@ -195,12 +196,21 @@ def frascos(incluir_anulados: bool = False) -> list[dict]:
     from src.db.connection import fetch_all
 
     aplicadas = _dosis_aplicadas()
-    filas = fetch_all(
-        "SELECT f.IdFrasco AS idFrasco, f.IdProducto AS idProducto, f.Serie AS serie, f.NroSenasa AS nroSenasa, "
-        "f.Vencimiento AS vencimiento, f.DosisIniciales AS dosisIniciales, f.IdRemitoDetalle AS idRemitoDetalle, "
-        "f.Anulado AS anulado, b.Producto AS producto FROM dbo.GanFrasco f "
-        "LEFT JOIN dbo.vw_ProductosBase b ON b.IdProducto = f.IdProducto "
-        + ("" if incluir_anulados else "WHERE f.Anulado = 0 ") + "ORDER BY f.Vencimiento")
+    if _tiene_catalogo_propio():
+        filas = fetch_all(
+            "SELECT f.IdFrasco AS idFrasco, f.IdProducto AS idProducto, f.Serie AS serie, f.NroSenasa AS nroSenasa, "
+            "f.Vencimiento AS vencimiento, f.DosisIniciales AS dosisIniciales, f.IdRemitoDetalle AS idRemitoDetalle, "
+            "f.Anulado AS anulado, COALESCE(c.Nombre, b.Producto) AS producto FROM dbo.GanFrasco f "
+            "LEFT JOIN dbo.GanProductoSanitarioCatalogo c ON c.IdProducto = f.IdProducto AND c.Anulado = 0 "
+            "LEFT JOIN dbo.vw_ProductosBase b ON b.IdProducto = f.IdProducto "
+            + ("" if incluir_anulados else "WHERE f.Anulado = 0 ") + "ORDER BY f.Vencimiento")
+    else:
+        filas = fetch_all(
+            "SELECT f.IdFrasco AS idFrasco, f.IdProducto AS idProducto, f.Serie AS serie, f.NroSenasa AS nroSenasa, "
+            "f.Vencimiento AS vencimiento, f.DosisIniciales AS dosisIniciales, f.IdRemitoDetalle AS idRemitoDetalle, "
+            "f.Anulado AS anulado, b.Producto AS producto FROM dbo.GanFrasco f "
+            "LEFT JOIN dbo.vw_ProductosBase b ON b.IdProducto = f.IdProducto "
+            + ("" if incluir_anulados else "WHERE f.Anulado = 0 ") + "ORDER BY f.Vencimiento")
     hoy = date.today()
     out = []
     for f in filas:
@@ -351,15 +361,27 @@ def aplicaciones(incluir_anuladas: bool = False, solo_sin_carencia: bool = False
     if solo_sin_carencia:
         filtros.append("a.CarenciaDias IS NULL")
     where = f"WHERE {' AND '.join(filtros)} " if filtros else ""
-    filas = fetch_all(
-        "SELECT a.IdAplicacion AS idAplicacion, a.Fecha AS fecha, a.IdEstablecimiento AS establecimiento, "
-        "a.IdFrasco AS idFrasco, f.IdProducto AS idProducto, b.Producto AS producto, "
-        "a.CarenciaDias AS carenciaDias, a.FuenteCarencia AS fuenteCarencia, a.Nota AS nota, "
-        "a.Anulado AS anulado, a.Usuario AS usuario "
-        "FROM dbo.GanAplicacionSanitaria a "
-        "JOIN dbo.GanFrasco f ON f.IdFrasco = a.IdFrasco "
-        "LEFT JOIN dbo.vw_ProductosBase b ON b.IdProducto = f.IdProducto "
-        f"{where}ORDER BY a.Fecha DESC, a.IdAplicacion DESC")
+    if _tiene_catalogo_propio():
+        filas = fetch_all(
+            "SELECT a.IdAplicacion AS idAplicacion, a.Fecha AS fecha, a.IdEstablecimiento AS establecimiento, "
+            "a.IdFrasco AS idFrasco, f.IdProducto AS idProducto, COALESCE(c.Nombre, b.Producto) AS producto, "
+            "a.CarenciaDias AS carenciaDias, a.FuenteCarencia AS fuenteCarencia, a.Nota AS nota, "
+            "a.Anulado AS anulado, a.Usuario AS usuario "
+            "FROM dbo.GanAplicacionSanitaria a "
+            "JOIN dbo.GanFrasco f ON f.IdFrasco = a.IdFrasco "
+            "LEFT JOIN dbo.GanProductoSanitarioCatalogo c ON c.IdProducto = f.IdProducto AND c.Anulado = 0 "
+            "LEFT JOIN dbo.vw_ProductosBase b ON b.IdProducto = f.IdProducto "
+            f"{where}ORDER BY a.Fecha DESC, a.IdAplicacion DESC")
+    else:
+        filas = fetch_all(
+            "SELECT a.IdAplicacion AS idAplicacion, a.Fecha AS fecha, a.IdEstablecimiento AS establecimiento, "
+            "a.IdFrasco AS idFrasco, f.IdProducto AS idProducto, b.Producto AS producto, "
+            "a.CarenciaDias AS carenciaDias, a.FuenteCarencia AS fuenteCarencia, a.Nota AS nota, "
+            "a.Anulado AS anulado, a.Usuario AS usuario "
+            "FROM dbo.GanAplicacionSanitaria a "
+            "JOIN dbo.GanFrasco f ON f.IdFrasco = a.IdFrasco "
+            "LEFT JOIN dbo.vw_ProductosBase b ON b.IdProducto = f.IdProducto "
+            f"{where}ORDER BY a.Fecha DESC, a.IdAplicacion DESC")
     out = []
     for f in filas:
         out.append({
@@ -527,6 +549,16 @@ def plan(ejercicio: int) -> list[dict]:
     Devuelve los nombres (categoría y producto), nunca ids internos en pantalla."""
     from src.db.connection import fetch_all
 
+    if _tiene_catalogo_propio():
+        return fetch_all(
+            "SELECT p.IdPlan AS idPlan, p.Ejercicio AS ejercicio, p.IdCategoria AS idCategoria, "
+            "c.Nombre AS categoria, p.Mes AS mes, p.IdProducto AS idProducto, "
+            "COALESCE(cat.Nombre, b.Producto) AS producto, "
+            "p.DosisPorCabeza AS dosisPorCabeza, p.Obligatoria AS obligatoria FROM dbo.GanPlanSanitario p "
+            "JOIN dbo.GanCategoria c ON c.IdCategoria = p.IdCategoria "
+            "LEFT JOIN dbo.GanProductoSanitarioCatalogo cat ON cat.IdProducto = p.IdProducto AND cat.Anulado = 0 "
+            "LEFT JOIN dbo.vw_ProductosBase b ON b.IdProducto = p.IdProducto "
+            "WHERE p.Ejercicio = ? ORDER BY p.Mes, c.Nombre, COALESCE(cat.Nombre, b.Producto)", (ejercicio,))
     return fetch_all(
         "SELECT p.IdPlan AS idPlan, p.Ejercicio AS ejercicio, p.IdCategoria AS idCategoria, "
         "c.Nombre AS categoria, p.Mes AS mes, p.IdProducto AS idProducto, b.Producto AS producto, "
@@ -830,13 +862,19 @@ def _categorias_por_nombre() -> dict[str, int]:
 
 
 def _productos_sanitarios_por_nombre() -> dict[str, int]:
-    """Nombre del producto (de Compras) → IdProducto, solo entre los ya cargados como productos sanitarios.
+    """Nombre del producto (catálogo propio o Compras) → IdProducto, solo entre los ya cargados como productos sanitarios.
 
     Un nombre que coincide con más de un producto queda sin asignación: la fila del plan queda «incompleta»."""
     from src.db.connection import fetch_all
 
-    filas = fetch_all("SELECT p.IdProducto i, b.Producto n FROM dbo.GanProductoSanitario p "
-                      "LEFT JOIN dbo.vw_ProductosBase b ON b.IdProducto = p.IdProducto")
+    if _tiene_catalogo_propio():
+        filas = fetch_all(
+            "SELECT p.IdProducto i, COALESCE(c.Nombre, b.Producto) n FROM dbo.GanProductoSanitario p "
+            "LEFT JOIN dbo.GanProductoSanitarioCatalogo c ON c.IdProducto = p.IdProducto AND c.Anulado = 0 "
+            "LEFT JOIN dbo.vw_ProductosBase b ON b.IdProducto = p.IdProducto")
+    else:
+        filas = fetch_all("SELECT p.IdProducto i, b.Producto n FROM dbo.GanProductoSanitario p "
+                          "LEFT JOIN dbo.vw_ProductosBase b ON b.IdProducto = p.IdProducto")
     return _unicos_por_nombre((f["n"], f["i"]) for f in filas)
 
 

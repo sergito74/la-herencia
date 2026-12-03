@@ -989,7 +989,34 @@ function TabProductos({ esAdmin }: { esAdmin: boolean }) {
 
   const tipos = q.data?.tipos?.length ? q.data.tipos : [...TIPOS_PRODUCTO_DEFAULT];
   const columnas: DataTableColumn<ProductoSanitario>[] = [
-    { key: "nombre", header: "Producto", render: (p) => nombreProducto(p) },
+    {
+      key: "nombre",
+      header: "Producto",
+      render: (p) => {
+        const esPendiente = p.estadoDefinicion === "a_confirmar" || Boolean(p.sinCarencia);
+        const rubrosTexto = (p.rubros ?? []).map((r) => r.rubro).join(", ");
+        return (
+          <div className="space-y-0.5">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="font-medium">{nombreProducto(p)}</span>
+              {esPendiente && (
+                <span className="rounded-full border border-warning bg-warning-light px-1.5 py-0.5 text-[11px] font-medium">
+                  A confirmar
+                </span>
+              )}
+            </div>
+            {(rubrosTexto || p.estadoDefinicion === "a_confirmar") && (
+              <p className="text-xs text-ink-secondary">
+                Rubro Compras: {rubrosTexto || "A confirmar"}
+              </p>
+            )}
+            {p.notaClinica && (
+              <p className="text-xs text-ink-secondary break-words">{p.notaClinica}</p>
+            )}
+          </div>
+        );
+      },
+    },
     { key: "tipo", header: "Tipo", render: (p) => p.tipo },
     { key: "dosis", header: "Dosis por cabeza", numeric: true, render: (p) => `${formatNumero(p.dosisPorCabeza, { max: 3 })} ${p.unidadDosis}` },
     { key: "carencia", header: "Carencia (días)", numeric: true, render: (p) => (p.carenciaDias == null ? <span className="text-danger">Falta</span> : formatNumero(p.carenciaDias)) },

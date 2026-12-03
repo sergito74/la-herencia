@@ -45,6 +45,16 @@ const bytesAB64Url = (buf: ArrayBuffer | null) => {
 };
 const cabezasTexto = (c: number | null | undefined) => (c ? `${c} cab.` : "");
 const etiquetaActividad = (a: string) => (a === "RevisiónToros" ? "Revisación de toros" : a);
+const limpiarNotaNegocio = (nota?: string | null) => {
+  if (!nota) return "";
+  return nota
+    .replace(/\s*\(Id=[0-9.,/\s-]+(?:;\s*)?/gi, (m) => (m.includes(";") ? " (" : ""))
+    .replace(/\bId=[0-9.,/\s-]+\b/gi, "")
+    .replace(/\(\s*\)/g, "")
+    .replace(/\s{2,}/g, " ")
+    .replace(/\s+([·|])/g, " $1")
+    .trim();
+};
 const claveBurbuja = (b: BurbujaTablero) => (b.idJornada ? `j-${b.idJornada}` : `t-${b.idTarea}`);
 const formatoImporte = (monto: number | null | undefined, moneda: string) => {
   if (monto == null) return "Pendiente";
@@ -594,6 +604,15 @@ function DetalleDrawer({
   const t = qTarea.data;
   const j = qJornada.data;
   const permiteCerrar = puedeRegistrar && t?.estado === "aprobada" && !t.anulado;
+  const notaVisible = limpiarNotaNegocio(t?.nota ?? j?.nota);
+  const tienePendienteClinico = /a confirmar|por ubicar/i.test(notaVisible);
+  const faltantesEjecucion: string[] = [];
+  if (!burbuja.fechaProgramada) faltantesEjecucion.push("Definir fecha programada (Por ubicar)");
+  if (burbuja.estado === "prevista" || burbuja.estado === "reprogramada" || burbuja.estado === "pendiente") {
+    faltantesEjecucion.push("Validación clínica (Veterinario o Administrador) y aprobación (Administrador)");
+  } else if (burbuja.estado === "validada") {
+    faltantesEjecucion.push("Aprobación (Administrador)");
+  }
   const diffTexto = (d: number | null) => (d == null ? "sin dato" : d < 0 ? `−${Math.abs(d)}` : d > 0 ? `+${d}` : "0");
   return (
     <SideDrawer open title={burbuja.titulo} onClose={onCerrar}>
@@ -647,6 +666,24 @@ function DetalleDrawer({
         </dl>
 
         {(qTarea.isLoading || qJornada.isLoading) && <p className="text-xs text-ink-secondary">Cargando el detalle…</p>}
+
+        {notaVisible && (
+          <div className={`rounded-md border p-2 text-xs space-y-1 ${
+            tienePendienteClinico ? "border-warning bg-warning-light" : "border-border bg-surface-sunken/40"
+          }`}>
+            <p className="font-medium text-ink-primary">
+              {tienePendienteClinico ? "Detalle clínico · datos a confirmar / por ubicar" : "Detalle clínico y notas"}
+            </p>
+            <p className="text-ink-secondary break-words">{notaVisible}</p>
+          </div>
+        )}
+
+        {burbuja.estado !== "hecha" && faltantesEjecucion.length > 0 && (
+          <div className="rounded-md border border-border bg-surface-sunken/30 p-2 text-xs space-y-0.5">
+            <p className="font-medium text-ink-primary">Antes de ejecutar</p>
+            <p className="text-ink-secondary">{faltantesEjecucion.join(" · ")}.</p>
+          </div>
+        )}
 
         {j && j.tareas.length > 0 && (
           <div className="rounded-md border border-border p-2">

@@ -69,7 +69,8 @@ def factor_a_base(id_producto: int, unidad: str | None, bases: dict, equiv: dict
     """Factor para pasar `unidad` a la unidad base del producto y si falta la
     equivalencia (se asume 1 y se avisa)."""
     unidad = (unidad or "").strip().upper()
-    base = bases.get(id_producto)
+    raw_base = bases.get(id_producto)
+    base = raw_base.strip().upper() if isinstance(raw_base, str) and raw_base.strip() else None
     if base is None or unidad == base or not unidad:
         return 1.0, False
     if (unidad, base) in _CONVERSIONES_UNIVERSALES:

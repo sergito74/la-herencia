@@ -28,7 +28,7 @@ export function Tabs<T extends string>({
   const actual = tabs.findIndex((t) => t.id === activa);
   return (
     <div>
-      <div role="tablist" aria-label="Secciones" className="flex gap-1 border-b border-border">
+      <div role="tablist" aria-label="Secciones" className="flex gap-1 overflow-x-auto border-b border-border">
         {tabs.map((t, i) => (
           <button
             key={t.id}
@@ -49,7 +49,7 @@ export function Tabs<T extends string>({
               else return;
               e.preventDefault();
             }}
-            className={`-mb-px border-b-2 px-4 py-2 text-sm ${
+            className={`-mb-px shrink-0 whitespace-nowrap border-b-2 px-4 py-2 text-sm ${
               t.id === activa ? "border-agro font-semibold text-ink-primary" : "border-transparent text-ink-secondary hover:text-ink-primary"
             }`}
           >

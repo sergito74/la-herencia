@@ -243,6 +243,12 @@ export interface ProductoSanitario {
   carenciaDias: number | null;
   fuenteCarencia: string | null;
   sinCarencia?: boolean;
+  marcaReferencia?: string | null;
+  estadoDefinicion?: string | null;
+  notaClinica?: string | null;
+  fuenteVerificable?: string | null;
+  ajustadoManual?: boolean;
+  rubros?: { idRubro: number; rubro: string; esPrincipal: boolean }[];
 }
 
 export interface ProductoSanitarioInput {
