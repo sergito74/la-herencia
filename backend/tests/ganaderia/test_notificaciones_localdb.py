@@ -537,3 +537,90 @@ def test_concurrencia_multihilo_deduplicacion_envio_y_confirmacion(localdb_tb09)
         ).fetchone()[0]
         assert n_env == 1
         assert n_conf == 1
+
+
+def test_webpush_suscripcion_envio_reintento_y_expiracion_localdb(localdb_tb09):
+    """Verifica AdaptadorWebPush de punta a punta en LocalDB (con transporte HTTP inyectado, sin red)."""
+    import os
+    from cryptography.hazmat.primitives import serialization
+    from cryptography.hazmat.primitives.asymmetric import ec
+    from src.features.ganaderia import webpush
+
+    pub_v, priv_v = webpush.generar_claves_vapid()
+    vapid_cfg = {"publicKey": pub_v, "privateKey": priv_v, "subject": "mailto:admin@laherencia.local"}
+
+    # Claves sintéticas del navegador del celular de Sergio
+    ua_priv = ec.generate_private_key(ec.SECP256R1())
+    p256dh = webpush._b64u_encode(
+        ua_priv.public_key().public_bytes(serialization.Encoding.X962, serialization.PublicFormat.UncompressedPoint)
+    )
+    auth = webpush._b64u_encode(os.urandom(16))
+    endpoint = "https://fcm.googleapis.com/fcm/send/demo-sergio-celular"
+
+    # 1. Suscribir celular → persiste suscripción y otorga consentimiento verificable `push`
+    sub = notificaciones.registrar_suscripcion_push(
+        {
+            "destinatarioClave": "sergio",
+            "destinatarioNombre": "Sergio",
+            "endpoint": endpoint,
+            "p256dh": p256dh,
+            "auth": auth,
+            "dispositivoLabel": "Celular Sergio",
+        },
+        "sergio",
+    )
+    assert sub["activa"] is True
+    assert sub["consentimientoVerificado"] is True
+
+    # 2. Enviar con HTTP inyectado: 1er intento 503 (transitoria) → 2do intento 201 (aceptado)
+    respuestas = [
+        type("Resp", (), {"status_code": 503, "headers": {}})(),
+        type("Resp", (), {"status_code": 201, "headers": {"location": "push-msg-001"}})(),
+        type("Resp", (), {"status_code": 410, "headers": {}})(),
+    ]
+    llamadas_http: list[dict] = []
+
+    def fake_post(url, *, content, headers, timeout):
+        llamadas_http.append({"url": url, "len": len(content), "headers": headers})
+        return respuestas.pop(0)
+
+    adp_push = notificaciones.AdaptadorWebPush(http_post=fake_post, vapid_cfg=vapid_cfg)
+    ts = datetime(2027, 6, 4, 9, 0, 0)
+    aviso1 = {
+        "tipo": "faltante-insumo",
+        "texto": "Faltan 220 dosis de Vacuna Aftosa para «Aftosa 1ª · Jornada 1» (en 7 días).",
+        "destinatario": "Sergio",
+        "claveDeduplicacion": "faltante-insumo:est1:push-test-1:2027-06-04:sergio",
+    }
+    r1 = notificaciones.despachar_aviso(
+        aviso1, canal="push", adaptador=adp_push, fecha_ref=date(2027, 6, 4), id_establecimiento=1, usuario="sergio", ahora=ts
+    )
+    assert r1["estadoEntrega"] == "reintento_pendiente"
+    assert r1["visibleEnTablero"] is True
+
+    r2 = notificaciones.reintentar_notificacion(
+        r1["idNotificacion"], adaptador=adp_push, usuario="sergio", ahora=ts + timedelta(minutes=10)
+    )
+    assert r2["estadoEntrega"] == "enviado"
+    assert r2["referenciaProveedor"] == "push-msg-001"
+    assert llamadas_http[1]["headers"]["Content-Encoding"] == "aes128gcm"
+    assert llamadas_http[1]["headers"]["Authorization"].startswith("vapid t=")
+
+    # 3. Suscripción expirada (HTTP 410) → desactiva suscripción, marca `fallido` y conserva aviso visible
+    aviso2 = {
+        "tipo": "faltante-insumo",
+        "texto": "Faltan 100 dosis de Vacuna Aftosa (prueba 410).",
+        "destinatario": "Sergio",
+        "claveDeduplicacion": "faltante-insumo:est1:push-test-2:2027-06-05:sergio",
+    }
+    r3 = notificaciones.despachar_aviso(
+        aviso2, canal="push", adaptador=adp_push, fecha_ref=date(2027, 6, 5), id_establecimiento=1, usuario="sergio", ahora=ts + timedelta(days=1)
+    )
+    assert r3["estadoEntrega"] == "fallido"
+    assert r3["visibleEnTablero"] is True
+
+    # Verificar que la suscripción quedó inactiva y el siguiente envío degrada a `canal_indisponible`
+    cfg = notificaciones.config_push_para_usuario("sergio")
+    assert cfg["dispositivosActivos"] == 0
+    rev = notificaciones.revocar_suscripcion_push("sergio", endpoint, "sergio")
+    assert rev["consentimientoRevocado"] is True

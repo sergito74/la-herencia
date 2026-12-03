@@ -92,9 +92,23 @@ TABLAS = {
         Detalle nvarchar(200) NULL,
         FechaEvento datetime2 NOT NULL CONSTRAINT DF_GanNotifInt_Fec DEFAULT SYSDATETIME(),
         Usuario nvarchar(60) NULL)""",
+    "GanNotificacionSuscripcionPush": f"""CREATE TABLE dbo.GanNotificacionSuscripcionPush (
+        IdSuscripcion int IDENTITY(1,1) NOT NULL CONSTRAINT PK_GanNotifPush PRIMARY KEY,
+        DestinatarioClave nvarchar(60) NOT NULL,
+        EndpointHash nvarchar(64) NOT NULL,
+        Endpoint nvarchar(1000) NOT NULL,
+        P256dh nvarchar(200) NOT NULL,
+        AuthSecret nvarchar(100) NOT NULL,
+        DispositivoLabel nvarchar(80) NULL,
+        Activa bit NOT NULL CONSTRAINT DF_GanNotifPush_Act DEFAULT 1,
+        UltimoError nvarchar(160) NULL,
+        FechaUltimoEnvio datetime2 NULL,
+        {_aud('GanNotifPush')},
+        {_anula('GanNotifPush')})""",
 }
 
 ORDEN_REVERSION = (
+    "GanNotificacionSuscripcionPush",
     "GanNotificacionIntento",
     "GanNotificacionEnvio",
     "GanNotificacionConsentimiento",
@@ -107,6 +121,8 @@ INDICES = [
     "CREATE INDEX IX_GanNotifEnv_TipoEstado ON dbo.GanNotificacionEnvio (TipoAviso, EstadoEntrega) WHERE Anulado = 0",
     "CREATE UNIQUE INDEX UX_GanNotifInt_ClaveEvento ON dbo.GanNotificacionIntento (ClaveEvento)",
     "CREATE INDEX IX_GanNotifInt_Notif ON dbo.GanNotificacionIntento (IdNotificacion, FechaEvento)",
+    "CREATE UNIQUE INDEX UX_GanNotifPush_EndpointHash ON dbo.GanNotificacionSuscripcionPush (EndpointHash) WHERE Anulado = 0",
+    "CREATE INDEX IX_GanNotifPush_DestActiva ON dbo.GanNotificacionSuscripcionPush (DestinatarioClave, Activa) WHERE Anulado = 0",
 ]
 
 

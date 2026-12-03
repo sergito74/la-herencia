@@ -174,6 +174,279 @@ class AdaptadorCelularSimulado:
         return ResultadoEnvio(estado=estado, referencia_proveedor=ref, detalle=detalles[estado])
 
 
+class AdaptadorWebPush:
+    """Adaptador real de Notificación Push en el celular desde la web (RFC 8291/8292).
+
+    - Lee claves VAPID desde entorno (`webpush.config_vapid()`): si no están configuradas,
+      degrada de forma segura devolviendo `canal_indisponible` (nunca bloquea ni falla).
+    - Si el destinatario no tiene suscripciones activas, devuelve `canal_indisponible`.
+    - Mapea 200/201/202 → `aceptado`; 404/410 → desactiva suscripción expirada y si todas
+      expiraron devuelve `falla_permanente`; 429/5xx/error de red → `falla_transitoria`.
+    - Permite inyectar `http_post` para pruebas aisladas sin salida a red.
+    """
+
+    nombre_canal: str = "push"
+
+    def __init__(self, *, http_post=None, vapid_cfg: dict | None = None) -> None:
+        self._http_post = http_post
+        self._vapid_cfg = vapid_cfg
+
+    def enviar(
+        self,
+        *,
+        destinatario_clave: str,
+        destino_ref: str | None,
+        mensaje: str,
+        clave_deduplicacion: str,
+        intento: int,
+    ) -> ResultadoEnvio:
+        from src.db.connection import execute_write, fetch_all
+        from src.features.ganaderia import webpush
+
+        cfg = self._vapid_cfg if self._vapid_cfg is not None else webpush.config_vapid()
+        if not cfg:
+            return ResultadoEnvio(
+                estado="canal_indisponible",
+                referencia_proveedor=None,
+                detalle="Notificaciones push web aún no configuradas en el servidor.",
+            )
+        if not _tabla_existe("GanNotificacionSuscripcionPush"):
+            return ResultadoEnvio(
+                estado="canal_indisponible",
+                referencia_proveedor=None,
+                detalle="Tabla de suscripciones push pendiente de migración.",
+            )
+
+        subs = fetch_all(
+            "SELECT IdSuscripcion AS idSuscripcion, Endpoint AS endpoint, "
+            "P256dh AS p256dh, AuthSecret AS authSecret "
+            "FROM dbo.GanNotificacionSuscripcionPush "
+            "WHERE DestinatarioClave = ? AND Activa = 1 AND Anulado = 0 "
+            "ORDER BY IdSuscripcion DESC",
+            (destinatario_clave,),
+        )
+        if not subs:
+            return ResultadoEnvio(
+                estado="canal_indisponible",
+                referencia_proveedor=None,
+                detalle="El destinatario no tiene ningún celular suscripto todavía.",
+            )
+
+        payload = {
+            "title": "La Herencia · Sanidad",
+            "body": mensaje,
+            "url": "/ganaderia/sanidad/tablero",
+            "tag": clave_deduplicacion[:64],
+        }
+
+        aceptados: list[str] = []
+        hubo_transitoria = False
+        ultimo_err: str | None = None
+
+        for s in subs:
+            try:
+                status, ref = webpush.enviar_web_push(
+                    s["endpoint"],
+                    s["p256dh"],
+                    s["authSecret"],
+                    payload,
+                    vapid_public=cfg["publicKey"],
+                    vapid_private=cfg["privateKey"],
+                    vapid_subject=cfg["subject"],
+                    http_post=self._http_post,
+                )
+            except Exception as exc:
+                hubo_transitoria = True
+                ultimo_err = f"Error de conexión push ({type(exc).__name__})."
+                execute_write(
+                    "UPDATE dbo.GanNotificacionSuscripcionPush SET UltimoError = ? WHERE IdSuscripcion = ?",
+                    (ultimo_err[:160], s["idSuscripcion"]),
+                )
+                continue
+
+            if status in (200, 201, 202):
+                ref_ok = (ref or f"push-{s['idSuscripcion']}-{intento}")[:80]
+                aceptados.append(ref_ok)
+                execute_write(
+                    "UPDATE dbo.GanNotificacionSuscripcionPush "
+                    "SET UltimoError = NULL, FechaUltimoEnvio = SYSDATETIME() WHERE IdSuscripcion = ?",
+                    (s["idSuscripcion"],),
+                )
+            elif status in (404, 410):
+                ultimo_err = f"Suscripción expirada (HTTP {status})."
+                execute_write(
+                    "UPDATE dbo.GanNotificacionSuscripcionPush "
+                    "SET Activa = 0, UltimoError = ? WHERE IdSuscripcion = ?",
+                    (ultimo_err[:160], s["idSuscripcion"]),
+                )
+            else:
+                hubo_transitoria = True
+                ultimo_err = f"Respuesta transitoria del servicio push (HTTP {status})."
+                execute_write(
+                    "UPDATE dbo.GanNotificacionSuscripcionPush SET UltimoError = ? WHERE IdSuscripcion = ?",
+                    (ultimo_err[:160], s["idSuscripcion"]),
+                )
+
+        if aceptados:
+            return ResultadoEnvio(
+                estado="aceptado",
+                referencia_proveedor=aceptados[0],
+                detalle=f"Notificación push aceptada en {len(aceptados)} dispositivo(s).",
+            )
+        if hubo_transitoria:
+            return ResultadoEnvio(
+                estado="falla_transitoria",
+                referencia_proveedor=None,
+                detalle=ultimo_err or "Falla transitoria al enviar notificación push.",
+            )
+        return ResultadoEnvio(
+            estado="falla_permanente",
+            referencia_proveedor=None,
+            detalle=ultimo_err or "Suscripción push vencida o inválida.",
+        )
+
+
+def _hash_endpoint(endpoint: str) -> str:
+    return hashlib.sha256(endpoint.strip().encode("utf-8")).hexdigest()
+
+
+def config_push_para_usuario(usuario: str | None) -> dict:
+    """Devuelve si el canal push está disponible en el servidor y si el usuario ya está suscripto."""
+    from src.db.connection import fetch_one
+    from src.features.ganaderia import webpush
+
+    cfg = webpush.config_vapid()
+    dest_clave = normalizar_destinatario_clave(usuario)
+    suscripto = False
+    dispositivos = 0
+    if _tabla_existe("GanNotificacionSuscripcionPush"):
+        row = fetch_one(
+            "SELECT COUNT(*) AS n FROM dbo.GanNotificacionSuscripcionPush "
+            "WHERE DestinatarioClave = ? AND Activa = 1 AND Anulado = 0",
+            (dest_clave,),
+        )
+        dispositivos = int(row["n"] or 0) if row else 0
+        suscripto = dispositivos > 0
+    return {
+        "disponible": bool(cfg),
+        "publicKey": cfg["publicKey"] if cfg else None,
+        "suscripto": suscripto,
+        "dispositivosActivos": dispositivos,
+    }
+
+
+def registrar_suscripcion_push(datos: dict, usuario: str | None) -> dict:
+    """Guarda la suscripción Web Push del celular y registra consentimiento verificable `push`."""
+    from urllib.parse import urlparse
+    from src.db.connection import execute_insert_returning_id, execute_write, fetch_one, ganaderia_transaction
+
+    endpoint = (datos.get("endpoint") or "").strip()
+    p256dh = (datos.get("p256dh") or "").strip()
+    auth = (datos.get("auth") or "").strip()
+    parsed = urlparse(endpoint)
+    if parsed.scheme != "https" or not parsed.netloc:
+        raise ValueError("La suscripción del navegador debe usar una dirección segura (HTTPS).")
+    if not p256dh or not auth:
+        raise ValueError("Faltan las claves de cifrado de la suscripción del navegador.")
+
+    dest_nombre = (datos.get("destinatarioNombre") or usuario or "").strip() or "Usuario"
+    dest_clave = normalizar_destinatario_clave(datos.get("destinatarioClave") or dest_nombre)
+    label = (datos.get("dispositivoLabel") or "Celular web").strip()[:80]
+    ep_hash = _hash_endpoint(endpoint)
+
+    with ganaderia_transaction("agenda"):
+        ya = fetch_one(
+            "SELECT IdSuscripcion AS idSuscripcion FROM dbo.GanNotificacionSuscripcionPush "
+            "WHERE EndpointHash = ? AND Anulado = 0",
+            (ep_hash,),
+        )
+        if ya is None:
+            id_sub = int(execute_insert_returning_id(
+                "INSERT INTO dbo.GanNotificacionSuscripcionPush "
+                "(DestinatarioClave, EndpointHash, Endpoint, P256dh, AuthSecret, DispositivoLabel, Activa, Usuario) "
+                "OUTPUT INSERTED.IdSuscripcion VALUES (?, ?, ?, ?, ?, ?, 1, ?)",
+                (dest_clave, ep_hash, endpoint[:1000], p256dh[:200], auth[:100], label, usuario),
+            ))
+        else:
+            id_sub = int(ya["idSuscripcion"])
+            execute_write(
+                "UPDATE dbo.GanNotificacionSuscripcionPush "
+                "SET DestinatarioClave = ?, Endpoint = ?, P256dh = ?, AuthSecret = ?, "
+                "DispositivoLabel = ?, Activa = 1, UltimoError = NULL, Usuario = ? "
+                "WHERE IdSuscripcion = ?",
+                (dest_clave, endpoint[:1000], p256dh[:200], auth[:100], label, usuario, id_sub),
+            )
+
+        cons = registrar_consentimiento(
+            {
+                "destinatarioClave": dest_clave,
+                "destinatarioNombre": dest_nombre,
+                "canal": "push",
+                "destinoRef": f"webpush:{ep_hash[:12]}",
+                "estado": "otorgado",
+                "fuenteVerificacion": "suscripcion_web_push",
+                "nota": label,
+            },
+            usuario,
+        )
+
+    return {
+        "idSuscripcion": id_sub,
+        "destinatarioClave": dest_clave,
+        "canal": "push",
+        "activa": True,
+        "consentimientoVerificado": cons["verificado"],
+    }
+
+
+def revocar_suscripcion_push(
+    destinatario_clave: str,
+    endpoint: str | None,
+    usuario: str | None,
+) -> dict:
+    """Desactiva una o todas las suscripciones push del destinatario y revoca consentimiento si no quedan activas."""
+    from src.db.connection import execute_write, fetch_one, ganaderia_transaction
+
+    clave = normalizar_destinatario_clave(destinatario_clave)
+    with ganaderia_transaction("agenda"):
+        if endpoint:
+            execute_write(
+                "UPDATE dbo.GanNotificacionSuscripcionPush SET Activa = 0 "
+                "WHERE DestinatarioClave = ? AND EndpointHash = ? AND Anulado = 0",
+                (clave, _hash_endpoint(endpoint)),
+            )
+        else:
+            execute_write(
+                "UPDATE dbo.GanNotificacionSuscripcionPush SET Activa = 0 "
+                "WHERE DestinatarioClave = ? AND Anulado = 0",
+                (clave,),
+            )
+
+        restantes = fetch_one(
+            "SELECT COUNT(*) AS n FROM dbo.GanNotificacionSuscripcionPush "
+            "WHERE DestinatarioClave = ? AND Activa = 1 AND Anulado = 0",
+            (clave,),
+        )
+        n_rest = int(restantes["n"] or 0) if restantes else 0
+        if n_rest == 0:
+            registrar_consentimiento(
+                {
+                    "destinatarioClave": clave,
+                    "destinatarioNombre": clave.title(),
+                    "canal": "push",
+                    "estado": "revocado",
+                    "fuenteVerificacion": "desuscripcion_web_push",
+                },
+                usuario,
+            )
+
+    return {
+        "destinatarioClave": clave,
+        "dispositivosActivos": n_rest,
+        "consentimientoRevocado": n_rest == 0,
+    }
+
+
 # ---------------------------------------------------------------- helpers puros
 
 

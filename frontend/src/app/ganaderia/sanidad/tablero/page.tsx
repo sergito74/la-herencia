@@ -11,8 +11,8 @@ import { SideDrawer } from "@/components/ui/SideDrawer";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/States";
 import { formatFecha } from "@/lib/format";
 import {
-  fetchEstablecimientos, fetchJornadaSanidad, fetchTableroSanidad, fetchTareaAgenda,
-  generarPedidoManualSanidad,
+  desuscribirPushSanidad, fetchEstablecimientos, fetchJornadaSanidad, fetchPushConfigSanidad,
+  fetchTableroSanidad, fetchTareaAgenda, generarPedidoManualSanidad, suscribirPushSanidad,
   type AvisoTablero, type BurbujaTablero, type CertezaJornada, type EstadoJornada,
   type ModoTablero, type PedidoManualRespuesta, type PresupuestoJornada, type ResumenAnualPresupuesto,
 } from "@/services/ganaderiaApi";
@@ -29,6 +29,20 @@ const CERTEZA: Record<CertezaJornada, { simbolo: string; etiqueta: string; clase
 };
 
 const anioActual = () => new Date().getFullYear();
+const b64UrlABytes = (b64: string) => {
+  const pad = "=".repeat((4 - (b64.length % 4)) % 4);
+  const bin = atob((b64 + pad).replace(/-/g, "+").replace(/_/g, "/"));
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i += 1) out[i] = bin.charCodeAt(i);
+  return out;
+};
+const bytesAB64Url = (buf: ArrayBuffer | null) => {
+  if (!buf) return "";
+  const bytes = new Uint8Array(buf);
+  let bin = "";
+  for (let i = 0; i < bytes.length; i += 1) bin += String.fromCharCode(bytes[i]);
+  return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+};
 const cabezasTexto = (c: number | null | undefined) => (c ? `${c} cab.` : "");
 const etiquetaActividad = (a: string) => (a === "RevisiónToros" ? "Revisación de toros" : a);
 const claveBurbuja = (b: BurbujaTablero) => (b.idJornada ? `j-${b.idJornada}` : `t-${b.idTarea}`);
@@ -55,6 +69,7 @@ export default function TableroSanidadPage() {
   const puedeRegistrar = rol === "Administrador" || rol === "Campo";
   // FR-T10 / PA-08: generar pedido manual está reservado exclusivamente a Sergio (Administrador).
   const puedePedir = rol === "Administrador";
+  const puedeAvisosCelular = rol === "Administrador" || rol === "Campo" || rol === "Veterinario";
 
   const [ejercicio, setEjercicio] = useState(() => Math.max(2027, anioActual()));
   const [modo, setModo] = useState<ModoTablero>("calendario");
@@ -62,7 +77,74 @@ export default function TableroSanidadPage() {
   const [detalle, setDetalle] = useState<BurbujaTablero | null>(null);
   const [pedidoBorrador, setPedidoBorrador] = useState<PedidoManualRespuesta | null>(null);
   const [errorPedido, setErrorPedido] = useState<string | null>(null);
+  const [mensajeAvisos, setMensajeAvisos] = useState<string | null>(null);
+  const [cambiandoAvisos, setCambiandoAvisos] = useState(false);
   const [establecimiento, setEstablecimiento] = useState<number>();
+
+  const pushQ = useQuery({
+    queryKey: ["sanidad-push-config"],
+    queryFn: fetchPushConfigSanidad,
+    enabled: puedeAvisosCelular,
+  });
+
+  const activarAvisosCelular = async () => {
+    if (!pushQ.data?.disponible || !pushQ.data.publicKey) return;
+    if (typeof window === "undefined" || !("serviceWorker" in navigator) || !("PushManager" in window)) {
+      setMensajeAvisos("Este navegador no admite avisos en el celular.");
+      return;
+    }
+    setCambiandoAvisos(true);
+    setMensajeAvisos(null);
+    try {
+      const permiso = await Notification.requestPermission();
+      if (permiso !== "granted") {
+        setMensajeAvisos("No se autorizó recibir avisos en este dispositivo.");
+        return;
+      }
+      const reg = await navigator.serviceWorker.register("/sw-sanidad-push.js");
+      await navigator.serviceWorker.ready;
+      const sub = (await reg.pushManager.getSubscription())
+        ?? (await reg.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: b64UrlABytes(pushQ.data.publicKey),
+        }));
+      await suscribirPushSanidad({
+        endpoint: sub.endpoint,
+        p256dh: bytesAB64Url(sub.getKey("p256dh")),
+        auth: bytesAB64Url(sub.getKey("auth")),
+        dispositivoLabel: /android|iphone|ipad/i.test(navigator.userAgent) ? "Celular" : "Navegador",
+      });
+      setMensajeAvisos("Avisos activados en este dispositivo.");
+      await pushQ.refetch();
+    } catch {
+      setMensajeAvisos("No se pudieron activar los avisos en este momento.");
+    } finally {
+      setCambiandoAvisos(false);
+    }
+  };
+
+  const desactivarAvisosCelular = async () => {
+    setCambiandoAvisos(true);
+    setMensajeAvisos(null);
+    try {
+      let endpoint: string | undefined;
+      if (typeof window !== "undefined" && "serviceWorker" in navigator) {
+        const reg = await navigator.serviceWorker.getRegistration("/sw-sanidad-push.js");
+        const sub = await reg?.pushManager.getSubscription();
+        if (sub) {
+          endpoint = sub.endpoint;
+          await sub.unsubscribe();
+        }
+      }
+      await desuscribirPushSanidad(endpoint);
+      setMensajeAvisos("Avisos desactivados en este dispositivo.");
+      await pushQ.refetch();
+    } catch {
+      setMensajeAvisos("No se pudieron desactivar los avisos en este momento.");
+    } finally {
+      setCambiandoAvisos(false);
+    }
+  };
 
   const pedidoMut = useMutation({
     mutationFn: generarPedidoManualSanidad,
@@ -127,8 +209,31 @@ export default function TableroSanidadPage() {
             <option value={0}>Todos los establecimientos</option>
             {establecimientos.data?.items.map((item) => <option key={item.id} value={item.id}>{item.nombre}</option>)}
           </select>
+          {puedeAvisosCelular && pushQ.data && (
+            pushQ.data.disponible ? (
+              <button
+                type="button"
+                disabled={cambiandoAvisos}
+                onClick={pushQ.data.suscripto ? desactivarAvisosCelular : activarAvisosCelular}
+                className="h-8 rounded-md border border-border bg-surface px-2.5 text-xs font-medium text-ink-primary disabled:opacity-50"
+              >
+                {cambiandoAvisos
+                  ? "Actualizando…"
+                  : pushQ.data.suscripto
+                    ? "Avisos en celular: Activos"
+                    : "Activar avisos en este celular"}
+              </button>
+            ) : (
+              <span className="text-xs text-ink-secondary">Avisos al celular: Próximamente</span>
+            )
+          )}
         </div>
       </PageHeader>
+      {mensajeAvisos && (
+        <div className="rounded-md border border-border bg-surface-sunken px-3 py-1.5 text-xs text-ink-secondary">
+          {mensajeAvisos}
+        </div>
+      )}
 
       {q.isError ? <ErrorState message="No se pudo cargar el tablero." onRetry={() => q.refetch()} />
         : q.isPending || !q.data ? <LoadingState />

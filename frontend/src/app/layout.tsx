@@ -12,6 +12,7 @@ const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 export const metadata: Metadata = {
   title: "La Herencia",
   description: "Sistema La Herencia",
+  manifest: "/manifest.json",
 };
 
 export default function RootLayout({

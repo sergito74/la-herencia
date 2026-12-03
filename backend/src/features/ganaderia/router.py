@@ -1474,6 +1474,59 @@ class ConfirmarEntregaIn(BaseModel):
     detalle: str | None = None
 
 
+class SuscripcionPushIn(BaseModel):
+    endpoint: str
+    p256dh: str
+    auth: str
+    dispositivoLabel: str | None = None
+    destinatarioClave: str | None = None
+    destinatarioNombre: str | None = None
+
+
+class DesuscribirPushIn(BaseModel):
+    endpoint: str | None = None
+    destinatarioClave: str | None = None
+
+
+@router.get("/sanidad/notificaciones/push/config")
+async def get_push_config_sanidad(request: Request) -> dict:
+    """Indica si las notificaciones push web están disponibles y si el usuario ya las activó."""
+    return await run_in_threadpool(notificaciones.config_push_para_usuario, usuario_actual(request))
+
+
+@router.post("/sanidad/notificaciones/push/suscripcion", status_code=201,
+             dependencies=[Depends(exigir_admin_campo_o_veterinario)])
+async def post_suscripcion_push_sanidad(body: SuscripcionPushIn, request: Request) -> dict:
+    """Registra la suscripción push del celular del usuario autenticado y otorga consentimiento verificable."""
+    u = usuario_actual(request)
+    rol = (getattr(request.state, "usuario", None) or {}).get("rol")
+    datos = body.model_dump()
+    if rol != "Administrador":
+        datos["destinatarioClave"] = notificaciones.normalizar_destinatario_clave(u)
+        datos["destinatarioNombre"] = u or "Usuario"
+    try:
+        return await run_in_threadpool(notificaciones.registrar_suscripcion_push, datos, u)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@router.post("/sanidad/notificaciones/push/desuscribir",
+             dependencies=[Depends(exigir_admin_campo_o_veterinario)])
+async def post_desuscribir_push_sanidad(
+    request: Request, body: DesuscribirPushIn | None = None
+) -> dict:
+    """Desactiva la suscripción push del dispositivo y revoca consentimiento si no quedan dispositivos activos."""
+    u = usuario_actual(request)
+    rol = (getattr(request.state, "usuario", None) or {}).get("rol")
+    clave = (
+        body.destinatarioClave
+        if (body and body.destinatarioClave and rol == "Administrador")
+        else notificaciones.normalizar_destinatario_clave(u)
+    )
+    endpoint = body.endpoint if body else None
+    return await run_in_threadpool(notificaciones.revocar_suscripcion_push, clave, endpoint, u)
+
+
 @router.get("/sanidad/notificaciones")
 async def get_notificaciones_sanidad(
     destinatarioClave: str | None = None,
@@ -1519,8 +1572,9 @@ async def post_consentimiento_sanidad(body: ConsentimientoNotifIn, request: Requ
 
 @router.post("/sanidad/notificaciones/despachar", dependencies=[Depends(exigir_admin)])
 async def post_despachar_notificaciones_sanidad(body: DespacharNotifIn, request: Request) -> dict:
-    """Despacha los avisos vigentes del Tablero por el puerto configurado (por defecto solo pantalla)."""
+    """Despacha los avisos vigentes del Tablero por el puerto configurado (push web o solo pantalla)."""
     anio = body.ejercicio if body.ejercicio is not None else date.today().year
+    adaptador = notificaciones.AdaptadorWebPush() if body.canal == "push" else None
     try:
         return await run_in_threadpool(
             notificaciones.despachar_avisos_tablero,
@@ -1530,6 +1584,7 @@ async def post_despachar_notificaciones_sanidad(body: DespacharNotifIn, request:
             hoy=body.hoy,
             id_establecimiento=body.idEstablecimiento,
             canal=body.canal,
+            adaptador=adaptador,
             tipos=body.tipos,
             usuario=usuario_actual(request),
         )
@@ -1539,13 +1594,15 @@ async def post_despachar_notificaciones_sanidad(body: DespacharNotifIn, request:
 
 @router.post("/sanidad/notificaciones/{id_notificacion}/reintentar", dependencies=[Depends(exigir_admin)])
 async def post_reintentar_notificacion_sanidad(
-    id_notificacion: int, request: Request, forzar: bool = False
+    id_notificacion: int, request: Request, forzar: bool = False, canal: str | None = None
 ) -> dict:
     """Reintenta un aviso pendiente/fallido respetando consentimiento y deduplicación."""
+    adaptador = notificaciones.AdaptadorWebPush() if canal == "push" else None
     try:
         return await run_in_threadpool(
             notificaciones.reintentar_notificacion,
             id_notificacion,
+            adaptador=adaptador,
             usuario=usuario_actual(request),
             forzar=forzar,
         )

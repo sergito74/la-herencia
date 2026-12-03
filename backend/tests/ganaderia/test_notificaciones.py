@@ -131,3 +131,84 @@ def test_permisos_053_en_rutas_tb09_y_pedido_manual(monkeypatch):
         json={"referenciaProveedor": "SIM-1", "claveConfirmacion": "ack-1"},
     ).status_code == 200
     assert c_admin.post("/api/ganaderia/sanidad/pedidos", json={"ejercicio": 2027}).status_code == 201
+
+
+def test_webpush_cifrado_rfc8291_y_vapid_rfc8292():
+    """Verifica round-trip criptográfico RFC 8291 (aes128gcm) y firma VAPID ES256 (RFC 8292) sin red."""
+    import base64
+    import json
+    import os
+    import struct
+    from cryptography.hazmat.primitives import hashes, serialization
+    from cryptography.hazmat.primitives.asymmetric import ec, utils
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+    from cryptography.hazmat.primitives.kdf.hkdf import HKDF
+    from src.features.ganaderia import webpush
+
+    pub_vapid, priv_vapid = webpush.generar_claves_vapid()
+    auth_hdr = webpush.construir_header_vapid(
+        "https://fcm.googleapis.com/fcm/send/demo-token",
+        priv_vapid,
+        pub_vapid,
+        "mailto:admin@laherencia.local",
+    )
+    assert auth_hdr.startswith("vapid t=") and f", k={pub_vapid}" in auth_hdr
+    jwt_token = auth_hdr.split("vapid t=")[1].split(", k=")[0]
+    h_b64, c_b64, sig_b64 = jwt_token.split(".")
+    # Verificar firma ES256 con clave pública VAPID
+    raw_sig = webpush._b64u_decode(sig_b64)
+    r_int = int.from_bytes(raw_sig[:32], "big")
+    s_int = int.from_bytes(raw_sig[32:], "big")
+    vapid_pub_obj = ec.EllipticCurvePublicKey.from_encoded_point(
+        ec.SECP256R1(), webpush._b64u_decode(pub_vapid)
+    )
+    vapid_pub_obj.verify(
+        utils.encode_dss_signature(r_int, s_int),
+        f"{h_b64}.{c_b64}".encode("ascii"),
+        ec.ECDSA(hashes.SHA256()),
+    )
+
+    # Generar par de claves del navegador (UA) y descifrar el paquete aes128gcm
+    ua_priv = ec.generate_private_key(ec.SECP256R1())
+    ua_pub_bytes = ua_priv.public_key().public_bytes(
+        serialization.Encoding.X962, serialization.PublicFormat.UncompressedPoint
+    )
+    auth_secret = os.urandom(16)
+    p256dh_b64 = webpush._b64u_encode(ua_pub_bytes)
+    auth_b64 = webpush._b64u_encode(auth_secret)
+
+    mensaje_orig = json.dumps({"title": "La Herencia · Sanidad", "body": "Faltan 220 dosis"}).encode("utf-8")
+    paquete = webpush.cifrar_payload_aes128gcm(mensaje_orig, p256dh_b64, auth_b64)
+
+    # Parsear header RFC 8188 y descifrar con clave privada del UA
+    salt = paquete[:16]
+    rs, idlen = struct.unpack("!IB", paquete[16:21])
+    assert rs == 4096 and idlen == 65
+    as_pub_bytes = paquete[21 : 21 + idlen]
+    ciphertext = paquete[21 + idlen :]
+    as_pub = ec.EllipticCurvePublicKey.from_encoded_point(ec.SECP256R1(), as_pub_bytes)
+    shared = ua_priv.exchange(ec.ECDH(), as_pub)
+    ikm = HKDF(
+        algorithm=hashes.SHA256(), length=32, salt=auth_secret,
+        info=b"WebPush: info\x00" + ua_pub_bytes + as_pub_bytes,
+    ).derive(shared)
+    cek = HKDF(algorithm=hashes.SHA256(), length=16, salt=salt, info=b"Content-Encoding: aes128gcm\x00").derive(ikm)
+    nonce = HKDF(algorithm=hashes.SHA256(), length=12, salt=salt, info=b"Content-Encoding: nonce\x00").derive(ikm)
+    plano = AESGCM(cek).decrypt(nonce, ciphertext, None)
+    assert plano == mensaje_orig + b"\x02"
+    assert base64.urlsafe_b64encode(ua_pub_bytes) is not None
+
+
+def test_webpush_endpoints_permisos(monkeypatch):
+    monkeypatch.setattr("src.features.ganaderia.router.usuario_actual", lambda req: "sergio")
+    monkeypatch.setattr(notificaciones, "config_push_para_usuario", lambda u: {"disponible": False, "publicKey": None, "suscripto": False, "dispositivosActivos": 0})
+    monkeypatch.setattr(notificaciones, "registrar_suscripcion_push", lambda d, u: {"idSuscripcion": 1, "activa": True, "consentimientoVerificado": True})
+    monkeypatch.setattr(notificaciones, "revocar_suscripcion_push", lambda c, e, u: {"dispositivosActivos": 0, "consentimientoRevocado": True})
+
+    sub_body = {"endpoint": "https://fcm.googleapis.com/fcm/send/abc", "p256dh": "AAA", "auth": "BBB"}
+    assert _cliente("Lectura", 4).get("/api/ganaderia/sanidad/notificaciones/push/config").status_code == 200
+    assert _cliente("Lectura", 4).post("/api/ganaderia/sanidad/notificaciones/push/suscripcion", json=sub_body).status_code == 403
+    assert _cliente("Lectura", 4).post("/api/ganaderia/sanidad/notificaciones/push/desuscribir", json={}).status_code == 403
+    for rol, uid in (("Administrador", 1), ("Campo", 2), ("Veterinario", 3)):
+        assert _cliente(rol, uid).post("/api/ganaderia/sanidad/notificaciones/push/suscripcion", json=sub_body).status_code == 201
+        assert _cliente(rol, uid).post("/api/ganaderia/sanidad/notificaciones/push/desuscribir", json={}).status_code == 200

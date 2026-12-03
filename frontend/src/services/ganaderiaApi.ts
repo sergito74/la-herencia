@@ -966,3 +966,29 @@ export const generarPedidoManualSanidad = (body: {
   nota?: string | null;
   registrarConstancia?: boolean;
 }) => apiPost<PedidoManualRespuesta>("/api/ganaderia/sanidad/pedidos", body);
+
+export interface PushConfigSanidad {
+  disponible: boolean;
+  publicKey: string | null;
+  suscripto: boolean;
+  dispositivosActivos: number;
+}
+
+export const fetchPushConfigSanidad = () =>
+  apiGet<PushConfigSanidad>("/api/ganaderia/sanidad/notificaciones/push/config");
+
+export const suscribirPushSanidad = (body: {
+  endpoint: string;
+  p256dh: string;
+  auth: string;
+  dispositivoLabel?: string;
+}) => apiPost<{ idSuscripcion: number; activa: boolean; consentimientoVerificado: boolean }>(
+  "/api/ganaderia/sanidad/notificaciones/push/suscripcion",
+  body,
+);
+
+export const desuscribirPushSanidad = (endpoint?: string) =>
+  apiPost<{ dispositivosActivos: number; consentimientoRevocado: boolean }>(
+    "/api/ganaderia/sanidad/notificaciones/push/desuscribir",
+    endpoint ? { endpoint } : {},
+  );
