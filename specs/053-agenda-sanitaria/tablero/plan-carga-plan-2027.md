@@ -88,3 +88,15 @@ Ensayo ejecutado en instancia privada desechable `LaHerencia053Carga2027` (elimi
 - **Si falla durante Paso 1 o Paso 2:** `ROLLBACK` automático de SQL Server (cero carga parcial).
 - **Si se revierte antes de operar con frascos/tareas reales:** anular o eliminar en orden inverso de FKs (`GanPlantillaItem` → `GanPlantillaSanitaria`, `GanProductoSanitarioRubro` → `GanProductoSanitarioCatalogo` → `GanProductoSanitario`) y ejecutar `ganaderia_catalogo_sanitario_20261203 --revertir`.
 - **Si ya hubiera operaciones cargadas:** restaurar el respaldo verificado `.bak` tomado antes de `--aplicar`, con autorización explícita de Sergio.
+
+---
+
+## 5. Registro de ejecución autorizada en `WC` (03/12/2026)
+
+- **Paso 1 aplicado (`ganaderia_catalogo_sanitario_20261203 --aplicar`):**
+  - Respaldo verificado: `C:\Program Files\Microsoft SQL Server\MSSQL17.SQLEXPRESS\MSSQL\Backup\WC_pre_ganaderia_052_20261203_144408.bak`
+  - Tablas `dbo.GanProductoSanitarioCatalogo` y `dbo.GanProductoSanitarioRubro` creadas (`OK`).
+- **Paso 2 aplicado (`ganaderia_cargar_plan_2027 --aplicar`):**
+  - Respaldo verificado: `C:\Program Files\Microsoft SQL Server\MSSQL17.SQLEXPRESS\MSSQL\Backup\WC_pre_ganaderia_052_20261203_144434.bak`
+  - Resultado: `16` productos creados, `15` vínculos creados, `IdPlantilla = 1` (`Version = 1`, `Estado = 'borrador'`, `29` ítems).
+- **Verificación posterior (solo lectura):** re-simulación devolvió `0` a crear, `16` productos / `15` vínculos / `1` plantilla a reutilizar y `0` conflictos; `GanPlantillaGeneracion = 0` y `GanTarea activas = 0`. Paso 3 (publicación) sigue pendiente de autorización posterior.
