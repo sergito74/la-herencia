@@ -19,13 +19,13 @@ const esOrigenRemoto =
   typeof window !== "undefined" &&
   window.location.hostname !== "127.0.0.1" &&
   window.location.hostname !== "localhost";
-// En acceso remoto (p. ej. celular vía HTTPS) usa mismo origen `/api/*` (rewrites de Next.js)
-// para evitar Mixed Content y conservar cookies de sesión sin abrir CORS.
+// En acceso remoto (p. ej. celular vía HTTPS) usa mismo origen (rewrites de Next.js)
+// para evitar Mixed Content, conservar cookies de sesión y que `new URL(path, API_BASE_URL)` sea válido.
 export const API_BASE_URL =
   configurado && !configurado.includes("localhost")
     ? configurado
     : esOrigenRemoto
-      ? ""
+      ? window.location.origin
       : "http://127.0.0.1:8000";
 
 export class ApiError extends Error {

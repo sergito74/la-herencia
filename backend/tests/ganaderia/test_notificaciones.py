@@ -212,3 +212,16 @@ def test_webpush_endpoints_permisos(monkeypatch):
     for rol, uid in (("Administrador", 1), ("Campo", 2), ("Veterinario", 3)):
         assert _cliente(rol, uid).post("/api/ganaderia/sanidad/notificaciones/push/suscripcion", json=sub_body).status_code == 201
         assert _cliente(rol, uid).post("/api/ganaderia/sanidad/notificaciones/push/desuscribir", json={}).status_code == 200
+
+
+def test_iso_dt_normaliza_datetime2_sqlserver():
+    """pyodbc sobre SQL Server Express devuelve DATETIME2 como str con espacio y 7 decimales."""
+    from datetime import datetime
+
+    dt = datetime(2026, 12, 3, 10, 47, 21)
+    assert notificaciones._iso_dt(dt) == "2026-12-03T10:47:21"
+    assert notificaciones._iso_dt("2026-12-03 10:47:21.0000000") == "2026-12-03T10:47:21"
+    assert notificaciones._iso_dt("2026-12-03 10:47:21.1234567") == "2026-12-03T10:47:21"
+    h_dt = notificaciones._hash_consentimiento("sergio", "push", "otorgado", "suscripcion_web_push", notificaciones._iso_dt(dt), "sergio")
+    h_str = notificaciones._hash_consentimiento("sergio", "push", "otorgado", "suscripcion_web_push", notificaciones._iso_dt("2026-12-03 10:47:21.0000000"), "sergio")
+    assert h_dt == h_str

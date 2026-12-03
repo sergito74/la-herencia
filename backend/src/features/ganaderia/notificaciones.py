@@ -530,7 +530,17 @@ def _iso_dt(val) -> str | None:
         return None
     if hasattr(val, "isoformat"):
         return val.isoformat(timespec="seconds") if isinstance(val, datetime) else val.isoformat()
-    return str(val)
+    s = str(val).strip()
+    try:
+        # SQL Server Express / pyodbc devuelve DATETIME2 como str 'YYYY-MM-DD HH:MM:SS.0000000'
+        s_norm = s.replace(" ", "T")
+        if "." in s_norm:
+            base, frac = s_norm.split(".", 1)
+            frac_digits = "".join(ch for ch in frac if ch.isdigit())
+            s_norm = f"{base}.{frac_digits[:6]}" if frac_digits else base
+        return datetime.fromisoformat(s_norm).isoformat(timespec="seconds")
+    except ValueError:
+        return s
 
 
 # ---------------------------------------------------------------- consentimiento verificable
