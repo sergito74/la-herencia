@@ -451,7 +451,7 @@ export function ComprasGrid({
                       columna="destino"
                       value={row.destino}
                       opciones={(filtros?.destinos ?? []).map((d) => d.destino ?? "").filter(Boolean)}
-                      placeholderDefault={filaIniciada ? (exigirImputacion ? "Elegir destino" : "General") : undefined}
+                      placeholderDefault={filaIniciada ? "General" : undefined}
                     />
                   </td>
                   <td className="min-w-[8rem]">
@@ -462,7 +462,7 @@ export function ComprasGrid({
                       opciones={campaniasParaDestino(filtros, row.destino, row.campania)}
                       placeholderDefault={
                         filaIniciada
-                          ? !exigirImputacion && campaniasParaDestino(filtros, row.destino, "").includes("No Aplica")
+                          ? campaniasParaDestino(filtros, row.destino, "").includes("No Aplica")
                             ? "No Aplica"
                             : "Elegir campaña"
                           : undefined

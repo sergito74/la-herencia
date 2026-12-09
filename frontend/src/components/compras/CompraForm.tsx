@@ -401,9 +401,11 @@ export function CompraForm({
     }
     if (fiscal) {
       const incompleta = rows.some((row) => Object.values(row).some((valor) => valor.trim()) &&
-        (!row.centroCosto.trim() || !row.destino.trim() || !row.campania.trim()));
+        !row.centroCosto.trim());
+      // 09/12/2026 (Sergio): destino y campaña no se piden. El renglón queda General y el cultivo lo asignan
+      // los documentos de uso (órdenes de trabajo, remitos, plan agrícola).
       if (incompleta) {
-        showToast("Elegí el centro de costos, el destino y la campaña de cada renglón.", "danger");
+        showToast("Elegí el centro de costos de cada renglón.", "danger");
         return;
       }
       if (moneda !== fiscal.moneda || Math.round(importeTotal * 100) !== Math.round(fiscal.total * 100)) {
