@@ -169,9 +169,9 @@ export function OrdenesTrabajoPanel({ idCompra }: { idCompra: number }) {
 
       <Flotante ancla={cajaRef} abierto={!!(abierto)} className="rounded border border-border-strong bg-surface p-2 text-xs shadow-lg">
 <div>
-          <div className="mb-1 flex items-center justify-between gap-3">
+          <div className="mb-1 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
             <span className="font-medium text-ink-primary">Órdenes que cobra esta factura</span>
-            <span className="flex items-center gap-3">
+            <span className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1">
               <Diferencia haFactura={haFactura} haSel={haSel} conFactura />
               <button type="button" onClick={cancelar} className="text-ink-secondary hover:underline">
                 Cancelar

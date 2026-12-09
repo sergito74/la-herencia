@@ -1,13 +1,14 @@
 "use client";
 
-import { useLayoutEffect, useState, type ReactNode, type RefObject } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
 
 /**
- * Panel desplegable que se dibuja sobre toda la página (portal a <body>, posición fija), anclado debajo del
- * elemento `ancla`. Así ninguna lista queda tapada por encabezados fijos de grillas, tarjetas o paneles con
+ * Panel desplegable de posición fija, anclado debajo del elemento `ancla`. El portal vive dentro del diálogo
+ * nativo cuando está abierto, porque `showModal()` deja el resto de la página fuera de su capa interactiva.
+ * Fuera de un diálogo se usa <body>. Así ninguna lista queda tapada por encabezados fijos de grillas, tarjetas o paneles con
  * scroll (20/11/2026). Si abajo no hay lugar, se abre hacia arriba. Sigue al ancla al hacer scroll o
- * cambiar el tamaño de la ventana.
+ * cambiar el tamaño de la ventana. Nunca se sale de la ventana por los costados: si no entra, se corre (09/12/2026).
  *
  * Los componentes cierran sus listas con un `mousedown` en `document` fuera de su contenedor: como el panel
  * ya no está dentro de ese contenedor, aquí se corta la propagación del `mousedown` para que un clic dentro
@@ -34,6 +35,7 @@ export function Flotante({
   /** Alto máximo en px (se achica si no hay lugar en la ventana). */
   maxAlto?: number;
 }) {
+  const panelRef = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState<{ top?: number; bottom?: number; left?: number; right?: number; minWidth?: number; maxHeight: number } | null>(null);
 
   useLayoutEffect(() => {
@@ -62,16 +64,33 @@ export function Flotante({
     };
   }, [abierto, ancla, alinear, anchoDelAncla, separacion, maxAlto]);
 
+  // Si el panel se pasa del borde de la ventana, correrlo hacia adentro.
+  useLayoutEffect(() => {
+    const panel = panelRef.current;
+    if (!abierto || !pos || !panel) return;
+    const r = panel.getBoundingClientRect();
+    const ancho = window.innerWidth;
+    if (r.right > ancho - 8 && pos.left != null) {
+      const left = Math.max(8, ancho - 8 - r.width);
+      if (Math.abs(left - pos.left) > 0.5) setPos({ ...pos, left });
+    } else if (r.left < 8 && pos.right != null) {
+      const right = Math.max(8, ancho - 8 - r.width);
+      if (Math.abs(right - pos.right) > 0.5) setPos({ ...pos, right });
+    }
+  }, [abierto, pos]);
+
   if (!abierto || !pos || typeof document === "undefined") return null;
   const { maxHeight, ...lugar } = pos;
+  const destino = ancla.current?.closest("dialog[open]") ?? document.body;
   return createPortal(
     <div
+      ref={panelRef}
       className={className}
-      style={{ position: "fixed", zIndex: 1000, ...lugar, maxHeight, overflowY: "auto" }}
+      style={{ position: "fixed", zIndex: 1000, ...lugar, maxHeight, maxWidth: "calc(100vw - 16px)", overflowY: "auto" }}
       onMouseDown={(e) => e.stopPropagation()}
     >
       {children}
     </div>,
-    document.body,
+    destino,
   );
 }
