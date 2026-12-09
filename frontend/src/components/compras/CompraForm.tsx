@@ -41,7 +41,7 @@ import { ContactoSelect } from "@/components/ui/ContactoSelect";
 import { MoneyInput } from "@/components/ui/MoneyInput";
 import { filterInputClass } from "@/components/ui/FilterBar";
 import { useToast } from "@/components/ui/Toast";
-import { ComprasGrid, FILA_VACIA, calcularLinea, filasARequestLineas, type GridRow } from "@/components/compras/ComprasGrid";
+import { ComprasGrid, FILA_VACIA, calcularLinea, filasARequestLineas, repartirNetoPorHectareas, type GridRow } from "@/components/compras/ComprasGrid";
 import { DocumentosRelacionadosPanel } from "@/components/compras/DocumentosRelacionadosPanel";
 import { OrdenesTrabajoPanel, ordenesTrabajoKey } from "@/components/compras/OrdenesTrabajoPanel";
 import { ImputacionRenglonesPanel, imputacionCompraKey } from "@/components/compras/ImputacionRenglonesPanel";
@@ -305,6 +305,10 @@ export function CompraForm({
   const [verTodosConceptos, setVerTodosConceptos] = useState(false);
   const conceptosVisibles = CONCEPTOS.filter(([key]) => verTodosConceptos || conceptos[key] !== 0);
 
+  // Neto fijo del servicio facturado por hectárea (se reparte entre los cultivos de la factura leída).
+  const netoPorHectarea = (fiscal?.lineas ?? [])
+    .filter((l) => (l.unidad ?? "").toUpperCase().startsWith("HECTAREA"))
+    .reduce((acc, l) => acc + Math.fround(l.cantidad) * l.precioUnitario, 0);
   const lineasCalculadas = rows.map((r) => calcularLinea(r, Boolean(fiscal)));
   const subtotalNeto = lineasCalculadas.reduce((acc, l) => acc + l.subtotal, 0);
   const ivaLineas = lineasCalculadas.reduce((acc, l) => acc + l.importeIva, 0);
@@ -694,7 +698,7 @@ export function CompraForm({
       <div className="min-h-0 flex-initial overflow-y-auto">
         <ComprasGrid
           rows={rows}
-          onChange={setRows}
+          onChange={netoPorHectarea > 0 ? (r) => setRows(repartirNetoPorHectareas(r, netoPorHectarea)) : setRows}
           filtros={filtros}
           moneda={moneda}
           exigirImputacion={Boolean(fiscal)}

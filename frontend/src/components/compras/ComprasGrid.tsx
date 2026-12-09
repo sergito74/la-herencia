@@ -12,7 +12,7 @@ import {
   type LineaInput,
 } from "@/services/comprasApi";
 import { campaniasParaDestino } from "./campanias";
-import { formatMonto, formatMoneda, normalizarNumeroPegado, parseNumeroLocal, type MonedaFormato } from "@/lib/format";
+import { formatMonto, formatMoneda, normalizarNumeroPegado, numeroAEdicionLocal, parseNumeroLocal, type MonedaFormato } from "@/lib/format";
 import { useToast } from "@/components/ui/Toast";
 import { CeldaNumerica } from "@/components/ui/CeldaNumerica";
 
@@ -86,6 +86,17 @@ export function calcularLinea(row: GridRow, comoSeGuarda = false) {
   const subtotal = real(parseNumeroLocal(row.cantidad)) * parseNumeroLocal(row.precioUnitario);
   const importeIva = (subtotal * real(parseNumeroLocal(row.iva))) / 100;
   return { subtotal, importeIva };
+}
+
+/** Factura leída con un servicio por hectárea (seguimiento de cultivos de La Esperanza): el neto de ese servicio es fijo
+ * y se reparte entre las filas en HECTAREAS. Al sacar una fila o cambiar hectáreas, el precio por hectárea se recalcula
+ * sobre las hectáreas tal como se guardan (REAL), así el total sigue igual a la factura. */
+export function repartirNetoPorHectareas(rows: GridRow[], neto: number): GridRow[] {
+  const esHa = (r: GridRow) => r.unidad.trim().toUpperCase().startsWith("HECTAREA") && parseNumeroLocal(r.cantidad) > 0;
+  const hectareas = rows.filter(esHa).reduce((acc, r) => acc + Math.fround(parseNumeroLocal(r.cantidad)), 0);
+  if (!(neto > 0) || !(hectareas > 0)) return rows;
+  const precio = numeroAEdicionLocal(neto / hectareas);
+  return rows.map((r) => (esHa(r) && r.precioUnitario !== precio ? { ...r, precioUnitario: precio } : r));
 }
 
 /** Convierte las filas no vacías de la grilla al contrato `LineaInput` de la API,
