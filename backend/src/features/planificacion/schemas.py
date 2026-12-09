@@ -9,7 +9,3 @@ class PlanAgricolaIn(BaseModel):
     idLote: int
     idCultivo: int
     idCampania: int
-
-
-class SeguimientoIn(BaseModel):
-    activo: bool

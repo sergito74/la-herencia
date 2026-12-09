@@ -14,22 +14,16 @@ from __future__ import annotations
 
 from src.db.connection import execute_write, execute_write_transaction, fetch_all, fetch_one
 
-# Asesor cuyo servicio de seguimiento de cultivos se factura por los lotes marcados del plan (Fideicomiso La Esperanza,
-# Sergio 09/12/2026: "solo los lotes que indique"). La factura se reparte por la superficie de esos lotes.
-ASESOR_SEGUIMIENTO = 562
-
 
 def listar(id_campania: int | None = None) -> list[dict]:
-    where, params = "1 = 1", (ASESOR_SEGUIMIENTO,)
+    where, params = "1 = 1", ()
     if id_campania is not None:
-        where, params = "p.IdCampaña = ?", (ASESOR_SEGUIMIENTO, id_campania)
+        where, params = "p.IdCampaña = ?", (id_campania,)
     return fetch_all(
         f"""
         SELECT p.IdPlanAgricola AS idPlanAgricola, p.IdLote AS idLote, l.[Numero Lote] AS numeroLote, l.Superficie AS superficie,
-               p.IdCultivo AS idCultivo, c.Cultivo AS cultivo, p.IdCampaña AS idCampania, ca.Campaña AS campania,
-               CAST(CASE WHEN s.IdPlanAgricola IS NULL THEN 0 ELSE 1 END AS bit) AS seguimiento
+               p.IdCultivo AS idCultivo, c.Cultivo AS cultivo, p.IdCampaña AS idCampania, ca.Campaña AS campania
         FROM dbo.PlanAgricola p
-        LEFT JOIN dbo.PlanAgricolaSeguimiento s ON s.IdPlanAgricola = p.IdPlanAgricola AND s.IdContacto = ?
         LEFT JOIN dbo.Lotes l ON l.IdLote = p.IdLote
         LEFT JOIN dbo.Cultivos c ON c.IdCultivo = p.IdCultivo
         LEFT JOIN dbo.Campañas ca ON ca.IdCampaña = p.IdCampaña
@@ -68,19 +62,4 @@ def crear(datos: dict) -> int:
 def eliminar(id_plan_agricola: int) -> None:
     if not fetch_one("SELECT 1 AS x FROM dbo.PlanAgricola WHERE IdPlanAgricola = ?", (id_plan_agricola,)):
         raise ValueError([f"El registro {id_plan_agricola} no existe."])
-    execute_write_transaction([
-        ("DELETE FROM dbo.PlanAgricolaSeguimiento WHERE IdPlanAgricola = ?", (id_plan_agricola,)),
-        ("DELETE FROM dbo.PlanAgricola WHERE IdPlanAgricola = ?", (id_plan_agricola,)),
-    ])
-
-
-def marcar_seguimiento(id_plan_agricola: int, activo: bool) -> None:
-    """Indica si el lote de ese renglón del plan entra en el seguimiento de cultivos del asesor."""
-    if not fetch_one("SELECT 1 AS x FROM dbo.PlanAgricola WHERE IdPlanAgricola = ?", (id_plan_agricola,)):
-        raise ValueError([f"El registro {id_plan_agricola} no existe."])
-    sentencias = [("DELETE FROM dbo.PlanAgricolaSeguimiento WHERE IdPlanAgricola = ? AND IdContacto = ?",
-                   (id_plan_agricola, ASESOR_SEGUIMIENTO))]
-    if activo:
-        sentencias.append(("INSERT INTO dbo.PlanAgricolaSeguimiento (IdPlanAgricola, IdContacto) VALUES (?, ?)",
-                           (id_plan_agricola, ASESOR_SEGUIMIENTO)))
-    execute_write_transaction(sentencias)
+    execute_write("DELETE FROM dbo.PlanAgricola WHERE IdPlanAgricola = ?", (id_plan_agricola,))

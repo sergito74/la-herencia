@@ -7,7 +7,7 @@ import { useToast } from "@/components/ui/Toast";
 import { formatCantidad } from "@/lib/format";
 import { ApiError } from "@/services/apiClient";
 import type { Campania, Cultivo, Lote } from "@/services/ordenesApi";
-import { crearPlanAgricola, eliminarPlanAgricola, marcarSeguimientoPlan, type PlanAgricolaItem } from "@/services/planificacionApi";
+import { crearPlanAgricola, eliminarPlanAgricola, type PlanAgricolaItem } from "@/services/planificacionApi";
 
 import { PlanoLotes } from "./PlanoLotes";
 import { anioAgricola, colorCultivo, hexCultivo, LOTES_PLANO, lotePlano } from "./lotesPlano";
@@ -191,23 +191,18 @@ export function PlanificacionAgricolaListado({
           onQuitar={async (id) => {
             try { await eliminarPlanAgricola(id); showToast("Asignación eliminada.", "success"); onCambio(); }
             catch (e) { showToast(e instanceof ApiError ? e.message : "No se pudo eliminar.", "danger"); }
-          }}
-          onSeguimiento={async (id, activo) => {
-            try { await marcarSeguimientoPlan(id, activo); onCambio(); }
-            catch (e) { showToast(e instanceof ApiError ? e.message : "No se pudo guardar el seguimiento.", "danger"); }
           }} />
       )}
     </div>
   );
 }
 
-function PanelCelda({ celda, lotes, cultivos, campanias, items, onClose, onCrear, onQuitar, onSeguimiento }: {
+function PanelCelda({ celda, lotes, cultivos, campanias, items, onClose, onCrear, onQuitar }: {
   celda: { idLote: number | null; plano: string; anio: number };
   lotes: Lote[]; cultivos: Cultivo[]; campanias: Campania[]; items: PlanAgricolaItem[];
   onClose: () => void;
   onCrear: (d: { idLote: number; idCultivo: number; idCampania: number }) => Promise<void>;
   onQuitar: (id: number) => Promise<void>;
-  onSeguimiento: (id: number, activo: boolean) => Promise<void>;
 }) {
   const delPlano = lotes.filter((l) => (lotePlano(l.numeroLote) ?? l.numeroLote) === celda.plano);
   const delAnio = campanias.filter((c) => anioAgricola(c.nombre)?.anio === celda.anio)
@@ -234,14 +229,7 @@ function PanelCelda({ celda, lotes, cultivos, campanias, items, onClose, onCrear
               <li key={i.idPlanAgricola} className="flex items-center justify-between gap-2">
                 <span><span className={`rounded-sm border px-1.5 ${colorCultivo(i.cultivo)}`}>{i.cultivo}</span>
                   <span className="ml-2 text-ink-secondary">{i.campania} · lote {i.numeroLote} · {formatCantidad(i.superficie ?? 0)} ha</span></span>
-                <span className="flex items-center gap-3">
-                  <label className="flex items-center gap-1 text-xs text-ink-secondary"
-                    title="La factura mensual de seguimiento de cultivos se reparte por la superficie de los lotes marcados">
-                    <input type="checkbox" checked={i.seguimiento} onChange={(e) => onSeguimiento(i.idPlanAgricola, e.target.checked)} />
-                    Seguimiento La Esperanza
-                  </label>
-                  <button type="button" className="text-status-danger hover:underline" onClick={() => onQuitar(i.idPlanAgricola)}>Quitar</button>
-                </span>
+                <button type="button" className="text-status-danger hover:underline" onClick={() => onQuitar(i.idPlanAgricola)}>Quitar</button>
               </li>
             ))}
           </ul>
