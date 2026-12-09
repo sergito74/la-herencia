@@ -41,9 +41,9 @@ Comprobante Autorizado"""
 
 
 @pytest.fixture(autouse=True)
-def _sin_lotes_marcados(monkeypatch):
-    """Por defecto no hay lotes marcados en el plan: el reparto sale de las facturas anteriores."""
-    monkeypatch.setattr(la_esperanza, "_lotes_marcados", lambda fecha: [])
+def _sin_lotes_del_plan(monkeypatch):
+    """Por defecto el plan no aporta lotes: el reparto sale de la última factura."""
+    monkeypatch.setattr(la_esperanza, "_lotes_del_plan", lambda fecha: [])
 
 
 def _pdf(monkeypatch, *textos):
@@ -137,7 +137,7 @@ def _historial_sintetico():
         {**seguimiento, "cantidad": 15, "idDestino": 2, "destino": "Girasol"},
         {**seguimiento, "cantidad": 26.100000381469727, "idDestino": 3, "destino": "Trigo"},
     ]
-    return [{**linea, "id": mes, "fecha": date(2026, mes, 1)} for mes in (11, 10, 9) for linea in patron]
+    return [{**linea, "id": mes, "fecha": date(2026, mes, 1)} for mes in (11,) for linea in patron]
 
 
 def test_imputa_honorarios_y_reparte_seguimiento_sin_cambiar_el_total(monkeypatch, repo_sim):
@@ -164,6 +164,7 @@ def test_imputa_honorarios_y_reparte_seguimiento_sin_cambiar_el_total(monkeypatc
         ("Seguimiento cultivos", "Trigo", "2026/2027", "HECTAREAS", 26.10),
     ]
     totales = calcular_totales([linea.model_dump() for linea in propuesta.lineas], {})
+    assert propuesta.origenReparto == "Reparto copiado de la factura del 01/11/2026"
     assert round(totales["subtotalNeto"], 2) == 1500.80
     assert round(totales["ivaCabecera"], 2) == 315.17
     assert round(totales["importeTotal"], 2) == propuesta.total == 1815.97
@@ -175,9 +176,9 @@ def test_no_precarga_imputacion_ambigua(monkeypatch, repo_sim, causa):
     historial = _historial_sintetico()
     validas = {1: {1}, 2: {2}, 3: {2}}
     if causa == "superficie":
-        historial[-1]["cantidad"] = 27
+        historial[-1]["cantidad"] = 0
     elif causa == "faltantes":
-        historial = historial[:6]
+        historial = historial[:1]
     elif causa == "campania":
         validas[3] = set()
     elif causa == "concepto":
@@ -210,16 +211,16 @@ def test_ciclo_de_la_factura(fecha, esperado):
     assert la_esperanza.campanias_del_ciclo(fecha) == esperado
 
 
-def test_reparte_por_lotes_marcados_del_plan_y_prefiere_el_plan_a_la_historia(monkeypatch, repo_sim):
+def test_reparte_por_lotes_del_plan_del_plan_y_prefiere_el_plan_a_la_historia(monkeypatch, repo_sim):
     factura = la_esperanza.leer(_pdf(monkeypatch, TEXTO.replace("2,00 unidades 250,10", "1,00 unidades 500,20")))
     lotes = [
         _lote(1, 6, 9, "Girasol", 20.299999237060547), _lote(2, 6, 9, "Girasol", 12.7),
         _lote(3, 5, 10, "Sorgo", 15.63, ganaderia=True),
         _lote(4, 7, 13, "Pastura", 11.6, campania=25, nombre_campania="2026", ganaderia=True),
     ]
-    monkeypatch.setattr(la_esperanza, "_lotes_marcados", lambda fecha: lotes)
+    monkeypatch.setattr(la_esperanza, "_lotes_del_plan", lambda fecha: lotes)
     monkeypatch.setattr(la_esperanza, "_catalogo", lambda: CATALOGO)
-    monkeypatch.setattr(la_esperanza, "_historial", lambda *_: pytest.fail("con lotes marcados no se mira la historia"))
+    monkeypatch.setattr(la_esperanza, "_historial", lambda *_: [])
     monkeypatch.setattr(la_esperanza.compras, "campanias_validas_por_destino", lambda: {1: {1}, 9: {32}, 10: {32}, 13: {25}})
     propuesta = la_esperanza.imputar(factura)
     assert [(l.centroCosto, l.destino, l.campania, l.cantidad) for l in propuesta.lineas] == [
@@ -228,13 +229,15 @@ def test_reparte_por_lotes_marcados_del_plan_y_prefiere_el_plan_a_la_historia(mo
         ("Agricultura", "Girasol", "2026/2027", 33.0),
         ("Ganaderia", "Pastura", "2026", 11.6),
     ]
+    assert propuesta.origenReparto.startswith("Reparto según el plan agrícola 2026/2027")
     totales = calcular_totales([linea.model_dump() for linea in propuesta.lineas], {})
     assert round(totales["importeTotal"], 2) == propuesta.total == 1815.97
 
 
-def test_plan_marcado_con_campania_fuera_del_plan_no_imputa(monkeypatch, repo_sim):
+def test_plan_con_campania_invalida_no_imputa(monkeypatch, repo_sim):
     factura = la_esperanza.leer(_pdf(monkeypatch, TEXTO.replace("2,00 unidades 250,10", "1,00 unidades 500,20")))
-    monkeypatch.setattr(la_esperanza, "_lotes_marcados", lambda fecha: [_lote(1, 6, 9, "Girasol", 20)])
+    monkeypatch.setattr(la_esperanza, "_historial", lambda *_: [])
+    monkeypatch.setattr(la_esperanza, "_lotes_del_plan", lambda fecha: [_lote(1, 6, 9, "Girasol", 20)])
     monkeypatch.setattr(la_esperanza, "_catalogo", lambda: CATALOGO)
     monkeypatch.setattr(la_esperanza.compras, "campanias_validas_por_destino", lambda: {1: {1}, 9: set()})
     assert la_esperanza.imputar(factura) is None

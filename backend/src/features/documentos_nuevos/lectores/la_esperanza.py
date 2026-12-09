@@ -149,7 +149,7 @@ def leer(pdf: bytes) -> PrecargaCompra | None:
 def _historial(desde: date, hasta: date) -> list[dict]:
     return fetch_all(
         """WITH ultimas AS (
-            SELECT TOP (3) IdDeuda, Fecha FROM dbo.Compras
+            SELECT TOP (1) IdDeuda, Fecha FROM dbo.Compras
             WHERE IdContacto = ? AND [Tipo Documento] = 'Factura' AND Moneda = 'Pesos'
               AND Fecha >= ? AND Fecha < ?
             ORDER BY Fecha DESC, IdDeuda DESC
@@ -195,9 +195,8 @@ def _patron_factura(filas: list[dict]) -> tuple | None:
     return asesoramientos[0], tuple(sorted(seguimientos))
 
 
-# 09/12/2026 (Sergio): el seguimiento cubre "solo los lotes que indique". Se marcan en Planificación Agrícola
-# (dbo.PlanAgricolaSeguimiento) y el reparto sale de la superficie de esos lotes en el plan de la campaña de la factura.
-TABLA_SEGUIMIENTO = "dbo.PlanAgricolaSeguimiento"
+# 09/12/2026 (Sergio): el reparto tiene que ser práctico. Se copia la última factura guardada del ciclo; la primera de
+# una campaña nueva propone todos los lotes sembrados del plan agrícola, y lo que se corrija al guardarla se repite.
 MES_INICIO_CICLO = 9  # la factura de septiembre ya es del ciclo agrícola que empieza ese año (2026 -> 2026/2027)
 RUBRO_SEGUIMIENTO, RUBRO_HONORARIOS = 2047893499, 9
 CENTRO_AGRICULTURA, CENTRO_GANADERIA, CENTRO_ADMINISTRACION = 1, 2, 3
@@ -209,17 +208,17 @@ def campanias_del_ciclo(fecha: date) -> tuple[str, str]:
     return f"{anio}/{anio + 1}", str(anio)
 
 
-def _lotes_marcados(fecha: date) -> list[dict]:
+def _lotes_del_plan(fecha: date) -> list[dict]:
     doble, simple = campanias_del_ciclo(fecha)
     return fetch_all(
         f"""SELECT p.IdLote AS idLote, p.IdCultivo AS idCultivo, p.[IdCampaña] AS idCampania, l.Superficie AS superficie,
                m.IdDestino AS idDestino, d.Destino AS destino, ca.[Campaña] AS campania, m.EsGanaderia AS esGanaderia
-        FROM {TABLA_SEGUIMIENTO} s JOIN dbo.PlanAgricola p ON p.IdPlanAgricola = s.IdPlanAgricola
+        FROM dbo.PlanAgricola p
         JOIN dbo.Lotes l ON l.IdLote = p.IdLote JOIN dbo.[Campañas] ca ON ca.[IdCampaña] = p.[IdCampaña]
         LEFT JOIN dbo.Map_CultivoResultado m ON m.IdCultivo = p.IdCultivo AND m.IdDestino IS NOT NULL
         LEFT JOIN dbo.DestinoCompras d ON d.IdDestino = m.IdDestino
-        WHERE s.IdContacto = ? AND ca.[Campaña] IN (?, ?) AND ISNULL(p.NoSembrado, 0) = 0""",
-        (ID_CONTACTO, doble, simple),
+        WHERE l.[Numero Lote] <> 'PRUE' AND ca.[Campaña] IN (?, ?) AND ISNULL(p.NoSembrado, 0) = 0""",
+        (doble, simple),
     )
 
 
@@ -236,8 +235,8 @@ def _catalogo() -> dict:
 
 
 def _patron_desde_plan(fecha: date) -> tuple | None:
-    """(clave asesoramiento, reparto, catálogos) con los lotes marcados del plan; None si no hay lotes marcados."""
-    filas = _lotes_marcados(fecha)
+    """(clave asesoramiento, reparto, catálogos) con los lotes sembrados del plan del ciclo."""
+    filas = _lotes_del_plan(fecha)
     if not filas:
         return None
     if any(not f["idDestino"] for f in filas):
@@ -261,18 +260,21 @@ def _patron_desde_plan(fecha: date) -> tuple | None:
         reparto.append((clave, _centavos(Decimal(str(ha)))))
     if not reparto or len({clave[2] for clave, _ in reparto}) != len(reparto):
         return None
-    return asesor, tuple(reparto), catalogos
+    doble, _ = campanias_del_ciclo(fecha)
+    origen = (f"Reparto según el plan agrícola {doble}: corregí lo que no corresponda. "
+              "Las próximas facturas repiten lo que guardes.")
+    return asesor, tuple(reparto), catalogos, origen
 
 
 def _patron_desde_historial(fecha: date) -> tuple | None:
-    """Respaldo mientras no haya lotes marcados: repite el reparto de las tres facturas anteriores del mismo ciclo."""
+    """Repite el reparto de la última factura guardada del mismo ciclo (incluye lo que se haya corregido a mano)."""
     historial = _historial(date(fecha.year - int(fecha.month < MES_INICIO_CICLO), MES_INICIO_CICLO, 1), fecha)
     if len(historial) > 300:
         return None
     por_compra = defaultdict(list)
     for fila in historial:
         por_compra[fila["id"]].append(fila)
-    if len(por_compra) != 3 or len({(fila["fecha"].year, fila["fecha"].month) for fila in historial}) != 3:
+    if len(por_compra) != 1:
         return None
     patrones = [_patron_factura(filas) for filas in por_compra.values()]
     if patrones[0] is None or any(patron != patrones[0] for patron in patrones):
@@ -282,24 +284,24 @@ def _patron_desde_historial(fecha: date) -> tuple | None:
             {campo: fila[campo] for campo in ("rubro", "centroCosto", "destino", "campania")}
         for fila in historial
     }
-    return patrones[0][0], patrones[0][1], catalogos
+    fecha_anterior = historial[0]["fecha"]
+    return patrones[0][0], patrones[0][1], catalogos, f"Reparto copiado de la factura del {fecha_anterior:%d/%m/%Y}"
 
 
 def imputar(factura: PrecargaCompra) -> PrecargaCompra | None:
     """Imputa el asesoramiento a Honorarios y reparte el seguimiento por hectárea entre los cultivos.
 
-    Fuente del reparto: los lotes marcados para el seguimiento en el plan agrícola del ciclo de la factura; si en ese
-    ciclo todavía no hay lotes marcados, el reparto de las tres facturas anteriores del mismo ciclo."""
+    Fuente del reparto: la última factura guardada del mismo ciclo; si es la primera del ciclo, el plan agrícola."""
     asesoramiento = [linea for linea in factura.lineas if linea.productoServicio.casefold() == "servicio de asesoramiento"]
     seguimiento = [linea for linea in factura.lineas if _SEGUIMIENTO.fullmatch(linea.productoServicio)]
     if len(factura.lineas) != 2 or len(asesoramiento) != 1 or len(seguimiento) != 1:
         return None
     if asesoramiento[0].cantidad != 1 or seguimiento[0].cantidad != 1:
         return None
-    patron = _patron_desde_plan(factura.fecha) or _patron_desde_historial(factura.fecha)
+    patron = _patron_desde_historial(factura.fecha) or _patron_desde_plan(factura.fecha)
     if patron is None:
         return None
-    clave_asesor, reparto, catalogos = patron
+    clave_asesor, reparto, catalogos, origen = patron
     validas = compras.campanias_validas_por_destino()
     usadas = [clave_asesor, *(clave for clave, _ in reparto)]
     if any(campania not in validas.get(destino, set()) for _, _, destino, campania in usadas):
@@ -324,4 +326,4 @@ def imputar(factura: PrecargaCompra) -> PrecargaCompra | None:
     for campo in ("subtotalNeto", "ivaCabecera", "importeTotal"):
         if _centavos(Decimal(str(totales_guardados[campo]))) != _centavos(Decimal(str(totales_fiscales[campo]))):
             return None
-    return factura.model_copy(update={"lineas": lineas})
+    return factura.model_copy(update={"lineas": lineas, "origenReparto": origen})

@@ -82,6 +82,7 @@ class PrecargaCompra(BaseModel):
     vencimientoPago: date
     lineas: list[LineaPrecargaCompra]
     total: float
+    origenReparto: str | None = None
 
 
 class Descarte(BaseModel):

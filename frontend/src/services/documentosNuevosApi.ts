@@ -70,6 +70,8 @@ export interface PrefillCompraDocumento {
   total: number;
   condicionVenta: "Contado" | "Cuenta Corriente";
   vencimientoPago: string;
+  /** De dónde salió el reparto entre cultivos (última factura o plan agrícola). */
+  origenReparto?: string | null;
 }
 
 export type AlcanceRutina = "documentos" | "portales";

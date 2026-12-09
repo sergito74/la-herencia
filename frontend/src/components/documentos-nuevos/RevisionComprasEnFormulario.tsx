@@ -42,7 +42,8 @@ function AltaPendiente({ d, fiscal, errorLectura, alGuardar }: {
     <>
       {fiscal && (
         <p className="text-sm text-ink-secondary">
-          Total de la factura {formatMoneda(fiscal.total, fiscal.moneda)}. Revisá la imputación de los renglones antes de guardar.
+          Total de la factura {formatMoneda(fiscal.total, fiscal.moneda)}.{" "}
+          {fiscal.origenReparto ?? "Revisá la imputación de los renglones antes de guardar."}
         </p>
       )}
       {(errorLectura || (!fiscal && !d.contacto)) && (
