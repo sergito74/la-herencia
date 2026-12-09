@@ -139,7 +139,9 @@ def _campos(banco: str, fila: dict) -> dict:
         texto = _normalizar_concepto(fila.get("concepto"))
         comprobante = _norm_comprobante(fila.get("comprobante"))
     else:
-        montos = (_norm_monto(fila.get("debitos")), _norm_monto(fila.get("creditos")))
+        # Débito/crédito vacío = 0: el PDF del Galicia trae None y la base guarda 0 (con None vs 0 el extracto de
+        # noviembre 2026 se cargó dos veces, Excel 19/11 + PDF 04/12: 46 movimientos duplicados).
+        montos = (_norm_monto(fila.get("debitos") or 0), _norm_monto(fila.get("creditos") or 0))
         texto = _normalizar_concepto(fila.get("descripcion"))
         comprobante = _norm_comprobante(fila.get("numeroComprobante"))
     return {
