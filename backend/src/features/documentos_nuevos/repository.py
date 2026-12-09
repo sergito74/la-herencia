@@ -84,15 +84,18 @@ def cerrar_ya_cargados() -> int:
     a ese registro y sale de la lista sin intervención (antes seguía proponiendo cargarla). Busca por proveedor y número,
     o por el mismo PDF. Se corre al listar y al contar los avisos."""
     from src.features.boveda import repository as boveda
+    from src.features.documentos_nuevos.lectores.la_esperanza import ID_CONTACTO as LA_ESPERANZA
 
     cerrados = 0
     for d in fetch_all(
-            f"SELECT d.IdDocumentoNuevo AS id, d.Modulo AS m, d.IdContacto AS c, d.Numero AS n, d.Fecha AS f, d.Ruta AS r "
+            f"SELECT d.IdDocumentoNuevo AS id, d.Modulo AS m, d.IdContacto AS c, d.Numero AS n, d.Fecha AS f, "
+            "d.Ruta AS r, d.Tipo AS tipo "
             f"FROM dbo.DocumentosNuevos d WHERE {PENDIENTE} AND d.Estado = 'para_cargar' AND d.IdRegistro IS NULL "
             "AND d.Modulo IN ('compras', 'granos', 'ventas', 'sin_clasificar', 'remitos')"):
         try:
             if d["m"] in ("compras", "sin_clasificar"):
-                reg = boveda.compra_existente(d["c"], d["n"], d["r"]) if (d["c"] and d["n"]) or d["r"] else None
+                ruta = None if d["c"] == LA_ESPERANZA and d["tipo"] == "factura" else d["r"]
+                reg = boveda.compra_existente(d["c"], d["n"], ruta) if (d["c"] and d["n"]) or ruta else None
             elif d["m"] == "remitos":  # 01/12/2026: remito de portal que alguien cargó a mano
                 v = fetch_one("SELECT TOP 1 IdRemito AS id FROM dbo.Remitos WHERE IdProveedor = ? AND RIGHT(RTRIM(NroRemito), 8) = ?",
                               (d["c"], (d["n"] or "")[-8:])) if d["c"] and d["n"] else None
@@ -164,6 +167,15 @@ def listar_pendientes(modulo: str, limite: int = 50, desde: int = 0) -> tuple[li
 
 def obtener(id_documento: int) -> dict | None:
     return fetch_one(f"SELECT {_COLS} {_FROM} WHERE d.IdDocumentoNuevo = ?", (id_documento,))
+
+
+def obtener_para_precargar(id_documento: int) -> dict | None:
+    return fetch_one(
+        "SELECT d.Modulo AS modulo, d.Tipo AS tipo, d.IdContacto AS idContacto, d.Ruta AS ruta, "
+        "d.Sha256 AS sha256, d.Numero AS numero, d.Fecha AS fecha, d.Total AS total FROM dbo.DocumentosNuevos d "
+        "WHERE d.IdDocumentoNuevo = ? AND d.Estado = 'para_cargar' AND d.Revisado IS NULL AND d.IdRegistro IS NULL",
+        (id_documento,),
+    )
 
 
 def renglones_compras(ids: list[int]) -> list[dict]:

@@ -121,3 +121,9 @@ Sin fecha de pago impresa, se usa cierre del período como fecha de devengamient
 Aviso único por paquete en Finanzas/Tesorería, tipo Recibos de sueldo, con enlace a Personal/Remuneraciones; el resumen se guarda como referencia sin duplicar deuda ni generar otro aviso de carga. No se agrega esquema ni persistencia paralela. Recuperación acotada del mail con `scripts/reprocesar_sueldos_mail.py`: simula por defecto y toma respaldo verificado antes de --aplicar; no retrocede marcas ni rebarre otros correos.
 
 Validación y aplicación: [validacion-sueldos-20261029.md](../043-rutina-documentos-nuevos/validacion-sueldos-20261029.md).
+
+## Facturas de servicios del Fideicomiso La Esperanza — 09/12/2026
+
+Reusar la entrada de documentos por correo y carpeta y el formulario habitual de Compras. Leer los datos fiscales al abrir el aviso pendiente, incluidos los avisos ya registrados. Validar emisor, receptor, tipo, moneda e importes contra el PDF. Obtener la imputación de las compras anteriores del mismo ciclo septiembre–agosto y usarla solo cuando las tres compras coincidan en la clasificación y el reparto por hectáreas. El precio de la factura nueva determina los importes, según el [criterio de imputación de la campaña](../050-tamizado-imputacion-cultivos/traspaso-20261116.md). La compra se crea cuando el usuario revisa y guarda el formulario. La entrada por correo y carpeta conserva la deduplicación por comprobante.
+
+Sin cambios de esquema ni dependencias. Verificar con facturas de ejemplo y contrastar la lectura con el PDF de diciembre en Dropbox sin guardarlo en Git.

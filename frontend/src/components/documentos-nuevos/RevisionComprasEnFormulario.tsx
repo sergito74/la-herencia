@@ -9,7 +9,9 @@ import { compraDetalleAInput } from "@/components/compras/compraDetalleAInput";
 import { ErrorState, LoadingState } from "@/components/ui/States";
 import { formatFecha, formatMoneda } from "@/lib/format";
 import { fetchCompraDetalle, urlDocumentoLocal } from "@/services/comprasApi";
-import { descartarNuevo, yaCargadoNuevo, ETIQUETA_MODULO, getNuevos, marcarNuevoRevisado, moverNuevo, type DocumentoNuevo, type ModuloAviso } from "@/services/documentosNuevosApi";
+import { descartarNuevo, yaCargadoNuevo, ETIQUETA_MODULO, getNuevos, getPrefillCompra, marcarNuevoRevisado, moverNuevo, type DocumentoNuevo, type ModuloAviso, type PrefillCompraDocumento } from "@/services/documentosNuevosApi";
+
+const ID_CONTACTO_FIDEICOMISO_LA_ESPERANZA = 562;
 
 const TIPO_LEIDO: Record<string, "Factura" | "Nota de Crédito" | "Nota de Débito"> = {
   factura: "Factura", nota_credito: "Nota de Crédito", nota_debito: "Nota de Débito",
@@ -27,6 +29,38 @@ function EdicionCargada({ d, alGuardar }: { d: DocumentoNuevo; alGuardar: () => 
   return (
     <CompraForm mode="edicion" idCompra={idCompra} initial={compraDetalleAInput(q.data, idCompra)}
       proveedorNombreInicial={q.data.proveedor?.razonSocial ?? null} alGuardar={alGuardar} />
+  );
+}
+
+function AltaPendiente({ d, fiscal, errorLectura, alGuardar }: {
+  d: DocumentoNuevo;
+  fiscal?: PrefillCompraDocumento;
+  errorLectura: boolean;
+  alGuardar: () => void;
+}) {
+  return (
+    <>
+      {fiscal && (
+        <p className="text-sm text-ink-secondary">
+          Total de la factura {formatMoneda(fiscal.total, fiscal.moneda)}. Revisá la imputación de los renglones antes de guardar.
+        </p>
+      )}
+      {(errorLectura || (!fiscal && !d.contacto)) && (
+        <p className="rounded-sm bg-status-warning-bg px-2 py-1 text-xs text-status-warning">
+          Revisá los datos con el archivo y completá el formulario para cargar la compra.
+        </p>
+      )}
+      <CompraForm mode="alta" alGuardar={alGuardar} prefill={{
+        idContacto: d.idContacto,
+        proveedorNombre: d.contacto,
+        fecha: d.fecha ?? undefined,
+        numeroDocumento: d.contacto ? d.numero ?? undefined : undefined,
+        importe: d.total != null ? Math.abs(d.total) : undefined,
+        documentoOriginal: d.ruta,
+        tipoDocumento: TIPO_LEIDO[d.tipo ?? ""],
+        fiscal,
+      }} />
+    </>
   );
 }
 
@@ -50,11 +84,20 @@ export function RevisionComprasEnFormulario() {
   });
   const yaCargada = useMutation({ mutationFn: (id: number) => yaCargadoNuevo(id), onSuccess: listo });
   const items = q.data?.items ?? [];
-  if (q.isError) return <p className="text-sm text-status-danger">No se pudieron leer las compras nuevas: {q.error.message}</p>;
-  if (q.isLoading) return <LoadingState />;
-  if (items.length === 0) return <p className="text-sm text-ink-secondary">No hay compras nuevas para revisar.</p>;
   const d = items.find((x) => x.idDocumentoNuevo === abierto) ?? items[0];
   const admin = usuario?.rol === "Administrador";
+  const prefill = useQuery({
+    queryKey: ["documentos-nuevos", "prefill-compra", d?.idDocumentoNuevo],
+    queryFn: () => getPrefillCompra(d.idDocumentoNuevo),
+    enabled: Boolean(admin && d && d.idRegistro == null &&
+      (d.idContacto == null || d.idContacto === ID_CONTACTO_FIDEICOMISO_LA_ESPERANZA)),
+    retry: false,
+    staleTime: Infinity,
+  });
+  const fiscal = admin ? prefill.data ?? undefined : undefined;
+  if (q.isError) return <p className="text-sm text-status-danger">No se pudieron leer las compras nuevas: {q.error.message}</p>;
+  if (q.isLoading) return <LoadingState />;
+  if (!d) return <p className="text-sm text-ink-secondary">No hay compras nuevas para revisar.</p>;
 
   return (
     <section className="space-y-3">
@@ -80,7 +123,7 @@ export function RevisionComprasEnFormulario() {
         {d.ruta && <a href={urlDocumentoLocal(d.ruta)} target="_blank" rel="noreferrer" className="text-finance hover:underline">
           Ver archivo
         </a>}
-        {d.motivo && <span className="text-xs text-status-warning">{d.motivo}</span>}
+        {d.motivo && !fiscal && !prefill.isLoading && <span className="text-xs text-status-warning">{d.motivo}</span>}
         {admin && d.idRegistro != null && (
           <button type="button" disabled={revisar.isPending} onClick={() => revisar.mutate(d.idDocumentoNuevo)}
             title="Marcarla como revisada sin cambios"
@@ -117,21 +160,11 @@ export function RevisionComprasEnFormulario() {
           <span className="text-xs text-status-danger">{(descartar.error ?? mover.error ?? yaCargada.error)?.message}</span>
         )}
       </div>
-      {!d.contacto && (
-        <p className="rounded-sm bg-status-warning-bg px-2 py-1 text-xs text-status-warning">
-          No reconocimos quién emite este documento: elegí el proveedor en el formulario y revisá el número.
-        </p>
-      )}
       {d.idRegistro ? (
         <EdicionCargada key={d.idDocumentoNuevo} d={d} alGuardar={() => revisar.mutate(d.idDocumentoNuevo)} />
-      ) : (
-        <CompraForm key={d.idDocumentoNuevo} mode="alta" alGuardar={() => revisar.mutate(d.idDocumentoNuevo)}
-          prefill={{
-            idContacto: d.idContacto, proveedorNombre: d.contacto, fecha: d.fecha ?? undefined,
-            numeroDocumento: d.contacto ? d.numero ?? undefined : undefined,
-            importe: d.total != null ? Math.abs(d.total) : undefined, documentoOriginal: d.ruta,
-            tipoDocumento: TIPO_LEIDO[d.tipo ?? ""],
-          }} />
+      ) : prefill.isLoading ? <LoadingState /> : (
+        <AltaPendiente key={d.idDocumentoNuevo} d={d} fiscal={fiscal} errorLectura={prefill.isError}
+          alGuardar={() => revisar.mutate(d.idDocumentoNuevo)} />
       )}
     </section>
   );

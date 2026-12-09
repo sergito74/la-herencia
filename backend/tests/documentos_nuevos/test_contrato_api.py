@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from hashlib import sha256
+
 import pytest
 
 from src.features.boveda import router as boveda_router
@@ -78,3 +80,72 @@ def test_escritura_solo_administrador(client, repo_sim, rol):
 
 def test_sin_sesion_401(client, repo_sim):
     assert client.get("/api/documentos-nuevos/resumen").status_code == 401
+
+
+def test_precarga_compra_solo_administrador(client, repo_sim):
+    url = "/api/documentos-nuevos/1/prefill-compra"
+    assert client.get(url).status_code == 401
+    iniciar_sesion(client, "Lectura")
+    assert client.get(url).status_code == 403
+
+
+def test_precarga_compra_aviso_inexistente(client, repo_sim, monkeypatch):
+    from src.features.documentos_nuevos import repository
+
+    monkeypatch.setattr(repository, "obtener_para_precargar", lambda _: None)
+    iniciar_sesion(client, "Administrador")
+    assert client.get("/api/documentos-nuevos/1/prefill-compra").status_code == 404
+
+
+def test_precarga_compra_no_aplica_a_otro_proveedor(client, repo_sim, monkeypatch):
+    from src.features.documentos_nuevos import repository
+
+    aviso = {"idContacto": 515, "modulo": "compras", "tipo": "factura"}
+    monkeypatch.setattr(repository, "obtener_para_precargar", lambda _: aviso)
+    iniciar_sesion(client, "Administrador")
+    respuesta = client.get("/api/documentos-nuevos/1/prefill-compra")
+    assert respuesta.status_code == 200
+    assert respuesta.json() is None
+
+
+@pytest.mark.parametrize("caso", [
+    "valido", "imputacion_incierta", "archivo_reemplazado", "otro_numero", "duplicado", "fuera_de_compras",
+])
+def test_precarga_compra_valida_el_original_y_la_identidad(client, repo_sim, monkeypatch, tmp_path, caso):
+    from src.features.documentos_nuevos import router
+
+    compras = tmp_path / "Compras"
+    compras.mkdir()
+    ruta = (tmp_path if caso == "fuera_de_compras" else compras) / "factura.pdf"
+    contenido = b"%PDF-1.4 factura de prueba"
+    ruta.write_bytes(contenido)
+    aviso = {
+        "idContacto": 562, "modulo": "compras", "tipo": "factura", "ruta": str(ruta),
+        "sha256": sha256(b"otro" if caso == "archivo_reemplazado" else contenido).hexdigest(),
+        "numero": "0002-00000002" if caso == "otro_numero" else "0002-00000001",
+        "fecha": "2026-12-04", "total": 121,
+    }
+    factura = router.PrecargaCompra(
+        idContacto=562, proveedorNombre="Fideicomiso La Esperanza", numeroDocumento="00002-00000001",
+        fecha="2026-12-04", condicionVenta="Contado", vencimientoPago="2026-12-04", total=121,
+        lineas=[{"productoServicio": "Asesoramiento", "cantidad": 1, "precioUnitario": 100, "iva": 21, "unidad": "UNIDAD"}],
+    )
+    monkeypatch.setattr(router, "COMPRAS", compras)
+    monkeypatch.setattr(router.repository, "obtener_para_precargar", lambda _: aviso)
+    monkeypatch.setattr(router.la_esperanza, "leer", lambda datos: factura if datos == contenido else None)
+    monkeypatch.setattr(router.boveda_repository, "compra_existente", lambda *_: 81 if caso == "duplicado" else None)
+    imputada = factura.model_copy(update={"lineas": [factura.lineas[0].model_copy(update={
+        "rubro": "Honorarios Administracion", "centroCosto": "Adm. General", "destino": "General", "campania": "No Aplica",
+    })]})
+    llamadas = []
+
+    def imputar(leida):
+        llamadas.append(leida)
+        return None if caso == "imputacion_incierta" else imputada
+
+    monkeypatch.setattr(router.la_esperanza, "imputar", imputar)
+    iniciar_sesion(client, "Administrador")
+    respuesta = client.get("/api/documentos-nuevos/1/prefill-compra")
+    assert respuesta.status_code == 200
+    assert respuesta.json() == (imputada.model_dump(mode="json") if caso == "valido" else None)
+    assert llamadas == ([factura] if caso in ("valido", "imputacion_incierta") else [])

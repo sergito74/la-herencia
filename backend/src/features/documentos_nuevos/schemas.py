@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import date
 from typing import Literal
 
 from pydantic import BaseModel, Field
@@ -54,6 +55,33 @@ class Item(BaseModel):
 class Lista(BaseModel):
     items: list[Item]
     total: int
+
+
+class LineaPrecargaCompra(BaseModel):
+    productoServicio: str
+    cantidad: float
+    precioUnitario: float
+    iva: float
+    unidad: Literal["UNIDAD", "HECTAREAS"] = "UNIDAD"
+    rubro: str | None = None
+    centroCosto: str | None = None
+    destino: str | None = None
+    campania: str | None = None
+
+
+class PrecargaCompra(BaseModel):
+    idContacto: int
+    proveedorNombre: str
+    tipoDocumento: Literal["Factura"] = "Factura"
+    tipo: Literal["A"] = "A"
+    numeroDocumento: str
+    fecha: date
+    moneda: Literal["Pesos"] = "Pesos"
+    tipoDeCambio: float = 1
+    condicionVenta: Literal["Contado", "Cuenta Corriente"]
+    vencimientoPago: date
+    lineas: list[LineaPrecargaCompra]
+    total: float
 
 
 class Descarte(BaseModel):

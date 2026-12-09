@@ -28,6 +28,7 @@ import {
   urlDocumentoLocal,
   getContratosCanje,
 } from "@/services/comprasApi";
+import type { PrefillCompraDocumento } from "@/services/documentosNuevosApi";
 import { ApiError } from "@/services/apiClient";
 import { formatMoneda, formatNumero, numeroAEdicionLocal } from "@/lib/format";
 import {
@@ -126,11 +127,13 @@ export function CompraForm({
     tipoDocumento?: TipoDocumentoCompra;
     /** Ruta del PDF ya bajado (ej. desde la descarga de peajes, 037). */
     documentoOriginal?: string;
+    fiscal?: PrefillCompraDocumento;
   };
 }) {
   const router = useRouter();
   const queryClient = useQueryClient();
   const { showToast } = useToast();
+  const fiscal = prefill?.fiscal;
 
   const { data: filtros, refetch: refetchFiltros } = useQuery({
     queryKey: ["compras-filtros"],
@@ -138,19 +141,19 @@ export function CompraForm({
     staleTime: Infinity,
   });
 
-  const [idContacto, setIdContacto] = useState<number | null>(initial?.idContacto ?? prefill?.idContacto ?? null);
+  const [idContacto, setIdContacto] = useState<number | null>(initial?.idContacto ?? fiscal?.idContacto ?? prefill?.idContacto ?? null);
   const [razonSocialProveedor, setRazonSocialProveedor] = useState<string | null>(
-    proveedorNombreInicial ?? prefill?.proveedorNombre ?? null
+    proveedorNombreInicial ?? fiscal?.proveedorNombre ?? prefill?.proveedorNombre ?? null
   );
-  const [fecha, setFecha] = useState(initial?.fecha ?? prefill?.fecha ?? "");
-  const [tipo, setTipo] = useState<TipoComprobante>(initial?.tipo ?? "A");
+  const [fecha, setFecha] = useState(initial?.fecha ?? fiscal?.fecha ?? prefill?.fecha ?? "");
+  const [tipo, setTipo] = useState<TipoComprobante>(initial?.tipo ?? fiscal?.tipo ?? "A");
   const [tipoDocumento, setTipoDocumento] = useState<TipoDocumentoCompra>(
-    initial?.tipoDocumento ?? prefill?.tipoDocumento ?? ((prefill?.importe ?? 0) < 0 ? "Nota de Crédito" : "Factura")
+    initial?.tipoDocumento ?? fiscal?.tipoDocumento ?? prefill?.tipoDocumento ?? ((prefill?.importe ?? 0) < 0 ? "Nota de Crédito" : "Factura")
   );
-  const [numeroDocumento, setNumeroDocumento] = useState(initial?.numeroDocumento ?? prefill?.numeroDocumento ?? "");
-  const [moneda, setMonedaState] = useState<MonedaCompra>(initial?.moneda ?? "Pesos");
+  const [numeroDocumento, setNumeroDocumento] = useState(initial?.numeroDocumento ?? fiscal?.numeroDocumento ?? prefill?.numeroDocumento ?? "");
+  const [moneda, setMonedaState] = useState<MonedaCompra>(initial?.moneda ?? fiscal?.moneda ?? "Pesos");
   const [tipoDeCambio, setTipoDeCambio] = useState<number | null>(
-    initial?.moneda === "Dolares" ? initial?.tipoDeCambio ?? null : 1
+    moneda === "Dolares" ? initial?.tipoDeCambio ?? fiscal?.tipoDeCambio ?? null : 1
   );
 
   /** En Pesos el tipo de cambio es fijo en 1 y no se edita — solo tiene
@@ -177,8 +180,18 @@ export function CompraForm({
   });
 
   const [rows, setRows] = useState<GridRow[]>(() => {
-    if (initial?.lineas.length) {
-      const iniciales = initial.lineas.map(lineaARow);
+    const iniciales = initial?.lineas.map(lineaARow) ?? fiscal?.lineas.map((linea) => ({
+      cantidad: numeroAEdicionLocal(linea.cantidad),
+      unidad: linea.unidad ?? "",
+      productoServicio: linea.productoServicio,
+      rubro: linea.rubro,
+      centroCosto: linea.centroCosto,
+      destino: linea.destino,
+      campania: linea.campania,
+      precioUnitario: numeroAEdicionLocal(linea.precioUnitario),
+      iva: numeroAEdicionLocal(linea.iva),
+    }));
+    if (iniciales?.length) {
       const relleno = Math.max(0, FILAS_INICIALES - iniciales.length);
       return [...iniciales, ...Array.from({ length: relleno }, () => ({ ...FILA_VACIA }))];
     }
@@ -197,10 +210,11 @@ export function CompraForm({
   });
 
   const [vencimientos, setVencimientos] = useState<VencimientoInput[]>(
-    initial?.vencimientos.map(({ fechaVencimiento, importe }) => ({ fechaVencimiento: fechaVencimiento ?? "", importe: importe ?? null })) ?? []
+    initial?.vencimientos.map(({ fechaVencimiento, importe }) => ({ fechaVencimiento: fechaVencimiento ?? "", importe: importe ?? null }))
+      ?? (fiscal?.condicionVenta === "Cuenta Corriente" ? [{ fechaVencimiento: fiscal.vencimientoPago, importe: fiscal.total }] : [])
   );
   const [condicionPago, setCondicionPago] = useState<"Contado" | "A Plazo">(
-    initial?.vencimientos.length ? "A Plazo" : "Contado"
+    vencimientos.length ? "A Plazo" : "Contado"
   );
 
   function handleCondicionPagoChange(valor: "Contado" | "A Plazo") {
@@ -291,7 +305,7 @@ export function CompraForm({
   const [verTodosConceptos, setVerTodosConceptos] = useState(false);
   const conceptosVisibles = CONCEPTOS.filter(([key]) => verTodosConceptos || conceptos[key] !== 0);
 
-  const lineasCalculadas = rows.map(calcularLinea);
+  const lineasCalculadas = rows.map((r) => calcularLinea(r, Boolean(fiscal)));
   const subtotalNeto = lineasCalculadas.reduce((acc, l) => acc + l.subtotal, 0);
   const ivaLineas = lineasCalculadas.reduce((acc, l) => acc + l.importeIva, 0);
   const accesorios = conceptos.comision + conceptos.guias + conceptos.financiacion + conceptos.gastosVarios;
@@ -380,6 +394,18 @@ export function CompraForm({
     if (lineas.some((l) => l.idRubro == null || l.idCentroCosto == null)) {
       showToast("Todas las líneas deben tener un Rubro y un Centro de Costos asignados.", "danger");
       return;
+    }
+    if (fiscal) {
+      const incompleta = rows.some((row) => Object.values(row).some((valor) => valor.trim()) &&
+        (!row.centroCosto.trim() || !row.destino.trim() || !row.campania.trim()));
+      if (incompleta) {
+        showToast("Elegí el centro de costos, el destino y la campaña de cada renglón.", "danger");
+        return;
+      }
+      if (moneda !== fiscal.moneda || Math.round(importeTotal * 100) !== Math.round(fiscal.total * 100)) {
+        showToast(`Los renglones deben sumar ${formatMoneda(fiscal.total, fiscal.moneda)}, el total de la factura.`, "danger");
+        return;
+      }
     }
     if (moneda === "Dolares" && (!tipoDeCambio || tipoDeCambio <= 0)) {
       showToast("El tipo de cambio es obligatorio para compras en Dólares.", "danger");
@@ -671,6 +697,7 @@ export function CompraForm({
           onChange={setRows}
           filtros={filtros}
           moneda={moneda}
+          exigirImputacion={Boolean(fiscal)}
           onCatalogoActualizado={() => refetchFiltros()}
         />
       </div>

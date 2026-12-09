@@ -4,6 +4,7 @@
  */
 
 import { apiGet, apiPost } from "@/services/apiClient";
+import type { LineaInput, MonedaCompra, TipoComprobante, TipoDocumentoCompra } from "@/services/comprasApi";
 
 const BASE = "/api/documentos-nuevos";
 
@@ -51,6 +52,26 @@ export interface DocumentoNuevo {
   renglones: RenglonNuevo[] | null;
 }
 
+export interface PrefillCompraDocumento {
+  idContacto: number;
+  proveedorNombre: string;
+  tipoDocumento: TipoDocumentoCompra;
+  tipo: TipoComprobante;
+  numeroDocumento: string;
+  fecha: string;
+  moneda: MonedaCompra;
+  tipoDeCambio: number;
+  lineas: (Pick<LineaInput, "productoServicio" | "cantidad" | "precioUnitario" | "iva" | "unidad"> & {
+    rubro: string;
+    centroCosto: string;
+    destino: string;
+    campania: string;
+  })[];
+  total: number;
+  condicionVenta: "Contado" | "Cuenta Corriente";
+  vencimientoPago: string;
+}
+
 export type AlcanceRutina = "documentos" | "portales";
 
 export interface CorridaRutina {
@@ -92,6 +113,7 @@ export const ETIQUETA_MODULO: Record<ModuloAviso, string> = {
 export const getResumenNuevos = () => apiGet<ResumenNuevos>(`${BASE}/resumen`);
 export const getNuevos = (modulo: ModuloAviso, limite = 50, desde = 0) =>
   apiGet<{ items: DocumentoNuevo[]; total: number }>(`${BASE}/`, { modulo, limite, desde });
+export const getPrefillCompra = (id: number) => apiGet<PrefillCompraDocumento | null>(`${BASE}/${id}/prefill-compra`);
 export const marcarNuevoRevisado = (id: number) => apiPost<{ ok: boolean }>(`${BASE}/${id}/revisado`, {});
 /** 24/11/2026: el comprobante ya estaba cargado y el sistema no lo encontró solo. */
 export const yaCargadoNuevo = (id: number) => apiPost<{ ok: boolean }>(`${BASE}/${id}/ya-cargado`, {});

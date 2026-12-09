@@ -42,6 +42,8 @@ export interface PlanAgricolaItem {
   cultivo: string | null;
   idCampania: number;
   campania: string | null;
+  /** Lote incluido en el seguimiento de cultivos del Fideicomiso La Esperanza. */
+  seguimiento: boolean;
 }
 
 export interface CatalogosOrdenes {

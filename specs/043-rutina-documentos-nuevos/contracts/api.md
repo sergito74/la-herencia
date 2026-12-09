@@ -36,6 +36,32 @@ Cantidad pendiente de revisar por módulo (para los números del menú).
 
 `origen` para mail: "Mail de <remitente>" y `origenDetalle` con asunto y fecha. `renglones` solo cuando el módulo los tiene (Compras).
 
+## GET /{id}/prefill-compra
+
+Lee los datos fiscales del PDF y devuelve cada renglón con la imputación resuelta a partir de las compras históricas del proveedor.
+
+```json
+{
+  "idContacto": 562,
+  "proveedorNombre": "Fideicomiso La Esperanza",
+  "tipoDocumento": "Factura",
+  "tipo": "A",
+  "numeroDocumento": "00002-00000001",
+  "fecha": "2026-12-04",
+  "moneda": "Pesos",
+  "tipoDeCambio": 1,
+  "condicionVenta": "Contado",
+  "lineas": [
+    { "productoServicio": "Asesoramiento", "cantidad": 1, "precioUnitario": 100, "iva": 21, "unidad": "UNIDAD", "rubro": "Honorarios Administracion", "centroCosto": "Adm. General", "destino": "General", "campania": "No Aplica" },
+    { "productoServicio": "Seguimiento Cultivos", "cantidad": 1, "precioUnitario": 200, "iva": 21, "unidad": "UNIDAD", "rubro": "Seguimiento Cultivos", "centroCosto": "Agricultura", "destino": "Trigo", "campania": "2026/2027" }
+  ],
+  "total": 363,
+  "vencimientoPago": "2026-12-04"
+}
+```
+
+Disponible para Administrador. Devuelve 404 si el aviso ya no está pendiente de carga y 200 con `null` si el documento o la imputación completa no se pueden validar. El formulario conserva la opción de carga manual. La fecha de vencimiento impresa es informativa en una compra de contado. La consulta no registra compras ni modifica el aviso.
+
 ## POST /{id}/revisado
 
 Marca revisado (quién y cuándo). 404 si no está pendiente. `{ "ok": true }`

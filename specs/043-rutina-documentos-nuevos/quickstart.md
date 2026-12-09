@@ -34,3 +34,15 @@ Prerrequisitos: backend y frontend levantados en la computadora de la oficina, O
 - Pruebas de contrato de `/api/documentos-nuevos` con datos simulados (sin escribir en `WC`).
 - Pruebas unitarias del clasificador (tipo, emisor, receptor) con textos de PDF de ejemplo y de la marca de mails.
 - `npx tsc --noEmit` del frontend.
+
+## 7. Factura del Fideicomiso La Esperanza
+
+- En **Compras → Nuevas para revisar**, abrir la factura A 00002-00000069 del 04/12/2026. El aviso ya existía con origen correo al iniciar el cambio.
+- El formulario debe mostrar el PDF, condición Contado, Asesoramiento por $789.541,80 y Seguimiento Cultivos por $854.304,00, ambos al 21 % de IVA. Neto $1.643.845,80, IVA $345.207,62 y total $1.989.053,42. La fecha de pago impresa coincide con la emisión.
+- Revisar el rubro, centro de costos, destino y campaña que el formulario completa por renglón. Guardar deja la compra registrada y el aviso revisado. Si ya se cargó por otro medio, usar el registro existente.
+- Las compras de septiembre, octubre y noviembre respaldan la distribución automática de Seguimiento Cultivos sobre 278,10 hectáreas en siete destinos. El asesoramiento se imputa a Honorarios Administración, con destino General y campaña No Aplica.
+- Verificación del 09/12/2026 sobre `main` en `94ae6d9` más cambios locales. La consulta de solo lectura del aviso 1201 y su PDF en Dropbox devolvió la precarga esperada. El caso de diciembre estaba pendiente y no existía como compra. El PDF permanece en Dropbox, fuera de Git. Las pruebas HTTP usan una carpeta temporal y un repositorio simulado.
+- Pasaron 145 pruebas de Documentos nuevos y del contrato de alta de Compras. El lector aceptó ocho de nueve PDF del proveedor entre abril y diciembre. El de junio queda para carga manual por un concepto largo que el PDF reparte entre renglones.
+- La prueba en navegador con API simulada verificó la precarga, el bloqueo de guardado cuando falta imputación, la distribución entre destinos y campañas, el alta con total fiscal exacto y el cierre del aviso. También se verificó el tipado de TypeScript.
+- Tras el pedido de imputación automática, la lectura del aviso real devolvió ocho renglones completamente imputados. Seguimiento se repartió en Pastura, Sorgo, Maíz diferido, Soja primera, Maíz, Girasol y Trigo. El cálculo habitual de Compras confirmó el neto, el IVA y el total fiscal al centavo. La verificación del aviso y los catálogos fue de solo lectura.
+- Pasaron 152 pruebas de Documentos nuevos y del contrato de alta de Compras con el reparto automático. Una prueba en navegador con ocho imputaciones simuladas confirmó que el formulario permite guardar sin editar renglones y envía las ocho líneas con sus importes, IVA y datos de imputación.

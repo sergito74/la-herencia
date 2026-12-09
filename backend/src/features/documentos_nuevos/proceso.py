@@ -18,6 +18,7 @@ from dataclasses import dataclass
 
 from src.features.documentos_nuevos import clasificador, lectores, repository
 from src.features.documentos_nuevos.clasificador import Clasificacion
+from src.features.documentos_nuevos.lectores import la_esperanza
 
 MOTIVO_ESCANEO = "Escaneo sin texto: el sistema no lo puede leer, revisarlo y cargarlo a mano"
 
@@ -82,10 +83,22 @@ def resolver(c: Clasificacion, texto: str, contenido: bytes, ruta: str) -> tuple
     from src.features.boveda import repository as boveda
 
     estado, motivo, id_registro = "para_cargar", c.motivo, None
+    es_la_esperanza = (
+        c.modulo == "compras" and c.tipo == "factura" and c.id_contacto == la_esperanza.ID_CONTACTO
+    )
     if c.modulo == "compras" and c.id_contacto and c.numero:
-        id_registro = boveda.compra_existente(c.id_contacto, c.numero, ruta)
+        id_registro = boveda.compra_existente(c.id_contacto, c.numero, None if es_la_esperanza else ruta)
         if id_registro:
             estado, motivo = "ya_estaba", None
+    if estado == "para_cargar" and es_la_esperanza:
+        factura = la_esperanza.leer(contenido)
+        if factura and not c.numero:
+            c.numero = factura.numeroDocumento
+            id_registro = boveda.compra_existente(c.id_contacto, c.numero, None)
+            if id_registro:
+                return "ya_estaba", None, id_registro
+        motivo = la_esperanza.MOTIVO if factura else "No se pudieron verificar los datos de la factura: cargar a mano"
+        return estado, motivo, None
     if estado == "para_cargar" and c.modulo == "compras" and c.id_contacto and c.total and c.fecha:
         # La póliza/endoso que llega por mail (Allianz, 19/11/2026) trae el número de póliza, no el de la factura que ya
         # se bajó del portal: es el mismo comprobante si hay UNA compra del proveedor por el mismo total en ±20 días.

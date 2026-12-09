@@ -79,9 +79,12 @@ function esFilaVacia(row: GridRow): boolean {
   return Object.values(row).every((v) => v.trim() === "");
 }
 
-export function calcularLinea(row: GridRow) {
-  const subtotal = parseNumeroLocal(row.cantidad) * parseNumeroLocal(row.precioUnitario);
-  const importeIva = (subtotal * parseNumeroLocal(row.iva)) / 100;
+/** `comoSeGuarda`: Cantidad e IVA quedan en columnas REAL de la base; con hectáreas no redondas (reparto del plan
+ * agrícola) el total guardado difiere en centavos del calculado en doble precisión. */
+export function calcularLinea(row: GridRow, comoSeGuarda = false) {
+  const real = comoSeGuarda ? Math.fround : (n: number) => n;
+  const subtotal = real(parseNumeroLocal(row.cantidad)) * parseNumeroLocal(row.precioUnitario);
+  const importeIva = (subtotal * real(parseNumeroLocal(row.iva))) / 100;
   return { subtotal, importeIva };
 }
 
@@ -129,12 +132,14 @@ export function ComprasGrid({
   onChange,
   filtros,
   moneda,
+  exigirImputacion = false,
   onCatalogoActualizado,
 }: {
   rows: GridRow[];
   onChange: (rows: GridRow[]) => void;
   filtros: FiltrosComprasResponse | undefined;
   moneda: MonedaFormato;
+  exigirImputacion?: boolean;
   /** Se llama tras crear un valor de catálogo nuevo, para que el padre refresque `filtros`. */
   onCatalogoActualizado: () => void;
 }) {
@@ -426,7 +431,7 @@ export function ComprasGrid({
                       columna="centroCosto"
                       value={row.centroCosto}
                       opciones={(filtros?.centrosCosto ?? []).map((c) => c.centroCosto ?? "").filter(Boolean)}
-                      placeholderDefault={filaIniciada ? "Adm. General" : undefined}
+                      placeholderDefault={filaIniciada ? (exigirImputacion ? "Elegir centro de costos" : "Adm. General") : undefined}
                     />
                   </td>
                   <td className="min-w-[10rem]">
@@ -435,7 +440,7 @@ export function ComprasGrid({
                       columna="destino"
                       value={row.destino}
                       opciones={(filtros?.destinos ?? []).map((d) => d.destino ?? "").filter(Boolean)}
-                      placeholderDefault={filaIniciada ? "General" : undefined}
+                      placeholderDefault={filaIniciada ? (exigirImputacion ? "Elegir destino" : "General") : undefined}
                     />
                   </td>
                   <td className="min-w-[8rem]">
@@ -446,7 +451,7 @@ export function ComprasGrid({
                       opciones={campaniasParaDestino(filtros, row.destino, row.campania)}
                       placeholderDefault={
                         filaIniciada
-                          ? campaniasParaDestino(filtros, row.destino, "").includes("No Aplica")
+                          ? !exigirImputacion && campaniasParaDestino(filtros, row.destino, "").includes("No Aplica")
                             ? "No Aplica"
                             : "Elegir campaña"
                           : undefined

@@ -6,7 +6,7 @@ from fastapi import APIRouter, HTTPException
 from starlette.concurrency import run_in_threadpool
 
 from src.features.planificacion import repository
-from src.features.planificacion.schemas import PlanAgricolaIn
+from src.features.planificacion.schemas import PlanAgricolaIn, SeguimientoIn
 
 router = APIRouter(prefix="/api/planificacion", tags=["planificacion"])
 
@@ -32,3 +32,8 @@ async def crear(body: PlanAgricolaIn) -> dict:
 @router.delete("/{id_plan_agricola}", status_code=204)
 async def eliminar(id_plan_agricola: int) -> None:
     await _ejecutar(repository.eliminar, id_plan_agricola)
+
+
+@router.put("/{id_plan_agricola}/seguimiento", status_code=204)
+async def marcar_seguimiento(id_plan_agricola: int, body: SeguimientoIn) -> None:
+    await _ejecutar(repository.marcar_seguimiento, id_plan_agricola, body.activo)

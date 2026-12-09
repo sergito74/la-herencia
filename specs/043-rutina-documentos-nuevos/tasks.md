@@ -158,6 +158,7 @@ T021 mails.py || T022 clasificador.py
 ### Corrección Rutas Sur — 29/10/2026
 - [x] Incorporar lectura de formato nuevo con validación al centavo y conservar formato anterior.
 - [x] Registrar lectura por sincronización general y usar nombre oficial en descargas.
+
 - [x] Impedir contactos duplicados por CUIT, nombre normalizado y alias Corresur, con protección ante concurrencia.
 - [x] Preparar script idempotente de reparación con simulación predeterminada, respaldo verificado y transacción.
 - [x] Aplicar reparación y verificar compras únicas, avisos y nombre oficial en WC.
@@ -174,3 +175,13 @@ T021 mails.py || T022 clasificador.py
 
 - La subida de Remuneraciones admite el formato de casas particulares de ARCA sin texto seleccionable. Usa reconocimiento óptico local en Windows y contrasta los conceptos con el total al centavo. El concepto «Otros» se registra en Ajuste. El período sale del recibo y el original y duplicado coincidentes cuentan como una liquidación.
 - Verificado sobre main en feb48d5 más cambios locales. La ruta de subida recibió el PDF original, devolvió HTTP 201 para una liquidación de noviembre de 2026 y guardó una página de respaldo en una carpeta temporal, con empleado e inserción simulados. Pasaron 24 pruebas focalizadas. El archivo fuente y la base de producción quedaron intactos.
+
+## Facturas de servicios del Fideicomiso La Esperanza
+
+- [x] T043 Incorporar lectura específica de las facturas y exponerla al abrir un aviso pendiente de Compras, incluyendo avisos registrados antes de este cambio (FR-006c).
+- [x] T044 Precargar los datos validados y conservar el guardado habitual de Compras con revisión de imputaciones (FR-006c, FR-010).
+- [x] T045 Verificar lectura del PDF de diciembre, casos inválidos, deduplicación por comprobante y compatibilidad con el flujo existente (FR-006c, SC-004). Evidencia en [quickstart.md](quickstart.md).
+- [x] T046 Precargar asesoramiento con su imputación habitual y distribuir automáticamente el seguimiento por hectáreas, con rubro, centro, destino y campaña por renglón (FR-006c).
+- [x] T047 Verificar el reparto de la factura de diciembre y que se conserven neto, IVA y total al centavo. Probar que las imputaciones divergentes queden para carga manual (FR-006c).
+- [x] T048 Repartir el seguimiento según el plan agrícola de la campaña de la factura (Sergio 09/12/2026: "solo los lotes que indique"). En Planificación agrícola cada cultivo asignado a un lote tiene la casilla «Seguimiento La Esperanza» (tabla `dbo.PlanAgricolaSeguimiento`, script `backend/scripts/crear_tabla_plan_agricola_seguimiento.py`). El ciclo de la factura empieza en septiembre: de septiembre 2026 a agosto 2027 se usan las campañas 2026/2027 y 2026 (pasturas y verdeos). Hectáreas = superficie de los lotes marcados (se excluyen los no sembrados y el doble cultivo trigo/soja 2ª va al 50 %). El destino sale de `Map_CultivoResultado` y el centro de costos de `EsGanaderia`. Si el ciclo todavía no tiene lotes marcados, se repite el reparto de las tres facturas anteriores del mismo ciclo.
+- [x] T049 Control al centavo sobre lo que se guarda: el precio por hectárea se calcula sobre la cantidad en REAL y el formulario de Compras calcula igual cuando abre una factura leída. Verificado con el PDF del 04/12/2026: con y sin lotes marcados guarda $1.989.053,42. 130 pruebas pasan.

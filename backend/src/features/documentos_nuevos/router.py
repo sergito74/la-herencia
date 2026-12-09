@@ -6,13 +6,18 @@ Escritura (revisado, módulo): solo Administrador. Todo en palabras de negocio.
 
 from __future__ import annotations
 
+import hashlib
+from decimal import Decimal
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 
+from src.features.boveda import repository as boveda_repository
 from src.features.boveda.router import exigir_admin, iso, usuario_actual
+from src.features.descarga_peajes.portales import COMPRAS
 from src.features.documentos_nuevos import repository
-from src.features.documentos_nuevos.schemas import CambioModulo, Descarte, EstadoRutina, Item, Lista, Resumen
+from src.features.documentos_nuevos.lectores import la_esperanza
+from src.features.documentos_nuevos.schemas import CambioModulo, Descarte, EstadoRutina, Item, Lista, PrecargaCompra, Resumen
 
 router = APIRouter(prefix="/api/documentos-nuevos", tags=["documentos-nuevos"])
 
@@ -134,6 +139,39 @@ def listar(modulo: str = Query(...), limite: int = Query(50, ge=1, le=100), desd
     filas, total = repository.listar_pendientes(modulo, limite, desde)
     renglones = repository.renglones_compras([d["idRegistro"] for d in filas if d["modulo"] == "compras" and d["idRegistro"]])
     return {"items": [_item(d, renglones) for d in filas], "total": total}
+
+
+@router.get("/{id_documento}/prefill-compra", response_model=PrecargaCompra | None, dependencies=[Depends(exigir_admin)])
+def precarga_compra(id_documento: int) -> PrecargaCompra | None:
+    aviso = repository.obtener_para_precargar(id_documento)
+    if not aviso:
+        raise HTTPException(status_code=404, detail="El aviso no está pendiente de carga")
+    if aviso["modulo"] != "compras" or aviso["tipo"] != "factura" or aviso["idContacto"] not in (None, la_esperanza.ID_CONTACTO):
+        return None
+    if not aviso["ruta"]:
+        return None
+    try:
+        ruta = Path(aviso["ruta"]).resolve()
+        if ruta.suffix.lower() != ".pdf" or not ruta.is_relative_to(COMPRAS.resolve()) or not ruta.is_file():
+            return None
+        with ruta.open("rb") as archivo:
+            contenido = archivo.read(la_esperanza.MAX_BYTES + 1)
+    except (OSError, RuntimeError, ValueError):
+        return None
+    if len(contenido) > la_esperanza.MAX_BYTES or hashlib.sha256(contenido).hexdigest() != aviso["sha256"]:
+        return None
+    factura = la_esperanza.leer(contenido)
+    if factura is None:
+        return None
+    if aviso["numero"] and boveda_repository._clave_numero(aviso["numero"]) != boveda_repository._clave_numero(factura.numeroDocumento):
+        return None
+    if aviso["fecha"] and (iso(aviso["fecha"]) or "")[:10] != factura.fecha.isoformat():
+        return None
+    if aviso["total"] is not None and Decimal(str(aviso["total"])) != Decimal(str(factura.total)):
+        return None
+    if boveda_repository.compra_existente(factura.idContacto, factura.numeroDocumento, None):
+        return None
+    return la_esperanza.imputar(factura)
 
 
 @router.post("/{id_documento}/revisado", dependencies=[Depends(exigir_admin)])
