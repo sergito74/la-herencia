@@ -213,12 +213,17 @@ def _docs_usd(idc, excluir_op=None):
     deuda = Decimal(str(-(cta.get('saldoDolares') or 0)))
     # el adelanto que se cancela con granos se lista aparte (en dólares): no lo cubren las facturas
     deuda -= sum((_usd_adelanto(a) or Decimal(0) for a in _adelantos_canje() if a['idContacto'] == idc), Decimal(0))
+    # los remitos sin factura se deben enteros: se descuentan primero y el resto lo forman los documentos
+    def es_remito(m):
+        return m['origenTipo'] == 'Compras' and str(m.get('numeroDocumento') or '').upper().startswith('PENDIENTE')
+    deuda -= sum((Decimal(str(m['deudaOriginal'])) for m in cta['filas']
+                  if es_remito(m) and m['moneda'] == 'Dolares' and (m['deudaOriginal'] or 0) > 0), Decimal(0))
     if deuda < 1:
         return []
     tc = _tc_hoy()
     abiertas = {f['idCompra']: f for f in facturas(idc, excluir_op, incluir_saldadas=True, incluir_suspendidas=True)}
     docs = []
-    for m in sorted((m for m in cta['filas'] if (m['deudaOriginal'] or 0) > 0), key=lambda m: m['fecha'], reverse=True):
+    for m in sorted((m for m in cta['filas'] if (m['deudaOriginal'] or 0) > 0 and not es_remito(m)), key=lambda m: m['fecha'], reverse=True):
         if deuda < Decimal('0.01'):
             break
         if m['moneda'] == 'Dolares':

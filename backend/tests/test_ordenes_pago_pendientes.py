@@ -56,14 +56,15 @@ def test_cuenta_en_dolares(monkeypatch):
                 "moneda": "Dolares", "deudaOriginal": usd, "deudaPesos": usd * 1000, "tipoDeCambio": 1000.0}
 
     monkeypatch.setattr(bimonetaria, "cargar_cuenta", lambda c, *a, **k: {
-        "tieneDolares": True, "gobierna": "Dolares", "saldoDolares": -150.0,
+        "tieneDolares": True, "gobierna": "Dolares", "saldoDolares": -200.0,
         "filas": [fila(1, date(2026, 1, 1), 100.0, "0001-1"), fila(2, date(2026, 5, 1), 100.0, "0001-2"),
                   fila(3, date(2026, 9, 1), 50.0, "PENDIENTE 9")]})
     monkeypatch.setattr(repo, "_adelantos_canje", lambda: [])
     monkeypatch.setattr(repo, "_tc_hoy", lambda: Decimal(1500))
     monkeypatch.setattr(repo, "facturas", lambda c, *a, **k: [])
     docs = repo._docs_usd(7)
-    assert [(d["idCompra"], d["saldoUsd"], d["saldo"]) for d in docs] == [(2, Decimal("100.00"), Decimal("150000.00"))]
+    assert [(d["idCompra"], d["saldoUsd"], d["saldo"]) for d in docs] == [(2, Decimal("100.00"), Decimal("150000.00")),
+                                                                          (1, Decimal("50.00"), Decimal("75000.00"))]
 
 
 def test_lee_comprobante_galicia(monkeypatch, tmp_path):
