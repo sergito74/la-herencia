@@ -16,8 +16,13 @@ TITULAR = "Giamigli de Bolívar S.A. · Partido de Bolívar, Buenos Aires · (La
 REDONDEO_USD_HA = 50  # suma asegurada = costo estimado por ha redondeado hacia arriba (girasol: 387 → 400)
 
 
+TOPE_REDONDEO = 1.05  # Sergio 10/12/2026: el redondeo no puede superar el costo en más de un 5 %, sin centavos
+
+
 def suma_asegurada_ha(total_ha: float | None) -> int:
-    return int(math.ceil((total_ha or 0) / REDONDEO_USD_HA) * REDONDEO_USD_HA)
+    costo = total_ha or 0
+    redondeado = math.ceil(costo / REDONDEO_USD_HA) * REDONDEO_USD_HA
+    return int(max(math.ceil(costo), min(redondeado, math.floor(costo * TOPE_REDONDEO))))
 
 
 def cobertura(cultivo: str) -> str:

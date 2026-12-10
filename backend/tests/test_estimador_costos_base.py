@@ -64,6 +64,8 @@ def test_formatos_locales():
 
 def test_aseguradora_suma_y_cobertura():
     from src.features.estimador_costos import informe_aseguradora as ia
-    assert ia.suma_asegurada_ha(387.39) == 400 and ia.suma_asegurada_ha(373.14) == 400 and ia.suma_asegurada_ha(400) == 400
+    assert ia.suma_asegurada_ha(387.39) == 400 and ia.suma_asegurada_ha(400) == 400
+    assert ia.suma_asegurada_ha(373.14) == 391  # 400 supera el 5 %: tope 373,14 × 1,05 = 391,80, sin centavos
+    assert ia.suma_asegurada_ha(549.86) == 550
     assert ia.cobertura("Girasol") == "Granizo y viento" and ia.cobertura("Soja primera") == "Granizo"
     assert ia.gms(-36.100564, "S") == "36° 6'2.03\"S"

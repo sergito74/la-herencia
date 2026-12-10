@@ -37,7 +37,7 @@
 - Tabla nueva `dbo.LotesCoordenadas` (IdLote, Latitud, Longitud, Fuente). Backup previo: `WC_pre_lotes_coordenadas_054_20261210_184547_151827.bak`.
   Carga desde los planos de seguros con `backend/scripts/crear_lotes_coordenadas_054.py` (re-corrible, el plano más nuevo manda): 16 lotes.
   Sin coordenadas (nunca asegurados): 1A, 3A, 4, 5A, 5B, 7B, 8B, 9B, 10B y subdivisiones.
-- `GET /aseguradora.pdf`: formato del plano del girasol 26/27. Suma asegurada = us$/ha estimado redondeado hacia arriba de a 50.
+- `GET /aseguradora.pdf`: formato del plano del girasol 26/27. Suma asegurada = us$/ha estimado redondeado hacia arriba de a 50, con tope del 5 % sobre el costo y sin centavos (Sergio 10/12).
   Cobertura: Girasol "Granizo y viento", resto "Granizo". Lotes prorrateados a la superficie sembrada.
   Girasol 26/27 reproduce el plano al centavo: 70 ha, USD 400/ha, USD 28.000. Sin el dibujo del campo.
 - Tests: 23 OK.
