@@ -9,6 +9,8 @@ from src.features.estimador_costos.datos import dia
 
 UMBRAL_CUMPLIDA = 0.95
 TOLERANCIA_DIAS = 30
+PENALIDAD_SIN_CONTROL = 25
+PREFERENCIA_RESIDUAL = 10
 
 
 def _campania(id_campania: int) -> str:
@@ -81,8 +83,16 @@ def armar(id_cultivo: int, id_campania: int, corte: date | None) -> dict:
             continue
         d = (o["ejecucion"] - S).days
         for e in etapas.values():
+            v = e.get("ventana")
+            # Antes de la siembra solo etapas de presiembra; después, solo las posteriores (nunca un barbecho post siembra).
+            if v and ((v["hastaDiasSiembra"] < 0 and d >= 0) or (v["desdeDiasSiembra"] > 0 and d <= 0)):
+                continue
             if _candidata(o, e):
                 dist = _distancia(d, e)
+                if e.get("control") and not datos.activos_de_control(o["activos"], e["control"]):
+                    dist += PENALIDAD_SIN_CONTROL  # sin el principio activo de la etapa: solo si no hay otra mejor
+                elif e.get("control") == "residual":
+                    dist -= PREFERENCIA_RESIDUAL  # con residual: es la prueba más específica de la etapa
                 if dist <= TOLERANCIA_DIAS:
                     pares.append((dist, o["ejecucion"], o["id"], e["codigo"]))
     # Una etapa admite varias órdenes solo si se complementan en lotes (misma pasada partida en dos órdenes).
@@ -135,7 +145,9 @@ def armar(id_cultivo: int, id_campania: int, corte: date | None) -> dict:
             costo = seg["hechoUsd"]
         else:
             ha_hechas = round(ha, 2)
-            ventana_cerrada = corte is not None and (corte - S).days > e["ventana"]["hastaDiasSiembra"] + TOLERANCIA_DIAS
+            hasta = e["ventana"]["hastaDiasSiembra"]
+            # Presiembra: se cierra con la siembra (nunca se hace después); el resto, con la tolerancia.
+            ventana_cerrada = corte is not None and (corte - S).days > hasta + (0 if hasta < 0 else TOLERANCIA_DIAS)
             if sup and ha_hechas >= UMBRAL_CUMPLIDA * sup:
                 estado, ha_falt = "cumplida", 0.0
             elif ha_hechas > 0 and corte is not None and (corte - S).days > e["ventana"]["hastaDiasSiembra"]:
@@ -155,6 +167,16 @@ def armar(id_cultivo: int, id_campania: int, corte: date | None) -> dict:
                 ha_falt = 0.0 if ventana_cerrada else sup
             else:
                 estado, ha_falt = "pendiente", sup
+        # Control por productos (Sergio 10/12/2026): la etapa se valida con el principio activo aplicado, no solo la fecha.
+        control = None
+        hechas = [o for o in e["ordenes"] if o["ejecucion"]]
+        if e.get("control") and hechas:
+            por_orden = {o["id"]: datos.activos_de_control(o["activos"], e["control"]) for o in hechas}
+            faltan = [oid for oid, act in por_orden.items() if not act]
+            control = {"tipo": e["control"], "ok": not faltan, "sinControl": faltan,
+                       "activos": sorted({a for act in por_orden.values() for a in act})}
+            if faltan and estado in ("cumplida", "parcial"):
+                estado = "revisar"
         evid = [{"orden": o["id"], "fecha": o["ejecucion"] or o["pedido"], "estadoOrden": o["estado"],
                  "superficie": o["superficie"], "insumos": sorted(o["insumos"].values()), "comprobante": None}
                 for o in e["ordenes"]]
@@ -164,6 +186,7 @@ def armar(id_cultivo: int, id_campania: int, corte: date | None) -> dict:
             "codigo": e["codigo"], "nombre": e["nombre"], "momento": e["momento"], "tipo": e["tipo"],
             "disparador": e.get("disparador"), "ventana": e.get("ventana"), "estado": estado,
             "haHechas": ha_hechas, "haFaltantes": ha_falt, "evidencias": evid, "costoHecho": round(costo, 2),
+            "control": control,
             "_ordenes": [o["id"] for o in e["ordenes"]], "_etapa": e,
         })
     return {

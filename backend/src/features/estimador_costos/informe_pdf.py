@@ -16,7 +16,7 @@ GRIS = colors.HexColor("#6B6B6B")
 LINEA = colors.HexColor("#D9D6CF")
 COLOR_ESTADO = {"cumplida": colors.HexColor("#2E7D32"), "parcial": colors.HexColor("#B7791F"),
                 "pendiente": colors.HexColor("#C62828"), "condicional": colors.HexColor("#6B6B6B"),
-                "no_aplica": colors.HexColor("#9E9E9E"), "no_realizada": colors.HexColor("#9E9E9E")}
+                "no_aplica": colors.HexColor("#9E9E9E"), "no_realizada": colors.HexColor("#9E9E9E"), "revisar": colors.HexColor("#C62828")}
 
 _b = ParagraphStyle("b", fontName="Helvetica", fontSize=8.5, leading=10.5)
 _chico = ParagraphStyle("c", parent=_b, fontSize=7, leading=8.5, textColor=GRIS)

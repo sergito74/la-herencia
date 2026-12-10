@@ -24,7 +24,8 @@
     "herbicida"
    ],
    "tipo": "obligatoria",
-   "disparador": null
+   "disparador": null,
+   "control": "residual"
   },
   {
    "codigo": "MZ-02",
@@ -43,7 +44,8 @@
     "herbicida"
    ],
    "tipo": "obligatoria",
-   "disparador": null
+   "disparador": null,
+   "control": "residual"
   },
   {
    "codigo": "MZ-03",
@@ -63,7 +65,8 @@
     "insecticida"
    ],
    "tipo": "condicional",
-   "disparador": "Rebrote de malezas o plagas de suelo"
+   "disparador": "Rebrote de malezas o plagas de suelo",
+   "control": "quemado"
   },
   {
    "codigo": "MZ-04",

@@ -8,7 +8,7 @@ const ha = (v: number | null | undefined) => (v === null || v === undefined ? "�
 
 const COLOR_ESTADO: Record<string, string> = {
   cumplida: "bg-emerald-100 text-emerald-800", parcial: "bg-amber-100 text-amber-800", pendiente: "bg-sky-100 text-sky-800",
-  condicional: "bg-violet-100 text-violet-800", omitida: "bg-slate-100 text-slate-600",
+  condicional: "bg-violet-100 text-violet-800", omitida: "bg-slate-100 text-slate-600", revisar: "bg-red-100 text-red-800", no_realizada: "bg-slate-100 text-slate-600", no_aplica: "bg-slate-100 text-slate-600",
 };
 
 /** Informe profesional del estimador (054): se usa en la pestaña propia y en la pantalla de producción. */

@@ -69,3 +69,9 @@ def test_aseguradora_suma_y_cobertura():
     assert ia.suma_asegurada_ha(549.86) == 550
     assert ia.cobertura("Girasol") == "Granizo y viento" and ia.cobertura("Soja primera") == "Granizo"
     assert ia.gms(-36.100564, "S") == "36° 6'2.03\"S"
+
+
+def test_control_por_principio_activo():
+    assert datos.activos_de_control({"GLIFOSATO", "CLETODIM"}, "residual") == []
+    assert datos.activos_de_control({"S-METOLACLORO", "PARAQUAT DICLORURO"}, "residual") == ["S-METOLACLORO"]
+    assert datos.activos_de_control({"S-METOLACLORO", "PARAQUAT DICLORURO"}, "quemado") == ["PARAQUAT DICLORURO"]

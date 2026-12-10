@@ -24,7 +24,8 @@
     "herbicida"
    ],
    "tipo": "obligatoria",
-   "disparador": null
+   "disparador": null,
+   "control": "residual"
   },
   {
    "codigo": "SJ1-02",
@@ -43,7 +44,8 @@
     "herbicida"
    ],
    "tipo": "obligatoria",
-   "disparador": null
+   "disparador": null,
+   "control": "residual"
   },
   {
    "codigo": "SJ1-03",
@@ -63,7 +65,8 @@
     "insecticida"
    ],
    "tipo": "obligatoria",
-   "disparador": null
+   "disparador": null,
+   "control": "quemado"
   },
   {
    "codigo": "SJ1-04",

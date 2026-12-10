@@ -24,7 +24,8 @@
     "herbicida"
    ],
    "tipo": "condicional",
-   "disparador": "Malezas en otoño"
+   "disparador": "Malezas en otoño",
+   "control": "residual"
   },
   {
    "codigo": "TR-02",
@@ -43,7 +44,8 @@
     "herbicida"
    ],
    "tipo": "obligatoria",
-   "disparador": null
+   "disparador": null,
+   "control": "quemado"
   },
   {
    "codigo": "TR-03",

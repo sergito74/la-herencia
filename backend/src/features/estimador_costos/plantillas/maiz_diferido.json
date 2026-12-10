@@ -24,7 +24,8 @@
     "herbicida"
    ],
    "tipo": "obligatoria",
-   "disparador": null
+   "disparador": null,
+   "control": "residual"
   },
   {
    "codigo": "MZD-02",
@@ -43,7 +44,8 @@
     "herbicida"
    ],
    "tipo": "obligatoria",
-   "disparador": null
+   "disparador": null,
+   "control": "residual"
   },
   {
    "codigo": "MZD-03",
@@ -62,7 +64,8 @@
     "herbicida"
    ],
    "tipo": "condicional",
-   "disparador": "Rebrote de malezas"
+   "disparador": "Rebrote de malezas",
+   "control": "quemado"
   },
   {
    "codigo": "MZD-04",

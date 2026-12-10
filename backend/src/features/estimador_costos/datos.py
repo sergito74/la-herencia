@@ -32,7 +32,7 @@ def ordenes(id_cultivo: int, id_campania: int) -> list[dict]:
     filas = fetch_all(
         "SELECT OT.IdOrdenTrabajo AS id, OT.FechaPedido AS pedido, OT.FechaEjecucion AS ejecucion, OT.Estado AS estado, "
         "OT.IdTipoLabor AS labor, TL.Labor AS laborNombre, OT.IdContratistaContacto AS contratista, "
-        "I.IdProducto AS idProducto, P.Producto AS producto, P.TipoProducto AS tipo, D.IdLote AS lote, "
+        "I.IdProducto AS idProducto, P.Producto AS producto, P.TipoProducto AS tipo, P.IngredienteActivo AS activo, D.IdLote AS lote, "
         "D.Superficie AS sup, D.CantidadAsignada AS cant, I.Unidad AS unidad "
         "FROM dbo.Ordenes_Trabajo OT JOIN dbo.Ordenes_Trabajo_Insumos I ON I.IdOrdenTrabajo = OT.IdOrdenTrabajo "
         "JOIN dbo.Ordenes_Trabajo_Distrib D ON D.IdOrdenInsumo = I.IdOrdenInsumo "
@@ -45,7 +45,8 @@ def ordenes(id_cultivo: int, id_campania: int) -> list[dict]:
         o = por.setdefault(f["id"], {
             "id": f["id"], "pedido": dia(f["pedido"]), "ejecucion": dia(f["ejecucion"]), "estado": f["estado"],
             "labor": f["labor"], "laborNombre": f["laborNombre"], "contratista": f["contratista"],
-            "lotes": {}, "familias": set(), "insumos": {}, "cantidades": {}, "tipos": {}, "unidades": {}})
+            "lotes": {}, "familias": set(), "insumos": {}, "cantidades": {}, "tipos": {}, "unidades": {},
+            "activos": set()})
         o["lotes"][f["lote"]] = max(o["lotes"].get(f["lote"], 0.0), float(f["sup"] or 0))
         if float(f["cant"] or 0) > 0:
             fam = _FAMILIA.get(f["tipo"] or "")
@@ -56,6 +57,8 @@ def ordenes(id_cultivo: int, id_campania: int) -> list[dict]:
             o["cantidades"][f["idProducto"]] = o["cantidades"].get(f["idProducto"], 0.0) + float(f["cant"])
             o["tipos"][f["idProducto"]] = f["tipo"]
             o["unidades"][f["idProducto"]] = f["unidad"]
+            if f["activo"]:
+                o["activos"].add(" ".join(str(f["activo"]).upper().split()))
     for o in por.values():
         o["superficie"] = round(sum(o["lotes"].values()), 2)
     return sorted(por.values(), key=lambda o: (o["ejecucion"] or o["pedido"] or date.max, o["id"]))
@@ -165,3 +168,17 @@ def lotes_cultivo(id_cultivo: int, id_campania: int, ordenes: list[dict], siembr
              "latitud": float(info[i]["lat"]) if info[i]["lat"] is not None else None,
              "longitud": float(info[i]["lon"]) if info[i]["lon"] is not None else None}
             for i in sorted(sup, key=lambda x: info[x]["lote"])]
+
+
+# Control por productos de las etapas de presiembra (Sergio, 10/12/2026). Se busca el principio activo del producto.
+ACTIVOS_RESIDUALES = ("ATRAZINA", "METOLACLOR", "ACETOCLOR", "SULFENTRAZON", "METSULFURON", "FLUMIOXAZIN", "DICLOSULAM",
+                      "IMAZETAPIR", "IMAZAPIC", "CLORIMURON", "ISOXAFLUTOL", "PICLORAM", "PENDIMETALIN", "TRIFLURALINA",
+                      "FLUROCLORIDONA", "PROSULFOCARB", "TOPRAMEZONE", "MESOTRIONE", "AMICARBAZONE", "SAFLUFENACIL",
+                      "HALOSULFURON", "CLOMAZONE", "DIURON", "METRIBUZIN", "TERBUTILAZINA")
+ACTIVOS_QUEMANTES = ("GLIFOSATO", "GLUFOSINATO", "PARAQUAT", "DIQUAT", "2,4-D", "2,4 D", "DICAMBA", "SAFLUFENACIL",
+                     "CARFENTRAZONE", "FLUROXIPIR", "HALOXIFOP", "CLETODIM", "TRICLOPIR", "BENTAZON")
+
+
+def activos_de_control(activos: set[str], control: str) -> list[str]:
+    lista = ACTIVOS_RESIDUALES if control == "residual" else ACTIVOS_QUEMANTES
+    return sorted({a for a in activos for x in lista if x in a})

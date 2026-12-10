@@ -6,7 +6,8 @@ from datetime import date, datetime
 
 ESTABLECIMIENTO = "Establecimiento La Herencia"  # Sergio, 10/12/2026
 ESTADOS = {"cumplida": "Cumplida", "parcial": "Parcial", "pendiente": "Pendiente",
-           "condicional": "Condicional", "no_aplica": "No aplica", "no_realizada": "No se hizo"}
+           "condicional": "Condicional", "no_aplica": "No aplica", "no_realizada": "No se hizo",
+           "revisar": "A revisar"}
 MOMENTOS = {"presiembra": "Presiembra", "siembra": "Siembra", "post_emergente": "Post-emergente",
             "proteccion": "Protección", "refertilizacion": "Refertilización", "seguimiento": "Seguimiento",
             "otra_post": "Post-siembra"}
@@ -19,6 +20,17 @@ def _f(d) -> str:
     if isinstance(d, str):
         d = date.fromisoformat(d[:10])
     return d.strftime("%d/%m/%Y")
+
+
+def _control(e: dict) -> str | None:
+    c = e.get("control")
+    if not c:
+        return None
+    nombre = "residual" if c["tipo"] == "residual" else "quemante"
+    if c["ok"]:
+        return f"Herbicida {nombre}: {', '.join(a.lower() for a in c['activos'])}"
+    ordenes = ", ".join(str(o) for o in c["sinControl"])
+    return f"Revisar: la orden {ordenes} no tiene herbicida {nombre} para esta etapa"
 
 
 def armar(foto: dict) -> dict:
@@ -59,7 +71,7 @@ def armar(foto: dict) -> dict:
                 (f"Orden {x['orden']} ({_f(x['fecha'])}, {str(round(x['superficie'], 2)).replace('.', ',')} ha)" if x["orden"] else
                  f"Factura {x['comprobante']} ({_f(x['fecha'])})") for x in e["evidencias"]) or
                 (f"{av['seguimiento']['facturadas']} de 12 cuotas facturadas" if e["momento"] == "seguimiento" else "—"),
-            "disparador": e.get("disparador"),
+            "disparador": _control(e) or (None if e["estado"] in ("cumplida", "parcial") else e.get("disparador")),
             "costoHecho": e["costoHecho"], "costoPendiente": e.get("costoPendiente") or 0,
         } for e in av["etapas"]],
         "fueraDePlantilla": [{"orden": f["orden"], "fecha": _f(f["fecha"]), "labor": f["labor"],

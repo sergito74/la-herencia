@@ -25,7 +25,8 @@
     "insecticida"
    ],
    "tipo": "obligatoria",
-   "disparador": null
+   "disparador": null,
+   "control": "residual"
   },
   {
    "codigo": "GI-02",
@@ -44,7 +45,8 @@
     "herbicida"
    ],
    "tipo": "obligatoria",
-   "disparador": null
+   "disparador": null,
+   "control": "residual"
   },
   {
    "codigo": "GI-03",
@@ -64,7 +66,8 @@
     "insecticida"
    ],
    "tipo": "condicional",
-   "disparador": "Babosas o cortadoras sobre rastrojo de maíz"
+   "disparador": "Babosas o cortadoras sobre rastrojo de maíz",
+   "control": "quemado"
   },
   {
    "codigo": "GI-04",

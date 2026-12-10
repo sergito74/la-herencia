@@ -25,7 +25,8 @@
     "insecticida"
    ],
    "tipo": "obligatoria",
-   "disparador": null
+   "disparador": null,
+   "control": "quemado"
   },
   {
    "codigo": "SJ2-02",

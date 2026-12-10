@@ -46,3 +46,17 @@
   Control: superficies ≈ las del plano; los lotes quedan a 50–160 m de los puntos ya usados en cotizaciones.
   Se completaron con el centro del contorno las coordenadas de 22 lotes que no tenían.
   Las subdivisiones (3AL, 10B1…) pintan el lote madre con el nombre de la subdivisión.
+
+## Control por productos (10/12/2026, pedido de Sergio)
+
+- Las etapas de presiembra llevan `control`: los barbechos exigen herbicida **residual** y la presiembra exige herbicida **quemante**. Se mira el principio activo del producto (`vw_ProductosBase.IngredienteActivo`).
+- **Asignación:**
+  - Una orden sin el activo de la etapa solo la toma si no hay otra mejor.
+  - Una orden con residual va primero a la etapa con residual.
+  - Antes de la siembra solo se asignan etapas de presiembra; después, solo las posteriores.
+  - La presiembra se cierra con la siembra.
+- **Si la orden asignada no tiene el activo:** estado "A revisar".
+- **Hallazgo:** en soja 1ª y girasol, la orden 153 (19/09: glifosato + cletodim, sin residual) estaba como "barbecho con residual".
+  - Ahora el barbecho con residual es la orden 162 (25/10: S-metolacloro, flumioxazin/sulfentrazone + paraquat).
+  - La 153 queda fuera de plantilla; su costo sigue en lo hecho.
+  - Soja: la presiembra/quemado queda "No se hizo".
