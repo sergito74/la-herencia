@@ -194,4 +194,5 @@ def calcular(id_cultivo: int, id_campania: int, corte: date | None = None, refer
         "cotizacion": cot, "campaniasReferencia": refs, "incluirCondicionales": incluir_condicionales,
         "bloques": bloques, "total": total, "totalHa": round(total / sup, 2) if sup else None,
         "renglones": a + b + c, "informativos": info, "avance": avance.publico(av), "avisos": avisos,
+        "lotes": datos.lotes_cultivo(id_cultivo, id_campania, av["_ordenes"], av["siembra"]["fecha"]),
     }

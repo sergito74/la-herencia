@@ -10,8 +10,8 @@ from pydantic import BaseModel
 from starlette.concurrency import run_in_threadpool
 
 from src.db.connection import fetch_one
-from src.features.estimador_costos import (avance, exportacion, foto as _foto, informe, informe_pdf, plantillas,
-                                           repository, vigencia)
+from src.features.estimador_costos import (avance, exportacion, foto as _foto, informe, informe_aseguradora, informe_pdf,
+                                           plantillas, repository, vigencia)
 
 router = APIRouter(prefix="/api/estimador-costos", tags=["Estimador de costos"])
 
@@ -112,6 +112,16 @@ async def get_informe_pdf(idFoto: int | None = None, idCultivo: int | None = Non
     f = await _foto_para_informe(idFoto, idCultivo, idCampania, fechaCorte, referencias, incluirCondicionales)
     inf = informe.armar(f)
     return _descarga(await run_in_threadpool(informe_pdf.generar, inf), inf["nombreArchivo"], "pdf", "application/pdf")
+
+
+@router.get("/aseguradora.pdf")
+async def get_aseguradora_pdf(idFoto: int | None = None, idCultivo: int | None = None, idCampania: int | None = None,
+                              fechaCorte: date | None = None, referencias: str | None = None,
+                              incluirCondicionales: bool = True) -> Response:
+    """Versión para aseguradora: lotes a asegurar con coordenadas, suma asegurada por ha y cobertura."""
+    f = await _foto_para_informe(idFoto, idCultivo, idCampania, fechaCorte, referencias, incluirCondicionales)
+    nombre = informe_aseguradora.armar(f)["nombreArchivo"]
+    return _descarga(await run_in_threadpool(informe_aseguradora.generar, f), nombre, "pdf", "application/pdf")
 
 
 @router.get("/informe.xlsx")

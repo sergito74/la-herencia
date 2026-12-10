@@ -60,3 +60,10 @@ def test_fecha_siembra_prioridades():
 def test_formatos_locales():
     assert _dec(1234.5) == "1.234,50"
     assert _miles(13000) == "13.000"
+
+
+def test_aseguradora_suma_y_cobertura():
+    from src.features.estimador_costos import informe_aseguradora as ia
+    assert ia.suma_asegurada_ha(387.39) == 400 and ia.suma_asegurada_ha(373.14) == 400 and ia.suma_asegurada_ha(400) == 400
+    assert ia.cobertura("Girasol") == "Granizo y viento" and ia.cobertura("Soja primera") == "Granizo"
+    assert ia.gms(-36.100564, "S") == "36° 6'2.03\"S"

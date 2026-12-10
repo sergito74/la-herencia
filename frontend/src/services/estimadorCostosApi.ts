@@ -54,4 +54,7 @@ export async function borrarFoto(idFoto: number): Promise<void> {
 }
 export const urlDescarga = (ext: "pdf" | "xlsx", p: ParametrosInforme) =>
   new URL(`/api/estimador-costos/informe.${ext}?${query(p)}`, API_BASE_URL).toString();
+/** Versión para aseguradora (lotes a asegurar, formato del plano del girasol 26/27). */
+export const urlAseguradora = (p: ParametrosInforme) =>
+  new URL(`/api/estimador-costos/aseguradora.pdf?${query(p)}`, API_BASE_URL).toString();
 export const urlInforme = (p: ParametrosInforme) => `/informes/estimador-costos?${query(p)}`;

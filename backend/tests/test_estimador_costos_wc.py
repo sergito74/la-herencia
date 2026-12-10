@@ -81,3 +81,15 @@ def test_guardar_reabrir_y_borrar_foto():
     finally:
         assert client.delete(f"/api/estimador-costos/fotos/{id_foto}").status_code == 204
     assert fetch_one("SELECT COUNT(*) AS n FROM dbo.EstimadorCostoFoto WHERE IdFoto = ?", (id_foto,))["n"] == 0
+
+
+def test_aseguradora_girasol_igual_al_plano():
+    from datetime import date
+
+    from src.features.estimador_costos import foto, informe_aseguradora as ia
+    a = ia.armar(foto.calcular(GIRASOL, CAMP, date(2026, 12, 10)))
+    assert [(l["lote"], l["superficie"]) for l in a["lotes"]] == [
+        ("1B1", 18.2), ("3C", 8.2), ("6", 11.4), ("6A", 10.5), ("6B", 3.5), ("6C", 6.1), ("8A", 12.1)]
+    assert (a["porHa"], a["total"], a["cobertura"]) == (400, 28000, "Granizo y viento")
+    r = client.get("/api/estimador-costos/aseguradora.pdf", params=_q(GIRASOL))
+    assert r.status_code == 200 and r.content[:4] == b"%PDF"

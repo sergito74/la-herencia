@@ -7,7 +7,7 @@ import { InformeEstimador } from "@/components/estimador-costos/InformeEstimador
 import { PageHeader } from "@/components/ui/PageHeader";
 import { formatFecha, formatNumero } from "@/lib/format";
 import {
-  borrarFoto, fetchCampanias, fetchCultivos, fetchFotos, fetchInforme, guardarFoto, urlInforme,
+  borrarFoto, fetchCampanias, fetchCultivos, fetchFotos, fetchInforme, guardarFoto, urlAseguradora, urlInforme,
 } from "@/services/estimadorCostosApi";
 
 const hoy = () => new Date().toISOString().slice(0, 10);
@@ -63,6 +63,11 @@ export default function EstimadorCostosPage() {
         {listo && (
           <a href={urlInforme(params)} target="_blank" rel="noopener noreferrer" className="rounded bg-emerald-700 px-3 py-1.5 text-white hover:bg-emerald-800">
             Ver informe en pestaña nueva
+          </a>
+        )}
+        {listo && (
+          <a href={urlAseguradora(params)} className="rounded border border-emerald-700 px-3 py-1.5 text-emerald-800 hover:bg-emerald-50">
+            Versión para aseguradora (PDF)
           </a>
         )}
       </div>

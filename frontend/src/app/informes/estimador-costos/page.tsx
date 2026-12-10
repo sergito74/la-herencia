@@ -5,7 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 
 import { InformeEstimador } from "@/components/estimador-costos/InformeEstimador";
-import { fetchInforme, urlDescarga, type ParametrosInforme } from "@/services/estimadorCostosApi";
+import { fetchInforme, urlAseguradora, urlDescarga, type ParametrosInforme } from "@/services/estimadorCostosApi";
 
 function parametros(sp: URLSearchParams): ParametrosInforme {
   const n = (k: string) => (sp.get(k) ? Number(sp.get(k)) : undefined);
@@ -24,6 +24,7 @@ function Contenido() {
       <div className="mx-auto mb-3 flex max-w-[210mm] justify-end gap-2 print:hidden">
         <a href={urlDescarga("pdf", p)} className="rounded bg-emerald-700 px-3 py-1.5 text-sm text-white hover:bg-emerald-800">Descargar PDF</a>
         <a href={urlDescarga("xlsx", p)} className="rounded border border-emerald-700 bg-white px-3 py-1.5 text-sm text-emerald-800 hover:bg-emerald-50">Descargar Excel</a>
+        <a href={urlAseguradora(p)} className="rounded border border-emerald-700 bg-white px-3 py-1.5 text-sm text-emerald-800 hover:bg-emerald-50">Versión para aseguradora</a>
       </div>
       {q.isLoading && <p className="text-center text-sm">Armando el informe…</p>}
       {q.isError && <p className="text-center text-sm text-red-700">{(q.error as Error).message}</p>}

@@ -30,3 +30,14 @@
   - Excluir el seguimiento y las labores de protección del capital asegurable.
   - Agregar un bloque "Datos del riesgo".
   - Hacer una versión "para aseguradora" sin datos internos.
+
+## 10/12/2026 noche: versión para aseguradora y pasadas vencidas
+
+- Regla general (Sergio): toda etapa no condicional que no se hizo y cuyo momento ya pasó → "No se hizo", sin pendiente (no solo barbechos).
+- Tabla nueva `dbo.LotesCoordenadas` (IdLote, Latitud, Longitud, Fuente). Backup previo: `WC_pre_lotes_coordenadas_054_20261210_184547_151827.bak`.
+  Carga desde los planos de seguros con `backend/scripts/crear_lotes_coordenadas_054.py` (re-corrible, el plano más nuevo manda): 16 lotes.
+  Sin coordenadas (nunca asegurados): 1A, 3A, 4, 5A, 5B, 7B, 8B, 9B, 10B y subdivisiones.
+- `GET /aseguradora.pdf`: formato del plano del girasol 26/27. Suma asegurada = us$/ha estimado redondeado hacia arriba de a 50.
+  Cobertura: Girasol "Granizo y viento", resto "Granizo". Lotes prorrateados a la superficie sembrada.
+  Girasol 26/27 reproduce el plano al centavo: 70 ha, USD 400/ha, USD 28.000. Sin el dibujo del campo.
+- Tests: 23 OK.

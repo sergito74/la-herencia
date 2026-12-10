@@ -203,3 +203,5 @@ Una vista resume las fotos de todos los cultivos de la campaña (Soja primera y 
 
 - Alcance solo para cultivos en curso: campaña vigente (ciclo sep–ago que no terminó) y sin cosecha registrada. No se consultan cultivos cosechados ni campañas anteriores (las anteriores solo se usan como referencia para estimar lo pendiente). Las fotos guardadas sí se pueden reabrir.
 - La pestaña "Toda la campaña" (US5 / T036) no se hace.
+- Revisión del agente 11 (seguros), respuestas de Sergio: el seguimiento agrícola es costo variable y va incluido; la protección posterior a la siembra está incluida en los costos; no se agrega bloque "Datos del riesgo". Sí habrá una versión para aseguradora basada en el plano de lotes que ya se usó para cotizar el girasol 26/27 (Dropbox/La Herencia/Planos/Seguros/Plano Lotes Girasol 26-27.pdf).
+- Barbechos: se hacen siempre antes de la siembra; nunca pueden quedar pendientes una vez sembrado el cultivo.

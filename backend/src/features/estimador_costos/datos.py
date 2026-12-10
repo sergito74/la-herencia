@@ -138,3 +138,30 @@ def factor_unidad(unidad_compra: str | None, unidad_orden: str | None) -> float 
     if (a, b) == ("KG", "T"):
         return 1000.0
     return None
+
+
+def lotes_cultivo(id_cultivo: int, id_campania: int, ordenes: list[dict], siembra) -> list[dict]:
+    """Lotes del cultivo para la versión para aseguradora: los de la orden de siembra (ha de la orden), si no los
+    del plan agrícola; con coordenadas de dbo.LotesCoordenadas (cargadas desde los planos de seguros)."""
+    sup: dict[int, float] = {}
+    fecha: dict[int, object] = {}
+    for o in ordenes:
+        if o["labor"] == 3:
+            for l, ha in o["lotes"].items():
+                sup[l] = sup.get(l, 0.0) + float(ha or 0)
+                fecha[l] = o["ejecucion"] or siembra
+    if not sup:
+        for r in fetch_all("SELECT L.IdLote AS id, L.Superficie AS s FROM dbo.PlanAgricola P JOIN dbo.Lotes L "
+                           "ON L.IdLote = P.IdLote WHERE P.IdCultivo = ? AND P.IdCampaña = ? AND ISNULL(P.NoSembrado, 0) = 0",
+                           (id_cultivo, id_campania)):
+            sup[r["id"]] = float(r["s"] or 0)
+    if not sup:
+        return []
+    marcas = ",".join("?" * len(sup))
+    info = {r["id"]: r for r in fetch_all(
+        f"SELECT L.IdLote AS id, L.[Numero Lote] AS lote, C.Latitud AS lat, C.Longitud AS lon FROM dbo.Lotes L "
+        f"LEFT JOIN dbo.LotesCoordenadas C ON C.IdLote = L.IdLote WHERE L.IdLote IN ({marcas})", tuple(sup))}
+    return [{"lote": info[i]["lote"], "superficie": round(sup[i], 2), "fechaSiembra": fecha.get(i) or siembra,
+             "latitud": float(info[i]["lat"]) if info[i]["lat"] is not None else None,
+             "longitud": float(info[i]["lon"]) if info[i]["lon"] is not None else None}
+            for i in sorted(sup, key=lambda x: info[x]["lote"])]

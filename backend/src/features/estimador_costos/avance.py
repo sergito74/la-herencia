@@ -143,9 +143,10 @@ def armar(id_cultivo: int, id_campania: int, corte: date | None) -> dict:
                 estado, ha_falt = "cumplida", 0.0
             elif ha_hechas > 0:
                 estado, ha_falt = "parcial", round(sup - ha_hechas, 2)
-            elif (e["momento"] == "presiembra" and e["tipo"] != "condicional" and corte is not None
+            elif (e["momento"] != "siembra" and e["tipo"] != "condicional" and corte is not None
                   and (corte - S).days > e["ventana"]["hastaDiasSiembra"]):
-                # Ya no se puede hacer antes de la siembra (agente 05, 10/12/2026): no se hizo, nada pendiente.
+                # Su momento ya pasó (Sergio 10/12/2026: por la evolución del tiempo y del cultivo hay pasadas que no se
+                # hicieron y nunca se van a hacer; un barbecho nunca va después de la siembra): no se hizo, nada pendiente.
                 estado, ha_falt = "no_realizada", 0.0
             elif e.get("esperadaSiAntecesor") and esperada_ha > 0:
                 estado, ha_falt = "pendiente", round(min(esperada_ha, sup), 2)
