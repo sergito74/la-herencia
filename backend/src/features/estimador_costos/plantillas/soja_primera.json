@@ -48,6 +48,26 @@
    "control": "residual"
   },
   {
+   "codigo": "SJ1-10",
+   "orden": 2.5,
+   "nombre": "Graminicida (lote con gramíneas)",
+   "momento": "presiembra",
+   "ventana": {
+    "desdeDiasSiembra": -100,
+    "hastaDiasSiembra": -20
+   },
+   "labores": [
+    1,
+    2
+   ],
+   "familias": [
+    "herbicida"
+   ],
+   "tipo": "condicional",
+   "disparador": "Lote con gramíneas en el ciclo anterior: cletodim o similar antes de sembrar",
+   "control": "graminicida"
+  },
+  {
    "codigo": "SJ1-03",
    "orden": 3,
    "nombre": "Presiembra / quemado",

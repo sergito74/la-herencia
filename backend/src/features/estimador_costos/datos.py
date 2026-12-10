@@ -178,7 +178,9 @@ ACTIVOS_RESIDUALES = ("ATRAZINA", "METOLACLOR", "ACETOCLOR", "SULFENTRAZON", "ME
 ACTIVOS_QUEMANTES = ("GLIFOSATO", "GLUFOSINATO", "PARAQUAT", "DIQUAT", "2,4-D", "2,4 D", "DICAMBA", "SAFLUFENACIL",
                      "CARFENTRAZONE", "FLUROXIPIR", "HALOXIFOP", "CLETODIM", "TRICLOPIR", "BENTAZON")
 
+ACTIVOS_GRAMINICIDAS = ("CLETODIM", "HALOXIFOP", "QUIZALOFOP", "FLUAZIFOP", "PROPAQUIZAFOP", "SETOXIDIM")
+
 
 def activos_de_control(activos: set[str], control: str) -> list[str]:
-    lista = ACTIVOS_RESIDUALES if control == "residual" else ACTIVOS_QUEMANTES
+    lista = {"residual": ACTIVOS_RESIDUALES, "graminicida": ACTIVOS_GRAMINICIDAS}.get(control, ACTIVOS_QUEMANTES)
     return sorted({a for a in activos for x in lista if x in a})

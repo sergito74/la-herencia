@@ -60,3 +60,10 @@
   - Ahora el barbecho con residual es la orden 162 (25/10: S-metolacloro, flumioxazin/sulfentrazone + paraquat).
   - La 153 queda fuera de plantilla; su costo sigue en lo hecho.
   - Soja: la presiembra/quemado queda "No se hizo".
+
+## Etapa graminicida (10/12/2026)
+
+Sergio: la orden 153 (19/09, glifosato + cletodim) es el graminicida para lotes con gramíneas del ciclo anterior.
+Se agregó la etapa condicional "Graminicida (lote con gramíneas)" (control por cletodim/haloxifop/quizalofop/fluazifop)
+en soja primera (SJ1-10) y girasol (GI-09), ventana −100 a −20 días. Resultado: 153 cumplida en ambos, nada fuera de
+plantilla; totales sin cambio (soja 32.832,79; girasol 27.113,79). Tests: 24 passed.

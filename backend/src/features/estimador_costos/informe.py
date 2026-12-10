@@ -26,11 +26,11 @@ def _control(e: dict) -> str | None:
     c = e.get("control")
     if not c:
         return None
-    nombre = "residual" if c["tipo"] == "residual" else "quemante"
+    nombre = {"residual": "herbicida residual", "graminicida": "graminicida"}.get(c["tipo"], "herbicida quemante")
     if c["ok"]:
-        return f"Herbicida {nombre}: {', '.join(a.lower() for a in c['activos'])}"
+        return f"{nombre[0].upper() + nombre[1:]}: {', '.join(a.lower() for a in c['activos'])}"
     ordenes = ", ".join(str(o) for o in c["sinControl"])
-    return f"Revisar: la orden {ordenes} no tiene herbicida {nombre} para esta etapa"
+    return f"Revisar: la orden {ordenes} no tiene {nombre} para esta etapa"
 
 
 def armar(foto: dict) -> dict:
