@@ -1,0 +1,161 @@
+{
+ "idCultivo": 1,
+ "cultivo": "Maiz",
+ "version": "2026.1",
+ "aprobada": "2026-12-10",
+ "aprobadaPor": "Sergio",
+ "asegurable": true,
+ "siembraTipica": "10-15",
+ "etapas": [
+  {
+   "codigo": "MZ-01",
+   "orden": 1,
+   "nombre": "Barbecho largo",
+   "momento": "presiembra",
+   "ventana": {
+    "desdeDiasSiembra": -100,
+    "hastaDiasSiembra": -60
+   },
+   "labores": [
+    1,
+    2
+   ],
+   "familias": [
+    "herbicida"
+   ],
+   "tipo": "obligatoria",
+   "disparador": null
+  },
+  {
+   "codigo": "MZ-02",
+   "orden": 2,
+   "nombre": "Barbecho con residual",
+   "momento": "presiembra",
+   "ventana": {
+    "desdeDiasSiembra": -45,
+    "hastaDiasSiembra": -20
+   },
+   "labores": [
+    1,
+    2
+   ],
+   "familias": [
+    "herbicida"
+   ],
+   "tipo": "obligatoria",
+   "disparador": null
+  },
+  {
+   "codigo": "MZ-03",
+   "orden": 3,
+   "nombre": "Presiembra",
+   "momento": "presiembra",
+   "ventana": {
+    "desdeDiasSiembra": -15,
+    "hastaDiasSiembra": -1
+   },
+   "labores": [
+    1,
+    2
+   ],
+   "familias": [
+    "herbicida",
+    "insecticida"
+   ],
+   "tipo": "condicional",
+   "disparador": "Rebrote de malezas o plagas de suelo"
+  },
+  {
+   "codigo": "MZ-04",
+   "orden": 4,
+   "nombre": "Siembra",
+   "momento": "siembra",
+   "ventana": {
+    "desdeDiasSiembra": 0,
+    "hastaDiasSiembra": 0
+   },
+   "labores": [
+    3
+   ],
+   "familias": [
+    "semilla"
+   ],
+   "tipo": "obligatoria",
+   "disparador": null,
+   "rubrosFactura": [
+    "Siembra"
+   ]
+  },
+  {
+   "codigo": "MZ-05",
+   "orden": 5,
+   "nombre": "Refertilización nitrogenada (V4–V6)",
+   "momento": "refertilizacion",
+   "ventana": {
+    "desdeDiasSiembra": 30,
+    "hastaDiasSiembra": 60
+   },
+   "labores": [
+    4
+   ],
+   "familias": [
+    "fertilizante"
+   ],
+   "tipo": "obligatoria",
+   "disparador": null
+  },
+  {
+   "codigo": "MZ-06",
+   "orden": 6,
+   "nombre": "Post-emergente",
+   "momento": "post_emergente",
+   "ventana": {
+    "desdeDiasSiembra": 1,
+    "hastaDiasSiembra": 70
+   },
+   "labores": [
+    1,
+    2
+   ],
+   "familias": [
+    "herbicida"
+   ],
+   "tipo": "obligatoria",
+   "disparador": null
+  },
+  {
+   "codigo": "MZ-07",
+   "orden": 7,
+   "nombre": "Cogollero / fungicida",
+   "momento": "proteccion",
+   "ventana": {
+    "desdeDiasSiembra": 50,
+    "hastaDiasSiembra": 100
+   },
+   "labores": [
+    1,
+    2
+   ],
+   "familias": [
+    "insecticida",
+    "fungicida"
+   ],
+   "tipo": "condicional",
+   "disparador": "Cogollero > 20 % de plantas o tizón con clima favorable"
+  },
+  {
+   "codigo": "MZ-08",
+   "orden": 8,
+   "nombre": "Seguimiento agrícola La Esperanza",
+   "momento": "seguimiento",
+   "ventana": null,
+   "labores": [],
+   "familias": [],
+   "tipo": "obligatoria",
+   "disparador": null,
+   "rubrosFactura": [
+    "Seguimiento cultivos"
+   ]
+  }
+ ]
+}

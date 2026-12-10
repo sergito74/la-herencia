@@ -1,0 +1,162 @@
+{
+ "idCultivo": 6,
+ "cultivo": "Girasol",
+ "version": "2026.1",
+ "aprobada": "2026-12-10",
+ "aprobadaPor": "Sergio",
+ "asegurable": true,
+ "siembraTipica": "10-15",
+ "etapas": [
+  {
+   "codigo": "GI-01",
+   "orden": 1,
+   "nombre": "Barbecho largo",
+   "momento": "presiembra",
+   "ventana": {
+    "desdeDiasSiembra": -120,
+    "hastaDiasSiembra": -60
+   },
+   "labores": [
+    1,
+    2
+   ],
+   "familias": [
+    "herbicida",
+    "insecticida"
+   ],
+   "tipo": "obligatoria",
+   "disparador": null
+  },
+  {
+   "codigo": "GI-02",
+   "orden": 2,
+   "nombre": "Barbecho con residual",
+   "momento": "presiembra",
+   "ventana": {
+    "desdeDiasSiembra": -45,
+    "hastaDiasSiembra": -20
+   },
+   "labores": [
+    1,
+    2
+   ],
+   "familias": [
+    "herbicida"
+   ],
+   "tipo": "obligatoria",
+   "disparador": null
+  },
+  {
+   "codigo": "GI-03",
+   "orden": 3,
+   "nombre": "Presiembra + plagas de suelo",
+   "momento": "presiembra",
+   "ventana": {
+    "desdeDiasSiembra": -15,
+    "hastaDiasSiembra": -1
+   },
+   "labores": [
+    1,
+    2
+   ],
+   "familias": [
+    "herbicida",
+    "insecticida"
+   ],
+   "tipo": "condicional",
+   "disparador": "Babosas o cortadoras sobre rastrojo de maíz"
+  },
+  {
+   "codigo": "GI-04",
+   "orden": 4,
+   "nombre": "Siembra",
+   "momento": "siembra",
+   "ventana": {
+    "desdeDiasSiembra": 0,
+    "hastaDiasSiembra": 0
+   },
+   "labores": [
+    3
+   ],
+   "familias": [
+    "semilla"
+   ],
+   "tipo": "obligatoria",
+   "disparador": null,
+   "rubrosFactura": [
+    "Siembra"
+   ]
+  },
+  {
+   "codigo": "GI-05",
+   "orden": 5,
+   "nombre": "Post-emergente",
+   "momento": "post_emergente",
+   "ventana": {
+    "desdeDiasSiembra": 1,
+    "hastaDiasSiembra": 60
+   },
+   "labores": [
+    1,
+    2
+   ],
+   "familias": [
+    "herbicida"
+   ],
+   "tipo": "obligatoria",
+   "disparador": null
+  },
+  {
+   "codigo": "GI-06",
+   "orden": 6,
+   "nombre": "Refertilización nitrogenada",
+   "momento": "refertilizacion",
+   "ventana": {
+    "desdeDiasSiembra": 40,
+    "hastaDiasSiembra": 70
+   },
+   "labores": [
+    4
+   ],
+   "familias": [
+    "fertilizante"
+   ],
+   "tipo": "condicional",
+   "disparador": "Variable según el año y el diagnóstico de N"
+  },
+  {
+   "codigo": "GI-07",
+   "orden": 7,
+   "nombre": "Fungicida / insecticida",
+   "momento": "proteccion",
+   "ventana": {
+    "desdeDiasSiembra": 70,
+    "hastaDiasSiembra": 120
+   },
+   "labores": [
+    1,
+    2
+   ],
+   "familias": [
+    "fungicida",
+    "insecticida"
+   ],
+   "tipo": "condicional",
+   "disparador": "Enfermedad foliar o defoliación sobre umbral"
+  },
+  {
+   "codigo": "GI-08",
+   "orden": 8,
+   "nombre": "Seguimiento agrícola La Esperanza",
+   "momento": "seguimiento",
+   "ventana": null,
+   "labores": [],
+   "familias": [],
+   "tipo": "obligatoria",
+   "disparador": null,
+   "rubrosFactura": [
+    "Seguimiento cultivos"
+   ]
+  }
+ ]
+}

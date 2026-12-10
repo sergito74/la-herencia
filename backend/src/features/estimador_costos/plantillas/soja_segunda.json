@@ -1,0 +1,105 @@
+{
+ "idCultivo": 4,
+ "cultivo": "Soja segunda",
+ "version": "2026.1",
+ "aprobada": "2026-12-10",
+ "aprobadaPor": "Sergio",
+ "asegurable": true,
+ "siembraTipica": "12-28",
+ "etapas": [
+  {
+   "codigo": "SJ2-01",
+   "orden": 1,
+   "nombre": "Presiembra sobre rastrojo de trigo",
+   "momento": "presiembra",
+   "ventana": {
+    "desdeDiasSiembra": -15,
+    "hastaDiasSiembra": -1
+   },
+   "labores": [
+    1,
+    2
+   ],
+   "familias": [
+    "herbicida",
+    "insecticida"
+   ],
+   "tipo": "obligatoria",
+   "disparador": null
+  },
+  {
+   "codigo": "SJ2-02",
+   "orden": 2,
+   "nombre": "Siembra (sin arrancador: se fertiliza el trigo)",
+   "momento": "siembra",
+   "ventana": {
+    "desdeDiasSiembra": 0,
+    "hastaDiasSiembra": 0
+   },
+   "labores": [
+    3
+   ],
+   "familias": [
+    "semilla"
+   ],
+   "tipo": "obligatoria",
+   "disparador": null,
+   "rubrosFactura": [
+    "Siembra"
+   ]
+  },
+  {
+   "codigo": "SJ2-03",
+   "orden": 3,
+   "nombre": "Post-emergente",
+   "momento": "post_emergente",
+   "ventana": {
+    "desdeDiasSiembra": 1,
+    "hastaDiasSiembra": 60
+   },
+   "labores": [
+    1,
+    2
+   ],
+   "familias": [
+    "herbicida"
+   ],
+   "tipo": "obligatoria",
+   "disparador": null
+  },
+  {
+   "codigo": "SJ2-04",
+   "orden": 4,
+   "nombre": "Fungicida + insecticida",
+   "momento": "proteccion",
+   "ventana": {
+    "desdeDiasSiembra": 45,
+    "hastaDiasSiembra": 100
+   },
+   "labores": [
+    1,
+    2
+   ],
+   "familias": [
+    "fungicida",
+    "insecticida"
+   ],
+   "tipo": "condicional",
+   "disparador": "Mismos umbrales que la soja de primera"
+  },
+  {
+   "codigo": "SJ2-05",
+   "orden": 5,
+   "nombre": "Seguimiento agrícola La Esperanza",
+   "momento": "seguimiento",
+   "ventana": null,
+   "labores": [],
+   "familias": [],
+   "tipo": "obligatoria",
+   "disparador": null,
+   "rubrosFactura": [
+    "Seguimiento cultivos"
+   ]
+  }
+ ]
+}

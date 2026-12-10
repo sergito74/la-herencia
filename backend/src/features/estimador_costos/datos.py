@@ -1,0 +1,140 @@
+"""Lecturas de WC para el estimador (054). Solo SELECT."""
+
+from __future__ import annotations
+
+from datetime import date, datetime
+
+from src.db.connection import fetch_all
+
+_LABOR_RUBROS = {"Fumigacion", "Siembra", "Fertilizacion", "Disqueado"}
+_FAMILIA = {"Herbicida": "herbicida", "Fungicida": "fungicida", "Insecticida": "insecticida",
+            "Acaricida": "insecticida", "Fertilizante": "fertilizante", "Semilla": "semilla"}
+
+
+def dia(v) -> date | None:
+    if v is None or v == "":
+        return None
+    if isinstance(v, datetime):
+        return v.date()
+    if isinstance(v, date):
+        return v
+    return date.fromisoformat(str(v)[:10])
+
+
+def es_labor(rubro: str | None) -> bool:
+    return rubro in _LABOR_RUBROS
+
+
+def ordenes(id_cultivo: int, id_campania: int) -> list[dict]:
+    """Órdenes de trabajo distribuidas al cultivo/campaña, agrupadas por orden.
+
+    Superficie de la orden = suma por lote del máximo por insumo (no se suma insumo por insumo)."""
+    filas = fetch_all(
+        "SELECT OT.IdOrdenTrabajo AS id, OT.FechaPedido AS pedido, OT.FechaEjecucion AS ejecucion, OT.Estado AS estado, "
+        "OT.IdTipoLabor AS labor, TL.Labor AS laborNombre, OT.IdContratistaContacto AS contratista, "
+        "I.IdProducto AS idProducto, P.Producto AS producto, P.TipoProducto AS tipo, D.IdLote AS lote, "
+        "D.Superficie AS sup, D.CantidadAsignada AS cant, I.Unidad AS unidad "
+        "FROM dbo.Ordenes_Trabajo OT JOIN dbo.Ordenes_Trabajo_Insumos I ON I.IdOrdenTrabajo = OT.IdOrdenTrabajo "
+        "JOIN dbo.Ordenes_Trabajo_Distrib D ON D.IdOrdenInsumo = I.IdOrdenInsumo "
+        "LEFT JOIN dbo.vw_ProductosBase P ON P.IdProducto = I.IdProducto "
+        "LEFT JOIN dbo.[Tipo Labores] TL ON TL.IdLabor = OT.IdTipoLabor "
+        "WHERE D.IdCultivo = ? AND D.IdCampania = ? AND ISNULL(OT.Estado, '') <> 'Anulada'",
+        (id_cultivo, id_campania))
+    por: dict[int, dict] = {}
+    for f in filas:
+        o = por.setdefault(f["id"], {
+            "id": f["id"], "pedido": dia(f["pedido"]), "ejecucion": dia(f["ejecucion"]), "estado": f["estado"],
+            "labor": f["labor"], "laborNombre": f["laborNombre"], "contratista": f["contratista"],
+            "lotes": {}, "familias": set(), "insumos": {}, "cantidades": {}, "tipos": {}, "unidades": {}})
+        o["lotes"][f["lote"]] = max(o["lotes"].get(f["lote"], 0.0), float(f["sup"] or 0))
+        if float(f["cant"] or 0) > 0:
+            fam = _FAMILIA.get(f["tipo"] or "")
+            if fam:
+                o["familias"].add(fam)
+            if f["producto"]:
+                o["insumos"][f["idProducto"]] = f["producto"]
+            o["cantidades"][f["idProducto"]] = o["cantidades"].get(f["idProducto"], 0.0) + float(f["cant"])
+            o["tipos"][f["idProducto"]] = f["tipo"]
+            o["unidades"][f["idProducto"]] = f["unidad"]
+    for o in por.values():
+        o["superficie"] = round(sum(o["lotes"].values()), 2)
+    return sorted(por.values(), key=lambda o: (o["ejecucion"] or o["pedido"] or date.max, o["id"]))
+
+
+def lineas_implantacion(id_cultivo: int, id_campania: int) -> list[dict]:
+    """Líneas del cálculo único de costos (resultado_cultivo), solo implantación (R1)."""
+    from src.features.resultado_cultivo import costos as _costos
+    from src.features.resultado_cultivo.formularios_access import _es_implantacion
+    return [l for l in _costos.lineas_clasificadas(id_cultivo, id_campania) if _es_implantacion(l)]
+
+
+def fechas_compras(ids: set) -> dict[int, dict]:
+    ids = [int(i) for i in ids if i]
+    out: dict[int, dict] = {}
+    for i in range(0, len(ids), 500):
+        lote = ids[i:i + 500]
+        q = ",".join("?" * len(lote))
+        for r in fetch_all(
+                f"SELECT C.IdDeuda AS id, C.Fecha AS fecha, C.[Nro Documento] AS nro, CT.[Razon Social] AS proveedor "
+                f"FROM dbo.Compras C LEFT JOIN dbo.Contactos CT ON CT.IdContacto = C.IdContacto WHERE C.IdDeuda IN ({q})",
+                tuple(lote)):
+            out[r["id"]] = {"fecha": dia(r["fecha"]), "texto": f"{(r['proveedor'] or '').strip()} {r['nro'] or ''}".strip()}
+    return out
+
+
+def facturas_de_ordenes(ids: list[int]) -> set[int]:
+    if not ids:
+        return set()
+    q = ",".join("?" * len(ids))
+    return {r["IdOrdenTrabajo"] for r in fetch_all(
+        f"SELECT DISTINCT IdOrdenTrabajo FROM dbo.Ordenes_Trabajo_Contratista_Factura WHERE IdOrdenTrabajo IN ({q})",
+        tuple(ids))}
+
+
+def superficie_planificada(id_cultivo: int, id_campania: int) -> float:
+    r = fetch_all(
+        "SELECT SUM(L.Superficie) AS s FROM dbo.Lotes L JOIN (SELECT DISTINCT IdLote FROM dbo.PlanAgricola "
+        "WHERE IdCultivo = ? AND IdCampaña = ? AND ISNULL(NoSembrado, 0) = 0) X ON X.IdLote = L.IdLote",
+        (id_cultivo, id_campania))
+    return float((r[0]["s"] if r else 0) or 0)
+
+
+def ultimo_precio_usd(id_producto: int, hasta: date) -> dict | None:
+    """Último precio en US$ de un producto (Det_Compras.IdFormulado), al TC de su comprobante (C1)."""
+    r = fetch_all(
+        "SELECT TOP 1 D.[Precio Unitario] AS precio, D.Unidad AS unidad, C.Moneda AS moneda, C.[Tipo de Cambio] AS tc, C.Fecha AS fecha, "
+        "C.[Nro Documento] AS nro, CT.[Razon Social] AS proveedor FROM dbo.Det_Compras D "
+        "JOIN dbo.Compras C ON C.IdDeuda = D.IdCompra LEFT JOIN dbo.Contactos CT ON CT.IdContacto = C.IdContacto "
+        "WHERE D.IdFormulado = ? AND C.Fecha <= ? AND D.[Precio Unitario] > 0 AND ISNULL(C.[Ajusta Tipo Cambio], 0) = 0 "
+        "ORDER BY C.Fecha DESC", (id_producto, hasta))
+    if not r:
+        return None
+    x = r[0]
+    usd = str(x["moneda"]).lower().startswith("d")
+    tc = float(x["tc"] or 0)
+    precio = float(x["precio"]) if usd else (float(x["precio"]) / tc if tc > 1 else None)
+    if precio is None:
+        return None
+    return {"precioUsd": precio, "unidad": x["unidad"], "texto": f"{(x['proveedor'] or '').strip()} {x['nro']} {dia(x['fecha']):%d/%m/%Y}"}
+
+
+_UNIDAD = {"LTS": "L", "LITROS": "L", "L": "L", "KGS": "KG", "KILOS": "KG", "KG": "KG", "TON": "T", "TN": "T", "T": "T",
+           "UN": "U", "UNI": "U", "UNIDAD": "U", "UNIDADES": "U", "BOLSA": "BOLSA", "PACK": "PACK"}
+RUBRO_DE_TIPO = {"Herbicida": "Herbicidas", "Fungicida": "Fungicidas", "Insecticida": "Insecticidas",
+                 "Acaricida": "Insecticidas", "Fertilizante": "Fertilizantes", "Semilla": "Semillas",
+                 "Coadyuvante": "Coadyuvantes"}
+
+
+def factor_unidad(unidad_compra: str | None, unidad_orden: str | None) -> float | None:
+    """Factor para pasar el precio de la unidad de compra a la de la orden; None si no se puede saber."""
+    a = _UNIDAD.get((unidad_compra or "").strip().upper())
+    b = _UNIDAD.get((unidad_orden or "").strip().upper())
+    if not a or not b:
+        return None
+    if a == b:
+        return 1.0
+    if (a, b) == ("T", "KG"):
+        return 1 / 1000
+    if (a, b) == ("KG", "T"):
+        return 1000.0
+    return None

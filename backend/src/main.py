@@ -45,6 +45,7 @@ from src.features.conciliacion_tesoreria.router import router as conciliacion_te
 from src.features.traspasos_internos_tesoreria.router import router as traspasos_internos_tesoreria_router
 from src.features.remitos.router import router as remitos_router
 from src.features.resultado_cultivo.router import router as resultado_cultivo_router
+from src.features.estimador_costos.router import router as estimador_costos_router
 from src.features.remitos.stock_router import router as stock_router
 from src.features.remuneraciones.router import router as remuneraciones_router
 from src.features.sesion.router import router as sesion_router
@@ -285,6 +286,7 @@ app.include_router(remitos_router)
 app.include_router(ordenes_router)
 app.include_router(planificacion_router)
 app.include_router(resultado_cultivo_router)
+app.include_router(estimador_costos_router)
 app.include_router(stock_router)
 from src.features.trabajos_eventuales.router import router as trabajos_eventuales_router
 

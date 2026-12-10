@@ -1,0 +1,184 @@
+{
+ "idCultivo": 3,
+ "cultivo": "Soja primera",
+ "version": "2026.1",
+ "aprobada": "2026-12-10",
+ "aprobadaPor": "Sergio",
+ "asegurable": true,
+ "siembraTipica": "11-25",
+ "etapas": [
+  {
+   "codigo": "SJ1-01",
+   "orden": 1,
+   "nombre": "Barbecho largo",
+   "momento": "presiembra",
+   "ventana": {
+    "desdeDiasSiembra": -150,
+    "hastaDiasSiembra": -90
+   },
+   "labores": [
+    1,
+    2
+   ],
+   "familias": [
+    "herbicida"
+   ],
+   "tipo": "obligatoria",
+   "disparador": null
+  },
+  {
+   "codigo": "SJ1-02",
+   "orden": 2,
+   "nombre": "Barbecho con residual",
+   "momento": "presiembra",
+   "ventana": {
+    "desdeDiasSiembra": -75,
+    "hastaDiasSiembra": -40
+   },
+   "labores": [
+    1,
+    2
+   ],
+   "familias": [
+    "herbicida"
+   ],
+   "tipo": "obligatoria",
+   "disparador": null
+  },
+  {
+   "codigo": "SJ1-03",
+   "orden": 3,
+   "nombre": "Presiembra / quemado",
+   "momento": "presiembra",
+   "ventana": {
+    "desdeDiasSiembra": -30,
+    "hastaDiasSiembra": -1
+   },
+   "labores": [
+    1,
+    2
+   ],
+   "familias": [
+    "herbicida",
+    "insecticida"
+   ],
+   "tipo": "obligatoria",
+   "disparador": null
+  },
+  {
+   "codigo": "SJ1-04",
+   "orden": 4,
+   "nombre": "Rolo triturador / disco",
+   "momento": "presiembra",
+   "ventana": {
+    "desdeDiasSiembra": -150,
+    "hastaDiasSiembra": -30
+   },
+   "labores": [
+    5
+   ],
+   "familias": [],
+   "tipo": "condicional",
+   "disparador": "Casi segura si el antecesor del lote fue girasol (cañas del rastrojo)",
+   "rubrosFactura": [
+    "Disqueado"
+   ],
+   "esperadaSiAntecesor": [
+    6
+   ]
+  },
+  {
+   "codigo": "SJ1-05",
+   "orden": 5,
+   "nombre": "Siembra",
+   "momento": "siembra",
+   "ventana": {
+    "desdeDiasSiembra": 0,
+    "hastaDiasSiembra": 0
+   },
+   "labores": [
+    3
+   ],
+   "familias": [
+    "semilla"
+   ],
+   "tipo": "obligatoria",
+   "disparador": null,
+   "rubrosFactura": [
+    "Siembra"
+   ]
+  },
+  {
+   "codigo": "SJ1-06",
+   "orden": 6,
+   "nombre": "Post-emergente",
+   "momento": "post_emergente",
+   "ventana": {
+    "desdeDiasSiembra": 1,
+    "hastaDiasSiembra": 60
+   },
+   "labores": [
+    1,
+    2
+   ],
+   "familias": [
+    "herbicida"
+   ],
+   "tipo": "obligatoria",
+   "disparador": null
+  },
+  {
+   "codigo": "SJ1-07",
+   "orden": 7,
+   "nombre": "Fungicida + insecticida (R3–R5)",
+   "momento": "proteccion",
+   "ventana": {
+    "desdeDiasSiembra": 60,
+    "hastaDiasSiembra": 120
+   },
+   "labores": [
+    1,
+    2
+   ],
+   "familias": [
+    "fungicida",
+    "insecticida"
+   ],
+   "tipo": "condicional",
+   "disparador": "Insectos u hongos sobre umbral ese año; si no aparecen, se saltea"
+  },
+  {
+   "codigo": "SJ1-08",
+   "orden": 8,
+   "nombre": "Insecticida complementario (R5–R6)",
+   "momento": "otra_post",
+   "ventana": {
+    "desdeDiasSiembra": 90,
+    "hastaDiasSiembra": 130
+   },
+   "labores": [
+    1,
+    2
+   ],
+   "familias": [
+    "insecticida"
+   ],
+   "tipo": "condicional",
+   "disparador": "Reinfestación de chinches sobre umbral"
+  },
+  {
+   "codigo": "SJ1-09",
+   "orden": 9,
+   "nombre": "Seguimiento agrícola La Esperanza",
+   "momento": "seguimiento",
+   "ventana": null,
+   "labores": [],
+   "familias": [],
+   "tipo": "obligatoria",
+   "disparador": null,
+   "rubrosFactura": [
+    "Seguimiento cultivos"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,160 @@
+{
+ "idCultivo": 8,
+ "cultivo": "Trigo",
+ "version": "2026.1",
+ "aprobada": "2026-12-10",
+ "aprobadaPor": "Sergio",
+ "asegurable": true,
+ "siembraTipica": "06-15",
+ "etapas": [
+  {
+   "codigo": "TR-01",
+   "orden": 1,
+   "nombre": "Barbecho de verano/otoño",
+   "momento": "presiembra",
+   "ventana": {
+    "desdeDiasSiembra": -120,
+    "hastaDiasSiembra": -60
+   },
+   "labores": [
+    1,
+    2
+   ],
+   "familias": [
+    "herbicida"
+   ],
+   "tipo": "condicional",
+   "disparador": "Malezas en otoño"
+  },
+  {
+   "codigo": "TR-02",
+   "orden": 2,
+   "nombre": "Presiembra",
+   "momento": "presiembra",
+   "ventana": {
+    "desdeDiasSiembra": -30,
+    "hastaDiasSiembra": -1
+   },
+   "labores": [
+    1,
+    2
+   ],
+   "familias": [
+    "herbicida"
+   ],
+   "tipo": "obligatoria",
+   "disparador": null
+  },
+  {
+   "codigo": "TR-03",
+   "orden": 3,
+   "nombre": "Siembra",
+   "momento": "siembra",
+   "ventana": {
+    "desdeDiasSiembra": 0,
+    "hastaDiasSiembra": 0
+   },
+   "labores": [
+    3
+   ],
+   "familias": [
+    "semilla"
+   ],
+   "tipo": "obligatoria",
+   "disparador": null,
+   "rubrosFactura": [
+    "Siembra"
+   ]
+  },
+  {
+   "codigo": "TR-04",
+   "orden": 4,
+   "nombre": "Refertilización al macollaje",
+   "momento": "refertilizacion",
+   "ventana": {
+    "desdeDiasSiembra": 40,
+    "hastaDiasSiembra": 80
+   },
+   "labores": [
+    4
+   ],
+   "familias": [
+    "fertilizante"
+   ],
+   "tipo": "obligatoria",
+   "disparador": null
+  },
+  {
+   "codigo": "TR-05",
+   "orden": 5,
+   "nombre": "Herbicida post-emergente",
+   "momento": "post_emergente",
+   "ventana": {
+    "desdeDiasSiembra": 30,
+    "hastaDiasSiembra": 110
+   },
+   "labores": [
+    1,
+    2
+   ],
+   "familias": [
+    "herbicida"
+   ],
+   "tipo": "obligatoria",
+   "disparador": null
+  },
+  {
+   "codigo": "TR-06",
+   "orden": 6,
+   "nombre": "Fungicida (1.ª aplicación)",
+   "momento": "proteccion",
+   "ventana": {
+    "desdeDiasSiembra": 90,
+    "hastaDiasSiembra": 130
+   },
+   "labores": [
+    1,
+    2
+   ],
+   "familias": [
+    "fungicida"
+   ],
+   "tipo": "condicional",
+   "disparador": "Roya o mancha amarilla sobre umbral según variedad"
+  },
+  {
+   "codigo": "TR-07",
+   "orden": 7,
+   "nombre": "Fungicida de espiga / insecticida",
+   "momento": "otra_post",
+   "ventana": {
+    "desdeDiasSiembra": 140,
+    "hastaDiasSiembra": 170
+   },
+   "labores": [
+    1,
+    2
+   ],
+   "familias": [
+    "fungicida",
+    "insecticida"
+   ],
+   "tipo": "condicional",
+   "disparador": "Pronóstico de fusariosis o plaga sobre umbral"
+  },
+  {
+   "codigo": "TR-08",
+   "orden": 8,
+   "nombre": "Seguimiento agrícola La Esperanza",
+   "momento": "seguimiento",
+   "ventana": null,
+   "labores": [],
+   "familias": [],
+   "tipo": "obligatoria",
+   "disparador": null,
+   "rubrosFactura": [
+    "Seguimiento cultivos"
+   ]
+  }
+ ]
+}

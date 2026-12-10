@@ -153,6 +153,7 @@ const NAV_ITEMS: NavItem[] = [
       { href: "/produccion/stock", label: "Existencias de insumos", exact: true },
       { href: "/produccion/stock/recuento", label: "Recuento de insumos (celular)" },
       { href: "/produccion/ordenes/resultado-cultivo", label: "Costo por cultivo", grupo: "Costos", otras: ["/produccion/contratistas"] },
+      { href: "/produccion/estimador-costos", label: "Estimador de costo de implantación" },
     ],
   },
   {
@@ -356,7 +357,7 @@ export function NavHeader() {
   const nuevos = useResumenNuevos(pathname !== "/login" && esCompleto);
   const revisar = useRevisarImputacion(pathname !== "/login" && esCompleto);
 
-  if (pathname === "/login") return null;
+  if (pathname === "/login" || pathname.startsWith("/informes/")) return null;
 
   async function handleLogout() {
     await logout();
