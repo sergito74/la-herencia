@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { InformeEstimador } from "@/components/estimador-costos/InformeEstimador";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -23,6 +23,9 @@ export default function EstimadorCostosPage() {
 
   const cultivos = useQuery({ queryKey: ["estimador", "cultivos"], queryFn: fetchCultivos });
   const campanias = useQuery({ queryKey: ["estimador", "campanias", idCultivo], queryFn: () => fetchCampanias(idCultivo!), enabled: idCultivo !== null });
+  useEffect(() => {
+    if (campanias.data?.length === 1 && idCampania === null) setIdCampania(campanias.data[0].idCampania);
+  }, [campanias.data, idCampania]);
   const listo = idCultivo !== null && idCampania !== null;
   const params = { idCultivo: idCultivo ?? undefined, idCampania: idCampania ?? undefined, fechaCorte, incluirCondicionales };
   const informe = useQuery({ queryKey: ["estimador", "informe", params], queryFn: () => fetchInforme(params), enabled: listo });
@@ -36,7 +39,7 @@ export default function EstimadorCostosPage() {
 
   return (
     <main className="mx-auto max-w-none px-6 py-3">
-      <PageHeader titulo="Estimador de costo de implantación" ayuda="Foto a una fecha: lo hecho y valuado, lo hecho sin factura y lo que falta, estimado con las campañas anteriores. En dólares, para pedir la cotización del seguro." />
+      <PageHeader titulo="Estimador de costo de implantación" ayuda="Solo cultivos en curso (campaña vigente, sin cosechar). Foto a una fecha: lo hecho y valuado, lo hecho sin factura y lo que falta, estimado con las campañas anteriores. En dólares, para pedir la cotización del seguro." />
       <div className="mb-4 flex flex-wrap items-end gap-3 text-sm">
         <label className="flex flex-col">Cultivo
           <select className="rounded border border-border px-2 py-1" value={idCultivo ?? ""} onChange={(e) => { setIdCultivo(e.target.value ? Number(e.target.value) : null); setIdCampania(null); }}>

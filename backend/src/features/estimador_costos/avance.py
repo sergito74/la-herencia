@@ -96,6 +96,12 @@ def armar(id_cultivo: int, id_campania: int, corte: date | None) -> dict:
         etapas[cod]["ordenes"].append(por_id[oid])
         lotes_etapa.setdefault(cod, set()).update(lotes)
         asignadas.add(oid)
+    # Repaso sobre lotes ya tratados (ej. post-emergente en dos órdenes que comparten lotes): si cae dentro de la
+    # ventana de una etapa candidata, se suma a esa etapa en vez de quedar fuera de plantilla.
+    for dist, _, oid, cod in sorted(pares):
+        if oid not in asignadas and dist == 0:
+            etapas[cod]["ordenes"].append(por_id[oid])
+            asignadas.add(oid)
     fuera = [o for o in ejecutadas if o["id"] not in asignadas]
 
     # Evidencia por factura (rolo, siembra, seguimiento): rubros sin orden.
@@ -137,6 +143,10 @@ def armar(id_cultivo: int, id_campania: int, corte: date | None) -> dict:
                 estado, ha_falt = "cumplida", 0.0
             elif ha_hechas > 0:
                 estado, ha_falt = "parcial", round(sup - ha_hechas, 2)
+            elif (e["momento"] == "presiembra" and e["tipo"] != "condicional" and corte is not None
+                  and (corte - S).days > e["ventana"]["hastaDiasSiembra"]):
+                # Ya no se puede hacer antes de la siembra (agente 05, 10/12/2026): no se hizo, nada pendiente.
+                estado, ha_falt = "no_realizada", 0.0
             elif e.get("esperadaSiAntecesor") and esperada_ha > 0:
                 estado, ha_falt = "pendiente", round(min(esperada_ha, sup), 2)
             elif e["tipo"] == "condicional":

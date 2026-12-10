@@ -11,6 +11,7 @@ import {
   crearResumen,
   eliminarResumen,
   liberarLockResumen,
+  previsualizarResumenPdf,
   type LineaConsumoInput,
   type ResumenAltaInput,
   type ResumenDetalle,
@@ -98,6 +99,8 @@ export function ResumenForm({
   );
 
   const [isSaving, setIsSaving] = useState(false);
+  const [leyendoPdf, setLeyendoPdf] = useState(false);
+  const [errorPdf, setErrorPdf] = useState<string | null>(null);
   const [lockToken] = useState(() => generarUuid());
   const [lockError, setLockError] = useState<string | null>(null);
   const [forzandoLock, setForzandoLock] = useState(false);
@@ -106,6 +109,30 @@ export function ResumenForm({
   const totalCalculado =
     lineas.reduce((acc, l) => acc + (l.importe || 0), 0) +
     CARGOS.reduce((acc, [key]) => acc + (cargos[key] || 0), 0);
+
+  async function leerPdf(archivo: File) {
+    setLeyendoPdf(true);
+    setErrorPdf(null);
+    try {
+      const resumen = await previsualizarResumenPdf(archivo);
+      if ((lineas.length || codigo || fechaCierre || fechaVencimiento || urlResumenOriginal ||
+           (idTarjeta && idTarjeta !== String(resumen.idTarjeta)) || Object.values(cargos).some(Boolean)) &&
+          !window.confirm("¿Reemplazar los datos del formulario por los del PDF?")) return;
+      setIdTarjeta(String(resumen.idTarjeta));
+      setCodigo(resumen.codigo);
+      setFechaCierre(resumen.fechaCierre);
+      setFechaVencimiento(resumen.fechaVencimiento);
+      setUrlResumenOriginal("");
+      setCargos(Object.fromEntries(CARGOS.map(([clave]) => [clave, Number(resumen[clave] ?? 0)])));
+      setLineas(resumen.lineas);
+      const coincidencias = resumen.lineas.filter((linea) => linea.nroDocumento).length;
+      showToast(`Se leyeron ${resumen.lineas.length} consumos. ${coincidencias} con documento de Compras identificado.`, "success");
+    } catch (error) {
+      setErrorPdf(error instanceof ApiError ? error.message : "No se pudo leer el PDF. Intentá de nuevo.");
+    } finally {
+      setLeyendoPdf(false);
+    }
+  }
 
   async function handleForzarLock() {
     if (idResumen == null) return;
@@ -217,6 +244,21 @@ export function ResumenForm({
 
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-2" suppressHydrationWarning>
+      {mode === "alta" && (
+        <fieldset disabled={isSaving || leyendoPdf} className="rounded-md border border-border p-2">
+          <label className={labelCompacto}>
+            Leer consumos desde PDF · Visa Galicia
+            <input type="file" accept=".pdf,application/pdf" onChange={(event) => {
+              const archivo = event.currentTarget.files?.[0];
+              event.currentTarget.value = "";
+              if (archivo) void leerPdf(archivo);
+            }} />
+          </label>
+          {leyendoPdf && <p role="status">Leyendo el resumen y buscando documentos de Compras…</p>}
+          {errorPdf && <p role="alert" className="text-danger">{errorPdf}</p>}
+        </fieldset>
+      )}
+      <fieldset disabled={leyendoPdf} className="contents">
       {lockError && (
         <div className="flex shrink-0 items-center justify-between gap-2 rounded-sm border border-status-danger bg-status-danger-bg px-2 py-1 text-xs text-status-danger">
           <span>{lockError}</span>
@@ -316,13 +358,14 @@ export function ResumenForm({
           </button>
           <button
             type="submit"
-            disabled={isSaving || eliminando || lockError != null}
+            disabled={isSaving || leyendoPdf || eliminando || lockError != null}
             className="rounded-md bg-finance font-medium text-white shadow-sm transition-colors hover:bg-finance/90 disabled:opacity-60 px-3 py-1.5 text-xs hover:opacity-90"
           >
             {isSaving ? "Guardando…" : "Guardar"}
           </button>
         </div>
       </div>
+      </fieldset>
     </form>
   );
 }

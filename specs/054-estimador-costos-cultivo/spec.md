@@ -198,3 +198,8 @@ Una vista resume las fotos de todos los cultivos de la campaña (Soja primera y 
 - Cultivos cubiertos: Soja primera, Soja segunda, Maíz, Maíz diferido, Girasol, Trigo y Sorgo.
 - Asegurabilidad (Sergio, 10/12): el sorgo, la avena y las pasturas **no se aseguran**. El sorgo sigue en el estimador, pero su informe no se presenta como base para pedir una cotización de seguro. La pastura queda fuera por ahora. Estas estimaciones también van a alimentar la futura sección de flujo de caja y requerimientos financieros, que todavía no está diseñada.
 - Las plantillas las propone el agente `agricultural-production-specialist` a partir de la práctica real del campo (órdenes 2022–2026) y de fuentes técnicas (INTA, MAGyP). Sergio las aprueba. Se revisan al cerrar cada campaña y la revisión crea una versión nueva.
+
+## Decisión 10/12/2026 (Sergio)
+
+- Alcance solo para cultivos en curso: campaña vigente (ciclo sep–ago que no terminó) y sin cosecha registrada. No se consultan cultivos cosechados ni campañas anteriores (las anteriores solo se usan como referencia para estimar lo pendiente). Las fotos guardadas sí se pueden reabrir.
+- La pestaña "Toda la campaña" (US5 / T036) no se hace.

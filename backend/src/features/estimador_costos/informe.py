@@ -6,7 +6,7 @@ from datetime import date, datetime
 
 ESTABLECIMIENTO = "Establecimiento La Herencia"  # Sergio, 10/12/2026
 ESTADOS = {"cumplida": "Cumplida", "parcial": "Parcial", "pendiente": "Pendiente",
-           "condicional": "Condicional", "no_aplica": "No aplica"}
+           "condicional": "Condicional", "no_aplica": "No aplica", "no_realizada": "No se hizo"}
 MOMENTOS = {"presiembra": "Presiembra", "siembra": "Siembra", "post_emergente": "Post-emergente",
             "proteccion": "Protección", "refertilizacion": "Refertilización", "seguimiento": "Seguimiento",
             "otra_post": "Post-siembra"}
@@ -56,7 +56,7 @@ def armar(foto: dict) -> dict:
             "tipo": "Condicional" if e["tipo"] == "condicional" else "Obligatoria", "estado": e["estado"],
             "estadoTexto": ESTADOS[e["estado"]], "haHechas": e["haHechas"], "haFaltantes": e["haFaltantes"],
             "evidencia": "; ".join(
-                (f"Orden {x['orden']} ({_f(x['fecha'])}, {x['superficie']:.1f} ha)" if x["orden"] else
+                (f"Orden {x['orden']} ({_f(x['fecha'])}, {str(round(x['superficie'], 2)).replace('.', ',')} ha)" if x["orden"] else
                  f"Factura {x['comprobante']} ({_f(x['fecha'])})") for x in e["evidencias"]) or
                 (f"{av['seguimiento']['facturadas']} de 12 cuotas facturadas" if e["momento"] == "seguimiento" else "—"),
             "disparador": e.get("disparador"),

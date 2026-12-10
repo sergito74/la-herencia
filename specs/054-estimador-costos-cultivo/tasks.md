@@ -55,7 +55,7 @@ Mapeo de historias: US0 = avance contra la plantilla; US1 = foto A+B+C; US2 = pe
   - Facturas de Fideicomiso La Esperanza del rubro "Seguimiento cultivos" imputadas al cultivo: `{facturadas, total:12, ultimaCuotaUsd, pendientesUsd}`.
   - En doble cultivo, la cuota de esas hectáreas se reparte 50% Trigo / 50% Soja segunda.
 - [X] T013 [US0] Agregar `GET /avance` en `backend/src/features/estimador_costos/router.py` según el contrato: 404 si el cultivo no tiene plantilla, 422 si la fecha de corte es futura.
-- [ ] T014 [P] [US0] Tests en `backend/tests/test_estimador_costos_avance.py`:
+- [X] T014 [P] [US0] Tests en `backend/tests/test_estimador_costos_avance.py`:
   - Simulados: cumplida, parcial, condicional dentro y fuera de ventana, curasemilla, orden que cumple una sola etapa, fuera de plantilla y rolo con o sin antecesor girasol.
   - Lectura WC (marcada `@pytest.mark.wc`): el caso de referencia de SC-006.
 
@@ -77,7 +77,7 @@ Mapeo de historias: US0 = avance contra la plantilla; US1 = foto A+B+C; US2 = pe
   - Insumo aplicado sin precio (FR-003): sin factura vinculada a la capa, se valúa al último precio en US$ del mismo producto (Det_Compras, al TC del comprobante), marcado "precio de referencia: <proveedor> <nro> <fecha>". Si el producto nunca tuvo precio, queda "sin valuar".
 - [X] T017 [US1] Implementar la superficie en `foto.py` (FR-010): `superficies(idCultivo, idCampania)["sembrada"]`; si es 0, la planificada (`PlanAgricola`), con `baseSuperficie` y aviso.
 - [X] T018 [US1] Agregar `GET /foto` en `router.py` con `idCultivo`, `idCampania`, `fechaCorte` (por defecto hoy), `referencias` e `incluirCondicionales`. Respuesta según el contrato, incluido el bloque `avance` y los `avisos`.
-- [ ] T019 [P] [US1] Tests en `backend/tests/test_estimador_costos_foto.py`:
+- [X] T019 [P] [US1] Tests en `backend/tests/test_estimador_costos_foto.py`:
   - Simulados: B con tarifa, B sin tarifa (queda sin valuar), insumo sin precio a último precio y sin precio nunca, superficie planificada, fecha de corte pasada y exclusión de Seguros Agrícolas.
   - Lectura WC (`@pytest.mark.wc`): SC-001 = 32.489 ± 1%.
 
@@ -95,7 +95,7 @@ Mapeo de historias: US0 = avance contra la plantilla; US1 = foto A+B+C; US2 = pe
   - Las etapas condicionales **suman por defecto** (`incluirCondicionales=true`, FR-019 opción a). Se marcan como condicionales y, si el usuario las excluye, pasan a una sección aparte sin sumar.
   - Etapa sin antecedentes: renglón "sin referencia", sin importe y editable.
   - Seguimiento: `pendientesUsd` de T012.
-- [ ] T022 [P] [US2] Tests en `backend/tests/test_estimador_costos_pasadas.py` con datos simulados: promedio de 3 campañas, exclusión de una campaña no sembrada (Trigo 25/26), etapa sin referencia, etapa ya cumplida no propuesta, condicional incluida por defecto y excluida con `incluirCondicionales=false`.
+- [X] T022 [P] [US2] Tests en `backend/tests/test_estimador_costos_pasadas.py` con datos simulados: promedio de 3 campañas, exclusión de una campaña no sembrada (Trigo 25/26), etapa sin referencia, etapa ya cumplida no propuesta, condicional incluida por defecto y excluida con `incluirCondicionales=false`.
 
 ## Phase 6: User Story 4 — Informe en pestaña + PDF y Excel (P1)
 
@@ -118,7 +118,7 @@ Mapeo de historias: US0 = avance contra la plantilla; US1 = foto A+B+C; US2 = pe
   - Layout sin el NavHeader de la app (revisar `frontend/src/app/layout.tsx`; si hace falta, un layout propio en `frontend/src/app/informes/layout.tsx`).
   - Estilo A4 con `@media print` y `@page`, y botones "Descargar PDF" y "Descargar Excel" que apuntan a los endpoints.
   - Formato de números con los helpers globales (nunca `toLocaleString`, memoria de formato).
-- [ ] T028 [P] [US4] Test en `backend/tests/test_estimador_costos_informe.py`: con una foto simulada, el PDF empieza con `%PDF` y contiene el total (extraído con pdfplumber), el Excel tiene las 4 hojas con el mismo total y no aparece ningún "Id" en las salidas.
+- [X] T028 [P] [US4] Test en `backend/tests/test_estimador_costos_informe.py`: con una foto simulada, el PDF empieza con `%PDF` y contiene el total (extraído con pdfplumber), el Excel tiene las 4 hojas con el mismo total y no aparece ningún "Id" en las salidas.
 
 ## Phase 7: User Story 3 — Ajustar y guardar (P2)
 
@@ -142,7 +142,7 @@ Mapeo de historias: US0 = avance contra la plantilla; US1 = foto A+B+C; US2 = pe
   - Botón "Ver informe", que abre `/informes/estimador-costos?...` en una pestaña nueva.
   - Sin identificadores internos y sin `type=number` (formato global).
 - [X] T033 [US3] Agregar "Estimador de costos" al menú de Producción en `frontend/src/components/layout/NavHeader.tsx` y a `frontend/src/components/layout/BusquedaGlobal.tsx`.
-- [ ] T034 [P] [US3] Test en `backend/tests/test_estimador_costos_fotos.py`: guardar y reabrir con la DB simulada (sin escribir en WC) da igual total, igual versión de plantilla y renglones manuales marcados.
+- [X] T034 [P] [US3] Test en `backend/tests/test_estimador_costos_fotos.py`: guardar y reabrir con la DB simulada (sin escribir en WC) da igual total, igual versión de plantilla y renglones manuales marcados.
 
 ## Phase 8: User Story 5 — Resumen de la campaña (P3)
 
@@ -150,13 +150,13 @@ Mapeo de historias: US0 = avance contra la plantilla; US1 = foto A+B+C; US2 = pe
 **Independent test**: la suma de las filas es igual al total y cada fila abre su foto.
 
 - [X] T035 [US5] Agregar `GET /resumen-campania?idCampania&fechaCorte` en `router.py`: calcula la foto de cada cultivo con plantilla y superficie en la campaña, y marca los no asegurables (sorgo).
-- [ ] T036 [US5] Agregar la pestaña "Toda la campaña" en `frontend/src/app/produccion/estimador-costos/page.tsx`, con la tabla de cultivos, el total y un enlace a la foto de cada uno.
+- [X] T036 (NO SE HACE: Sergio 10/12, no es necesaria) [US5] Agregar la pestaña "Toda la campaña" en `frontend/src/app/produccion/estimador-costos/page.tsx`, con la tabla de cultivos, el total y un enlace a la foto de cada uno.
 
 ## Phase 9: Polish & cross-cutting
 
 - [X] T037 Correr `cd backend && python -m pytest tests/test_estimador_costos_*.py -q` y `npm run build` en `frontend/`. Reiniciar con `launcher/LaHerencia.ps1 -Reiniciar -NoBrowser`.
-- [ ] T038 Recorrer [quickstart.md](quickstart.md) en la aplicación (secciones 1, 3, 3b, 3c y 4) y registrar los resultados en `specs/054-estimador-costos-cultivo/validation.md`. Medir y registrar los tiempos (SC-002, plan): foto de un cultivo en menos de 3 s y resumen de la campaña en menos de 15 s.
-- [ ] T039 [P] Pedir revisión a los agentes `agricultural-production-specialist` (05: estados del avance en 2 cultivos más) y `agricultural-insurance-specialist` (11: contenido del informe para la aseguradora). Registrar sus observaciones en `validation.md`.
+- [X] T038 Recorrer [quickstart.md](quickstart.md) en la aplicación (secciones 1, 3, 3b, 3c y 4) y registrar los resultados en `specs/054-estimador-costos-cultivo/validation.md`. Medir y registrar los tiempos (SC-002, plan): foto de un cultivo en menos de 3 s y resumen de la campaña en menos de 15 s.
+- [X] T039 [P] Pedir revisión a los agentes `agricultural-production-specialist` (05: estados del avance en 2 cultivos más) y `agricultural-insurance-specialist` (11: contenido del informe para la aseguradora). Registrar sus observaciones en `validation.md`.
 - [ ] T040 [P] Actualizar la tabla de costos de referencia de `.github/agents/05-agricultural-production-specialist.agent.md` con el resultado del estimador y dejar anotado que la futura spec de flujo de caja y requerimientos financieros va a consumir `/foto` y `/resumen-campania`.
 
 ## Dependencies

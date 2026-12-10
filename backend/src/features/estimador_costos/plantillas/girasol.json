@@ -13,7 +13,7 @@
    "nombre": "Barbecho largo",
    "momento": "presiembra",
    "ventana": {
-    "desdeDiasSiembra": -120,
+    "desdeDiasSiembra": -180,
     "hastaDiasSiembra": -60
    },
    "labores": [

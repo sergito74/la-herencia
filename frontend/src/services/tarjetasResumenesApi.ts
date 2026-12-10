@@ -4,7 +4,13 @@
  * contra `WC`.
  */
 
-import { API_BASE_URL, apiDelete, apiGet, apiPost, apiPut } from "@/services/apiClient";
+import { API_BASE_URL, apiDelete, apiGet, apiPost, apiPostForm, apiPut } from "@/services/apiClient";
+
+export function previsualizarResumenPdf(archivo: File) {
+  const form = new FormData();
+  form.append("archivo", archivo);
+  return apiPostForm<ResumenAltaInput>("/api/tarjetas-resumenes/previsualizar-pdf", form);
+}
 
 export interface LineaConsumoInput {
   idLineaConsumo?: number | null;

@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections import defaultdict
 from datetime import date
 
-from src.features.estimador_costos import avance, cotizacion, datos, pasadas, tarifas
+from src.features.estimador_costos import vigencia, avance, cotizacion, datos, pasadas, tarifas
 
 RUBRO_SEGURO = "Seguros Agricolas"
 
@@ -100,6 +100,7 @@ def _bloque_c(av: dict, corte: date, cot: dict | None, refs: list[dict], incluir
     filas = []
     sup = av["superficie"]
     ref_costos = pasadas.costos_referencias(av["idCultivo"], refs)
+    sembradoras = {o["id"] for o in av["_ordenes"] if o["labor"] == 3}
     for e in av["etapas"]:
         et = e["_etapa"]
         if e["momento"] == "seguimiento":
@@ -127,11 +128,22 @@ def _bloque_c(av: dict, corte: date, cot: dict | None, refs: list[dict], incluir
                             "campanias", "Sin campañas de referencia con esta pasada", e["momento"], True, extra))
             continue
         prom = sum(valores) / len(valores) if valores else 0.0
-        usd_ha = prom + (labor_ha or 0.0)
         usadas = ", ".join(d["campania"] for d in detalle if d["ocurrio"]) or "—"
         texto = f"Productos: promedio {usadas} (us$ {_dec(prom)}/ha)"
+        if et["momento"] == "siembra":
+            # Semilla y fertilizante de base ya comprados para esta siembra están en A: no se cuentan dos veces.
+            ya = sum(float(l.get("montoDolares") or 0) for l in av["_lineas"]
+                     if l.get("rubroNombre") in ("Semillas", "Fertilizantes")
+                     and (not l.get("idOrdenTrabajo") or l.get("idOrdenTrabajo") in sembradoras)) / sup if sup else 0.0
+            if ya > 0:
+                prom = max(prom - ya, 0.0)
+                texto += f" menos lo ya comprado us$ {_dec(ya)}/ha"
+        usd_ha = prom + (labor_ha or 0.0)
+        dispersas = len(valores) >= 2 and min(valores) > 0 and max(valores) / min(valores) > 2.5
         if t:
             texto += f" + labor a tarifa vigente {t['comprobante']} (us$ {_dec(labor_ha)}/ha)"
+        if dispersas:
+            texto += ". Las campañas de referencia son muy distintas entre sí: revisar"
         filas.append(_r("C", e["nombre"], e["nombre"] + (" (condicional)" if condicional else ""), ha, usd_ha * ha,
                         "campanias", texto, e["momento"], True, extra))
     return filas
@@ -142,6 +154,7 @@ def calcular(id_cultivo: int, id_campania: int, corte: date | None = None, refer
     corte = corte or date.today()
     if corte > date.today():
         raise OverflowError("La fecha de corte no puede ser futura.")
+    vigencia.exigir(id_cultivo, id_campania)
     av = avance.armar(id_cultivo, id_campania, corte)
     cot = cotizacion.bna(corte)
     avisos = []

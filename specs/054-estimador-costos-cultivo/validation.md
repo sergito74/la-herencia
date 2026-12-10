@@ -13,3 +13,20 @@
 - Tiempos: primera foto ~10-11 s (cada campaña de referencia ~2,6 s); con caché ~2,8 s. Objetivo de 3 s solo con caché.
 - Tests: `tests/test_estimador_costos_base.py` 13 OK. `npm run build` OK.
 - Pendiente de revisar: maíz 26/27, orden 150 (pulverización 24/06) queda fuera de plantilla por estar a más de 30 días de la ventana de barbecho; Trigo 26/27 todo cumplido.
+
+## 10/12/2026 tarde
+
+- Alcance: solo cultivos en curso (campaña vigente y sin cosecha). Campañas viejas o cosechadas: no aparecen y la API responde 422. Las fotos guardadas se reabren igual.
+- Tests: `test_estimador_costos_base.py` + `test_estimador_costos_wc.py` (avance, foto, girasol, condicionales, PDF/Excel, guardar/reabrir/borrar): 21 OK, sin datos de prueba remanentes.
+- Recorrido en navegador (Playwright, puerto 3000): selector de cultivos (Sorgo "no se asegura"), campaña 2026/27 elegida sola, informe en pestaña sin menú, descarga de PDF; sin errores de página.
+- Revisión agente 05, aplicada:
+  - Presiembra no hecha con la ventana ya vencida → "No se hizo", sin pendiente.
+  - Orden repasada sobre lotes ya tratados dentro de la ventana → se suma a la etapa (Girasol orden 167).
+  - Barbecho largo de maíz, sorgo y girasol desde −180 días.
+  - Siembra pendiente descuenta la semilla y el fertilizante ya comprados.
+  - Aviso cuando las campañas de referencia son muy distintas entre sí.
+  - Totales al 10/12: Maíz 550, Maíz diferido 353 (las referencias de siembra no tienen semilla imputada: revisar), Girasol 387, Sorgo 420, Trigo 472, Soja 1ª 373 us$/ha.
+- Revisión agente 11: sus propuestas esperan la decisión de Sergio.
+  - Excluir el seguimiento y las labores de protección del capital asegurable.
+  - Agregar un bloque "Datos del riesgo".
+  - Hacer una versión "para aseguradora" sin datos internos.

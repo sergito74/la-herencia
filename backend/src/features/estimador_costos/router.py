@@ -11,7 +11,7 @@ from starlette.concurrency import run_in_threadpool
 
 from src.db.connection import fetch_one
 from src.features.estimador_costos import (avance, exportacion, foto as _foto, informe, informe_pdf, plantillas,
-                                           repository)
+                                           repository, vigencia)
 
 router = APIRouter(prefix="/api/estimador-costos", tags=["Estimador de costos"])
 
@@ -19,6 +19,8 @@ router = APIRouter(prefix="/api/estimador-costos", tags=["Estimador de costos"])
 async def _correr(fn, *args, **kwargs):
     try:
         return await run_in_threadpool(fn, *args, **kwargs)
+    except vigencia.NoVigente as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
     except OverflowError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     except ValueError as exc:
@@ -33,13 +35,14 @@ def _refs(texto: str | None) -> list[int] | None:
 
 @router.get("/cultivos")
 async def cultivos() -> list[dict]:
-    return plantillas.cultivos_con_plantilla()
+    def calc():
+        return [c for c in plantillas.cultivos_con_plantilla() if vigencia.campanias_vigentes(c["idCultivo"])]
+    return await run_in_threadpool(calc)
 
 
 @router.get("/campanias")
 async def campanias(idCultivo: int) -> list[dict]:
-    from src.features.resultado_cultivo.formularios_access import campanias_de_cultivo
-    return [c for c in await run_in_threadpool(campanias_de_cultivo, idCultivo) if "/" in c["campania"]]
+    return await run_in_threadpool(vigencia.campanias_vigentes, idCultivo)
 
 
 @router.get("/avance")
@@ -47,6 +50,7 @@ async def get_avance(idCultivo: int, idCampania: int, fechaCorte: date | None = 
     corte = fechaCorte or date.today()
     if corte > date.today():
         raise HTTPException(status_code=422, detail="La fecha de corte no puede ser futura.")
+    await _correr(vigencia.exigir, idCultivo, idCampania)
     return avance.publico(await _correr(avance.armar, idCultivo, idCampania, corte))
 
 

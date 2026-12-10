@@ -79,7 +79,7 @@ export function InformeEstimador({ informe }: { informe: Informe }) {
         <tbody>{informe.pendiente.map((p, i) => (
           <tr key={i} className={`border-b border-slate-200 align-top ${p.suma ? "" : "text-slate-400"}`}>
             <td className="p-1 font-medium">{p.etapa}</td><td className="p-1 text-right">{ha(p.superficie)}</td>
-            <td className="p-1 text-right">{ha(p.dolaresHa)}</td><td className="p-1 text-right">{usd(p.dolares)}</td><td className="p-1">{p.origen}</td>
+            <td className="p-1 text-right">{ha(p.dolaresHa)}</td><td className="whitespace-nowrap p-1 text-right">{usd(p.dolares)}</td><td className="p-1">{p.origen}</td>
           </tr>))}
         </tbody>
       </table>
@@ -103,7 +103,7 @@ function TablaCostos({ filas }: { filas: Informe["costos"] }) {
       <tbody>{filas.map((c, i) => (
         <tr key={i} className="border-b border-slate-200 align-top">
           <td className="p-1">{c.bloque}</td><td className="p-1">{c.rubro}</td><td className="p-1">{c.descripcion}</td>
-          <td className="p-1 text-right">{ha(c.superficie)}</td><td className="p-1 text-right">{usd(c.dolares)}</td>
+          <td className="p-1 text-right">{ha(c.superficie)}</td><td className="whitespace-nowrap p-1 text-right">{usd(c.dolares)}</td>
           <td className="p-1 text-right">{ha(c.dolaresHa)}</td><td className="p-1">{c.origen}</td>
         </tr>))}
       </tbody>
