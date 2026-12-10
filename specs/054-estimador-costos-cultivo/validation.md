@@ -41,3 +41,8 @@
   Cobertura: Girasol "Granizo y viento", resto "Granizo". Lotes prorrateados a la superficie sembrada.
   Girasol 26/27 reproduce el plano al centavo: 70 ha, USD 400/ha, USD 28.000. Sin el dibujo del campo.
 - Tests: 23 OK.
+- Plano en la versión para aseguradora: tabla `dbo.LotesPlano` (19 contornos georreferenciados) con `backend/scripts/crear_lotes_plano_054.py`.
+  Backup previo: `WC_pre_lotes_plano_054_20261210_190134_625717.bak`. Fuente: imagen ubicada de `Planos/LH Plano Lotes.kmz` + dibujo vectorial del plano del girasol 26/27.
+  Control: superficies ≈ las del plano; los lotes quedan a 50–160 m de los puntos ya usados en cotizaciones.
+  Se completaron con el centro del contorno las coordenadas de 22 lotes que no tenían.
+  Las subdivisiones (3AL, 10B1…) pintan el lote madre con el nombre de la subdivisión.

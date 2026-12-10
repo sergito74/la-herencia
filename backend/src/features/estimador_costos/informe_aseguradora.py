@@ -72,7 +72,7 @@ def generar(foto: dict) -> bytes:
     a = armar(foto)
     buf = BytesIO()
     doc = SimpleDocTemplate(buf, pagesize=landscape(A4), leftMargin=18 * mm, rightMargin=18 * mm,
-                            topMargin=16 * mm, bottomMargin=14 * mm, title=a["titulo"])
+                            topMargin=10 * mm, bottomMargin=8 * mm, title=a["titulo"])
     tit = ParagraphStyle("t", fontName="Helvetica-Bold", fontSize=18, alignment=1, textColor=colors.HexColor("#1F2A44"))
     sub = ParagraphStyle("s", fontName="Helvetica", fontSize=10, alignment=1)
     h2 = ParagraphStyle("h", fontName="Helvetica-Bold", fontSize=13, alignment=1, textColor=colors.HexColor("#1F2A44"))
@@ -90,6 +90,13 @@ def generar(foto: dict) -> bytes:
         ("ALIGN", (1, 1), (1, -1), "RIGHT"), ("ALIGN", (6, 1), (6, -1), "RIGHT"), ("ALIGN", (0, 0), (-1, 0), "CENTER"),
         ("VALIGN", (0, 0), (-1, -1), "MIDDLE"), ("TOPPADDING", (0, 0), (-1, -1), 4), ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
     ]))
-    doc.build([Paragraph(a["titulo"], tit), Spacer(1, 4 * mm), Paragraph(TITULAR, sub), Spacer(1, 12 * mm),
-               Paragraph("Lotes a asegurar", h2), Spacer(1, 4 * mm), t])
+    from src.features.estimador_costos import plano
+    mapa = plano.dibujo([l["lote"] for l in a["lotes"]], a["cultivo"], 220 * mm, 92 * mm)
+    cuerpo = [Paragraph(a["titulo"], tit), Spacer(1, 3 * mm), Paragraph(TITULAR, sub), Spacer(1, 4 * mm)]
+    if mapa is not None:
+        mapa.hAlign = "CENTER"
+        cuerpo += [mapa, Spacer(1, 4 * mm)]
+    else:
+        cuerpo.append(Spacer(1, 8 * mm))
+    doc.build(cuerpo + [Paragraph("Lotes a asegurar", h2), Spacer(1, 3 * mm), t])
     return buf.getvalue()
