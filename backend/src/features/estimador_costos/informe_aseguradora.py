@@ -68,35 +68,87 @@ def armar(foto: dict) -> dict:
             "nombreArchivo": f"Plano Lotes {foto['cultivo']} {foto['campania'].replace('/', '-')}"}
 
 
+EMPRESA = "Giamigli de Bolívar S.A."
+CUIT = "30-71211460-2"
+UBICACION = "Establecimiento La Herencia · Partido de Bolívar, Buenos Aires · 36° 5' 53,52\" S, 60° 50' 15,60\" O"
+NAVY = colors.HexColor("#1F2A44")
+VERDE = colors.HexColor("#2E6B4F")
+GRIS = colors.HexColor("#6B7280")
+LINEA = colors.HexColor("#D6D9E0")
+SUAVE = colors.HexColor("#F4F5F7")
+
+
 def generar(foto: dict) -> bytes:
+    from reportlab.platypus import Frame, PageTemplate, BaseDocTemplate
+
+    from src.features.estimador_costos import plano
+
     a = armar(foto)
     buf = BytesIO()
-    doc = SimpleDocTemplate(buf, pagesize=landscape(A4), leftMargin=18 * mm, rightMargin=18 * mm,
-                            topMargin=10 * mm, bottomMargin=8 * mm, title=a["titulo"])
-    tit = ParagraphStyle("t", fontName="Helvetica-Bold", fontSize=18, alignment=1, textColor=colors.HexColor("#1F2A44"))
-    sub = ParagraphStyle("s", fontName="Helvetica", fontSize=10, alignment=1)
-    h2 = ParagraphStyle("h", fontName="Helvetica-Bold", fontSize=13, alignment=1, textColor=colors.HexColor("#1F2A44"))
+    W, H = landscape(A4)
+    M = 16 * mm
+    emitido = date.today().strftime("%d/%m/%Y")
+
+    def marco(c, _doc):
+        c.saveState()
+        c.setFillColor(VERDE)
+        c.rect(0, H - 3 * mm, W, 3 * mm, stroke=0, fill=1)
+        c.setFont("Helvetica-Bold", 7.5)
+        c.setFillColor(VERDE)
+        c.drawString(M, H - 12 * mm, "ESTABLECIMIENTO LA HERENCIA")
+        c.setFont("Helvetica", 7.5)
+        c.setFillColor(GRIS)
+        c.drawRightString(W - M, H - 12 * mm, f"Solicitud de cotización · {emitido}")
+        c.setStrokeColor(LINEA)
+        c.setLineWidth(0.5)
+        c.line(M, 12 * mm, W - M, 12 * mm)
+        c.setFont("Helvetica", 7)
+        c.drawString(M, 8 * mm, f"{EMPRESA}  ·  CUIT {CUIT}  ·  {UBICACION}")
+        c.restoreState()
+
+    doc = BaseDocTemplate(buf, pagesize=(W, H), title=a["titulo"], author=EMPRESA)
+    doc.addPageTemplates([PageTemplate(frames=[Frame(M, 15 * mm, W - 2 * M, H - 32 * mm, 0, 0, 0, 0)], onPage=marco)])
+
+    tit = ParagraphStyle("t", fontName="Helvetica-Bold", fontSize=19, leading=23, textColor=NAVY)
+    sub = ParagraphStyle("s", fontName="Helvetica", fontSize=9.5, leading=12, textColor=GRIS)
+    etq = ParagraphStyle("e", fontName="Helvetica", fontSize=7, leading=9, textColor=GRIS)
+    val = ParagraphStyle("v", fontName="Helvetica-Bold", fontSize=13, leading=16, textColor=NAVY)
+    h2 = ParagraphStyle("h", fontName="Helvetica-Bold", fontSize=9, leading=11, textColor=VERDE)
+
+    fechas = sorted({l["fecha"] for l in a["lotes"]}) or ["—"]
+    datos_ = [("SUPERFICIE", _ha(a["totalHa"])), ("FECHA DE SIEMBRA", " / ".join(fechas)),
+              ("SUMA ASEGURADA POR HA", f"USD {a['porHa']}"), ("SUMA ASEGURADA TOTAL", _usd(a["total"])),
+              ("COBERTURA SOLICITADA", a["cobertura"])]
+    tarjetas = Table([[[Paragraph(e, etq), Paragraph(v, val)]] for e, v in datos_], colWidths=[62 * mm])
+    tarjetas.setStyle(TableStyle([
+        ("LINEBELOW", (0, 0), (-1, -2), 0.5, LINEA), ("LEFTPADDING", (0, 0), (-1, -1), 8),
+        ("TOPPADDING", (0, 0), (-1, -1), 6), ("BOTTOMPADDING", (0, 0), (-1, -1), 7),
+        ("BACKGROUND", (0, 3), (-1, 3), SUAVE), ("LINEBEFORE", (0, 0), (0, -1), 2, VERDE),
+    ]))
+    mapa = plano.dibujo([l["lote"] for l in a["lotes"]], a["cultivo"], 190 * mm, 92 * mm)
+    arriba = Table([[mapa if mapa is not None else "", tarjetas]], colWidths=[200 * mm, 65 * mm])
+    arriba.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "MIDDLE"), ("LEFTPADDING", (0, 0), (-1, -1), 0),
+                                ("RIGHTPADDING", (0, 0), (-1, -1), 0)]))
+
     filas = [["Lote", "Superficie sembrada", "Cultivo", "Fecha de siembra", "Latitud", "Longitud", "Suma asegurada", "Cobertura"]]
     for l in a["lotes"]:
         filas.append([l["lote"], _ha(l["superficie"]), a["cultivo"], l["fecha"], gms(l["latitud"], "S"),
                       gms(l["longitud"], "O"), f"USD {a['porHa']} / ha", a["cobertura"]])
     filas.append(["Total", _ha(a["totalHa"]), "", "", "", "", _usd(a["total"]), ""])
-    t = Table(filas, colWidths=[20 * mm, 36 * mm, 28 * mm, 32 * mm, 32 * mm, 32 * mm, 34 * mm, 34 * mm], repeatRows=1)
-    t.setStyle(TableStyle([
-        ("FONT", (0, 0), (-1, 0), "Helvetica-Bold", 9), ("FONT", (0, 1), (-1, -1), "Helvetica", 9),
-        ("FONT", (0, -1), (-1, -1), "Helvetica-Bold", 9),
-        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#FFE38A")),
-        ("GRID", (0, 0), (-1, -1), 0.6, colors.HexColor("#1F2A44")),
-        ("ALIGN", (1, 1), (1, -1), "RIGHT"), ("ALIGN", (6, 1), (6, -1), "RIGHT"), ("ALIGN", (0, 0), (-1, 0), "CENTER"),
-        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"), ("TOPPADDING", (0, 0), (-1, -1), 4), ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
-    ]))
-    from src.features.estimador_costos import plano
-    mapa = plano.dibujo([l["lote"] for l in a["lotes"]], a["cultivo"], 220 * mm, 92 * mm)
-    cuerpo = [Paragraph(a["titulo"], tit), Spacer(1, 3 * mm), Paragraph(TITULAR, sub), Spacer(1, 4 * mm)]
-    if mapa is not None:
-        mapa.hAlign = "CENTER"
-        cuerpo += [mapa, Spacer(1, 4 * mm)]
-    else:
-        cuerpo.append(Spacer(1, 8 * mm))
-    doc.build(cuerpo + [Paragraph("Lotes a asegurar", h2), Spacer(1, 3 * mm), t])
+    t = Table(filas, colWidths=[22 * mm, 36 * mm, 32 * mm, 32 * mm, 33 * mm, 33 * mm, 36 * mm, 41 * mm], repeatRows=1)
+    estilo = [
+        ("FONT", (0, 0), (-1, 0), "Helvetica-Bold", 7.5), ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+        ("BACKGROUND", (0, 0), (-1, 0), NAVY), ("FONT", (0, 1), (-1, -1), "Helvetica", 8.5),
+        ("TEXTCOLOR", (0, 1), (-1, -1), NAVY), ("FONT", (0, -1), (-1, -1), "Helvetica-Bold", 8.5),
+        ("LINEABOVE", (0, -1), (-1, -1), 0.8, NAVY), ("LINEBELOW", (0, 1), (-1, -2), 0.4, LINEA),
+        ("ALIGN", (1, 0), (1, -1), "RIGHT"), ("ALIGN", (6, 0), (6, -1), "RIGHT"),
+        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"), ("TOPPADDING", (0, 0), (-1, -1), 4.5),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 4.5), ("LEFTPADDING", (0, 0), (-1, -1), 6), ("RIGHTPADDING", (0, 0), (-1, -1), 6),
+    ]
+    estilo += [("BACKGROUND", (0, i), (-1, i), SUAVE) for i in range(2, len(filas) - 1, 2)]
+    t.setStyle(TableStyle(estilo))
+
+    doc.build([Paragraph(f"{a['cultivo']} · Campaña {foto['campania']}", tit),
+               Paragraph("Lotes a asegurar · Seguro agrícola de costos de implantación", sub), Spacer(1, 4 * mm),
+               arriba, Spacer(1, 4 * mm), Paragraph("DETALLE POR LOTE", h2), Spacer(1, 1.5 * mm), t])
     return buf.getvalue()

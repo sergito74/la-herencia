@@ -11,7 +11,9 @@ from reportlab.lib import colors
 from src.db.connection import fetch_all
 
 ROTACION_KMZ = 46.75373086881531  # rotación del plano en Google Earth: se deshace para dibujarlo como el plano en papel
-NARANJA = colors.HexColor("#F5B547")
+NARANJA = colors.HexColor("#E9B949")
+FONDO = colors.HexColor("#F6F5F1")
+BORDE = colors.HexColor("#8C96A8")
 TINTA = colors.HexColor("#1F2A44")
 
 
@@ -64,12 +66,14 @@ def dibujo(lotes: list[str], cultivo: str, ancho: float, alto: float, planos: di
     d = Drawing(ancho, alto)
     for n, v in proy.items():
         pts = [c for x, y in v for c in pt(x, y)]
-        d.add(Polygon(pts, fillColor=NARANJA if n in marcados else colors.white, strokeColor=TINTA, strokeWidth=0.8))
+        d.add(Polygon(pts, fillColor=NARANJA if n in marcados else FONDO, strokeColor=TINTA if n in marcados else BORDE,
+                      strokeWidth=0.9 if n in marcados else 0.5))
     for n, v in proy.items():
         cx = sum(pt(x, y)[0] for x, y in v) / len(v)
         cy = sum(pt(x, y)[1] for x, y in v) / len(v)
         nombre = " y ".join(marcados[n]) if n in marcados else n
-        d.add(String(cx, cy, nombre, fontName="Helvetica-Bold", fontSize=11, fillColor=TINTA, textAnchor="middle"))
+        d.add(String(cx, cy, nombre, fontName="Helvetica-Bold" if n in marcados else "Helvetica",
+                     fontSize=10 if n in marcados else 7.5, fillColor=TINTA if n in marcados else BORDE, textAnchor="middle"))
         if n in marcados:
-            d.add(String(cx, cy - 10, cultivo, fontName="Helvetica", fontSize=7.5, fillColor=TINTA, textAnchor="middle"))
+            d.add(String(cx, cy - 9, cultivo, fontName="Helvetica", fontSize=6.5, fillColor=TINTA, textAnchor="middle"))
     return d
