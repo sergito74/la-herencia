@@ -74,14 +74,13 @@ export function FacturasAPagar({ idContacto, crearOrden }: { idContacto: number 
                 {f.suspendida && <span className="block text-[11px] text-status-warning">Factura suspendida</span>}
                 {f.estado === 'debito' && <span className="block text-[11px] text-ink-secondary">Lo debita el banco</span>}
                 {f.estado === 'sueldo' && <span className="block text-[11px] text-ink-secondary">Sueldo</span>}
-                {f.origen === 'Portal' && <span className="block text-[11px] text-ink-secondary">Según el portal del proveedor</span>}
                 {!!f.enCamino && <span className="block text-[11px] text-ink-secondary">Ya se le pagaron {formatMoneda(f.enCamino)} que esperan el resumen del banco</span>}
-                {(f.origen ?? 'Compras') !== 'Compras' && f.origen !== 'Portal' && <span className="block text-[11px] text-ink-secondary">{f.origen === 'Remuneraciones' ? 'Sueldo' : f.origen === 'Impuestos' ? 'Impuesto o tasa' : f.origen}</span>}</td>
+                {(f.origen ?? 'Compras') !== 'Compras' && <span className="block text-[11px] text-ink-secondary">{f.origen === 'Remuneraciones' ? 'Sueldo' : f.origen === 'Impuestos' ? 'Impuesto o tasa' : f.origen}</span>}</td>
               <td className="p-1 align-top break-words whitespace-normal">{(f.origen ?? 'Compras') === 'Compras' ? <a className="underline" href={`/compras/${f.idCompra}/editar`}>{f.numero || 'Sin número'}</a> : f.numero}</td>
               <td className="p-1 align-top">{formatFecha(f.fecha)}</td>
-              <td className="p-1 align-top text-right whitespace-nowrap">{f.saldoUsd ? formatMoneda(f.saldoUsd, 'Dolares') : formatMoneda(f.saldo)}</td>
+              <td className="p-1 align-top text-right whitespace-nowrap">{f.saldoUsd ? <>{formatMoneda(f.saldoUsd, 'Dolares')}<span className="block text-[11px] text-ink-secondary">{formatMoneda(f.saldo)} al dólar BNA de hoy</span></> : formatMoneda(f.saldo)}</td>
               <td className="p-1 align-top text-right whitespace-nowrap">{f.reservado ? formatMoneda(f.reservado) : '—'}</td>
-              <td className="p-1 align-top text-right whitespace-nowrap">{f.saldoUsd ? formatMoneda(f.saldoUsd, 'Dolares') : (f.origen ?? 'Compras') === 'Compras' ? formatMoneda(f.disponible) : formatMoneda(f.saldo)}</td>
+              <td className="p-1 align-top text-right whitespace-nowrap">{f.saldoUsd ? <>{formatMoneda(f.saldoUsd, 'Dolares')}<span className="block text-[11px] text-ink-secondary">{formatMoneda((f.origen ?? 'Compras') === 'Compras' ? f.disponible : f.saldo)}</span></> : (f.origen ?? 'Compras') === 'Compras' ? formatMoneda(f.disponible) : formatMoneda(f.saldo)}</td>
             </tr>;
           })}
         </tbody>
@@ -100,6 +99,6 @@ export function FacturasAPagar({ idContacto, crearOrden }: { idContacto: number 
       </tbody></table>
       <p className="p-3 text-xs text-ink-secondary">Salen de los comprobantes guardados en la carpeta Cuentas a pagar. Ya están descontados de lo que se debe; se confirman solos al subir el resumen del banco.</p>
     </section>}
-    <p className="text-xs text-ink-secondary">Importes en pesos (las facturas en dólares al tipo de cambio de la factura). Proveedores con portal (Sancor, Cooperativa, Jáuregui, Bayá Casal, Cargill): lo que el portal muestra impago. El resto: lo que debe la cuenta, menos los pagos que esperan el banco, son sus documentos más nuevos (lo pagado cubre primero lo más viejo); se pagan con tarjeta las de proveedores que se pagan así; el vencimiento es el de la condición de pago (A plazo: su fecha de vencimiento; Contado: la fecha de la factura).</p>
+    <p className="text-xs text-ink-secondary">Solo documentos impagos: lo que debe la cuenta, menos los pagos que esperan el banco, son sus documentos más nuevos (lo pagado cubre primero lo más viejo). Las cuentas en dólares se calculan en dólares y muestran también su equivalente en pesos al dólar BNA de hoy, que es como se pagan. Los remitos sin factura no se listan. Se pagan con tarjeta las de proveedores que se pagan así; el vencimiento es el de la condición de pago (A plazo: su fecha de vencimiento; Contado: la fecha de la factura).</p>
   </section>;
 }

@@ -1,5 +1,5 @@
-"""Facturas a pagar (04-05/11/2026): con portal manda el portal; sin portal, lo que debe la cuenta son sus documentos
-más nuevos; los pagos hechos que esperan el banco se descuentan; cuentas en cero, bancos y restos < $300 fuera."""
+"""Facturas a pagar (04-05/11/2026; 10/12/2026 sin portales): lo que debe la cuenta son sus documentos más nuevos
+(en dólares si la cuenta se lleva en dólares); los pagos hechos que esperan el banco se descuentan; cuentas en cero, bancos y restos < $300 fuera."""
 
 from __future__ import annotations
 
@@ -30,8 +30,7 @@ def test_listado(monkeypatch):
         {"idContacto": 3, "razonSocial": "Banco Galicia", "saldoParcial": -10_000.0},
         {"idContacto": 4, "razonSocial": "Pagado en camino", "saldoParcial": -5000.0},
         {"idContacto": 5, "razonSocial": "Resto", "saldoParcial": -1.22}])
-    monkeypatch.setattr(repo, "_portal_pendientes", lambda: {258: [
-        {"numero": "ND 1", "fecha": date(2026, 6, 10), "importe": Decimal("570.54"), "moneda": "Pesos"}]})
+    monkeypatch.setattr(repo, "_docs_usd", lambda c, *a: None)
     monkeypatch.setattr(comprobantes_emitidos, "sincronizar", lambda: None)
     monkeypatch.setattr(repo, "_adelantos_canje", lambda: [])
     monkeypatch.setattr(comprobantes_emitidos, "esperando_banco", lambda: {4: [{"importe": Decimal(5000)}]})
@@ -40,23 +39,31 @@ def test_listado(monkeypatch):
     monkeypatch.setattr(repo, "facturas", lambda c, *a, **k: [])
     monkeypatch.setattr(repo, "medio_habitual", lambda c: "galicia")
     filas = repo._pendientes()
-    assert [f["numero"] for f in filas if f["idContacto"] == 258] == ["ND 1"]  # manda el portal
+    assert [f["idCompra"] for f in filas if f["idContacto"] == 258] == [99]  # ya no manda el portal: la cuenta
     sin = sorted((f for f in filas if f["idContacto"] == 1), key=lambda f: f["fecha"])
     # debe 1000: la de octubre entera (700) y 300 de la de septiembre; la de 2017 está pagada
     assert [(f["idCompra"], f["saldo"]) for f in sin] == [(11, Decimal(300)), (12, Decimal(700))]
     assert not [f for f in filas if f["idContacto"] in (2, 3, 4, 5)]
 
 
-def test_portal_descuenta_pago_en_camino(monkeypatch):
-    monkeypatch.setattr(cuentas, "get_saldos_todos", lambda: [{"idContacto": 48, "razonSocial": "JyM", "saldoParcial": -300.0}])
-    monkeypatch.setattr(repo, "_portal_pendientes", lambda: {48: [
-        {"numero": "FT 1", "fecha": date(2026, 10, 1), "importe": Decimal(100), "moneda": "Pesos"},
-        {"numero": "FT 2", "fecha": date(2026, 10, 20), "importe": Decimal(200), "moneda": "Pesos"}]})
-    monkeypatch.setattr(comprobantes_emitidos, "sincronizar", lambda: None)
+def test_cuenta_en_dolares(monkeypatch):
+    """Sergio 10/12: en dólares lo impago va en us$ y su equivalente en pesos al BNA de hoy; los remitos sin factura
+    ('PENDIENTE …') cuentan para el saldo pero no se listan."""
+    from src.features.auditoria_cuentas import bimonetaria
+
+    def fila(id_, fecha, usd, numero):
+        return {"fecha": fecha, "documento": "Factura", "numeroDocumento": numero, "origenTipo": "Compras", "idOrigen": id_,
+                "moneda": "Dolares", "deudaOriginal": usd, "deudaPesos": usd * 1000, "tipoDeCambio": 1000.0}
+
+    monkeypatch.setattr(bimonetaria, "cargar_cuenta", lambda c, *a, **k: {
+        "tieneDolares": True, "gobierna": "Dolares", "saldoDolares": -150.0,
+        "filas": [fila(1, date(2026, 1, 1), 100.0, "0001-1"), fila(2, date(2026, 5, 1), 100.0, "0001-2"),
+                  fila(3, date(2026, 9, 1), 50.0, "PENDIENTE 9")]})
     monkeypatch.setattr(repo, "_adelantos_canje", lambda: [])
-    monkeypatch.setattr(comprobantes_emitidos, "esperando_banco", lambda: {48: [{"importe": Decimal("100.01")}]})
-    filas = repo._pendientes()
-    assert [(f["numero"], f["saldo"]) for f in filas] == [("FT 2", Decimal("199.99"))]
+    monkeypatch.setattr(repo, "_tc_hoy", lambda: Decimal(1500))
+    monkeypatch.setattr(repo, "facturas", lambda c, *a, **k: [])
+    docs = repo._docs_usd(7)
+    assert [(d["idCompra"], d["saldoUsd"], d["saldo"]) for d in docs] == [(2, Decimal("100.00"), Decimal("150000.00"))]
 
 
 def test_lee_comprobante_galicia(monkeypatch, tmp_path):

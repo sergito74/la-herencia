@@ -175,44 +175,6 @@ def medio_habitual(id_contacto) -> str | None:
     return medio if n * 10 >= sum(medios.values()) * 6 else None  # 60% o más: es su medio habitual
 
 
-def _portal_pendientes() -> dict[int, list[dict]]:
-    """Lo impago según el portal de cada proveedor (última foto de la bóveda, Portales_EstadoCuenta). 04/11/2026: el
-    listado sale de lo que dice el proveedor, nunca de criterios propios (Cargill: vencidas pagadas con granos)."""
-    fotos = {(r['IdPortal'], r['Moneda']): r for r in fetch_all(
-        "SELECT IdFoto, IdPortal, IdContacto, Moneda, FechaCorte, SaldoPortal FROM dbo.Portales_EstadoCuenta "
-        "WHERE IdFoto IN (SELECT MAX(IdFoto) FROM dbo.Portales_EstadoCuenta GROUP BY IdPortal, Moneda)")}
-
-    def movs(k):
-        return fetch_all("SELECT Fecha, Comprobante, Detalle, Debe, Haber, Saldo FROM dbo.Portales_EstadoCuentaMovimientos "
-                         "WHERE IdFoto=? ORDER BY IdMovimiento", (fotos[k]['IdFoto'],)) if k in fotos else []
-
-    def fila(numero, fecha, detalle, importe, moneda='Pesos'):
-        f = fecha if isinstance(fecha, date) else (date.fromisoformat(str(fecha)[:10]) if fecha else None)
-        return {'numero': f"{numero or ''} {detalle or ''}".strip()[:120], 'fecha': f, 'importe': dinero(importe or 0),
-                'moneda': moneda}
-
-    res: dict[int, list[dict]] = defaultdict(list)
-    for k in ((10, 'ARS'), (16, 'ARS')):  # Sancor: recibos pendientes
-        for m in movs(k):
-            res[171].append(fila(m['Comprobante'], m['Fecha'], m['Detalle'], m['Haber']))
-    for m in movs((22, 'ARS')):  # Cooperativa Eléctrica: impagas menos dinero a favor
-        res[23].append(fila(m['Comprobante'], m['Fecha'], m['Detalle'], (m['Haber'] or 0) - (m['Debe'] or 0)))
-    ms = movs((12, 'ARS'))  # Jáuregui y Morales: lo posterior al último saldo en cero del libro
-    ceros = [j for j, m in enumerate(ms) if m['Saldo'] is not None and abs(m['Saldo']) < 1]
-    for m in ms[(ceros[-1] + 1) if ceros else 0:]:
-        res[48].append(fila(m['Comprobante'], m['Fecha'], m['Detalle'], (m['Haber'] or 0) - (m['Debe'] or 0)))
-    if (5, 'USD') in fotos and fotos[(5, 'USD')]['SaldoPortal']:  # Bayá Casal: saldo del libro en US$
-        ms = movs((5, 'USD'))
-        res[226].append(fila(ms[-1]['Comprobante'] if ms else None, ms[-1]['Fecha'] if ms else None,
-                             'saldo del portal en US$', fotos[(5, 'USD')]['SaldoPortal'], 'Dolares'))
-    if (5, 'ARS') in fotos and abs(fotos[(5, 'ARS')]['SaldoPortal'] or 0) >= 1:
-        res[226].append(fila(None, fotos[(5, 'ARS')]['FechaCorte'], 'saldo del portal en $', fotos[(5, 'ARS')]['SaldoPortal']))
-    for m in movs((6, 'ARS')):  # Cargill: notas de débito sin cancelar (el resto del libro son anticipos)
-        if 'NOTA DE DEBITO' in (m['Detalle'] or '') and str(m['Fecha'] or '') >= '2026-06-10':
-            res[258].append(fila(m['Comprobante'], m['Fecha'], m['Detalle'], m['Debe']))
-    return res
-
-
 # Sergio 27/10: el umbral de $300 solo relativiza cuentas cuyo saldo total es menor a $300 (restos de redondeo).
 UMBRAL_CUENTA = Decimal(300)
 _ORIGENES_A_PAGAR = {'Compras', 'Impuestos', 'Remuneraciones', 'Alquileres', 'Pastaje'}
@@ -229,11 +191,66 @@ def _cubrir(docs, monto):
     return out
 
 
+def _tc_hoy() -> Decimal | None:
+    """Dólar BNA vendedor divisa más reciente: estima en pesos lo que se debe en dólares (se paga en pesos)."""
+    f = fetch_one("SELECT TOP 1 Vend_Divisa AS v FROM dbo.[Dolar BNA] WHERE Vend_Divisa IS NOT NULL ORDER BY Fecha DESC")
+    return Decimal(str(f['v'])) if f else None
+
+
+def _docs_usd(idc, excluir_op=None):
+    """Cuentas que se llevan en dólares (Sergio 10/12/2026): lo impago se calcula en dólares (regla usd-tc-comprobante)
+    y se cubre con los documentos más nuevos; cada uno muestra lo impago en us$ y su equivalente en pesos al BNA de hoy.
+    Las compras 'PENDIENTE …' (remitos sin factura) cuentan para el saldo pero no se listan: no son documentos a pagar.
+    Devuelve None si la cuenta no se lleva en dólares."""
+    from src.features.auditoria_cuentas import bimonetaria
+
+    try:
+        cta = bimonetaria.cargar_cuenta(idc)
+    except Exception:
+        return None
+    if not cta.get('tieneDolares') or cta.get('gobierna') not in ('Dolares', 'Mixta'):
+        return None
+    deuda = Decimal(str(-(cta.get('saldoDolares') or 0)))
+    # el adelanto que se cancela con granos se lista aparte (en dólares): no lo cubren las facturas
+    deuda -= sum((_usd_adelanto(a) or Decimal(0) for a in _adelantos_canje() if a['idContacto'] == idc), Decimal(0))
+    if deuda < 1:
+        return []
+    tc = _tc_hoy()
+    abiertas = {f['idCompra']: f for f in facturas(idc, excluir_op, incluir_saldadas=True, incluir_suspendidas=True)}
+    docs = []
+    for m in sorted((m for m in cta['filas'] if (m['deudaOriginal'] or 0) > 0), key=lambda m: m['fecha'], reverse=True):
+        if deuda < Decimal('0.01'):
+            break
+        if m['moneda'] == 'Dolares':
+            total = Decimal(str(m['deudaOriginal']))
+        elif m.get('tipoDeCambio') and m['tipoDeCambio'] > 1:
+            total = Decimal(str(m['deudaPesos'])) / Decimal(str(m['tipoDeCambio']))
+        else:
+            continue
+        parte = min(total, deuda)
+        deuda -= parte
+        compra = m['origenTipo'] == 'Compras'
+        numero = (m.get('numeroDocumento') or m.get('documento') or '')
+        if not compra or m['origenTipo'] not in _ORIGENES_A_PAGAR or numero.upper().startswith('PENDIENTE'):
+            continue
+        f = abiertas.get(m['idOrigen']) or {}
+        pesos = dinero(parte * tc) if tc else dinero(Decimal(str(m['deudaPesos'])) * parte / total)
+        docs.append({**f, 'numero': f.get('numero') or numero, 'fecha': m['fecha'], 'moneda': 'Dolares',
+                     'total': dinero(Decimal(str(m['deudaPesos']))), 'totalUsd': dinero(total), 'saldoUsd': dinero(parte),
+                     'saldo': pesos, 'tcEstimado': tc, 'idCompra': m['idOrigen'], 'origen': 'Compras',
+                     'reservado': f.get('reservado', Decimal(0)),
+                     'disponible': max(Decimal(0), pesos - f.get('reservado', Decimal(0)))})
+    return docs
+
+
 def _docs_a_pagar(idc, deuda, excluir_op=None):
     """Documentos que forman lo que se le debe a un proveedor sin portal: los más nuevos hasta completar `deuda`
     (saldo de la cuenta menos pagos en camino). Lo pagado cubre lo más viejo (Sergio 05/11/2026)."""
     from src.features.cuentas_corrientes import repository as cuentas
 
+    usd = _docs_usd(idc, excluir_op)
+    if usd is not None:
+        return usd
     if deuda < UMBRAL_CUENTA:
         return []
     movs, _ = cuentas.get_movimientos(idc, None, None, 1, 100000)
@@ -262,8 +279,6 @@ def facturas_a_pagar(id_contacto, excluir_op=None):
     from src.features.cuentas_corrientes import repository as cuentas
     from src.features.ordenes_pago import comprobantes_emitidos
 
-    if id_contacto in _portal_pendientes():
-        return facturas(id_contacto, excluir_op)
     s = next((x for x in cuentas.get_saldos_todos() if x['idContacto'] == id_contacto), None)
     if not s:
         return []
@@ -287,7 +302,6 @@ def _pendientes():
     from src.features.ordenes_pago import comprobantes_emitidos
 
     hoy = date.today()
-    portal = _portal_pendientes()
     try:
         comprobantes_emitidos.sincronizar()
     except Exception:  # sin la carpeta (otra PC) el listado igual sale, sin pagos en camino nuevos
@@ -310,17 +324,6 @@ def _pendientes():
     for s in cuentas.get_saldos_todos():
         idc = s['idContacto']
         pagado = sum((c['importe'] for c in en_camino.get(idc, [])), Decimal(0))
-        if idc in portal:
-            pesos = sorted([p for p in portal[idc] if p['moneda'] != 'Dolares' and p['importe'] > 0],
-                           key=lambda p: p['fecha'] or date.min)
-            filas = _cubrir([{**p, 'saldo': p['importe']} for p in pesos], pagado)
-            filas += [{**p, 'saldo': p['importe']} for p in portal[idc] if p['moneda'] == 'Dolares' and p['importe'] > 0]
-            for p in filas:
-                usd = p['moneda'] == 'Dolares'
-                agregar({'numero': p['numero'], 'fecha': p['fecha'], 'moneda': p['moneda'], 'total': p['importe'],
-                         'saldo': Decimal(0) if usd else p['saldo'], 'saldoUsd': p['importe'] if usd else None,
-                         'disponible': Decimal(0), 'origen': 'Portal'}, s, 'a pagar', None)
-            continue
         if (s.get('razonSocial') or '').lower().startswith('banco '):
             continue
         docs = _docs_a_pagar(idc, dinero(-(s.get('saldoParcial') or 0)) - pagado)
@@ -335,11 +338,26 @@ def _pendientes():
         if nombres is None:
             nombres = {x['idContacto']: x for x in cuentas.get_saldos_todos()}
         s = nombres.get(a['idContacto']) or {'idContacto': a['idContacto'], 'razonSocial': None, 'saldoParcial': 0}
-        agregar({'numero': 'Adelanto financiero', 'fecha': a['fecha'], 'fechaVto': a['vence'], 'moneda': 'Pesos',
-                 'total': a['importe'], 'saldo': a['importe'], 'disponible': a['importe'], 'origen': 'Adelanto',
+        usd = _usd_adelanto(a)
+        agregar({'numero': 'Adelanto financiero', 'fecha': a['fecha'], 'fechaVto': a['vence'],
+                 'moneda': 'Dolares' if usd else 'Pesos', 'saldoUsd': usd, 'totalUsd': usd,
+                 'total': a['importe'], 'saldo': dinero(usd * _tc_hoy()) if usd and _tc_hoy() else a['importe'],
+                 'disponible': Decimal(0), 'origen': 'Adelanto',
                  'canjeGrano': a['granos'], 'contratoCanje': a['contratos'], 'campaniaCanje': None}, s, 'canje', None)
     return sorted(resultado, key=lambda f: (f['vencimiento'] or date.max, f['proveedor'] or ''))
 
+
+def _usd_adelanto(a):
+    """Un adelanto de proveedor con cuenta en dólares se debe en dólares: lo que la cuenta debe en us$, hasta el adelanto."""
+    from src.features.auditoria_cuentas import bimonetaria
+
+    try:
+        cta = bimonetaria.cargar_cuenta(a['idContacto'])
+    except Exception:
+        return None
+    if cta.get('gobierna') != 'Dolares' or (cta.get('saldoDolares') or 0) >= 0:
+        return None
+    return dinero(Decimal(str(-cta['saldoDolares'])))
 
 def _adelantos_canje():
     """Adelantos (crédito del banco del proveedor) vinculados a contratos de canje, con los granos que los cancelan."""
