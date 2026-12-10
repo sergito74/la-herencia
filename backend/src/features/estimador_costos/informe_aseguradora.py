@@ -99,15 +99,10 @@ def generar(foto: dict) -> bytes:
         c.setFont("Helvetica", 7.5)
         c.setFillColor(GRIS)
         c.drawRightString(W - M, H - 12 * mm, f"Solicitud de cotización · {emitido}")
-        c.setStrokeColor(LINEA)
-        c.setLineWidth(0.5)
-        c.line(M, 12 * mm, W - M, 12 * mm)
-        c.setFont("Helvetica", 7)
-        c.drawString(M, 8 * mm, f"{EMPRESA}  ·  CUIT {CUIT}  ·  {UBICACION}")
         c.restoreState()
 
     doc = BaseDocTemplate(buf, pagesize=(W, H), title=a["titulo"], author=EMPRESA)
-    doc.addPageTemplates([PageTemplate(frames=[Frame(M, 15 * mm, W - 2 * M, H - 32 * mm, 0, 0, 0, 0)], onPage=marco)])
+    doc.addPageTemplates([PageTemplate(frames=[Frame(M, 8 * mm, W - 2 * M, H - 25 * mm, 0, 0, 0, 0)], onPage=marco)])
 
     tit = ParagraphStyle("t", fontName="Helvetica-Bold", fontSize=19, leading=23, textColor=NAVY)
     sub = ParagraphStyle("s", fontName="Helvetica", fontSize=9.5, leading=12, textColor=GRIS)
@@ -125,7 +120,18 @@ def generar(foto: dict) -> bytes:
         ("TOPPADDING", (0, 0), (-1, -1), 6), ("BOTTOMPADDING", (0, 0), (-1, -1), 7),
         ("BACKGROUND", (0, 3), (-1, 3), SUAVE), ("LINEBEFORE", (0, 0), (0, -1), 2, VERDE),
     ]))
-    mapa = plano.dibujo([l["lote"] for l in a["lotes"]], a["cultivo"], 190 * mm, 92 * mm)
+    # Datos del asegurado en el encabezado (Sergio 10/12/2026: son parte del pedido de cotización).
+    campos = [("ASEGURADO", EMPRESA), ("CUIT", CUIT), ("ESTABLECIMIENTO", "La Herencia"),
+              ("UBICACIÓN", "Partido de Bolívar, Buenos Aires"), ("COORDENADAS", "36° 5' 53,52\" S · 60° 50' 15,60\" O")]
+    dato = ParagraphStyle("d", fontName="Helvetica-Bold", fontSize=10, leading=12.5, textColor=NAVY)
+    asegurado = Table([[[Paragraph(e, etq), Paragraph(v, dato)] for e, v in campos]],
+                      colWidths=[62 * mm, 40 * mm, 42 * mm, 60 * mm, 61 * mm])
+    asegurado.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, -1), SUAVE), ("LINEBEFORE", (1, 0), (-1, -1), 0.5, LINEA),
+        ("LINEABOVE", (0, 0), (-1, 0), 1.2, VERDE), ("TOPPADDING", (0, 0), (-1, -1), 6),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 7), ("LEFTPADDING", (0, 0), (-1, -1), 9), ("VALIGN", (0, 0), (-1, -1), "TOP"),
+    ]))
+    mapa = plano.dibujo([l["lote"] for l in a["lotes"]], a["cultivo"], 185 * mm, 80 * mm)
     arriba = Table([[mapa if mapa is not None else "", tarjetas]], colWidths=[200 * mm, 65 * mm])
     arriba.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "MIDDLE"), ("LEFTPADDING", (0, 0), (-1, -1), 0),
                                 ("RIGHTPADDING", (0, 0), (-1, -1), 0)]))
@@ -149,6 +155,6 @@ def generar(foto: dict) -> bytes:
     t.setStyle(TableStyle(estilo))
 
     doc.build([Paragraph(f"{a['cultivo']} · Campaña {foto['campania']}", tit),
-               Paragraph("Lotes a asegurar · Seguro agrícola de costos de implantación", sub), Spacer(1, 4 * mm),
-               arriba, Spacer(1, 4 * mm), Paragraph("DETALLE POR LOTE", h2), Spacer(1, 1.5 * mm), t])
+               Paragraph("Lotes a asegurar · Seguro agrícola de costos de implantación", sub), Spacer(1, 3 * mm),
+               asegurado, Spacer(1, 3 * mm), arriba, Spacer(1, 4 * mm), Paragraph("DETALLE POR LOTE", h2), Spacer(1, 1.5 * mm), t])
     return buf.getvalue()
