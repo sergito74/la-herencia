@@ -201,11 +201,9 @@ def _evaluar_renglon(
     # Peso del ajuste sobre lo usado en el período: más de UMBRAL_REVISAR sugiere una
     # orden sin cargar o un error de recuento más que imprecisión de las aplicaciones.
     porcentaje = round(sum(o["ajuste"] for o in ordenes) / usado * 100, 1) if usado > TOLERANCIA else None
-    costo, origen_costo = info.get("costoPromedio"), "promedio"
-    if not costo and sin_imputar > TOLERANCIA:
-        costo, origen_costo = _ultimo_costo(pid, fecha), "ultimaCompra"
-    if not costo:
-        origen_costo = None
+    # FIFO: lo que sobra físicamente es lo último que entró; el sobrante sin órdenes toma el costo de la última compra.
+    costo = _ultimo_costo(pid, fecha) if sin_imputar > TOLERANCIA else None
+    origen_costo = "ultimaCompra" if costo else None
     return {
         "fila": fila,
         "idProducto": pid,
