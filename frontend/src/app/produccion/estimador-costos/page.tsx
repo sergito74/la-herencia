@@ -10,7 +10,7 @@ import {
   borrarFoto, fetchCampanias, fetchCultivos, fetchFotos, fetchInforme, guardarFoto, urlAseguradora, urlInforme,
 } from "@/services/estimadorCostosApi";
 
-const hoy = () => new Date().toISOString().slice(0, 10);
+const hoy = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
 
 /** Estimador de costo de implantación (054): foto a una fecha de lo hecho, lo hecho sin valuar y lo pendiente. */
 export default function EstimadorCostosPage() {
