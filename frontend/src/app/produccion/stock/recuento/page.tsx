@@ -535,11 +535,11 @@ export default function RecuentoInsumosMovilPage() {
 
             <div>
               <span className="block text-xs font-medium uppercase tracking-wide text-ink-muted">Tipo</span>
-              <div className="mt-1.5 flex flex-wrap gap-1.5">
+              <div className="-mx-1 mt-1.5 flex gap-1.5 overflow-x-auto px-1 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
                 <button
                   type="button"
                   onClick={() => setTipoFiltro("")}
-                  className={`min-h-[36px] rounded-full border px-3 py-1 text-xs font-medium ${
+                  className={`min-h-[36px] shrink-0 whitespace-nowrap rounded-full border px-3 py-1 text-xs font-medium ${
                     tipoFiltro === ""
                       ? "border-finance bg-finance-light text-finance"
                       : "border-border bg-surface text-ink-secondary"
@@ -551,7 +551,7 @@ export default function RecuentoInsumosMovilPage() {
                   <button
                     type="button"
                     onClick={() => setTipoFiltro(FILTRO_AGRO)}
-                    className={`min-h-[36px] rounded-full border px-3 py-1 text-xs font-medium ${
+                    className={`min-h-[36px] shrink-0 whitespace-nowrap rounded-full border px-3 py-1 text-xs font-medium ${
                       tipoFiltro === FILTRO_AGRO
                         ? "border-finance bg-finance-light text-finance"
                         : "border-border bg-surface text-ink-secondary"
@@ -565,7 +565,7 @@ export default function RecuentoInsumosMovilPage() {
                     key={t}
                     type="button"
                     onClick={() => setTipoFiltro(t)}
-                    className={`min-h-[36px] rounded-full border px-3 py-1 text-xs font-medium ${
+                    className={`min-h-[36px] shrink-0 whitespace-nowrap rounded-full border px-3 py-1 text-xs font-medium ${
                       tipoFiltro === t
                         ? "border-finance bg-finance-light text-finance"
                         : "border-border bg-surface text-ink-secondary"
@@ -578,7 +578,7 @@ export default function RecuentoInsumosMovilPage() {
                   <button
                     type="button"
                     onClick={() => setTipoFiltro(FILTRO_CONTADOS)}
-                    className={`min-h-[36px] rounded-full border px-3 py-1 text-xs font-medium ${
+                    className={`min-h-[36px] shrink-0 whitespace-nowrap rounded-full border px-3 py-1 text-xs font-medium ${
                       tipoFiltro === FILTRO_CONTADOS
                         ? "border-finance bg-finance-light text-finance"
                         : "border-border bg-surface text-ink-secondary"
@@ -590,12 +590,12 @@ export default function RecuentoInsumosMovilPage() {
               </div>
             </div>
 
-            <label className="flex min-h-[36px] items-center gap-2 text-xs text-ink-secondary">
+            <label className="flex min-h-[44px] items-center gap-3 text-sm text-ink-secondary">
               <input
                 type="checkbox"
                 checked={incluirSinStock}
                 onChange={(e) => setIncluirSinStock(e.target.checked)}
-                className="h-4 w-4 shrink-0"
+                className="h-5 w-5 shrink-0"
               />
               Incluir productos sin existencia actual
             </label>
@@ -653,7 +653,7 @@ export default function RecuentoInsumosMovilPage() {
                           <button
                             type="button"
                             onClick={() => asignarCantidad(p.idProducto, Math.max(0, Math.round(p.existencia * 100) / 100))}
-                            className="shrink-0 rounded-md border border-border px-2 py-1 text-xs text-ink-secondary hover:bg-surface-sunken"
+                            className="min-h-[40px] shrink-0 rounded-md border border-border px-3 text-sm text-ink-secondary hover:bg-surface-sunken"
                           >
                             Igual
                           </button>

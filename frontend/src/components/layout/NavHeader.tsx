@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { usePathname, useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { useAuth } from "@/components/auth/AuthContext";
 import { apiGet } from "@/services/apiClient";
@@ -357,6 +357,11 @@ export function NavHeader() {
   const nuevos = useResumenNuevos(pathname !== "/login" && esCompleto);
   const revisar = useRevisarImputacion(pathname !== "/login" && esCompleto);
 
+  // Celular (< 640 px): el menú se pliega detrás de un botón y el encabezado no queda fijo, para dejar la pantalla
+  // a la tarea (recuento desde el campo, 10/12/2026). En escritorio no cambia nada.
+  const [menuAbierto, setMenuAbierto] = useState(false);
+  useEffect(() => setMenuAbierto(false), [pathname]);
+
   if (pathname === "/login" || pathname.startsWith("/informes/")) return null;
 
   async function handleLogout() {
@@ -371,7 +376,7 @@ export function NavHeader() {
       : NAV_ITEMS.filter((item) => !item.soloAdmin || rol === "Administrador");
 
   return (
-    <header className="sticky top-0 z-40 border-b border-border bg-surface shadow-sm print:hidden">
+    <header className="z-40 sm:sticky sm:top-0 border-b border-border bg-surface shadow-sm print:hidden">
       {/* Una sola franja en escritorio (pedido 2026-09-17); en pantallas angostas (celular 360 px, 052 T084/T085)
           envuelve sin generar scroll horizontal. */}
       <div className="flex w-full flex-wrap items-center justify-between gap-2 px-3 py-2 sm:px-6 lg:flex-nowrap lg:gap-3">
@@ -386,7 +391,15 @@ export function NavHeader() {
             La Herencia
           </Link>
           {/* 18/11/2026: sin el selector "próximamente" (solo en pantallas muy anchas) y con menos relleno, la navegación no pisa el bloque derecho (Bóveda quedaba debajo del selector). */}
-          <nav className="flex min-w-0 flex-wrap items-center gap-0.5 lg:flex-nowrap">
+          <button
+            type="button"
+            onClick={() => setMenuAbierto((v) => !v)}
+            aria-expanded={menuAbierto}
+            className="min-h-[40px] rounded-md border border-border px-3 text-sm text-ink-secondary sm:hidden"
+          >
+            {menuAbierto ? "Cerrar menú" : "Menú"}
+          </button>
+          <nav className={`${menuAbierto ? "flex w-full" : "hidden"} min-w-0 flex-wrap items-center gap-0.5 sm:flex sm:w-auto lg:flex-nowrap`}>
             {itemsVisibles.map((item) => {
               if (item.disabled) {
                 return (
@@ -434,7 +447,7 @@ export function NavHeader() {
           </nav>
         </div>
 
-        <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+        <div className={`${menuAbierto ? "flex" : "hidden"} shrink-0 items-center gap-2 sm:flex sm:gap-3`}>
           {!esMenuReducido && (
             <button
               type="button"
