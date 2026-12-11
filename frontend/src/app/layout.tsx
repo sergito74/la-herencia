@@ -4,6 +4,7 @@ import { Inter } from "next/font/google";
 import { Providers } from "@/app/providers";
 import { DocumentosEnVentanaNueva } from "@/components/layout/DocumentosEnVentanaNueva";
 import { NavHeader } from "@/components/layout/NavHeader";
+import { GuardiaMovil } from "@/components/layout/GuardiaMovil";
 import { BusquedaGlobal } from "@/components/layout/BusquedaGlobal";
 import "./globals.css";
 
@@ -30,7 +31,7 @@ export default function RootLayout({
           <NavHeader />
           <BusquedaGlobal />
           <DocumentosEnVentanaNueva />
-          {children}
+          <GuardiaMovil>{children}</GuardiaMovil>
         </Providers>
       </body>
     </html>

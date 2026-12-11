@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { useAuth } from "@/components/auth/AuthContext";
+import { pantallasDelRol, useVersionMovil } from "@/lib/versionMovil";
 import { apiGet } from "@/services/apiClient";
 import { getResumenBoveda } from "@/services/bovedaApi";
 import { getResumen } from "@/services/descargaPeajesApi";
@@ -361,6 +362,7 @@ export function NavHeader() {
   // a la tarea (recuento desde el campo, 10/12/2026). En escritorio no cambia nada.
   const [menuAbierto, setMenuAbierto] = useState(false);
   useEffect(() => setMenuAbierto(false), [pathname]);
+  const version = useVersionMovil();
 
   if (pathname === "/login" || pathname.startsWith("/informes/")) return null;
 
@@ -369,7 +371,9 @@ export function NavHeader() {
     router.replace("/login");
   }
 
-  const itemsVisibles = esCampo
+  const itemsVisibles = version.movil
+    ? pantallasDelRol(rol).map((x): NavItem => ({ href: x.href, label: x.label, exact: x.exact, icon: x.href.startsWith("/produccion") ? ICONS.compras : ICONS.produccion }))
+    : esCampo
     ? NAV_CAMPO
     : esVeterinario
       ? NAV_VETERINARIO
@@ -402,7 +406,7 @@ export function NavHeader() {
               {menuAbierto ? <path d="M6 6l12 12M18 6L6 18" /> : <path d="M4 7h16M4 12h16M4 17h16" />}
             </svg>
           </button>
-          <nav className={`${menuAbierto ? "flex w-full" : "hidden"} min-w-0 flex-wrap items-center gap-0.5 sm:flex sm:w-auto lg:flex-nowrap`}>
+          <nav className={`${menuAbierto ? "flex w-full flex-col items-stretch" : "hidden"} min-w-0 gap-0.5 sm:flex sm:w-auto sm:flex-row sm:flex-wrap sm:items-center lg:flex-nowrap`}>
             {itemsVisibles.map((item) => {
               if (item.disabled) {
                 return (
@@ -471,6 +475,15 @@ export function NavHeader() {
               >
                 {usuario.nombre ?? usuario.usuario}
               </span>
+              {version.angosta && (
+                <button
+                  type="button"
+                  onClick={() => version.setCompleta(!version.completa)}
+                  className="rounded-md border border-border px-2.5 py-1 text-xs text-ink-secondary"
+                >
+                  {version.completa ? "Versión celular" : "Versión completa"}
+                </button>
+              )}
               <button
                 type="button"
                 onClick={handleLogout}
