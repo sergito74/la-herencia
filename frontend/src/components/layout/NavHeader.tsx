@@ -357,7 +357,7 @@ export function NavHeader() {
   const nuevos = useResumenNuevos(pathname !== "/login" && esCompleto);
   const revisar = useRevisarImputacion(pathname !== "/login" && esCompleto);
 
-  // Celular (< 640 px): el menú se pliega detrás de un botón y el encabezado no queda fijo, para dejar la pantalla
+  // Celular (< 640 px): el menú se pliega detrás de un botón (hamburguesa) y el encabezado queda fijo en una sola línea, para dejar la pantalla
   // a la tarea (recuento desde el campo, 10/12/2026). En escritorio no cambia nada.
   const [menuAbierto, setMenuAbierto] = useState(false);
   useEffect(() => setMenuAbierto(false), [pathname]);
@@ -376,11 +376,11 @@ export function NavHeader() {
       : NAV_ITEMS.filter((item) => !item.soloAdmin || rol === "Administrador");
 
   return (
-    <header className="z-40 sm:sticky sm:top-0 border-b border-border bg-surface shadow-sm print:hidden">
+    <header className="sticky top-0 z-40 border-b border-border bg-surface shadow-sm print:hidden">
       {/* Una sola franja en escritorio (pedido 2026-09-17); en pantallas angostas (celular 360 px, 052 T084/T085)
           envuelve sin generar scroll horizontal. */}
       <div className="flex w-full flex-wrap items-center justify-between gap-2 px-3 py-2 sm:px-6 lg:flex-nowrap lg:gap-3">
-        <div className="flex min-w-0 flex-wrap items-center gap-2 sm:gap-4 lg:flex-nowrap">
+        <div className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:w-auto sm:gap-4 lg:flex-nowrap">
           <Link
             href={esMenuReducido ? "/ganaderia/sanidad/aplicar" : "/"}
             className="flex shrink-0 items-center gap-2 font-semibold text-ink-primary"
@@ -395,9 +395,12 @@ export function NavHeader() {
             type="button"
             onClick={() => setMenuAbierto((v) => !v)}
             aria-expanded={menuAbierto}
-            className="min-h-[40px] rounded-md border border-border px-3 text-sm text-ink-secondary sm:hidden"
+            aria-label={menuAbierto ? "Cerrar menú" : "Abrir menú"}
+            className="ml-auto flex h-10 w-10 items-center justify-center rounded-md text-ink-secondary hover:bg-surface-sunken sm:hidden"
           >
-            {menuAbierto ? "Cerrar menú" : "Menú"}
+            <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden>
+              {menuAbierto ? <path d="M6 6l12 12M18 6L6 18" /> : <path d="M4 7h16M4 12h16M4 17h16" />}
+            </svg>
           </button>
           <nav className={`${menuAbierto ? "flex w-full" : "hidden"} min-w-0 flex-wrap items-center gap-0.5 sm:flex sm:w-auto lg:flex-nowrap`}>
             {itemsVisibles.map((item) => {
