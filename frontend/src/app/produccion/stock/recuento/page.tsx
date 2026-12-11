@@ -433,7 +433,13 @@ export default function RecuentoInsumosMovilPage() {
                     <p className="rounded-md bg-status-warning-bg px-2.5 py-1.5 text-xs text-ink-primary">
                       Sin órdenes en el período: {r.sinImputar > 0 ? "+" : ""}
                       {formatNumero(r.sinImputar, { max: 2 })}
-                      {u} queda sin imputar.
+                      {u} queda sin imputar
+                      {r.sinImputar > 0 && r.costoPromedio
+                        ? `, valuado a $ ${formatNumero(r.costoPromedio, { min: 2, max: 2 })}${u ? ` por ${u.trim()}` : ""}${r.origenCosto === "ultimaCompra" ? " (precio de la última compra)" : ""}`
+                        : r.sinImputar > 0
+                          ? ", sin precio: no hay compras anteriores"
+                          : ""}
+                      .
                     </p>
                   )}
 

@@ -383,6 +383,9 @@ export interface RenglonRecuento {
   desde: string | null;
   ordenes: { idOrdenInsumo: number; idOrdenTrabajo: number; fecha: string; cantidad: number; ajuste: number }[];
   sinImputar: number;
+  /** Costo por unidad base del sobrante sin órdenes; "ultimaCompra" si el producto no tenía precio promedio. */
+  costoPromedio?: number | null;
+  origenCosto?: "promedio" | "ultimaCompra" | null;
   usadoPeriodo: number;
   porcentajeAjuste: number | null;
   revisar: boolean;

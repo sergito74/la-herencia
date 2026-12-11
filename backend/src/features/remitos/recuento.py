@@ -167,6 +167,18 @@ def _normalizar_fecha(valor: date | datetime | str | None) -> date:
     raise ValueError("La fecha del recuento no es válida.")
 
 
+def _ultimo_costo(id_producto: int, fecha: date) -> float | None:
+    """Costo por unidad base de la última entrada valorizada (compra) hasta la fecha, para valuar un sobrante
+    de un producto sin existencia (sin precio promedio). Sobrantes previos no cuentan: no son compras."""
+    st = stock_datos.calcular_stock(id_producto).get(id_producto) or {}
+    ultimo = None
+    for c in st.get("capas", []):
+        f = c["fecha"].date() if isinstance(c["fecha"], datetime) else c["fecha"]
+        if f and f <= fecha and c.get("costoUnitario") and c.get("origen") != "sobrante":
+            ultimo = float(c["costoUnitario"])
+    return round(ultimo, 4) if ultimo else None
+
+
 def _evaluar_renglon(
     pid: int,
     contada: float,
@@ -189,6 +201,11 @@ def _evaluar_renglon(
     # Peso del ajuste sobre lo usado en el período: más de UMBRAL_REVISAR sugiere una
     # orden sin cargar o un error de recuento más que imprecisión de las aplicaciones.
     porcentaje = round(sum(o["ajuste"] for o in ordenes) / usado * 100, 1) if usado > TOLERANCIA else None
+    costo, origen_costo = info.get("costoPromedio"), "promedio"
+    if not costo and sin_imputar > TOLERANCIA:
+        costo, origen_costo = _ultimo_costo(pid, fecha), "ultimaCompra"
+    if not costo:
+        origen_costo = None
     return {
         "fila": fila,
         "idProducto": pid,
@@ -199,7 +216,8 @@ def _evaluar_renglon(
         "sistema": sistema,
         "diferencia": diferencia,
         "estado": estado,
-        "costoPromedio": info.get("costoPromedio"),
+        "costoPromedio": costo,
+        "origenCosto": origen_costo,
         "desde": desde.isoformat() if desde else None,
         "ordenes": ordenes,
         "sinImputar": sin_imputar,
