@@ -39,6 +39,7 @@ def test_costo_gasto_caja_incluido_una_vez_y_dolarizado_al_bna(monkeypatch):
     from src.features.resultado_cultivo import costos
 
     monkeypatch.setattr(costos, "costos_heredados", lambda *a: [])
+    monkeypatch.setattr(costos, "costos_notas_tc", lambda *a: [])
     monkeypatch.setattr(costos, "costo_ordenes_trabajo", lambda *a: [])
     monkeypatch.setattr(costos, "costos_alcance", lambda *a: [])
     monkeypatch.setattr(costos.mapeo, "idCultivo_a_destino", lambda *a: 6)

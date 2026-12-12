@@ -160,33 +160,58 @@ def test_reparto_neto_descuenta_retencion_de_la_ultima():
     assert [(p['idCompra'],p['importe']) for p in r.reparto_neto(orden_op())]==[(1,Decimal('70')),(2,Decimal('30'))]
 
 
-def conciliar(monkeypatch,movs):
+def conciliar(monkeypatch,movs,decision):
+    """056: conciliar_emitidas delega en la propagación, de a un medio."""
+    from src.features.integracion_pagos import eventos
     calls=[]
-    monkeypatch.setattr(r,'fetch_all',lambda *a:[{'id':2}])
-    monkeypatch.setattr(r,'obtener',lambda *a:orden_op())
-    monkeypatch.setattr(r,'_vinculos',lambda:[])
+    def fetch_all(sql,*a):
+        return [] if 'MediosMovimientos' in sql else [{'c':7,'f':__import__('datetime').date(2026,10,1)}]
+    monkeypatch.setattr(r,'fetch_all',fetch_all)
+    monkeypatch.setattr(r,'fetch_one',lambda *a:{'x':1})
     monkeypatch.setattr(r,'movimientos',lambda *a:movs)
-    monkeypatch.setattr(r.aplicaciones,'insertar_aplicaciones',lambda *a:calls.append(('aplicar',a)) or [30,31])
-    monkeypatch.setattr(r,'execute_write',lambda *a:calls.append(a))
-    monkeypatch.setattr(r,'auditar',lambda *a:calls.append(('auditar',a)))
+    def evento(o,m,u,simular=False):
+        calls.append((m,simular)); return decision(m)
+    monkeypatch.setattr(eventos,'al_conciliar_renglon',evento)
     return calls
 
 
-def mov(i,importe=100,disp=100,fecha=(2026,10,5)):
-    return dict(origenMovimiento='galicia',idMovimiento=i,importe=Decimal(str(importe)),disponible=Decimal(str(disp)),
+def mov(i,importe=100,disp=100,fecha=(2026,10,5),origen='galicia'):
+    return dict(origenMovimiento=origen,idMovimiento=i,importe=Decimal(str(importe)),disponible=Decimal(str(disp)),
                 fecha=__import__('datetime').date(*fecha))
 
 
 def test_op_pagada_por_debito_unico(monkeypatch):
-    calls=conciliar(monkeypatch,[mov(5),mov(6,importe=120,disp=120),mov(7,fecha=(2026,9,30))])
+    calls=conciliar(monkeypatch,[mov(5),mov(7,fecha=(2026,9,30)),mov(8,origen='efectivo')],
+                    lambda m:{'estado':'Aplicada','idOrdenPago':2,'motivo':None})
     assert r.conciliar_emitidas('test')=={'pagadas':[2],'ambiguas':[]}
-    aplicar=[c for c in calls if c[0]=='aplicar'][0][1]
-    assert aplicar[:2]==('galicia',5) and [a['importeAplicado'] for a in aplicar[2]]==[70.0,30.0]
-    assert any("Estado='Pagada'" in c[0] for c in calls if isinstance(c[0],str))
+    assert calls==[(5,True),(5,False)]   # simula, después aplica; el débito anterior a la orden y el efectivo no
 
 
-@pytest.mark.parametrize('movs,ambiguas',[([mov(5),mov(6)],[2]),([mov(5,disp=50)],[]),([],[])])
-def test_op_sin_debito_claro_no_cambia(monkeypatch,movs,ambiguas):
-    calls=conciliar(monkeypatch,movs)
-    assert r.conciliar_emitidas('test')=={'pagadas':[],'ambiguas':ambiguas}
-    assert calls==[]
+def test_op_ambigua_no_cambia(monkeypatch):
+    calls=conciliar(monkeypatch,[mov(5)],lambda m:{'estado':'Pendiente','idOrdenPago':None,
+                    'motivo':'Hay más de una orden de pago posible por ese importe: indicar cuál se pagó'})
+    assert r.conciliar_emitidas('test')=={'pagadas':[],'ambiguas':[5]}
+    assert calls==[(5,True)]
+
+
+def test_anular_emitida_deshace_sus_propagaciones(monkeypatch):
+    from src.features.integracion_pagos import propagacion
+    hechos=[]
+    monkeypatch.setattr(r,'obtener',lambda *a:{'estado':'Emitida'})
+    monkeypatch.setattr(r,'fetch_all',lambda *a:[{'id':9},{'id':7}])
+    monkeypatch.setattr(propagacion,'deshacer',lambda i,u:hechos.append(('deshacer',i)))
+    monkeypatch.setattr(r,'execute_write',lambda *a:hechos.append(('anular',)))
+    monkeypatch.setattr(r,'auditar',lambda *a:None)
+    r.cambiar_estado.__wrapped__(6,'Anulada','test')
+    assert hechos==[('deshacer',9),('deshacer',7),('anular',)]
+
+
+def test_anular_frena_si_algo_cambio_despues(monkeypatch):
+    from src.features.integracion_pagos import propagacion
+    monkeypatch.setattr(r,'obtener',lambda *a:{'estado':'Emitida'})
+    monkeypatch.setattr(r,'fetch_all',lambda *a:[{'id':9}])
+    def falla(*a): raise propagacion.Conflicto('Algo se modificó después')
+    monkeypatch.setattr(propagacion,'deshacer',falla)
+    monkeypatch.setattr(r,'execute_write',lambda *a:pytest.fail('no debe anular'))
+    with pytest.raises(ValueError, match='No se puede anular'):
+        r.cambiar_estado.__wrapped__(6,'Anulada','test')

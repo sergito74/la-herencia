@@ -54,6 +54,22 @@ def reconciliation_transaction():
         yield
 
 
+@contextmanager
+def integracion_pagos_transaction():
+    """056 T007: lectura y escritura en una sola transacción para la propagación de pagos.
+
+    Toma el mismo bloqueo que la conciliación documental (026) y uno propio de 056, en ese orden fijo, así una
+    conciliación y una propagación nunca corren a la vez sobre los mismos documentos. Dentro, `fetch_all`/`fetch_one`
+    y las escrituras usan la conexión de la transacción (ven lo recién escrito). Si ya hay una transacción abierta
+    (la propagación llamada desde una conciliación), se suma a esa.
+    """
+    with _applock_transaction(
+        ("LaHerencia:conciliacion-documental", "LaHerencia:integracion-pagos"),
+        "Hay otra conciliación o propagación de pagos en curso. Volvé a intentar.",
+    ):
+        yield
+
+
 # TEC-004 (013): un recurso fijo por banco; nunca se arma con datos del usuario.
 _RECURSOS_CARGA_RESUMEN = {
     "bna": "LaHerencia:carga-resumen:bna",

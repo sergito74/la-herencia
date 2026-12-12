@@ -264,6 +264,8 @@ from src.features.buscar.router import router as buscar_router  # noqa: E402
 app.include_router(buscar_router)
 app.include_router(reasignacion_contacto_router)
 app.include_router(aplicaciones_pago_router)
+from src.features.integracion_pagos.router import router as integracion_pagos_router  # noqa: E402
+app.include_router(integracion_pagos_router)
 app.include_router(arrendamientos_router)
 app.include_router(cajas_efectivo_router)
 app.include_router(pastaje_router)

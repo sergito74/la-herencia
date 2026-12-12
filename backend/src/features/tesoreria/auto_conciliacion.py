@@ -177,12 +177,26 @@ def correr_reglas() -> None:
     asignar_contacto_recurrente()
 
 
+def _cheques() -> None:
+    """056 US3: cheques entregados y pagos en camino al día; los eCheqs de órdenes ya debitados pagan su orden."""
+    try:
+        from src.features.ordenes_pago import comprobantes_emitidos
+        from src.features.tesoreria import cheques_entregados
+
+        if cheques_entregados.actualizar() is None:  # sin la carpeta: igual se cruza lo ya leído
+            with cheques_entregados._lock:
+                comprobantes_emitidos.confirmar()
+    except Exception:
+        _log.exception("Cheques entregados y eCheqs de órdenes de pago")
+
+
 def conciliar_en_segundo_plano() -> None:
     def correr():
         try:
             correr_reglas()
         except Exception:  # nunca frena la carga del extracto
             _log.exception("Conciliación automática Ley 25.413")
+        _cheques()
     threading.Thread(target=correr, daemon=True).start()
 
 
@@ -194,5 +208,6 @@ def arrancar() -> None:
                 correr_reglas()
             except Exception:
                 _log.exception("Conciliación automática Ley 25.413")
+            _cheques()
             time.sleep(24 * 3600)
     threading.Thread(target=bucle, daemon=True).start()

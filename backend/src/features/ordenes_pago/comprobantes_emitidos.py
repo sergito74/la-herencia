@@ -158,10 +158,25 @@ def confirmar() -> int:
         if len(cands) != 1:
             continue
         execute_write("UPDATE dbo.PagosEmitidosComprobantes SET Medio='galicia', IdMovimiento=?, Confirmado=SYSUTCDATETIME() "
-                      "WHERE IdComprobante=?", (cands[0]['m'], p['id']))
+                      "WHERE IdComprobante=? AND IdMovimiento IS NULL AND NOT EXISTS (SELECT 1 FROM "
+                      "dbo.PagosEmitidosComprobantes x WHERE x.Medio='galicia' AND x.IdMovimiento=?)",
+                      (cands[0]['m'], p['id'], cands[0]['m']))
         usados.add(cands[0]['m'])
         n += 1
+        _avisar_echeq(p['id'])
     return n
+
+
+def _avisar_echeq(id_comprobante: int) -> None:
+    """056 US3: si el débito es el eCheq de una orden emitida, la orden se paga sola. Nunca frena la lectura."""
+    from src.features.integracion_pagos import eventos
+
+    try:
+        eventos.echeq_acreditado(id_comprobante)
+    except Exception:  # noqa: BLE001 — queda sin conciliar y se resuelve a mano desde el extracto
+        import logging
+
+        logging.getLogger(__name__).exception("Pago de orden por comprobante %s", id_comprobante)
 
 
 def esperando_banco() -> dict[int, list[dict]]:
@@ -178,3 +193,27 @@ def esperando_banco() -> dict[int, list[dict]]:
         r['fecha'], r['fechaPago'] = (_d(r['fecha']) if r['fecha'] else None), _d(r['fechaPago'])
         res.setdefault(r['idContacto'], []).append(r)
     return res
+
+
+DIAS_DEMORA = 15
+VENTANA_DEMORADOS = 90
+
+
+def demorados() -> list[dict]:
+    """056 US3: pagos hechos que ya deberían figurar en el extracto cargado y no aparecen (más de 15 días desde la
+    fecha de pago). No se descuentan de la deuda: hay que mirar qué pasó con ese pago."""
+    ult = fetch_all("SELECT MAX(Fecha) f FROM dbo.[Movimientos Galicia]")[0]['f']
+    ult = ult.date() if hasattr(ult, 'date') else ult
+    if not ult:
+        return []
+    hasta = ult - timedelta(days=DIAS_DEMORA)
+    out = []
+    for r in fetch_all("SELECT Tipo tipo, Operacion operacion, NumeroCheque cheque, Fecha fecha, FechaPago fechaPago, "
+                       "Importe importe, Destinatario destinatario, Concepto concepto, IdContacto idContacto "
+                       "FROM dbo.PagosEmitidosComprobantes WHERE Tipo IS NOT NULL AND IdMovimiento IS NULL AND Importe>0 "
+                       "AND FechaPago < ? AND FechaPago >= ? ORDER BY FechaPago",
+                       (hasta, hasta - timedelta(days=VENTANA_DEMORADOS))):
+        r['importe'] = Decimal(str(r['importe']))
+        r['fecha'], r['fechaPago'] = (_d(r['fecha']) if r['fecha'] else None), _d(r['fechaPago'])
+        out.append({**r, 'demorado': True})
+    return out

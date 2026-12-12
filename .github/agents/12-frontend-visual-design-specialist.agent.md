@@ -95,3 +95,8 @@ Estándar obligatorio para todas las hojas y menús. Detalle, API y bocetos: `sp
 - **Formularios:** encabezado de documento en una fila (← tipo + número + contacto · estado · total), campos en grilla de 4 columnas `h-8` con etiqueta `text-xs`, barra fija abajo con totales y Cancelar/Guardar.
 - **Detalle/cuenta corriente:** la entidad es el título, sus vistas son pestañas, sus saldos son indicadores, sus avisos son ChipEstado; datos de ficha en el popover del título.
 - **Verificar** con capturas a 1600×900 y 1366×768: medir y de la primera fila y que Fila 1 + Fila 2 + thead queden fijos al scrollear.
+
+## Regla obligatoria: sin avisos de procesos internos
+
+**Sin avisos de procesos internos (Sergio, 11/12/2026, regla repetida — aplicar sistemáticamente):** lo que el sistema hace solo (propagaciones, vínculos automáticos, conciliaciones, recálculos) NO se anuncia en pantalla con avisos, recuadros ni banners. El resultado se ve en el dato mismo (la orden figura Pagada, el saldo cambia). Solo llega al usuario lo que requiere una decisión suya, y eso va a la lista de revisión correspondiente, no como aviso en cada pantalla. Antes de agregar cualquier aviso, preguntarse: ¿el usuario tiene que hacer algo con esto? Si no, no va.
+Al revisar una pantalla, marcar como defecto todo aviso que no pida una acción al usuario.

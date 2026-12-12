@@ -49,17 +49,11 @@ CREATE TABLE dbo.ChequesEntregados (
 """
 
 
-def _movimientos_galicia() -> list[dict]:
-    return [{"id": f["id"], "fecha": f["fecha"].date() if isinstance(f["fecha"], datetime) else f["fecha"], "descripcion": f["d"], "debito": f["deb"]}
-            for f in fetch_all("SELECT IdMovimiento AS id, Fecha AS fecha, [Descripción] AS d, [Débitos] AS deb FROM dbo.[Movimientos Galicia] "
-                               "WHERE [Débitos] IS NOT NULL AND [Débitos] > 0", ())]
-
-
 def armar() -> tuple[list[dict], list[str], dict[int, dict]]:
-    pdfs, ilegibles = echeqs.leer_carpeta(RAIZ)
-    cheques = echeqs.fusionar(pdfs, echeqs.leer_planilla(PLANILLA))
-    cruces = echeqs.cruzar_con_galicia(cheques, _movimientos_galicia())
-    return cheques, ilegibles, cruces
+    """056: la lectura vive en `src.features.tesoreria.cheques_entregados`, que la corre sola tras cada extracto."""
+    from src.features.tesoreria import cheques_entregados
+
+    return cheques_entregados.armar(RAIZ, PLANILLA)
 
 
 def informe(cheques: list[dict], ilegibles: list[str], cruces: dict[int, dict]) -> None:

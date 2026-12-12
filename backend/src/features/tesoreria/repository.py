@@ -49,7 +49,8 @@ MEDIOS_CONFIG: dict[str, MedioConfig] = {
             "concepto": "Concepto",
             "importe": "Importe",
             "idContacto": "IdContacto",
-            "contacto": "COALESCE((SELECT _cx.[Razon Social] FROM dbo.Contactos _cx WHERE _cx.IdContacto = NULLIF([Movimientos BNA].IdContacto, 0)), [Movimientos BNA].Contacto)",
+            "contacto": "COALESCE((SELECT _cx.[Razon Social] FROM dbo.Contactos _cx WHERE _cx.IdContacto = NULLIF([Movimientos BNA].IdContacto, 0)), NULLIF([Movimientos BNA].Contacto, ''), "
+                "(SELECT STRING_AGG(_cn.n, ' / ') FROM (SELECT DISTINCT _cc.[Razon Social] AS n FROM dbo.ConciliacionesTesoreria _ct JOIN dbo.Contactos _cc ON _cc.IdContacto = _ct.IdContacto WHERE _ct.Medio = 'bna' AND _ct.IdMovimiento = [Movimientos BNA].IdMovimientoBNA) _cn))",
             "idCarga": "_crm_bna.IdCarga",
             "fundamento": "_crm_bna.Fundamento",  # TEC-007/FR-019: por qué se importó sin confirmar coincidencia
             # El BNA cambio de numero de cuenta 3 veces con el tiempo; hasta
@@ -95,7 +96,8 @@ MEDIOS_CONFIG: dict[str, MedioConfig] = {
             "creditos": "[Créditos]",
             "saldo": "Saldo",
             "idContacto": "IdContacto",
-            "contacto": "COALESCE((SELECT _cx.[Razon Social] FROM dbo.Contactos _cx WHERE _cx.IdContacto = NULLIF([Movimientos Galicia].IdContacto, 0)), [Movimientos Galicia].Contacto)",
+            "contacto": "COALESCE((SELECT _cx.[Razon Social] FROM dbo.Contactos _cx WHERE _cx.IdContacto = NULLIF([Movimientos Galicia].IdContacto, 0)), NULLIF([Movimientos Galicia].Contacto, ''), "
+                "(SELECT STRING_AGG(_cn.n, ' / ') FROM (SELECT DISTINCT _cc.[Razon Social] AS n FROM dbo.ConciliacionesTesoreria _ct JOIN dbo.Contactos _cc ON _cc.IdContacto = _ct.IdContacto WHERE _ct.Medio = 'galicia' AND _ct.IdMovimiento = [Movimientos Galicia].IdMovimiento) _cn))",
             "idCarga": "_crm_gal.IdCarga",
             "fundamento": "_crm_gal.Fundamento",  # TEC-007/FR-019
         },
@@ -117,7 +119,7 @@ MEDIOS_CONFIG: dict[str, MedioConfig] = {
             "importe": "Importe",
             "saldo": "Saldo",
             "idContacto": "[Movimientos Mercado Libre].IdContacto",
-            "contacto": "_c_ml.[Razon Social]",
+            "contacto": "COALESCE(_c_ml.[Razon Social], (SELECT STRING_AGG(_cn.n, ' / ') FROM (SELECT DISTINCT _cc.[Razon Social] AS n FROM dbo.ConciliacionesTesoreria _ct JOIN dbo.Contactos _cc ON _cc.IdContacto = _ct.IdContacto WHERE _ct.Medio = 'mercado-libre' AND _ct.IdMovimiento = [Movimientos Mercado Libre].IdMovimiento) _cn))",
             # 034: conducto = misma operación, mismo día, importe opuesto y uno de los dos es "Ingreso de dinero"
             # (la billetera solo hace de puente entre un banco propio y el pago).
             "esConducto": CONDUCTO_ML_SQL,

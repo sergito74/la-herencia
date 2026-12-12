@@ -28,3 +28,8 @@ Trabajar con SQL Server para contratos y límites; con administración financier
 
 ## Fuentes de referencia
 MDN Learn Web Development: https://developer.mozilla.org/en-US/docs/Learn_web_development
+
+## Regla obligatoria: sin avisos de procesos internos
+
+**Sin avisos de procesos internos (Sergio, 11/12/2026, regla repetida — aplicar sistemáticamente):** lo que el sistema hace solo (propagaciones, vínculos automáticos, conciliaciones, recálculos) NO se anuncia en pantalla con avisos, recuadros ni banners. El resultado se ve en el dato mismo (la orden figura Pagada, el saldo cambia). Solo llega al usuario lo que requiere una decisión suya, y eso va a la lista de revisión correspondiente, no como aviso en cada pantalla. Antes de agregar cualquier aviso, preguntarse: ¿el usuario tiene que hacer algo con esto? Si no, no va.
+Al revisar una pantalla, marcar como defecto todo aviso que no pida una acción al usuario.

@@ -68,6 +68,15 @@ def prohibir_conexion_real(monkeypatch):
     monkeypatch.setattr(connection.pyodbc, "connect", fail)
 
 
+@pytest.fixture(autouse=True)
+def sin_propagacion_056(monkeypatch):
+    """La propagación 056 tiene sus propios tests (test_integracion_pagos_us1)."""
+    from src.features.integracion_pagos import eventos
+
+    monkeypatch.setattr(repo, "_propagar", lambda *a: None)
+    monkeypatch.setattr(eventos, "al_desconciliar_renglon", lambda *a: [])
+
+
 @pytest.fixture
 def negocio(monkeypatch):
     monkeypatch.setattr(connection, "reconciliation_transaction", nullcontext)

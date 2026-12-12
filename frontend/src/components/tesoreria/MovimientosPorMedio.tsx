@@ -1,6 +1,8 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { CasoParaDecidir } from "@/components/tesoreria/CasoParaDecidir";
+import { listarParaDecidir } from "@/services/integracionPagosApi";
 import { RangoFechas } from "@/components/ui/RangoFechas";
 import { TiraIndicadores } from "@/components/ui/TiraIndicadores";
 import { SideDrawer } from "@/components/ui/SideDrawer";
@@ -218,6 +220,10 @@ export function MovimientosPorMedio({
   });
 
   const idField = idFieldFor(medio);
+  // 056: casos que quedaron para decidir al conciliar, en el renglón que los generó.
+  const conDecision = medio === "galicia" || medio === "bna" || medio === "mercado-libre";
+  const decisiones = useQuery({ queryKey: ["para-decidir", medio], queryFn: () => listarParaDecidir(medio), enabled: conDecision });
+  const casoDe = (id: number) => decisiones.data?.items.find((c) => c.idMovimiento === id);
 
   const columns: DataTableColumn<MovimientoPorMedio[typeof medio]>[] = [
     ...columnsFor(medio).map((col) => ({
@@ -237,8 +243,11 @@ export function MovimientosPorMedio({
             key: "conciliacion",
             header: "Conciliación",
             render: (item: any) => (
-              <ConciliarMovimiento medio={medio} idMovimiento={item[idField] as number} estadoExterno={item.estadoConciliacion}
-                idContacto={item.idContacto ?? null} contacto={item.contacto ?? null} />
+              <>
+                <ConciliarMovimiento medio={medio} idMovimiento={item[idField] as number} estadoExterno={item.estadoConciliacion}
+                  idContacto={item.idContacto ?? null} contacto={item.contacto ?? null} />
+                {casoDe(item[idField] as number) && <CasoParaDecidir caso={casoDe(item[idField] as number)!} />}
+              </>
             ),
           },
         ]
@@ -286,6 +295,7 @@ export function MovimientosPorMedio({
               <section className="space-y-2">
                 <h3 className="text-xs font-semibold uppercase tracking-wide text-ink-muted">Conciliación</h3>
                 <ConciliarMovimiento medio={medio} idMovimiento={abierto[idField] as number} />
+                {casoDe(abierto[idField] as number) && <CasoParaDecidir caso={casoDe(abierto[idField] as number)!} detalle />}
               </section>
             )}
             <section className="space-y-2">

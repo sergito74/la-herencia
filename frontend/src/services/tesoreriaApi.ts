@@ -324,3 +324,18 @@ export const actualizarListadosEstudio = () => apiPost<ListadoEstudio[]>("/api/t
 
 export interface ResumenMedio { saldo: number | null; ultimoMovimiento: string | null; pendientes?: number; importePendiente?: number; pendienteMasViejo?: string | null; ultimaCarga?: string | null }
 export const fetchResumenMedio = (medio: Medio) => apiGet<ResumenMedio>(`/api/tesoreria/${medio}/resumen`);
+
+/** 056: Valores propios desde 2021, leídos de la carpeta de cheques electrónicos. */
+export interface ChequeEntregado {
+  tipo: string; numero: string | null; importe: number; importeUsd: number | null; fechaEntrega: string | null;
+  fechaEstimada: boolean; fechaPago: string | null; fechaDebito: string | null; idContacto: number | null;
+  proveedor: string | null; detalle: string | null;
+  estado: "Debitado" | "A debitar" | "Demorado" | "Sin débito identificado" | "Endosado" | "Anulado";
+}
+export function fetchChequesEntregados(p: { fechaDesde?: string; fechaHasta?: string; pendientes?: boolean }) {
+  const q = new URLSearchParams();
+  if (p.fechaDesde) q.set("fechaDesde", p.fechaDesde);
+  if (p.fechaHasta) q.set("fechaHasta", p.fechaHasta);
+  if (p.pendientes) q.set("pendientes", "true");
+  return apiGet<{ items: ChequeEntregado[]; total: number; aDebitar: number; cantidadADebitar: number }>(`/api/tesoreria/cheques-entregados?${q}`);
+}

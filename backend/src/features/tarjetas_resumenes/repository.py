@@ -1103,6 +1103,9 @@ def get_pagos(id_resumen: int) -> list[dict]:
     return fetch_all(sql, (id_resumen,))
 
 
+_TABLA_BANCO = {"BNA": ("dbo.[Movimientos BNA]", "IdMovimientoBNA"), "Galicia": ("dbo.[Movimientos Galicia]", "IdMovimiento")}
+
+
 def registrar_pago(id_resumen: int, fecha, importe: float, origen: str | None, id_movimiento_origen: int | None) -> int:
     # 19/11/2026 (Sergio): vinculado desde el resumen, el movimiento del banco queda resuelto con el contacto de la tarjeta
     # (sin tener que conciliarlo otra vez desde Tesorería).
@@ -1119,7 +1122,22 @@ def registrar_pago(id_resumen: int, fecha, importe: float, origen: str | None, i
 
 
 def eliminar_pago(id_pago: int) -> None:
-    execute_write("DELETE FROM dbo.Tarjetas_Resumenes_Pagos WHERE IdPago = ?", (id_pago,))
+    """056 US2: deshacer el pago del resumen deshace también su lado del banco. Si el movimiento quedó con el contacto
+    de la tarjeta solo por este pago (sin conciliaciones propias ni otro pago), vuelve a quedar sin contacto; si no, la
+    cuenta de la tarjeta seguiría contando el pago mientras el resumen figura impago."""
+    pago = fetch_one("SELECT p.Origen AS origen, p.IdMovimientoOrigen AS mov, tc.IdContacto AS contacto "
+                     "FROM dbo.Tarjetas_Resumenes_Pagos p JOIN dbo.Tarjetas_Resumenes r ON r.IdResumen = p.IdResumen "
+                     "LEFT JOIN dbo.TarjetasContacto tc ON tc.IdTarjeta = r.IdTarjeta WHERE p.IdPago = ?", (id_pago,))
+    statements = [("DELETE FROM dbo.Tarjetas_Resumenes_Pagos WHERE IdPago = ?", (id_pago,))]
+    tabla = _TABLA_BANCO.get((pago or {}).get("origen") or "")
+    if tabla and pago["mov"] and pago["contacto"]:
+        medio = "bna" if pago["origen"] == "BNA" else "galicia"
+        statements.append((
+            f"UPDATE {tabla[0]} SET IdContacto = NULL WHERE {tabla[1]} = ? AND IdContacto = ? "
+            "AND NOT EXISTS (SELECT 1 FROM dbo.Tarjetas_Resumenes_Pagos WHERE Origen = ? AND IdMovimientoOrigen = ?) "
+            "AND NOT EXISTS (SELECT 1 FROM dbo.ConciliacionesTesoreria WHERE Medio = ? AND IdMovimiento = ?)",
+            (pago["mov"], pago["contacto"], pago["origen"], pago["mov"], medio, pago["mov"])))
+    execute_write_transaction(statements)
 
 
 def hay_resumen_duplicado(id_tarjeta: int, codigo: str, excluir_id_resumen: int | None = None) -> bool:

@@ -44,3 +44,8 @@ Trabaja después de que SQL Server (`01-sql-server-engineer`) y los especialista
 - FAO Investment Centre (gestión financiera de empresas agropecuarias)
 - Patrones de ERPs agro de referencia en la industria (gestión de campañas, cuentas corrientes de productores, liquidaciones de venta de hacienda/granos)
 - `.github/agents/04-integrated-agro-management-engineer.agent.md`, `07-financial-direction-specialist.agent.md` (vocabulario y alcance ya acordados en este proyecto)
+
+## Regla obligatoria: sin avisos de procesos internos
+
+**Sin avisos de procesos internos (Sergio, 11/12/2026, regla repetida — aplicar sistemáticamente):** lo que el sistema hace solo (propagaciones, vínculos automáticos, conciliaciones, recálculos) NO se anuncia en pantalla con avisos, recuadros ni banners. El resultado se ve en el dato mismo (la orden figura Pagada, el saldo cambia). Solo llega al usuario lo que requiere una decisión suya, y eso va a la lista de revisión correspondiente, no como aviso en cada pantalla. Antes de agregar cualquier aviso, preguntarse: ¿el usuario tiene que hacer algo con esto? Si no, no va.
+Al revisar una pantalla, marcar como defecto todo aviso que no pida una acción al usuario.

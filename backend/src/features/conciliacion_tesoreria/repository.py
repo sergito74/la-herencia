@@ -277,6 +277,7 @@ def aplicar_conciliacion(
         ]
     )
     id_conciliacion = resultados[0]
+    _propagar(medio, id_movimiento, usuario)
     fila = fetch_one(
         """
         SELECT ct.IdConciliacion AS idConciliacion, ct.IdContacto AS idContacto,
@@ -289,6 +290,13 @@ def aplicar_conciliacion(
     )
     assert fila is not None
     return fila
+
+
+def _propagar(medio: str, id_movimiento: int, usuario: str) -> None:
+    """056: la conciliación impacta sola en órdenes de pago y cuenta corriente."""
+    from src.features.integracion_pagos import eventos
+
+    eventos.propagar_conciliacion(medio, id_movimiento, usuario)
 
 
 def _estado_vigente(medio: str, id_movimiento: int) -> dict | None:
@@ -415,6 +423,7 @@ def vincular_lote(
             )
         )
     ids = execute_write_transaction(statements)[:count]
+    _propagar(medio, id_movimiento, usuario)
     return [c for c in listar_conciliaciones(medio, id_movimiento) if c["idConciliacion"] in ids]
 
 
@@ -466,6 +475,9 @@ def quitar_vinculo(medio: str, id_movimiento: int, id_conciliacion: int) -> None
     )
     if fila is None:
         raise ValueError(f"No existe la conciliación {id_conciliacion} para este movimiento.")
+    from src.features.integracion_pagos import eventos
+
+    eventos.al_desconciliar_renglon(medio, id_movimiento, "sistema")  # 056 P3-A: deshace en cascada lo propagado
     execute_write("DELETE FROM dbo.ConciliacionesTesoreria WHERE IdConciliacion = ?", (id_conciliacion,))
 
 

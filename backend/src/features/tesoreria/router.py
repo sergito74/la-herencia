@@ -232,6 +232,18 @@ async def listados_estudio_actualizar() -> list[dict]:
     return await run_in_threadpool(informes_tarjetas.actualizar_todo)
 
 
+@router.get("/cheques-entregados")
+async def cheques_entregados(
+    fechaDesde: date | None = Query(default=None),
+    fechaHasta: date | None = Query(default=None),
+    pendientes: bool = Query(default=False),
+) -> dict:
+    """056: Valores propios desde 2021 (eCheqs emitidos, endosos y cheques en papel), leídos de la carpeta."""
+    from src.features.tesoreria import cheques_entregados as ce
+
+    return await run_in_threadpool(ce.listar, fechaDesde, fechaHasta, pendientes)
+
+
 @router.get("/valores-propios/exportar")
 async def exportar_valores_propios(
     fechaDesde: date | None = Query(default=None),

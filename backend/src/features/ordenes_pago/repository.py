@@ -381,13 +381,15 @@ def _adelantos_canje():
 
 
 def pagos_en_camino():
-    """Pagos hechos (transferencias y eCheqs de la carpeta) cuyo débito todavía no está en el extracto."""
+    """Pagos hechos (transferencias y eCheqs de la carpeta) cuyo débito todavía no está en el extracto; primero los
+    demorados (056 US3: más de 15 días y no aparecen en el banco)."""
     from src.features.cuentas_corrientes import repository as cuentas
     from src.features.ordenes_pago import comprobantes_emitidos
 
     nombres = {s['idContacto']: s.get('razonSocial') for s in cuentas.get_saldos_todos()}
+    en_camino = [{**c, 'demorado': False} for v in comprobantes_emitidos.esperando_banco().values() for c in v]
     return [{**c, 'proveedor': nombres.get(c['idContacto']) or c['destinatario']}
-            for v in comprobantes_emitidos.esperando_banco().values() for c in v]
+            for c in comprobantes_emitidos.demorados() + en_camino]
 
 
 def validar_facturas(body, excluir_op=None):
@@ -449,6 +451,8 @@ def cambiar_estado(id_, estado, usuario):
         validar_facturas(body, id_)
     elif estado != 'Anulada' or orden['estado'] not in ('Borrador', 'Emitida'):
         raise ValueError('No se puede anular una orden pagada o ya anulada')
+    else:
+        _deshacer_propagaciones(id_, usuario)
     execute_write('UPDATE dbo.OrdenesPago SET Estado=?,Version=Version+1,Modificado=SYSUTCDATETIME() WHERE IdOrdenPago=?', (estado,id_))
     auditar(estado, orden, usuario, id_)
     return obtener(id_)
@@ -538,6 +542,20 @@ def movimientos(id_contacto):
 
 
 @atomic_reconciliation
+def _deshacer_propagaciones(id_orden, usuario):
+    """056 anular-orden: deshace los medios ya enlazados con el banco (y lo que imputaron). No toca órdenes de trabajo."""
+    from src.features.integracion_pagos import propagacion
+
+    for p in fetch_all("SELECT IdPropagacion id FROM dbo.IntegracionPropagaciones WHERE Estado='Aplicada' AND (IdOrdenPago=? "
+                       "OR IdPropagacion IN (SELECT x.IdPropagacion FROM dbo.OrdenesPago_MediosMovimientos x JOIN "
+                       "dbo.OrdenesPago_Medios m ON m.IdMedio=x.IdMedio WHERE m.IdOrdenPago=?)) ORDER BY IdPropagacion DESC",
+                       (id_orden, id_orden)):
+        try:
+            propagacion.deshacer(p['id'], usuario)
+        except (propagacion.Conflicto, propagacion.CuentaCerrada) as e:
+            raise ValueError(f'No se puede anular: {e}') from e
+
+
 def vincular(id_documento, body: VincularInput, usuario):
     doc = documento_recibo(id_documento)
     if fetch_one('SELECT IdRecibo id FROM dbo.RecibosProveedores WHERE IdDocumentoNuevo=?', (id_documento,)):
@@ -651,24 +669,25 @@ def _debito_de_la_orden(orden, links):
 
 @atomic_reconciliation
 def conciliar_emitidas(usuario, id_contacto=None):
-    """T024: las OP emitidas cuyo débito real ya está en Tesorería pasan a Pagada con sus aplicaciones (spec 019)."""
-    sql = "SELECT IdOrdenPago id FROM dbo.OrdenesPago WHERE Estado='Emitida'" + (' AND IdContacto=?' if id_contacto else '')
-    links = _vinculos()
-    pagadas, ambiguas = [], []
-    for r in fetch_all(sql + ' ORDER BY IdOrdenPago', (id_contacto,) if id_contacto else ()):
-        orden = obtener(r['id'])
-        mov = _debito_de_la_orden(orden, links)
-        if mov == 'ambiguo':
-            ambiguas.append(orden['idOrdenPago'])
-            continue
-        if not mov:
-            continue
-        reparto = [{'tipoDocumento': 'CompraDeuda', 'idDocumento': p['idCompra'], 'importeAplicado': float(p['importe'])}
-                   for p in reparto_neto(orden)]
-        ids = aplicaciones.insertar_aplicaciones(mov['origenMovimiento'], mov['idMovimiento'], reparto, usuario)
-        execute_write("UPDATE dbo.OrdenesPago SET Estado='Pagada',Version=Version+1,Modificado=SYSUTCDATETIME() WHERE IdOrdenPago=?",
-                      (orden['idOrdenPago'],))
-        auditar('Pagada por débito', {'movimiento': mov, 'aplicaciones': ids}, usuario, orden['idOrdenPago'])
-        links.append({'origenMovimiento': mov['origenMovimiento'], 'idMovimiento': mov['idMovimiento'], 'enMovimiento': True})
-        pagadas.append(orden['idOrdenPago'])
-    return {'pagadas': pagadas, 'ambiguas': ambiguas}
+    """056 (antes T024 de 019): cada débito del proveedor ya conciliado en Tesorería pasa por la propagación, que
+    enlaza el medio de la orden (de a un medio: transferencia, eCheq, cheque) y la pasa a Pagada cuando están todos."""
+    from src.features.integracion_pagos import eventos
+
+    sql = "SELECT DISTINCT IdContacto c, MIN(Fecha) f FROM dbo.OrdenesPago WHERE Estado='Emitida'" + \
+        (' AND IdContacto=?' if id_contacto else '') + ' GROUP BY IdContacto'
+    enlazados = {(r['o'], r['m']) for r in fetch_all('SELECT OrigenMovimiento o, IdMovimiento m FROM dbo.OrdenesPago_MediosMovimientos')}
+    pagadas, ambiguas = set(), set()
+    for prov in fetch_all(sql, (id_contacto,) if id_contacto else ()):
+        for mov in movimientos(prov['c']):
+            clave = (mov['origenMovimiento'], mov['idMovimiento'])
+            if clave[0] not in ('galicia', 'bna') or clave in enlazados or _dia(mov['fecha']) < _dia(prov['f']):
+                continue
+            previa = eventos.al_conciliar_renglon(*clave, usuario, simular=True)
+            if previa['estado'] == 'Aplicada' and previa.get('idOrdenPago'):
+                eventos.al_conciliar_renglon(*clave, usuario)
+                enlazados.add(clave)
+                if fetch_one("SELECT 1 x FROM dbo.OrdenesPago WHERE IdOrdenPago=? AND Estado='Pagada'", (previa['idOrdenPago'],)):
+                    pagadas.add(previa['idOrdenPago'])
+            elif 'más de una orden' in (previa.get('motivo') or ''):
+                ambiguas.add(clave[1])
+    return {'pagadas': sorted(pagadas), 'ambiguas': sorted(ambiguas)}

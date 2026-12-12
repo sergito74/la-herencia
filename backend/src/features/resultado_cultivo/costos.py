@@ -102,6 +102,27 @@ _PASO_POR_STOCK = """
                            WHERE trc.IdDetalleCompra = c.IdDetalleCompra AND rx.Fecha >= DATEADD(day, -365, cpx.Fecha)))"""
 
 
+# 056 (11/12/2026): ND/NC de diferencia de cambio históricas con factura relacionada siguen el reparto de su factura
+# (Sergio: cambian el costo en pesos, no en US$). El reparto aprobado (Origen 'NotaTC') reemplaza la imputación manual
+# del renglón; el comprobante no se toca.
+_SIN_NOTA_TC = (" AND NOT EXISTS (SELECT 1 FROM dbo.ImputacionPropuestas q WHERE q.IdDetalleCompra = c.IdDetalleCompra"
+                " AND q.Origen = 'NotaTC' AND q.Estado = 'Aprobada')")
+
+
+def costos_notas_tc(id_cultivo: int, id_campania: int) -> list[dict]:
+    """056: fracciones aprobadas de ND/NC de TC históricas en este cultivo y campaña. Pesos sí, dólares 0."""
+    return fetch_all(
+        """
+        SELECT 'Compra' AS concepto, r.Rubro AS rubro, d.IdRubro AS idRubro, d.[Producto/Servicio] AS item,
+               NULL AS cantidad, p.Importe AS montoPesos, 0 AS montoDolares, 'NotaTC' AS origen,
+               d.IdCompra AS idCompra, p.IdDetalleCompra AS idDetalleCompra, NULL AS idOrdenTrabajo
+        FROM dbo.ImputacionPropuestas p
+        JOIN dbo.Det_Compras d ON d.IdDetalleCompra = p.IdDetalleCompra
+        LEFT JOIN dbo.Rubros r ON r.IdRubro = d.IdRubro
+        WHERE p.Origen = 'NotaTC' AND p.Estado = 'Aprobada' AND p.IdCultivo = ? AND p.IdCampania = ?
+        """, (id_cultivo, id_campania))
+
+
 def costos_heredados(id_cultivo: int, id_campania: int) -> list[dict]:
     """Líneas de `vw_ResultadosCultivo_CostosBase` (sin los cobros de seguro, que son ingreso) para el
     `IdDestino` de este Cultivo, ya multiplicadas por `Signo` (cargo/crédito).
@@ -120,8 +141,8 @@ def costos_heredados(id_cultivo: int, id_campania: int) -> list[dict]:
           AND NOT EXISTS (  -- 048: renglón ya repartido por las órdenes de trabajo (reparto de contratista vigente)
               SELECT 1 FROM dbo.Det_Compras dd LEFT JOIN dbo.Rubros rr ON rr.IdRubro = dd.IdRubro
               WHERE dd.IdDetalleCompra = c.IdDetalleCompra AND c.IdCompra IN (SELECT rv.idCompra FROM {_REPARTO_VIGENTE} rv)
-                AND (rr.Rubro IS NULL OR rr.Rubro NOT IN ({_FUERA}))){_ALCANCE}{_STOCK}
-        """.format(_REPARTO_VIGENTE=_REPARTO_VIGENTE, _FUERA=_FUERA, _ALCANCE=_NO_EN_ALCANCE if esquema_050_activo() else "",
+                AND (rr.Rubro IS NULL OR rr.Rubro NOT IN ({_FUERA}))){_ALCANCE}{_STOCK}{_NOTA_TC}
+        """.format(_REPARTO_VIGENTE=_REPARTO_VIGENTE, _FUERA=_FUERA, _NOTA_TC=_SIN_NOTA_TC, _ALCANCE=_NO_EN_ALCANCE if esquema_050_activo() else "",
                    _STOCK=_PASO_POR_STOCK if esquema_050_activo() else ""),
         (id_destino, id_campania, *RUBROS_FUERA_REPARTO),
     )
@@ -324,7 +345,8 @@ def costos_alcance(id_cultivo: int, id_campania: int) -> list[dict]:
 
 
 def costo_total(id_cultivo: int, id_campania: int) -> dict:
-    lineas = (costos_heredados(id_cultivo, id_campania) + costo_ordenes_trabajo(id_cultivo, id_campania)
+    lineas = (costos_heredados(id_cultivo, id_campania) + costos_notas_tc(id_cultivo, id_campania)
+              + costo_ordenes_trabajo(id_cultivo, id_campania)
               + gastos_caja(id_cultivo, id_campania) + costos_alcance(id_cultivo, id_campania))
     return {
         "pesos": round(sum(_f(l["montoPesos"]) for l in lineas), 2),

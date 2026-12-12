@@ -6,6 +6,26 @@ import { SoloLectura } from '@/components/auth/SoloLectura';
 import { formatFecha, formatMoneda } from '@/lib/format';
 import { facturasAPagar, pagosEnCamino, type FacturaAPagar } from '@/services/ordenesPagoApi';
 import { boton, campo } from './FormularioOrdenPago';
+import { TiraIndicadores } from '@/components/ui/TiraIndicadores';
+import { Segmentos } from '@/components/ui/Segmentos';
+
+// Plazos de la deuda por vencer (Sergio 10-11/12/2026): documentos impagos más pagos que todavía no se debitaron.
+const PLAZOS = [
+  { id: 'vencido', titulo: 'Vencido', hasta: -1 }, { id: '30', titulo: '0 a 30 días', hasta: 30 },
+  { id: '60', titulo: '31 a 60 días', hasta: 60 }, { id: '90', titulo: '61 a 90 días', hasta: 90 },
+  { id: '180', titulo: '91 a 180 días', hasta: 180 }, { id: 'mas', titulo: 'Más de 180 días', hasta: Infinity },
+] as const;
+type Plazo = (typeof PLAZOS)[number]['id'];
+const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+function diasHasta(fecha: string | null | undefined): number {
+  if (!fecha) return -1;
+  const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
+  return Math.round((new Date(`${fecha.slice(0, 10)}T00:00:00`).getTime() - hoy.getTime()) / 86400000);
+}
+function plazoDe(fecha: string | null | undefined): Plazo {
+  const d = diasHasta(fecha);
+  return d < 0 ? 'vencido' : PLAZOS.find(p => p.id !== 'vencido' && d <= p.hasta)!.id;
+}
 
 type Seleccion = { idContacto: number; proveedor: string | null; facturas: Record<number, number> };
 
@@ -17,11 +37,30 @@ export function FacturasAPagar({ idContacto, crearOrden }: { idContacto: number 
   const [verTodas, setVerTodas] = useState(false);
   const [buscar, setBuscar] = useState('');
   const [sel, setSel] = useState<Seleccion | null>(null);
+  const [plazo, setPlazo] = useState<Plazo | null>(null);
+  const [vista, setVista] = useState<'lista' | 'mes'>('lista');
   const q = useQuery({ queryKey: ['facturas-a-pagar'], queryFn: () => facturasAPagar(), staleTime: 60_000 });
   const camino = useQuery({ queryKey: ['pagos-en-camino', q.dataUpdatedAt], queryFn: pagosEnCamino, enabled: q.isSuccess });
   const filas = useMemo(() => (q.data ?? []).filter(f =>
-    (!idContacto || f.idContacto === idContacto) && (!soloVencidas || f.diasVencida > 0) && (verTodas || f.estado === 'a pagar' || f.estado === 'sueldo') &&
-    (!buscar || `${f.proveedor ?? ''} ${f.numero ?? ''}`.toLowerCase().includes(buscar.toLowerCase()))), [q.data, idContacto, soloVencidas, verTodas, buscar]);
+    (!idContacto || f.idContacto === idContacto) && (!soloVencidas || f.diasVencida > 0) && (!plazo || plazoDe(f.vencimiento) === plazo) && (verTodas || f.estado === 'a pagar' || f.estado === 'sueldo') &&
+    (!buscar || `${f.proveedor ?? ''} ${f.numero ?? ''}`.toLowerCase().includes(buscar.toLowerCase()))), [q.data, idContacto, soloVencidas, verTodas, buscar, plazo]);
+  // lo que sale en plata: documentos a pagar (sin tarjeta, débitos ni canjes) y pagos que esperan el débito, por su fecha
+  const salidas = useMemo(() => [
+    ...(q.data ?? []).filter(f => (f.estado === 'a pagar' || f.estado === 'sueldo') && f.saldo > 0 && (!idContacto || f.idContacto === idContacto))
+      .map(f => ({ fecha: f.vencimiento, pesos: f.saldo, usd: f.saldoUsd ?? 0 })),
+    ...(camino.data ?? []).filter(c => !idContacto || c.idContacto === idContacto).map(c => ({ fecha: c.fechaPago ?? c.fecha, pesos: c.importe, usd: 0 })),
+  ], [q.data, camino.data, idContacto]);
+  const porMes = useMemo(() => {
+    const m = new Map<string, { pesos: number; usd: number; n: number }>();
+    salidas.forEach(x => {
+      const k = diasHasta(x.fecha) < 0 ? 'vencido' : x.fecha!.slice(0, 7);
+      const v = m.get(k) ?? { pesos: 0, usd: 0, n: 0 };
+      m.set(k, { pesos: v.pesos + x.pesos, usd: v.usd + x.usd, n: v.n + 1 });
+    });
+    let acum = 0;
+    return [...m.entries()].sort(([a], [b]) => (a === 'vencido' ? -1 : b === 'vencido' ? 1 : a.localeCompare(b)))
+      .map(([mes, v]) => { acum += v.pesos; return { mes, ...v, acum }; });
+  }, [salidas]);
   const total = filas.reduce((a, f) => a + f.saldo, 0);
   const vencido = filas.filter(f => f.diasVencida > 0).reduce((a, f) => a + f.saldo, 0);
   const totalSel = sel ? Object.values(sel.facturas).reduce((a, b) => a + b, 0) : 0;
@@ -47,6 +86,27 @@ export function FacturasAPagar({ idContacto, crearOrden }: { idContacto: number 
       <button className={campo} disabled={q.isFetching} onClick={recalcular}>{q.isFetching ? 'Calculando…' : 'Recalcular'}</button>
       <p className="ml-auto text-sm"><strong>{filas.length}</strong> facturas · Total {formatMoneda(total)} · <span className="text-status-danger">Vencido {formatMoneda(vencido)}</span></p>
     </div>
+    <TiraIndicadores items={PLAZOS.map(p => {
+      const xs = salidas.filter(x => plazoDe(x.fecha) === p.id);
+      const pesos = xs.reduce((a, x) => a + x.pesos, 0), usd = xs.reduce((a, x) => a + x.usd, 0);
+      return { titulo: p.titulo, valor: formatMoneda(pesos), pie: usd ? `incluye ${formatMoneda(usd, 'Dolares')}` : undefined,
+        aviso: p.id === 'vencido' && pesos > 0, activo: plazo === p.id, onClick: () => { setVista('lista'); setPlazo(plazo === p.id ? null : p.id); } };
+    })} />
+    <Segmentos<'lista' | 'mes'> size="sm" etiqueta="Ver" valor={vista} onChange={setVista}
+      opciones={[{ id: 'lista', label: 'Documentos' }, { id: 'mes', label: 'Por mes' }]} />
+    {vista === 'mes' && <section className="overflow-auto rounded border bg-white" aria-label="A pagar por mes">
+      <table className="w-full text-xs leading-tight"><thead className="bg-surface-sunken"><tr>
+        <th className="p-2 text-left">Mes</th><th className="p-2 text-right">Documentos y pagos</th><th className="p-2 text-right">A pagar</th><th className="p-2 text-right">Acumulado</th>
+      </tr></thead><tbody>
+        {porMes.map(g => <tr key={g.mes} className="border-t">
+          <td className={`p-2 ${g.mes === 'vencido' ? 'text-status-danger font-medium' : ''}`}>{g.mes === 'vencido' ? 'Vencido' : `${MESES[Number(g.mes.slice(5, 7)) - 1]} ${g.mes.slice(0, 4)}`}</td>
+          <td className="p-2 text-right">{g.n}</td>
+          <td className="p-2 text-right whitespace-nowrap">{formatMoneda(g.pesos)}{g.usd ? <span className="block text-[11px] text-ink-secondary">incluye {formatMoneda(g.usd, 'Dolares')}</span> : null}</td>
+          <td className="p-2 text-right whitespace-nowrap">{formatMoneda(g.acum)}</td>
+        </tr>)}
+      </tbody></table>
+    </section>}
+    {vista === 'lista' && <>
     {sel && <div className="sticky top-0 z-10 flex flex-wrap items-center gap-3 rounded border border-status-success/40 bg-status-success-bg p-3">
       <span><strong>{sel.proveedor}</strong> · {Object.keys(sel.facturas).length} facturas · {formatMoneda(totalSel)}</span>
       <SoloLectura><button className={boton} onClick={() => crearOrden(sel)}>Crear orden de pago</button></SoloLectura>
@@ -94,11 +154,10 @@ export function FacturasAPagar({ idContacto, crearOrden }: { idContacto: number 
       </tr></thead><tbody>
         {camino.data.map((c, i) => <tr key={i} className="border-t">
           <td className="p-2">{c.proveedor}</td><td>{c.tipo === 'echeq' ? `eCheq ${c.cheque ?? ''}` : 'Transferencia'}</td>
-          <td>{formatFecha(c.fecha)}</td><td>{formatFecha(c.fechaPago)}</td><td>{c.concepto}</td><td className="p-2 text-right">{formatMoneda(c.importe)}</td>
+          <td>{formatFecha(c.fecha)}</td><td>{formatFecha(c.fechaPago)}{c.demorado && <span className="ml-1 font-medium text-status-danger">· no apareció en el banco</span>}</td><td>{c.concepto}</td><td className="p-2 text-right">{formatMoneda(c.importe)}</td>
         </tr>)}
       </tbody></table>
-      <p className="p-3 text-xs text-ink-secondary">Salen de los comprobantes guardados en la carpeta Cuentas a pagar. Ya están descontados de lo que se debe; se confirman solos al subir el resumen del banco.</p>
     </section>}
-    <p className="text-xs text-ink-secondary">Solo documentos impagos: lo que debe la cuenta, menos los pagos que esperan el banco, son sus documentos más nuevos (lo pagado cubre primero lo más viejo). Las cuentas en dólares se calculan en dólares y muestran también su equivalente en pesos al dólar BNA de hoy, que es como se pagan. Los remitos sin factura no se listan. Se pagan con tarjeta las de proveedores que se pagan así; el vencimiento es el de la condición de pago (A plazo: su fecha de vencimiento; Contado: la fecha de la factura).</p>
+    </>}
   </section>;
 }

@@ -66,3 +66,8 @@ Recibe alcance y significado de negocio de `04-integrated-agro-management-engine
 - FAO Investment Centre y FAO Animal Production and Health (mismas fuentes que `04`/`05`/`06`)
 - Material Design / Nielsen Norman Group — patrones de tablas de datos densas y formularios de campo (heurísticas generales de usabilidad, no específicas de un framework)
 - `.github/agents/04-integrated-agro-management-engineer.agent.md`, `05-agricultural-production-specialist.agent.md`, `06-livestock-health-specialist.agent.md`, `07-financial-direction-specialist.agent.md` (vocabulario y alcance funcional ya acordados en este proyecto)
+
+## Regla obligatoria: sin avisos de procesos internos
+
+**Sin avisos de procesos internos (Sergio, 11/12/2026, regla repetida — aplicar sistemáticamente):** lo que el sistema hace solo (propagaciones, vínculos automáticos, conciliaciones, recálculos) NO se anuncia en pantalla con avisos, recuadros ni banners. El resultado se ve en el dato mismo (la orden figura Pagada, el saldo cambia). Solo llega al usuario lo que requiere una decisión suya, y eso va a la lista de revisión correspondiente, no como aviso en cada pantalla. Antes de agregar cualquier aviso, preguntarse: ¿el usuario tiene que hacer algo con esto? Si no, no va.
+Al revisar una pantalla, marcar como defecto todo aviso que no pida una acción al usuario.

@@ -7,6 +7,7 @@ import { Suspense, useState } from "react";
 import { MEDIO_LABELS, MovimientosPorMedio } from "@/components/tesoreria/MovimientosPorMedio";
 import { CargaExtracto } from "@/components/tesoreria/CargaExtracto";
 import { Inversiones } from "@/components/tesoreria/Inversiones";
+import { ValoresPropios } from "@/components/tesoreria/ValoresPropios";
 import { ListadosEstudio } from "@/components/tesoreria/ListadosEstudio";
 import { Segmentos } from "@/components/ui/Segmentos";
 import { NuevosParaRevisar } from "@/components/documentos-nuevos/NuevosParaRevisar";
@@ -47,7 +48,7 @@ export default function TesoreriaPage() {
 
 
       <div>
-        {medio === "inversiones" ? <Inversiones /> : <MovimientosPorMedio medio={medio} highlightKey={highlight ? Number(highlight) : undefined} />}
+        {medio === "inversiones" ? <Inversiones /> : medio === "valores-propios" ? <ValoresPropios /> : <MovimientosPorMedio medio={medio} highlightKey={highlight ? Number(highlight) : undefined} />}
       </div>
 
     </main>
