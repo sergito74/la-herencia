@@ -395,6 +395,8 @@ export interface OrdenTrabajoDeCompra {
   hectareas: number;
   vinculada: boolean;
   tieneOtraFactura: boolean;
+  /** 055: orden con algún cultivo ejecutado y otros pendientes. */
+  parcial: boolean;
 }
 
 export interface RepartoContratista {

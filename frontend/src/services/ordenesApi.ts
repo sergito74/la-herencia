@@ -2,7 +2,7 @@
  * Órdenes de Trabajo (011-ordenes-trabajo). Escribe exclusivamente contra `WC`.
  */
 
-import { API_BASE_URL, apiDelete, apiGet, apiPatch, apiPost } from "@/services/apiClient";
+import { API_BASE_URL, apiDelete, apiGet, apiPatch, apiPost, apiPut } from "@/services/apiClient";
 import type { Paginado } from "@/services/remitosApi";
 
 // ------------------------------------------------------------------ catálogos
@@ -95,6 +95,8 @@ export interface OrdenListItem {
   idContratistaContacto: number | null;
   contratista: string | null;
   estado: EstadoOrden;
+  /** 055: Planificada con algún cultivo ya ejecutado. */
+  ejecucionParcial?: boolean;
   idRubro: number | null;
   idCentroCostos: number | null;
   /** Superficie de la orden (cada lote una vez). */
@@ -188,7 +190,25 @@ export interface OrdenDetalle extends OrdenListItem {
   formularioRetiro: FormularioRetiro | null;
   tieneDevoluciones: boolean;
   editable: boolean;
+  /** 055: cada cultivo de la orden con su fecha de ejecución y la superficie sembrada según factura. */
+  ejecucionPorCultivo: EjecucionCultivo[];
 }
+
+export interface EjecucionCultivo {
+  idCultivo: number;
+  cultivo: string | null;
+  idCampania: number;
+  campania: string | null;
+  lotes: string[];
+  hectareasPlanificadas: number;
+  fechaEjecucion: string | null;
+  superficieFacturada: number | null;
+}
+
+export const guardarEjecucionCultivos = (
+  id: number,
+  cultivos: { idCultivo: number; idCampania: number; fechaEjecucion: string | null }[],
+) => apiPut<{ ejecucionPorCultivo: EjecucionCultivo[] }>(`/api/ordenes/${id}/ejecucion-cultivos`, { cultivos });
 
 export const fetchOrden = (id: number) => apiGet<OrdenDetalle>(`/api/ordenes/${id}`);
 

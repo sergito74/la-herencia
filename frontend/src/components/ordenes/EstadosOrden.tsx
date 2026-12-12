@@ -9,6 +9,7 @@ const TONO: Record<EstadoOrden, BadgeTone> = {
   Anulada: "danger",
 };
 
-export function BadgeEstadoOrden({ estado }: { estado: EstadoOrden }) {
+export function BadgeEstadoOrden({ estado, parcial = false }: { estado: EstadoOrden; parcial?: boolean }) {
+  if (parcial && estado === "Planificada") return <StatusBadge label="Ejecución parcial" tone="neutral" />;
   return <StatusBadge label={estado} tone={TONO[estado]} />;
 }

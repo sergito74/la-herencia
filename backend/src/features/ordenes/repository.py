@@ -270,6 +270,8 @@ def listar_ordenes(
         SELECT o.IdOrdenTrabajo AS idOrden, o.FechaPedido AS fechaPedido, o.FechaEjecucion AS fechaEjecucion,
                o.IdTipoLabor AS idTipoLabor, tl.Labor AS tipoLabor, o.IdContratistaContacto AS idContratistaContacto,
                c.[Razon Social] AS contratista, o.Estado AS estado, o.IdRubro AS idRubro, o.IdCentroCostos AS idCentroCostos,
+               CASE WHEN o.Estado = 'Planificada' AND EXISTS (SELECT 1 FROM dbo.OrdenesTrabajoEjecucionCultivo e
+                    WHERE e.IdOrdenTrabajo = o.IdOrdenTrabajo AND e.FechaEjecucion IS NOT NULL) THEN 1 ELSE 0 END AS ejecucionParcial,
                -- superficie de la orden: cada lote una vez (máximo entre sus renglones de insumo), sumada
                (SELECT SUM(s) FROM (SELECT MAX(d.Superficie) s FROM dbo.Ordenes_Trabajo_Distrib d
                   JOIN dbo.Ordenes_Trabajo_Insumos i ON i.IdOrdenInsumo = d.IdOrdenInsumo
@@ -282,7 +284,8 @@ def listar_ordenes(
         """,
         tuple(params),
     )
-    items = [{**f, "fechaPedido": _d(f["fechaPedido"]), "fechaEjecucion": _d(f["fechaEjecucion"]), "hectareas": _f(f["hectareas"])}
+    items = [{**f, "fechaPedido": _d(f["fechaPedido"]), "fechaEjecucion": _d(f["fechaEjecucion"]), "hectareas": _f(f["hectareas"]),
+              "ejecucionParcial": bool(f["ejecucionParcial"])}
              for f in filas]
     inicio = (page - 1) * page_size
     pagina = items[inicio : inicio + page_size]
@@ -397,6 +400,8 @@ def obtener_orden(id_orden: int) -> dict | None:
             {**n, "neto": _f(n["neto"]), "reparto": dc.reparto(n["idCompra"], id_orden)}
             for n in (fetch_one(_doc_sql + "WHERE c.IdDeuda = ?", (i,)) for i in dc.notas_relacionadas(fac["idCompra"])) if n]
         fac["reparto"] = dc.reparto(fac["idCompra"], id_orden)
+    from src.features.ordenes import ejecucion_cultivo as ejec  # 055: ejecución por cultivo y superficie según factura
+    parcial = ejec.ejecucion_parcial(id_orden)
     return {
         **cab,
         "fechaPedido": _d(cab["fechaPedido"]),
@@ -406,7 +411,9 @@ def obtener_orden(id_orden: int) -> dict | None:
         "facturasContratista": facturas,
         "formularioRetiro": formulario_retiro.obtener(id_orden),
         "tieneDevoluciones": any(r["devoluciones"] for r in insumos),
-        "editable": cab["estado"] == "Planificada" and not any(r["devoluciones"] for r in insumos) and not facturas,
+        "editable": cab["estado"] == "Planificada" and not parcial and not any(r["devoluciones"] for r in insumos) and not facturas,
+        "ejecucionParcial": parcial,
+        "ejecucionPorCultivo": ejec.ejecucion_por_cultivo(id_orden),
     }
 
 
@@ -485,7 +492,10 @@ def ejecutar_orden(id_orden: int, fecha_ejecucion) -> None:
         raise ValueError([f"La orden {id_orden} no existe."])
     if actual["estado"] != "Planificada":
         raise ValueError([f"Solo se puede ejecutar una orden Planificada (está {actual['estado']})."])
+    from src.features.ordenes import ejecucion_cultivo as ejec  # 055: los cultivos pendientes toman esta fecha
+    fecha_cultivos = str(fecha_ejecucion)[:10]
     execute_write_transaction([
+        *ejec.al_ejecutar_orden_entera(id_orden, fecha_cultivos),
         ("UPDATE dbo.Ordenes_Trabajo SET Estado = 'Ejecutada', FechaEjecucion = ? WHERE IdOrdenTrabajo = ?", (as_sql_datetime(fecha_ejecucion), id_orden)),
     ])
 

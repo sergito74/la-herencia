@@ -178,7 +178,7 @@ function Fila({ o, conInsumo, activa, onClick }: { o: OrdenListItem; conInsumo: 
           ))}
         </td>
       )}
-      <td className="px-2 py-1 no-underline"><BadgeEstadoOrden estado={o.estado} /></td>
+      <td className="px-2 py-1 no-underline"><BadgeEstadoOrden estado={o.estado} parcial={o.ejecucionParcial} /></td>
       <td className="px-2 py-1 text-right">
         <Link href={`/produccion/ordenes/${o.idOrden}`} onClick={(e) => e.stopPropagation()} className="text-xs text-finance hover:underline">
           Abrir
@@ -202,7 +202,7 @@ function DetalleRapido({ idOrden }: { idOrden: number }) {
   return (
     <div className="space-y-3 text-sm">
       <div className="flex flex-wrap items-center gap-2">
-        <BadgeEstadoOrden estado={o.estado} />
+        <BadgeEstadoOrden estado={o.estado} parcial={o.ejecucionParcial} />
         <span className="font-medium">{o.tipoLabor ?? "—"}</span>
         <span className="text-ink-secondary">· {o.contratista ?? "Maquinaria propia"}</span>
       </div>

@@ -262,9 +262,9 @@ function Fila({ o, tildada, onClick, fechaFactura, haFactura }: {
       <LinkOrden idOrden={o.idOrden} className="w-14 shrink-0" />
       {/* Pedido = la fecha del listado de órdenes; ejecutada = la que se compara con la factura. */}
       <span className="w-28 shrink-0 tabular-nums">Pedido {formatFecha(o.fechaPedido)}</span>
-      <span className="w-48 shrink-0 tabular-nums text-ink-secondary">
-        Ejecutada {formatFecha(o.fecha)}
-        {dias == null ? "" : dias >= 0 ? ` (${dias} d antes)` : ` (${-dias} d después)`}
+      <span className="w-48 shrink-0 tabular-nums text-ink-secondary" title={o.tieneOtraFactura && !o.vinculada ? "Ya tiene otra factura vinculada" : undefined}>
+        {o.parcial ? "Ejecución parcial" : <>Ejecutada {formatFecha(o.fecha)}{dias == null ? "" : dias >= 0 ? ` (${dias} d antes)` : ` (${-dias} d después)`}</>}
+        {o.tieneOtraFactura && !o.vinculada && " · con otra factura"}
       </span>
       <span className="w-44 shrink-0 truncate">{o.labor ?? "Labor"}</span>
       <span className="min-w-0 flex-1 truncate text-ink-secondary" title={o.lotes ? `Lotes ${o.lotes}` : undefined}>

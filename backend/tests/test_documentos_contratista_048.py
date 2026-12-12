@@ -67,7 +67,9 @@ def factura(monkeypatch):
     estado = {"vinculos": {10}, "escrito": [], "aprobadas": []}
     monkeypatch.setattr(dc, "_tipo", lambda idc: {"idCompra": idc, "idContacto": 467, "tipo": "Factura", "moneda": "Pesos", "tipoDeCambio": None})
     monkeypatch.setattr(dc, "es_documento_de_labor", lambda idc: True)
-    monkeypatch.setattr(dc, "fetch_all", lambda sql, params=(): [{"id": i} for i in params[:-1]] if "Ordenes_Trabajo WHERE" in sql else [])
+    monkeypatch.setattr(dc, "fetch_all", lambda sql, params=(): [{"id": i} for i in params[:-1]] if "Ordenes_Trabajo o WHERE" in sql else [])
+    from src.features.ordenes import ejecucion_cultivo
+    monkeypatch.setattr(ejecucion_cultivo, "actualizar_superficie_facturada", lambda ido: estado.setdefault("superficie", set()).add(ido))
     monkeypatch.setattr(dc.imputacion_repository, "ordenes_vinculadas_a_compra", lambda idc: sorted(estado["vinculos"]))
 
     def escribir(stmts):
@@ -122,3 +124,17 @@ def test_orden_de_otro_contratista_se_rechaza(factura, monkeypatch):
     monkeypatch.setattr(dc, "fetch_all", lambda sql, params=(): [])
     with pytest.raises(ValueError):
         dc.fijar_vinculos(1, [99], "sergio")
+
+
+# ------------------------------------------------------------------ 055: superficie sembrada según factura (pura)
+
+def test_superficie_de_lineas_055_mayor_por_cultivo_sin_resiembra():
+    from src.features.ordenes.ejecucion_cultivo import superficie_de_lineas
+    lineas = [
+        {"compra": 1, "idCultivo": 3, "idCampania": 32, "ha": 88.0, "item": "Siembra Soja"},
+        {"compra": 2, "idCultivo": 3, "idCampania": 32, "ha": 40.0, "item": "Adelanto siembra soja"},
+        {"compra": 1, "idCultivo": 3, "idCampania": 32, "ha": 5.0, "item": "Resiembra soja"},
+        {"compra": 3, "idCultivo": 1, "idCampania": 32, "ha": 15.8, "item": "Siembra maiz (3AL)"},
+        {"compra": 3, "idCultivo": 1, "idCampania": 32, "ha": 15.8, "item": "Siembra maiz (3AL) c/sembradora propia"},
+    ]
+    assert superficie_de_lineas(lineas) == {(3, 32): 88.0, (1, 32): 15.8}

@@ -20,6 +20,7 @@ import { useToast } from "@/components/ui/Toast";
 import { BadgeEstadoOrden } from "@/components/ordenes/EstadosOrden";
 import { DevolucionPanel } from "@/components/ordenes/DevolucionPanel";
 import { HectareasAplicadasPanel } from "@/components/ordenes/HectareasAplicadasPanel";
+import { EjecucionCultivosPanel } from "@/components/ordenes/EjecucionCultivosPanel";
 import { FormularioRetiroView } from "@/components/ordenes/FormularioRetiroView";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { CultivoChip } from "@/components/cultivos/CultivoChip";
@@ -97,7 +98,7 @@ export default function DetalleOrdenPage() {
   return (
     <main className="mx-auto max-w-none px-6 py-3">
       <PageHeader
-        titulo={<span className="inline-flex items-center gap-2">Orden N° {orden.idOrden} <BadgeEstadoOrden estado={orden.estado} /></span>}
+        titulo={<span className="inline-flex items-center gap-2">Orden N° {orden.idOrden} <BadgeEstadoOrden estado={orden.estado} parcial={orden.ejecucionParcial} /></span>}
         volver="/produccion/ordenes"
       >
           {orden.editable && (
@@ -107,7 +108,7 @@ export default function DetalleOrdenPage() {
           )}
           {orden.estado === "Planificada" && (
             <button type="button" onClick={() => setEjecutando(true)} className="rounded-md bg-finance font-medium text-white shadow-sm transition-colors hover:bg-finance/90 disabled:opacity-60 px-3 py-1.5 text-sm">
-              Marcar ejecutada
+              {orden.ejecucionParcial ? "Marcar ejecutada completa" : "Marcar ejecutada"}
             </button>
           )}
           {orden.estado !== "Anulada" && (
@@ -258,6 +259,7 @@ export default function DetalleOrdenPage() {
         ))}
       </div>
 
+      {(orden.ejecucionPorCultivo.length > 1 || orden.ejecucionPorCultivo.some((c) => c.superficieFacturada != null)) && <EjecucionCultivosPanel orden={orden} onGuardada={refrescar} />}
       {orden.estado === "Ejecutada" && <HectareasAplicadasPanel orden={orden} onGuardada={refrescar} />}
 
       <div className="mt-3 grid items-start gap-x-4 gap-y-2 lg:grid-cols-2">

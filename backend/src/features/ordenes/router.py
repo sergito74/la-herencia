@@ -13,6 +13,7 @@ from src.features.ordenes.schemas import (
     HectareasIn,
     AnularIn,
     DevolucionIn,
+    EjecucionCultivosIn,
     EjecutarIn,
     MaquinariaIn,
     OrdenIn,
@@ -190,6 +191,15 @@ async def editar_orden(id_orden: int, body: OrdenIn) -> dict:
 @router.post("/{id_orden}/ejecutar", status_code=204)
 async def ejecutar_orden(id_orden: int, body: EjecutarIn) -> None:
     await _ejecutar(repository.ejecutar_orden, id_orden, body.fechaEjecucion)
+
+
+@router.put("/{id_orden}/ejecucion-cultivos")
+async def ejecucion_cultivos(id_orden: int, body: EjecucionCultivosIn, request: Request) -> dict:
+    """055: ejecuta (o vuelve a pendiente) cada cultivo de la orden con su fecha."""
+    from src.features.ordenes import ejecucion_cultivo as ejec
+    cultivos = [{**c.model_dump(), "fechaEjecucion": c.fechaEjecucion.isoformat() if c.fechaEjecucion else None}
+                for c in body.cultivos]
+    return {"ejecucionPorCultivo": await _ejecutar(ejec.registrar_ejecucion, id_orden, cultivos, _usuario(request))}
 
 
 @router.patch("/{id_orden}/fecha-ejecucion", status_code=204)

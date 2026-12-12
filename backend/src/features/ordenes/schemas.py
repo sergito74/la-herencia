@@ -48,6 +48,17 @@ class EjecutarIn(BaseModel):
     fechaEjecucion: date
 
 
+class CultivoEjecucionIn(BaseModel):
+    idCultivo: int
+    idCampania: int
+    fechaEjecucion: date | None = None  # None = vuelve a pendiente
+
+
+class EjecucionCultivosIn(BaseModel):
+    """055: ejecución parcial por cultivo."""
+    cultivos: list[CultivoEjecucionIn]
+
+
 class AnularIn(BaseModel):
     motivo: str
 

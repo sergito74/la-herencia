@@ -72,9 +72,12 @@ def ordenes_del_contratista(id_compra: int) -> list[dict]:
     c = _tipo(id_compra)
     if not c:
         return []
+    from src.features.ordenes import ejecucion_cultivo as ejec
+
     filas = fetch_all(
-        """
+        f"""
         SELECT o.IdOrdenTrabajo AS idOrden, CONVERT(date, COALESCE(o.FechaEjecucion, o.FechaPedido)) AS fecha,
+               CASE WHEN o.Estado = 'Ejecutada' THEN 0 ELSE 1 END AS parcial,
                CONVERT(date, o.FechaPedido) AS fechaPedido,
                tl.Labor AS labor,
                (SELECT STRING_AGG(l.[Numero Lote], ', ') FROM (SELECT DISTINCT d.IdLote FROM dbo.Ordenes_Trabajo_Distrib d
@@ -92,13 +95,14 @@ def ordenes_del_contratista(id_compra: int) -> list[dict]:
                                  AND f.IdCompra <> ?) THEN 1 ELSE 0 END AS tieneOtraFactura
         FROM dbo.Ordenes_Trabajo o
         LEFT JOIN dbo.[Tipo Labores] tl ON tl.IdLabor = o.IdTipoLabor
-        WHERE o.IdContratistaContacto = ? AND o.Estado = 'Ejecutada'
+        WHERE o.IdContratistaContacto = ? AND {ejec.SQL_CON_EJECUCION}
         """, (id_compra, id_compra, c["idContacto"]))
     for f in filas:
         f["vinculada"], f["tieneOtraFactura"] = bool(f["vinculada"]), bool(f["tieneOtraFactura"])
         f["hectareas"] = float(f["hectareas"] or 0)
-    # Sergio 06/11: una orden que ya tiene otra factura no es candidata (salvo que también esté en esta).
-    filas = [f for f in filas if f["vinculada"] or not f["tieneOtraFactura"]]
+        f["parcial"] = bool(f["parcial"])
+    # 11/12/2026 (Sergio, 055): una orden puede tener varias facturas (ej. 168: siembra de soja y de maíz facturadas
+    # aparte). Las que ya tienen otra factura se ofrecen igual, al final (reemplaza la regla del 06/11).
     filas.sort(key=lambda f: str(f["fecha"]), reverse=True)
     filas.sort(key=lambda f: f["tieneOtraFactura"] and not f["vinculada"])
     return filas
@@ -159,16 +163,18 @@ def fijar_vinculos(id_compra: int, ids_orden: list[int], usuario: str) -> list[d
         raise ValueError(["El documento no existe."])
     if es_nota_credito_debito(id_compra):
         raise ValueError(["Las notas de crédito/débito se imputan como su factura: relacionala en Documentos relacionados."])
+    from src.features.ordenes import ejecucion_cultivo as ejec
+
     ids = sorted(set(int(i) for i in ids_orden))
     if ids and not es_documento_de_labor(id_compra):
         raise ValueError(["El documento no tiene renglones de labor de contratista."])
     if ids:
         marcas = ",".join("?" * len(ids))
         validas = fetch_all(
-            f"SELECT IdOrdenTrabajo AS id FROM dbo.Ordenes_Trabajo WHERE IdOrdenTrabajo IN ({marcas}) "
-            "AND IdContratistaContacto = ? AND Estado = 'Ejecutada'", (*ids, c["idContacto"]))
+            f"SELECT o.IdOrdenTrabajo AS id FROM dbo.Ordenes_Trabajo o WHERE o.IdOrdenTrabajo IN ({marcas}) "
+            f"AND o.IdContratistaContacto = ? AND {ejec.SQL_CON_EJECUCION}", (*ids, c["idContacto"]))
         if len(validas) != len(ids):
-            raise ValueError(["Alguna orden no es de este contratista o no está ejecutada."])
+            raise ValueError(["Alguna orden no es de este contratista o todavía no tiene nada ejecutado."])
     actuales = set(imputacion_repository.ordenes_vinculadas_a_compra(id_compra))
     stmts = [("DELETE FROM dbo.OrdenesContratistaFacturas WHERE IdCompra = ? AND IdOrdenTrabajo = ?", (id_compra, o))
              for o in actuales - set(ids)]
@@ -177,7 +183,10 @@ def fijar_vinculos(id_compra: int, ids_orden: list[int], usuario: str) -> list[d
     if stmts:
         execute_write_transaction(stmts)
     try:
-        return recalcular(id_compra, usuario)
+        rep = recalcular(id_compra, usuario)
+        for id_orden in actuales | set(ids):  # 055: superficie sembrada según factura, registrada en la orden
+            ejec.actualizar_superficie_facturada(id_orden)
+        return rep
     except Exception:
         # Todo o nada: si la imputación falla, los vínculos vuelven a como estaban (hallazgo E2E 06/11).
         revertir = [("DELETE FROM dbo.OrdenesContratistaFacturas WHERE IdCompra = ? AND IdOrdenTrabajo = ?", (id_compra, o))
