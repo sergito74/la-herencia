@@ -259,10 +259,14 @@ def _control_cerradas() -> list[dict]:
         previa = ultimas.get((p["c"], p["ca"]))
         cambios = diferencias(json.loads(previa["doc"]), ahora) if previa else {}
         if previa is None or cambios:
+            # Si el costo total de la campaña no cambió (solo se reacomodó entre documentos), no es un aviso.
+            neutro = bool(cambios) and abs(sum(cambios.values())) <= 0.01
             execute_write(
-                "INSERT INTO dbo.ResultadoCultivo_Fotos (IdCultivo, IdCampania, CostoPesos, CostoDolares, PorDocumento, Cambios) VALUES (?, ?, ?, ?, ?, ?)",
+                "INSERT INTO dbo.ResultadoCultivo_Fotos (IdCultivo, IdCampania, CostoPesos, CostoDolares, PorDocumento, Cambios, Revisado, NotaRevision) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
                 (p["c"], p["ca"], round(_pesos(lineas), 2), round(_usd(lineas), 2), json.dumps(ahora),
-                 json.dumps(cambios) if previa else None))
+                 json.dumps(cambios) if previa else None, 1 if neutro else 0,
+                 "Reacomodo entre documentos: costo total sin cambio" if neutro else None))
     desde = hoy - timedelta(days=30)
     out = []
     for f in fetch_all(
