@@ -12,6 +12,7 @@ crea nada y devuelve el motivo. Nunca crea pagos, asientos ni ajustes.
 from __future__ import annotations
 
 from decimal import ROUND_HALF_UP, Decimal
+import io
 from pathlib import Path
 
 from src.features.boveda import repository
@@ -73,9 +74,20 @@ def cargar(conector: Conector, doc: DocumentoPortal, pdf: bytes, ruta: str, *, s
         resultado["idCompra"] = compras.create_compra(cabecera, leido.lineas, leido.vencimientos)
     except ValueError as e:
         return {**resultado, "motivo": f"El alta de Compras lo rechazó: {e}"}
-    for sufijo, contenido in leido.adjuntos.items():  # junto a la factura: "<archivo> <sufijo>.pdf"
-        destino = Path(ruta).with_name(f"{Path(ruta).stem} {sufijo}.pdf")
-        if not destino.exists():
-            destino.write_bytes(contenido)
+    if leido.adjuntos:  # un solo archivo: las partes extra van al final del PDF de la factura
+        anexar_pdfs(Path(ruta), list(leido.adjuntos.values()))
     resultado["estadoCarga"] = "cargado_auto"
     return resultado
+
+
+def anexar_pdfs(ruta: Path, partes: list[bytes]) -> None:
+    """Agrega al final del PDF `ruta` las páginas de cada parte (un solo archivo por comprobante)."""
+    import pypdfium2 as pdfium
+
+    doc = pdfium.PdfDocument(ruta.read_bytes())
+    for contenido in partes:
+        doc.import_pages(pdfium.PdfDocument(contenido))
+    buf = io.BytesIO()
+    doc.save(buf)
+    doc.close()
+    ruta.write_bytes(buf.getvalue())
