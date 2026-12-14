@@ -5,7 +5,7 @@ automática tiene que imputar igual y cerrar al centavo. Se reusan los lectores 
 `boveda.carga.cargar`. Todo lo que no tiene lector queda "para cargar a mano".
 
 Resúmenes de tarjeta: Visa Galicia (`visa_galicia`), validado contra los 26 resúmenes cargados a mano que cierran
-al centavo. Los demás resúmenes se guardan y se avisan en Tesorería para importarlos a mano.
+al centavo, y Corporativa Nación (`bna_corporativa`), validado contra los 28 resúmenes 2023-2026. Los demás resúmenes se guardan y se avisan en Tesorería para importarlos a mano.
 
 Facturas de Agrovet (`agrovet`), validado contra las facturas cargadas a mano.
 
@@ -53,11 +53,10 @@ def cargar(tipo: str, id_contacto: int, proveedor: str, numero: str | None, fech
 
 def cargar_resumen(texto: str, pdf: bytes, ruta: str) -> dict | None:
     """Resumen de banco o tarjeta con lector probado; `None` si no hay lector para ese resumen."""
-    from src.features.documentos_nuevos.lectores import visa_galicia
+    from src.features.documentos_nuevos.lectores import resumen_tarjeta
 
-    if visa_galicia.es_visa_galicia(texto):
-        return visa_galicia.cargar(pdf, ruta)
-    return None
+    lector = resumen_tarjeta.lector_de(texto)
+    return resumen_tarjeta.cargar(lector, pdf, ruta) if lector else None
 
 
 def cargar_sancor(pdf: bytes, ruta: str, *, simular: bool = False) -> dict:

@@ -21,6 +21,7 @@ import openpyxl
 import xlrd
 
 BNA_HEADER = ("Fecha", "Comprobante", "Concepto", "Importe", "Saldo")
+BNA_HEADER_FECHA_VALOR = ("Fecha Mvto", "Fecha Valor", "Monto", "Referencia", "Concepto", "Saldo")
 # 19/11/2026: el Nación (BNA + Empresas) pasó a llamar "Monto" a la columna del importe. Se aceptan los dos nombres.
 _BNA_SINONIMOS = {"monto": "importe"}
 
@@ -58,26 +59,31 @@ def _procesar_bna(contenido: bytes) -> dict:
         return _invalido("No se pudo leer el archivo como .xls (BNA)")
 
     header_row_index = None
+    formato_fecha_valor = False
     for row_idx in range(min(10, sheet.nrows)):
         values = [str(sheet.cell_value(row_idx, col)).strip() for col in range(sheet.ncols)]
-        if _es_encabezado_bna(values):
+        formato_fecha_valor = tuple(values[:len(BNA_HEADER_FECHA_VALOR)]) == BNA_HEADER_FECHA_VALOR
+        if formato_fecha_valor or _es_encabezado_bna(values):
             header_row_index = row_idx
             break
 
     if header_row_index is None:
         return _invalido(
             "No se encontró la fila de encabezado esperada "
-            "('Fecha, Comprobante, Concepto, Importe o Monto, Saldo' para BNA, "
-            "o 'Fecha, Descripción, ...' para Galicia) en las primeras 10 filas"
+            "('Fecha, Comprobante, Concepto, Importe o Monto, Saldo' o "
+            "'Fecha Mvto, Fecha Valor, Monto, Referencia, Concepto, Saldo') "
+            "en las primeras 10 filas del archivo de Banco Nación"
         )
 
+    col_concepto, col_importe, col_saldo = (4, 2, 5) if formato_fecha_valor else (2, 3, 4)
     movimientos = []
     for row_idx in range(header_row_index + 1, sheet.nrows):
         fecha_cell = sheet.cell(row_idx, 0)
         fecha_vacia = fecha_cell.ctype == xlrd.XL_CELL_EMPTY
-        comprobante = str(sheet.cell_value(row_idx, 1)).strip() or None
-        concepto = str(sheet.cell_value(row_idx, 2)).strip() or None
-        importe = _parse_importe_arg(sheet.cell_value(row_idx, 3))
+        # La referencia bancaria no está acreditada como número de comprobante.
+        comprobante = None if formato_fecha_valor else str(sheet.cell_value(row_idx, 1)).strip() or None
+        concepto = str(sheet.cell_value(row_idx, col_concepto)).strip() or None
+        importe = _parse_importe_arg(sheet.cell_value(row_idx, col_importe))
         # Se salta solo la fila separadora realmente vacía (sin fecha ni datos).
         # Una fila con importe/concepto pero sin fecha NO se descarta: entra con
         # `fecha=None` para contarse como incompleta (FR-006), igual que una
@@ -91,7 +97,7 @@ def _procesar_bna(contenido: bytes) -> dict:
                 "comprobante": comprobante,
                 "concepto": concepto,
                 "importe": importe,
-                "saldo": _parse_importe_arg(sheet.cell_value(row_idx, 4)),
+                "saldo": _parse_importe_arg(sheet.cell_value(row_idx, col_saldo)),
             }
         )
 

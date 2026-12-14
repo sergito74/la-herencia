@@ -359,10 +359,11 @@ def clasificar(texto: str, buscar_contacto=None) -> Clasificacion:
     if destinatario == "persona":
         c.motivo = "Está a nombre de una persona: confirmar si es un gasto de Giamigli"
     if tipo in ("resumen_banco", "resumen_tarjeta"):
-        from src.features.documentos_nuevos.lectores import visa_galicia
+        from src.features.documentos_nuevos.lectores import resumen_tarjeta
 
-        visa = visa_galicia.leer(texto) if visa_galicia.es_visa_galicia(texto) else None
-        c.fecha = visa["cierre"].date() if visa else (fecha_mas_reciente(texto) or c.fecha)
+        lector = resumen_tarjeta.lector_de(texto)
+        leido = lector.leer(texto) if lector else None
+        c.fecha = leido["cierre"].date() if leido else (fecha_mas_reciente(texto) or c.fecha)
         c.banco, c.producto = banco_y_producto(texto)
         if not c.banco:
             c.modulo, c.motivo = "sin_clasificar", "No se reconoce el banco del resumen"

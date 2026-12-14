@@ -49,6 +49,7 @@ from src.features.estimador_costos.router import router as estimador_costos_rout
 from src.features.remitos.stock_router import router as stock_router
 from src.features.remuneraciones.router import router as remuneraciones_router
 from src.features.sesion.router import router as sesion_router
+from src.features.sistema.router import router as sistema_router, router_lanzador as sistema_lanzador_router
 from src.features.tarjetas.router import router as tarjetas_router
 from src.features.tarjetas_cuenta.router import router as tarjetas_cuenta_router
 from src.features.tarjetas_cuotas.router import router as tarjetas_cuotas_router
@@ -79,6 +80,13 @@ app = FastAPI(
 )
 
 register_error_handlers(app)
+
+
+@app.on_event("startup")
+def _clave_apagado() -> None:
+    from src.features.sistema.apagado import crear_clave
+
+    crear_clave()
 
 
 @app.on_event("startup")
@@ -295,6 +303,8 @@ from src.features.trabajos_eventuales.router import router as trabajos_eventuale
 app.include_router(trabajos_eventuales_router)
 app.include_router(remuneraciones_router)
 app.include_router(sesion_router)
+app.include_router(sistema_lanzador_router)
+app.include_router(sistema_router)
 app.include_router(tarjetas_router)
 app.include_router(tarjetas_cuenta_router)
 app.include_router(tarjetas_cuotas_router)

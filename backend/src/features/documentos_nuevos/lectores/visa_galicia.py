@@ -8,8 +8,8 @@ nunca se adivinan.
 
 from __future__ import annotations
 
-import io
 import re
+import sys
 from datetime import datetime
 from decimal import ROUND_HALF_UP, Decimal
 
@@ -86,34 +86,6 @@ def total_calculado(r: dict) -> Decimal:
 
 def cargar(pdf: bytes, ruta: str) -> dict:
     """`{estadoCarga, motivo, idRegistro}` con los estados de `boveda.carga` (cargado_auto, ya_cargado, pendiente)."""
-    import pdfplumber
+    from src.features.documentos_nuevos.lectores import resumen_tarjeta
 
-    from src.db.connection import execute_write_transaction, fetch_one
-
-    with pdfplumber.open(io.BytesIO(pdf)) as d:
-        texto = "\n".join((p.extract_text() or "") for p in d.pages)
-    r = leer(texto)
-    if r is None:
-        return {"estadoCarga": "pendiente", "motivo": "Formato de resumen no reconocido", "idRegistro": None}
-    ya = fetch_one("SELECT IdResumen AS id FROM dbo.Tarjetas_Resumenes WHERE IdTarjeta = ? AND ResumenCodigo = ?",
-                   (ID_TARJETA, r["codigo"]))
-    if ya:
-        return {"estadoCarga": "ya_cargado", "motivo": None, "idRegistro": ya["id"]}
-    calculado, impreso = total_calculado(r), r["totalPagar"].quantize(CENTAVO)
-    if calculado != impreso:
-        return {"estadoCarga": "pendiente", "idRegistro": None,
-                "motivo": f"No cierra al centavo: calculado {calculado}, impreso {impreso}: importar a mano"}
-    cols = list(r["cargos"])
-    stmts: list = [(
-        f"INSERT INTO dbo.Tarjetas_Resumenes (IdTarjeta, ResumenCodigo, FechaCierre, FechaVencimiento, EstadoResumen, "
-        f"SoloCabecera, Observaciones, ArchivoOrigen, {', '.join(cols)}) OUTPUT INSERTED.IdResumen "
-        f"VALUES (?, ?, ?, ?, ?, ?, ?, ?, {', '.join('?' for _ in cols)})",
-        (ID_TARJETA, r["codigo"], r["cierre"], r["vencimiento"], "Cargado", None,
-         f"Cargado solo desde el PDF el {datetime.now():%Y-%m-%d} (rutina 043)", ruta) + tuple(r["cargos"][c] for c in cols),
-    )]
-    for l in r["lineas"]:
-        stmts.append(lambda res, l=l: (
-            "INSERT INTO dbo.Tarjetas_Resumenes_Lineas (IdResumen, FechaCompra, Detalle, Importe, IdContacto, NroDocumento) "
-            "VALUES (?, ?, ?, ?, ?, ?)", (res[0], l["fechaCompra"], l["detalle"], l["importe"], contacto_de(l["detalle"]), None)))
-    id_resumen = execute_write_transaction(stmts)[0]
-    return {"estadoCarga": "cargado_auto", "motivo": None, "idRegistro": id_resumen}
+    return resumen_tarjeta.cargar(sys.modules[__name__], pdf, ruta)

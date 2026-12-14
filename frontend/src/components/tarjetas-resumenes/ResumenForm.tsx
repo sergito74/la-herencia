@@ -247,7 +247,7 @@ export function ResumenForm({
       {mode === "alta" && (
         <fieldset disabled={isSaving || leyendoPdf} className="rounded-md border border-border p-2">
           <label className={labelCompacto}>
-            Leer consumos desde PDF · Visa Galicia
+            Leer consumos desde PDF · Visa Galicia o Corporativa Nación
             <input type="file" accept=".pdf,application/pdf" onChange={(event) => {
               const archivo = event.currentTarget.files?.[0];
               event.currentTarget.value = "";

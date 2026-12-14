@@ -5,13 +5,13 @@ from __future__ import annotations
 
 from datetime import date
 
-from fastapi import APIRouter, Header, HTTPException, Query, Response
+from fastapi import APIRouter, Header, HTTPException, Query, Response, UploadFile
 from starlette.concurrency import run_in_threadpool
 
 from src.db.pagination import normalize_pagination
 from src.features.tarjetas import repository as tarjetas_repository
 from src.features.tarjetas_resumenes import reporte_conciliacion
-from src.features.tarjetas_resumenes import repository, repository_locks
+from src.features.tarjetas_resumenes import importacion, repository, repository_locks
 from src.features.tarjetas_resumenes.schemas import (
     AceptarExactasRequest,
     AceptarExactasResponse,
@@ -115,6 +115,20 @@ async def crear_resumen(body: ResumenAltaRequest) -> ResumenDetalleResponse:
     lineas_out = await run_in_threadpool(repository.get_lineas, id_resumen)
     pagos_out = await run_in_threadpool(repository.get_pagos, id_resumen)
     return await run_in_threadpool(_to_detalle_response, id_resumen, cabecera, lineas_out, warnings, pagos_out)
+
+
+@router.post("/previsualizar-pdf", response_model=ResumenAltaRequest)
+async def previsualizar_pdf(archivo: UploadFile) -> ResumenAltaRequest:
+    limite = 10 * 1024 * 1024
+    contenido = await archivo.read(limite + 1)
+    if len(contenido) > limite:
+        raise HTTPException(status_code=413, detail="El PDF supera los 10 MB.")
+    if not contenido.startswith(b"%PDF-"):
+        raise HTTPException(status_code=422, detail="Elegí el PDF original del resumen.")
+    try:
+        return await run_in_threadpool(importacion.previsualizar_pdf, contenido)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
 @router.post("/{id_resumen}/lock", response_model=LockResponse)

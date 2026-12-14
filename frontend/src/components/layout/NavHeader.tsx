@@ -7,7 +7,7 @@ import { useEffect, useState } from "react";
 
 import { useAuth } from "@/components/auth/AuthContext";
 import { pantallasDelRol, useVersionMovil } from "@/lib/versionMovil";
-import { apiGet } from "@/services/apiClient";
+import { apiGet, apiPost } from "@/services/apiClient";
 import { getResumenBoveda } from "@/services/bovedaApi";
 import { getResumen } from "@/services/descargaPeajesApi";
 import { getResumenNuevos, type ResumenNuevos } from "@/services/documentosNuevosApi";
@@ -371,6 +371,18 @@ export function NavHeader() {
     router.replace("/login");
   }
 
+  // 11/12/2026: cierra el sistema entero (también deja de responder en el celular) sin tener que matar procesos.
+  async function handleCerrarSistema() {
+    if (!window.confirm("¿Cerrar La Herencia? Deja de funcionar también desde el celular hasta que se vuelva a abrir.")) return;
+    try {
+      await apiPost("/api/sistema/apagar", {});
+    } catch {
+      /* el servidor se cierra mientras responde */
+    }
+    document.body.innerHTML =
+      '<p style="font-family:sans-serif;padding:2rem">La Herencia se cerró. Podés cerrar esta pestaña.</p>';
+  }
+
   const itemsVisibles = version.movil
     ? pantallasDelRol(rol).map((x): NavItem => ({ href: x.href, label: x.label, exact: x.exact, icon: x.href.startsWith("/produccion") ? ICONS.compras : ICONS.produccion }))
     : esCampo
@@ -492,6 +504,16 @@ export function NavHeader() {
               >
                 Cerrar sesión
               </button>
+              {rol === "Administrador" && !version.angosta && (
+                <button
+                  type="button"
+                  onClick={handleCerrarSistema}
+                  title="Cierra el sistema en esta PC"
+                  className="rounded-md border border-border px-2.5 py-1 text-xs text-ink-secondary hover:bg-surface-sunken sm:px-3"
+                >
+                  Cerrar sistema
+                </button>
+              )}
             </div>
           )}
         </div>

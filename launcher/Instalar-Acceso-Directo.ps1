@@ -1,4 +1,4 @@
-$ErrorActionPreference = 'Stop'
+﻿$ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
 
 $Here    = $PSScriptRoot
@@ -27,20 +27,22 @@ $bw.Write([uint16]1); $bw.Write([uint16]32)
 $bw.Write([uint32]$png.Length); $bw.Write([uint32]22)
 $bw.Write($png); $bw.Close()
 
-function New-Shortcut($name, $description) {
+function New-Shortcut($name, $description, $extra = '') {
     $ws = New-Object -ComObject WScript.Shell
     $lnk = $ws.CreateShortcut((Join-Path $Desktop "$name.lnk"))
     $lnk.TargetPath = 'wscript.exe'
-    $lnk.Arguments = "`"$(Join-Path $Here 'LaHerencia.vbs')`""
+    $lnk.Arguments = "`"$(Join-Path $Here 'LaHerencia.vbs')`"$extra"
     $lnk.WorkingDirectory = $Here
     $lnk.IconLocation = $IcoPath
     $lnk.Description = $description
     $lnk.Save()
 }
 
-New-Shortcut 'La Herencia' 'Inicia el sistema La Herencia; se apaga solo al cerrar la pestana o tras 10 min sin actividad'
+New-Shortcut 'La Herencia' 'Inicia el sistema La Herencia'
 
-$viejo = Join-Path $Desktop 'Detener La Herencia.lnk'
-if (Test-Path $viejo) { Remove-Item $viejo }
+foreach ($viejo in 'Detener La Herencia.lnk', 'Cerrar La Herencia.lnk') {
+    $ruta = Join-Path $Desktop $viejo
+    if (Test-Path $ruta) { Remove-Item $ruta }
+}
 
 Write-Host "Acceso directo creado en: $Desktop"

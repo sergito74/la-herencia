@@ -4,12 +4,13 @@ const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
 
 (async () => {
-  const browser = await chromium.launch({headless:true});
+  const browser = await chromium.launch({headless:true, channel:process.env.PLAYWRIGHT_CHANNEL});
   const results=[];
   try {
     for (const medio of ['bna','galicia','mercado-libre','efectivo','valores-propios','valores-recibidos']) {
       const context=await browser.newContext({viewport:{width:1440,height:1100}});
       const page=await context.newPage();
+      page.setDefaultTimeout(15000);
       let estado='sin_conciliar', restante=110, auditoria=null, rows=[], mode='ok', role='Administrador';
       const docs=[{origen:'Compras',idOrigen:1,importeOriginal:100,saldoPendiente:100},
         {origen:'Compras',idOrigen:2,importeOriginal:-20,saldoPendiente:-20},
@@ -29,6 +30,8 @@ const assert = require('node:assert/strict');
         const json=body=>route.fulfill({status:200,headers,contentType:'application/json',body:JSON.stringify(body)});
         if(req.method()==='OPTIONS') return route.fulfill({status:204,headers});
         if(path==='/api/auth/me') return json({idUsuario:1,usuario:'fixture',nombre:'Fixture',rol:role});
+        if(path==='/api/tesoreria/listados-estudio') return json([]);
+        if(path==='/api/contactos') return json({items:[{idContacto:9,razonSocial:'Contacto manual fixture'}],total:1});
         if(path.endsWith('/documentos-buscar')) {
           if(mode==='error') return route.fulfill({status:409,headers,contentType:'application/json',body:JSON.stringify({detail:'Error de búsqueda fixture'})});
           return json(mode==='empty'?[]:docs);
@@ -58,7 +61,12 @@ const assert = require('node:assert/strict');
       await page.getByRole('button',{name:'Conciliar',exact:true}).click();
       await page.getByText('Saldo del movimiento:').waitFor();
       await page.getByRole('button',{name:'Carga manual',exact:true}).click();
-      await page.getByPlaceholder('Buscar contacto…').waitFor();
+      if (medio === 'galicia') await page.setViewportSize({width:390,height:844});
+      const dialog = page.getByRole('dialog',{name:'Conciliar movimiento'});
+      const contacto = dialog.getByPlaceholder('Buscar contacto…');
+      await contacto.fill('Contacto manual');
+      await dialog.getByRole('listbox').getByRole('button',{name:/Contacto manual fixture/}).click();
+      assert.equal(await contacto.inputValue(),'Contacto manual fixture');
       await page.getByRole('button',{name:'Documentos',exact:true}).click();
       await page.getByText('Proveedor fixture',{exact:true}).first().waitFor();
       assert.equal(await page.getByRole('checkbox').count(),4);

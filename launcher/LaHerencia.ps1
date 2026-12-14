@@ -1,4 +1,4 @@
-﻿param([switch]$Stop, [switch]$Watch, [switch]$NoBrowser, [switch]$Dev, [switch]$Reiniciar, [switch]$AutoApagado)
+﻿param([switch]$Stop, [switch]$Watch, [switch]$NoBrowser, [switch]$Dev, [switch]$Reiniciar, [switch]$AutoApagado, [switch]$Residente)
 
 $ErrorActionPreference = 'Stop'
 $Root      = Split-Path -Parent $PSScriptRoot
@@ -21,7 +21,11 @@ $ApiHealth = "http://127.0.0.1:$ApiPort/health"
 $ApiSesion = "http://127.0.0.1:$ApiPort/api/sesion"
 $Splash    = Join-Path $PSScriptRoot 'splash.html'
 
-# Modo residente por defecto (03/12/2026): los servidores quedan activos en segundo
+# 11/12/2026 (Sergio): vuelve el apagado automatico por defecto (al cerrar la pestana o tras 10 min sin uso), aunque
+# corte el acceso desde el celular. -Residente deja los servidores activos como antes. -AutoApagado queda por
+# compatibilidad.
+if (-not $Residente) { $AutoApagado = $true }
+# (historial) Modo residente por defecto (03/12/2026): los servidores quedan activos en segundo
 # plano para atender el acceso HTTPS por Tailscale desde el celular y el despachador
 # de avisos Web Push aunque se cierre el navegador en la PC. Pasar -AutoApagado para
 # restaurar el apagado automatico por inactividad (10 min) o cierre de pestanas.
@@ -92,7 +96,21 @@ function Wait-Until($test, $seconds) {
     $false
 }
 
+# 11/12/2026: los servidores de la tarea de arranque corren en otra sesion de Windows y desde el escritorio no se
+# pueden matar ("Acceso denegado"). Primero se le pide al backend que se cierre solo (y cierre el frontend), con la
+# clave que deja en .run al arrancar; lo que quede se cierra como antes.
+function Request-Apagado {
+    $archivo = Join-Path $RunDir 'apagar.clave'
+    if (-not (Test-Path $archivo)) { return }
+    try {
+        Invoke-RestMethod "$ApiSesion/apagar" -Method Post -TimeoutSec 10 `
+            -Headers @{ 'X-Clave-Apagado' = (Get-Content $archivo -Raw).Trim() } | Out-Null
+        Wait-Until { -not (Test-PortBusy $ApiPort) -and -not (Test-PortBusy $WebPort) } 30 | Out-Null
+    } catch { }
+}
+
 function Stop-All {
+    Request-Apagado
     Stop-Watchers
     if (Test-Path $PidFile) {
         $p = Get-Content $PidFile -Raw | ConvertFrom-Json

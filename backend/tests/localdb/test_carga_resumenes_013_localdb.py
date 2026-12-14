@@ -440,6 +440,44 @@ def _mov_gal_pdf(dia, deb, saldo, desc):
             "saldo": saldo, "numeroComprobante": None, "idContacto": None, "leyendas": []}
 
 
+def test_migracion_rehabilita_vista_previa_pdf_galicia(db, monkeypatch):
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+
+    from scripts import crear_tablas_carga_resumenes as migracion
+    from src.features.tesoreria import extractos_pdf, router
+
+    _sql("DROP INDEX UX_CargasResumenBancario_Identidad ON dbo.CargasResumenBancario")
+    _sql("ALTER TABLE dbo.CargasResumenBancario DROP COLUMN Origen, Cuenta, HuellaSha256, ResultadoJson")
+    _sql("ALTER TABLE dbo.CargasResumenBancario_Movimientos DROP COLUMN Fundamento")
+    _sql("INSERT dbo.CargasResumenBancario "
+         "(Banco, NombreArchivo, CantidadCargados, CantidadOmitidosDuplicado, CantidadOmitidosIncompletos) "
+         "VALUES ('Galicia', 'previo.xlsx', 0, 0, 0)")
+    monkeypatch.setattr(migracion, "CONNECTION_STRING", _cs("WC"))
+    monkeypatch.setattr(extractos_pdf, "_lineas", lambda _: [
+        "Resumen de Cuenta Corriente Galicia",
+        "20/11/26 Transferencia 0001 -100,00 5.000,00",
+        "21/11/26 Transferencia 0001 -50,00 4.950,00",
+    ])
+    monkeypatch.setattr(extractos_pdf, "asignar_galicia",
+                        lambda rows: [dict(row, idContacto=None) for row in rows])
+    monkeypatch.setattr(extractos_pdf, "nombres", lambda: {})
+    app = FastAPI()
+    app.include_router(router.router)
+    endpoint = "/api/tesoreria/extractos-pdf/previsualizar"
+    archivo = {"archivo": ("galicia.pdf", b"%PDF-sintetico", "application/pdf")}
+    with TestClient(app, raise_server_exceptions=False) as client:
+        assert client.post(endpoint, files=archivo).status_code == 500
+        migracion.main()
+        migracion.main()
+        respuesta = client.post(endpoint, files=archivo)
+
+    assert respuesta.status_code == 200
+    assert len(respuesta.json()["nuevos"]) == 2
+    assert _escalar("SELECT COUNT(*) FROM dbo.[Movimientos Galicia]") == 0
+    assert _escalar("SELECT COUNT(*) FROM dbo.CargasResumenBancario WHERE Origen = 'excel'") == 1
+
+
 def _pdf_tx(banco, nombre, movs, huella):
     from src.db.connection import bank_statement_import_transaction
     from src.features.tesoreria import extractos_pdf

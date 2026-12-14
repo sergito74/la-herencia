@@ -1,7 +1,8 @@
 """Crea `dbo.CargasResumenBancario` y `dbo.CargasResumenBancario_Movimientos` en
 `WC` (013-carga-resumenes-excel).
 
-Idempotente: si las tablas ya existen no hace nada. Nunca corre contra `LaHerencia`.
+Idempotente y transaccional. En producción, ejecutar después de verificar el respaldo.
+Nunca corre contra `LaHerencia`.
 Uso (desde backend/):  .venv\\Scripts\\python.exe -m scripts.crear_tablas_carga_resumenes
 """
 
@@ -79,7 +80,7 @@ MIGRACION_TEC007 = [
 
 def main() -> None:
     _assert_target_is_wc()
-    conn = pyodbc.connect(CONNECTION_STRING, autocommit=True)
+    conn = pyodbc.connect(CONNECTION_STRING, autocommit=False)
     try:
         cursor = conn.cursor()
         cursor.execute(DDL_CARGAS)
@@ -87,6 +88,10 @@ def main() -> None:
         cursor.execute(DDL_MOVIMIENTOS)
         for stmt in MIGRACION_TEC007:
             cursor.execute(stmt)
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
     finally:
         conn.close()
     print(
