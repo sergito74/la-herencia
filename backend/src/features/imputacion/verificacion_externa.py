@@ -197,7 +197,11 @@ def ultima() -> dict | None:
 
 def _vencida() -> bool:
     u = ultima()
-    return u is None or datetime.now() - datetime.fromisoformat(u["fecha"]) > _CADA
+    if u is None:
+        return True
+    # 14/12/2026: si la última no pudo completarse (ej. al prender la PC el navegador no arrancó), se reintenta en el
+    # próximo chequeo (cada 6 horas) en vez de esperar una semana.
+    return datetime.now() - datetime.fromisoformat(u["fecha"]) > (timedelta(hours=5) if u.get("errores") else _CADA)
 
 
 def lanzar(forzar: bool = False) -> None:
