@@ -141,6 +141,28 @@ def cargar(g: GastoX, ruta: str) -> int | None:
     return compras.create_compra(cab, [linea], [])
 
 
+def _pago_modelo(id_contacto: int) -> dict | None:
+    """Último pago por socio al proveedor (socio y cuenta de la que pagó)."""
+    return fetch_one(
+        "SELECT TOP 1 m.IdSocio AS socio, m.Medio AS medio FROM dbo.PagosSocioProveedor p "
+        "JOIN dbo.MovimientosCuentaSocio m ON m.IdMovimiento = p.IdMovimientoSocio "
+        "WHERE p.IdContacto = ? AND ISNULL(m.Anulada, 0) = 0 ORDER BY m.Fecha DESC, m.IdMovimiento DESC", (id_contacto,))
+
+
+def registrar_pago(g: GastoX, id_compra: int) -> int | None:
+    """Gastos X los paga un socio desde su cuenta personal (Sergio 14/12/2026): pago por socio como el último a ese
+    proveedor, con la fecha del archivo, aplicado al comprobante. Sin pago anterior: None (se registra a mano)."""
+    from src.features.cuentas_socios import repository as socios
+
+    m = _pago_modelo(g.id_contacto)
+    if not m:
+        return None
+    mov = socios.registrar_pago_proveedor(
+        int(m["socio"]), g.id_contacto, float(g.total), g.fecha, m["medio"], g.descripcion, "sistema (Gastos X)",
+        [{"tipoDocumento": "CompraDeuda", "idDocumento": id_compra, "importe": float(g.total)}])
+    return mov.get("idMovimiento")
+
+
 def procesar(id_corrida: int | None, path: Path) -> str | None:
     """Un archivo de Gastos X no vinculado: lo carga o lo deja para cargar a mano. Devuelve el estado."""
     from src.features.documentos_nuevos import repository
@@ -159,6 +181,13 @@ def procesar(id_corrida: int | None, path: Path) -> str | None:
         id_registro = cargar(g, str(path)) if g.total is not None else None
         estado = "cargado_solo" if id_registro else "para_cargar"
         motivo = g.motivo or (None if id_registro else "Gasto sin factura sin un gasto X anterior del proveedor: cargar a mano")
+        if id_registro:
+            try:
+                if registrar_pago(g, id_registro) is None:
+                    motivo = "Cargado; el pago por socio se registra a mano (no hay un pago anterior a este proveedor)"
+            except Exception:
+                log.exception("Gastos X: no se pudo registrar el pago por socio de %s", path.name)
+                motivo = "Cargado; no se pudo registrar el pago por socio: registrarlo a mano"
     repository.registrar_documento({
         "idRutinaCorrida": id_corrida, "mailEntryId": None, "mailRemitente": "Carpeta local (Dropbox)",
         "mailAsunto": path.name, "mailRecibido": datetime.fromtimestamp(path.stat().st_mtime), "origen": "mail",
