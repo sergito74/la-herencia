@@ -19,6 +19,13 @@ SQL_CON_EJECUCION = ("(o.Estado = 'Ejecutada' OR (o.Estado = 'Planificada' AND E
                      "dbo.OrdenesTrabajoEjecucionCultivo e WHERE e.IdOrdenTrabajo = o.IdOrdenTrabajo "
                      "AND e.FechaEjecucion IS NOT NULL)))")
 
+def sql_fecha_cultivo(o: str = "o", d: str = "d") -> str:
+    """Fecha de ejecución de un cultivo de la orden (alias `o` = Ordenes_Trabajo, `d` = Ordenes_Trabajo_Distrib): la
+    registrada para ese cultivo (ejecución parcial, 055); si no hay, la de la orden ejecutada entera. NULL = pendiente."""
+    return (f"COALESCE((SELECT e.FechaEjecucion FROM dbo.OrdenesTrabajoEjecucionCultivo e "
+            f"WHERE e.IdOrdenTrabajo = {o}.IdOrdenTrabajo AND e.IdCultivo = {d}.IdCultivo AND e.IdCampania = {d}.IdCampania), "
+            f"CASE WHEN {o}.Estado = 'Ejecutada' THEN {o}.FechaEjecucion END)")
+
 
 def _f(v) -> float:
     return float(v) if v is not None else 0.0

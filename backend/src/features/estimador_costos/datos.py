@@ -29,8 +29,13 @@ def ordenes(id_cultivo: int, id_campania: int) -> list[dict]:
     """Órdenes de trabajo distribuidas al cultivo/campaña, agrupadas por orden.
 
     Superficie de la orden = suma por lote del máximo por insumo (no se suma insumo por insumo)."""
+    from src.features.ordenes.ejecucion_cultivo import sql_fecha_cultivo
+
+    # 14/12/2026: la ejecución es la de ESTE cultivo (055: una orden de varios cultivos se ejecuta de a uno; la 168
+    # quedaba sin fecha y el informe para la aseguradora mostraba la fecha de pedido como fecha de siembra).
+    fecha_cultivo = sql_fecha_cultivo("OT", "D")
     filas = fetch_all(
-        "SELECT OT.IdOrdenTrabajo AS id, OT.FechaPedido AS pedido, OT.FechaEjecucion AS ejecucion, OT.Estado AS estado, "
+        f"SELECT OT.IdOrdenTrabajo AS id, OT.FechaPedido AS pedido, {fecha_cultivo} AS ejecucion, OT.Estado AS estado, "
         "OT.IdTipoLabor AS labor, TL.Labor AS laborNombre, OT.IdContratistaContacto AS contratista, "
         "I.IdProducto AS idProducto, P.Producto AS producto, P.TipoProducto AS tipo, P.IngredienteActivo AS activo, D.IdLote AS lote, "
         "D.Superficie AS sup, D.CantidadAsignada AS cant, I.Unidad AS unidad "
@@ -83,15 +88,6 @@ def fechas_compras(ids: set) -> dict[int, dict]:
                 tuple(lote)):
             out[r["id"]] = {"fecha": dia(r["fecha"]), "texto": f"{(r['proveedor'] or '').strip()} {r['nro'] or ''}".strip()}
     return out
-
-
-def facturas_de_ordenes(ids: list[int]) -> set[int]:
-    if not ids:
-        return set()
-    q = ",".join("?" * len(ids))
-    return {r["IdOrdenTrabajo"] for r in fetch_all(
-        f"SELECT DISTINCT IdOrdenTrabajo FROM dbo.Ordenes_Trabajo_Contratista_Factura WHERE IdOrdenTrabajo IN ({q})",
-        tuple(ids))}
 
 
 def superficie_planificada(id_cultivo: int, id_campania: int) -> float:

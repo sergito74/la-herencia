@@ -50,11 +50,14 @@ def _fecha(v) -> date | None:
 
 
 def _fecha_inicio(id_cultivo: int, id_campania: int, fecha_access) -> date | None:
+    from src.features.ordenes.ejecucion_cultivo import sql_fecha_cultivo
+
+    # 14/12/2026: ejecución de ESTE cultivo (055: una orden de varios cultivos se ejecuta de a uno).
     nueva = fetch_one(
-        "SELECT MIN(o.FechaEjecucion) AS f FROM dbo.Ordenes_Trabajo o "
-        "WHERE o.FechaEjecucion IS NOT NULL AND o.Estado <> 'Anulada' AND EXISTS (SELECT 1 FROM dbo.Ordenes_Trabajo_Distrib d "
-        "JOIN dbo.Ordenes_Trabajo_Insumos i ON i.IdOrdenInsumo = d.IdOrdenInsumo "
-        "WHERE i.IdOrdenTrabajo = o.IdOrdenTrabajo AND d.IdCultivo = ? AND d.IdCampania = ?)", (id_cultivo, id_campania))
+        f"SELECT MIN(x.f) AS f FROM (SELECT {sql_fecha_cultivo()} AS f FROM dbo.Ordenes_Trabajo o "
+        "JOIN dbo.Ordenes_Trabajo_Insumos i ON i.IdOrdenTrabajo = o.IdOrdenTrabajo "
+        "JOIN dbo.Ordenes_Trabajo_Distrib d ON d.IdOrdenInsumo = i.IdOrdenInsumo "
+        "WHERE o.Estado <> 'Anulada' AND d.IdCultivo = ? AND d.IdCampania = ?) x", (id_cultivo, id_campania))
     fechas = [x for x in (_fecha(fecha_access), _fecha((nueva or {}).get("f"))) if x]
     return min(fechas) if fechas else None
 

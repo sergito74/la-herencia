@@ -20,9 +20,11 @@ def _campania(id_campania: int) -> str:
 
 def _superficie(id_cultivo: int, id_campania: int) -> tuple[float, str]:
     from src.features.resultado_cultivo.superficies import superficies
-    s = float(superficies(id_cultivo, id_campania).get("sembrada") or 0)
+    sup = superficies(id_cultivo, id_campania)
+    s = float(sup.get("sembrada") or 0)
     if s > 0:
-        return s, "sembrada"
+        # Sin siembra registrada, "sembrada" es la del plan (teórica): se informa como planificada (14/12/2026).
+        return s, "planificada" if sup.get("teorica") else "sembrada"
     return datos.superficie_planificada(id_cultivo, id_campania), "planificada"
 
 
@@ -65,6 +67,12 @@ def armar(id_cultivo: int, id_campania: int, corte: date | None) -> dict:
     s = siembra.fecha_siembra(ords, [l for l in lineas if l.get("rubroNombre") == "Siembra"], campania,
                               pl["siembraTipica"], corte)
     S = s["fecha"]
+    if base == "planificada" and s["real"]:
+        # Sembrado sin superficie facturada propia (ej. una factura de siembra para maíz y maíz diferido juntos):
+        # la superficie es la de la orden de siembra, no "sin sembrar".
+        en_orden = sum(sum(o["lotes"].values()) for o in ords if o["labor"] == 3 and o["ejecucion"])
+        if en_orden > 0:
+            sup, base = round(en_orden, 2), "sembrada"  # con las ha de la orden (BaseSuperficie admite 12 caracteres)
     etapas = {e["codigo"]: {**e, "ordenes": [], "lineasFactura": []} for e in pl["etapas"]}
 
     # Siembra: la orden de Siembra (aunque esté planificada por otros cultivos) pertenece a la etapa siembra.

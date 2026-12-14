@@ -48,14 +48,15 @@ def _bloque_b(av: dict, corte: date, cot: dict | None) -> tuple[list[dict], list
     filas, avisos = [], []
     lineas = av["_lineas"]
     ejec = av["_ejecutadas"]
-    facturadas = datos.facturas_de_ordenes([o["id"] for o in ejec])
     etapa_de = {oid: e for e in av["etapas"] for oid in e["_ordenes"]}
     for o in ejec:
         rubro = tarifas.RUBRO_LABOR.get(o["labor"])
         momento = etapa_de[o["id"]]["momento"] if o["id"] in etapa_de else None
         nombre = etapa_de[o["id"]]["nombre"] if o["id"] in etapa_de else (o["laborNombre"] or "Labor")
         con_labor = any(l.get("idOrdenTrabajo") == o["id"] and l.get("rubroNombre") == rubro for l in lineas)
-        if rubro and not con_labor and o["id"] not in facturadas:
+        # La labor está facturada si este cultivo tiene su costo por esa orden (una orden de varios cultivos puede
+        # tener factura de uno solo: la 168 tenía la de soja y no la del sorgo).
+        if rubro and not con_labor:
             t = tarifas.tarifa(rubro, corte, o["contratista"])
             ha = o["superficie"]
             fecha = f"{o['ejecucion']:%d/%m/%Y}"

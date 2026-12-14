@@ -62,6 +62,11 @@ def armar(foto: dict) -> dict:
     if suma_lotes and total_ha and abs(suma_lotes - total_ha) > 0.05:
         # Como el plano del girasol 26/27: cada lote prorrateado a la superficie sembrada (20,3 × 70 / 78,1 = 18,2).
         lotes = [{**l, "superficie": round(l["superficie"] * total_ha / suma_lotes, 1)} for l in lotes]
+        # El redondeo a un decimal no puede descuadrar el total: la diferencia va al lote más grande.
+        dif = round(round(total_ha, 1) - sum(l["superficie"] for l in lotes), 1)
+        if dif:
+            mayor = max(lotes, key=lambda l: l["superficie"])
+            mayor["superficie"] = round(mayor["superficie"] + dif, 1)
     return {"titulo": f"Campo La Herencia — {foto['cultivo']} {foto['campania']}", "lotes": lotes, "porHa": por_ha,
             "cobertura": cobertura(foto["cultivo"]), "totalHa": total_ha, "total": por_ha * total_ha,
             "cultivo": foto["cultivo"],
@@ -110,7 +115,9 @@ def generar(foto: dict) -> bytes:
     val = ParagraphStyle("v", fontName="Helvetica-Bold", fontSize=13, leading=16, textColor=NAVY)
     h2 = ParagraphStyle("h", fontName="Helvetica-Bold", fontSize=9, leading=11, textColor=VERDE)
 
-    fechas = sorted({l["fecha"] for l in a["lotes"]}) or ["—"]
+    # Orden cronológico (como texto, "30/11" quedaba después de "04/12").
+    fechas = sorted({l["fecha"] for l in a["lotes"]},
+                    key=lambda f: (f[6:], f[3:5], f[:2]) if f[:2].isdigit() else ("9999", f, "")) or ["—"]
     datos_ = [("SUPERFICIE", _ha(a["totalHa"])), ("FECHA DE SIEMBRA", " / ".join(fechas)),
               ("SUMA ASEGURADA POR HA", f"USD {a['porHa']}"), ("SUMA ASEGURADA TOTAL", _usd(a["total"])),
               ("COBERTURA SOLICITADA", a["cobertura"])]
