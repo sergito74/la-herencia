@@ -80,13 +80,14 @@ def ejecucion_parcial(id_orden: int) -> bool:
         (id_orden,)))
 
 
-def _upsert_fecha(id_orden: int, id_cultivo: int, id_campania: int, fecha, usuario: str) -> tuple:
-    return ("MERGE dbo.OrdenesTrabajoEjecucionCultivo AS t USING (SELECT ? AS o, ? AS c, ? AS ca) AS s "
-            "ON t.IdOrdenTrabajo = s.o AND t.IdCultivo = s.c AND t.IdCampania = s.ca "
-            "WHEN MATCHED THEN UPDATE SET FechaEjecucion = ?, Usuario = ? "
-            "WHEN NOT MATCHED THEN INSERT (IdOrdenTrabajo, IdCultivo, IdCampania, FechaEjecucion, Usuario) "
-            "VALUES (s.o, s.c, s.ca, ?, ?);",
-            (id_orden, id_cultivo, id_campania, fecha, usuario, fecha, usuario))
+def _upsert_fecha(id_orden: int, id_cultivo: int, id_campania: int, fecha, usuario: str) -> list[tuple]:
+    # UPDATE + INSERT si falta: la capa de escritura no acepta MERGE.
+    clave = (id_orden, id_cultivo, id_campania)
+    return [("UPDATE dbo.OrdenesTrabajoEjecucionCultivo SET FechaEjecucion = ?, Usuario = ? "
+             "WHERE IdOrdenTrabajo = ? AND IdCultivo = ? AND IdCampania = ?", (fecha, usuario, *clave)),
+            ("INSERT INTO dbo.OrdenesTrabajoEjecucionCultivo (IdOrdenTrabajo, IdCultivo, IdCampania, FechaEjecucion, Usuario) "
+             "SELECT ?, ?, ?, ?, ? WHERE NOT EXISTS (SELECT 1 FROM dbo.OrdenesTrabajoEjecucionCultivo "
+             "WHERE IdOrdenTrabajo = ? AND IdCultivo = ? AND IdCampania = ?)", (*clave, fecha, usuario, *clave))]
 
 
 def registrar_ejecucion(id_orden: int, cultivos: list[dict], usuario: str) -> list[dict]:
@@ -111,11 +112,12 @@ def registrar_ejecucion(id_orden: int, cultivos: list[dict], usuario: str) -> li
         if fecha and str(fecha) > hoy:
             raise ValueError([f"{plan[clave]['cultivo']}: la fecha de ejecución no puede ser futura."])
         actuales[clave] = fecha
-        stmts.append(_upsert_fecha(id_orden, *clave, fecha, usuario))
+        stmts += _upsert_fecha(id_orden, *clave, fecha, usuario)
     if orden["estado"] == "Ejecutada":
         # Se pasa una orden ejecutada entera a detalle por cultivo: los no tocados conservan la fecha de la orden.
-        stmts += [_upsert_fecha(id_orden, *k, f, usuario) for k, f in actuales.items()
-                  if f and k not in {(int(i["idCultivo"]), int(i["idCampania"])) for i in cultivos}]
+        stmts += [st for k, f in actuales.items()
+                  if f and k not in {(int(i["idCultivo"]), int(i["idCampania"])) for i in cultivos}
+                  for st in _upsert_fecha(id_orden, *k, f, usuario)]
     fechas = [actuales[k] for k in plan]
     if all(fechas):
         stmts.append(("UPDATE dbo.Ordenes_Trabajo SET Estado = 'Ejecutada', FechaEjecucion = ? WHERE IdOrdenTrabajo = ?",
