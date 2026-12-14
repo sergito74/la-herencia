@@ -27,7 +27,7 @@ log = logging.getLogger(__name__)
 
 CARPETA = "Gastos X"
 EXTENSIONES = (".jpg", ".jpeg", ".png", ".pdf")
-_NOMBRE = re.compile(r"^(\d{8})_([^.]+)$")
+_NOMBRE = re.compile(r"^(\d{8})_([^_]+)(?:_(.+))?$")  # AAAAMMDD_Proveedor[_Socio-Cuenta]
 _PERIODO = re.compile(r"SALARIO\s+PE[OÓ]N\s+[UÚ]NICO\s+([A-ZÁÉÍÓÚ]+)\s*[-–]\s*([A-ZÁÉÍÓÚ]+)", re.I)
 _IMPORTE = re.compile(r"\$\s*([\d.]+,\d{2})")
 _PORCENTAJE = re.compile(r"PORCENTAJE\s*%?\s*\n?\s*([\d]+,\d{1,2})", re.I)
@@ -40,6 +40,7 @@ class GastoX:
     total: Decimal | None
     descripcion: str | None
     motivo: str | None = None
+    pagador: str | None = None  # "Sergio-ICBC" del nombre del archivo: quién pagó y desde qué cuenta
 
 
 def _norm(t: str) -> str:
@@ -93,6 +94,7 @@ def leer(path: Path, texto: str | None = None) -> GastoX | None:
     if not m:
         return None
     fecha = datetime.strptime(m.group(1), "%Y%m%d").date()
+    pagador = m.group(3)
     id_contacto = contacto_de_nombre(m.group(2))
     if id_contacto is None:
         return GastoX(fecha, None, None, None, f"No hay un contacto que se llame '{m.group(2)}'")
@@ -106,7 +108,7 @@ def leer(path: Path, texto: str | None = None) -> GastoX | None:
         return GastoX(fecha, id_contacto, None, None, "Formato de gasto sin factura no reconocido: cargar a mano")
     total, mes = leido
     anio = fecha.year - 1 if mes == "diciembre" and fecha.month == 1 else fecha.year
-    return GastoX(fecha, id_contacto, total, f"Honorarios {mes} {anio}")
+    return GastoX(fecha, id_contacto, total, f"Honorarios {mes} {anio}", pagador=pagador)
 
 
 def _modelo(id_contacto: int) -> dict | None:
@@ -141,24 +143,36 @@ def cargar(g: GastoX, ruta: str) -> int | None:
     return compras.create_compra(cab, [linea], [])
 
 
-def _pago_modelo(id_contacto: int) -> dict | None:
-    """Último pago por socio al proveedor (socio y cuenta de la que pagó)."""
-    return fetch_one(
-        "SELECT TOP 1 m.IdSocio AS socio, m.Medio AS medio FROM dbo.PagosSocioProveedor p "
-        "JOIN dbo.MovimientosCuentaSocio m ON m.IdMovimiento = p.IdMovimientoSocio "
-        "WHERE p.IdContacto = ? AND ISNULL(m.Anulada, 0) = 0 ORDER BY m.Fecha DESC, m.IdMovimiento DESC", (id_contacto,))
+def pagador(texto: str | None) -> tuple[int, str] | None:
+    """'Sergio-ICBC' → (socio, cuenta), con la cuenta tal como figura en los medios de ese socio. El socio paga a veces
+    uno y a veces otro (Sergio 14/12/2026): sin indicación en el nombre del archivo no se supone nada."""
+    from src.features.cuentas_socios import repository as socios
+
+    if not texto or "-" not in texto:
+        return None
+    nombre, cuenta = (x.strip() for x in texto.split("-", 1))
+    socio = next((f["id"] for f in fetch_all("SELECT IdSocio AS id, Nombre AS n FROM dbo.Socios")
+                  if _norm(f["n"]) == _norm(nombre)), None)
+    if socio is None:
+        return None
+    medios = socios.medios_de(socio)
+    medio = next((m for m in medios if _norm(m) == _norm(cuenta)), None)
+    if medio is None:  # "Galicia" = "Banco Galicia", "Efectivo" = "Efectivo del socio", si hay una sola que coincide
+        parecidas = [m for m in medios if _norm(cuenta) and _norm(cuenta) in _norm(m)]
+        medio = parecidas[0] if len(parecidas) == 1 else None
+    return (socio, medio) if medio else None
 
 
 def registrar_pago(g: GastoX, id_compra: int) -> int | None:
-    """Gastos X los paga un socio desde su cuenta personal (Sergio 14/12/2026): pago por socio como el último a ese
-    proveedor, con la fecha del archivo, aplicado al comprobante. Sin pago anterior: None (se registra a mano)."""
+    """Pago por socio cuando el nombre del archivo dice quién pagó y desde qué cuenta (…_Sergio-ICBC.jpeg), con la
+    fecha del archivo, aplicado al comprobante. Sin esa indicación: None (se registra a mano)."""
     from src.features.cuentas_socios import repository as socios
 
-    m = _pago_modelo(g.id_contacto)
-    if not m:
+    quien = pagador(g.pagador)
+    if not quien:
         return None
     mov = socios.registrar_pago_proveedor(
-        int(m["socio"]), g.id_contacto, float(g.total), g.fecha, m["medio"], g.descripcion, "sistema (Gastos X)",
+        quien[0], g.id_contacto, float(g.total), g.fecha, quien[1], g.descripcion, "sistema (Gastos X)",
         [{"tipoDocumento": "CompraDeuda", "idDocumento": id_compra, "importe": float(g.total)}])
     return mov.get("idMovimiento")
 
@@ -184,7 +198,8 @@ def procesar(id_corrida: int | None, path: Path) -> str | None:
         if id_registro:
             try:
                 if registrar_pago(g, id_registro) is None:
-                    motivo = "Cargado; el pago por socio se registra a mano (no hay un pago anterior a este proveedor)"
+                    motivo = ("Cargado; falta registrar el pago por socio (el nombre del archivo no dice quién pagó "
+                              "ni desde qué cuenta, ej. _Sergio-ICBC)")
             except Exception:
                 log.exception("Gastos X: no se pudo registrar el pago por socio de %s", path.name)
                 motivo = "Cargado; no se pudo registrar el pago por socio: registrarlo a mano"
