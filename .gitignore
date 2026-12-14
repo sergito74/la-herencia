@@ -67,3 +67,8 @@ frontend/public/plano-lotes.jpg
 
 # Logs locales del backend (pueden contener datos operativos)
 backend/logs/
+
+# Planillas de trabajo y respaldos con datos de cuentas: solo locales (Sergio, 14/12/2026)
+specs/**/*.xlsx
+specs/**/*.xlsx.json
+specs/**/backup-*.json
