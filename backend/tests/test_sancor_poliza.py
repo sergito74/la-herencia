@@ -10,3 +10,7 @@ def test_endoso_de_la_poliza_coincide_solo_con_la_factura_de_renovacion():
     poliza = ("618733", _ENDOSO_POLIZA.search(POLIZA).group(1))
     assert _ENDOSO_FACTURA.search(RENGLON_AGOSTO).groups() == poliza
     assert _ENDOSO_FACTURA.search(RENGLON_DICIEMBRE).groups() != poliza
+
+
+def test_ramo_de_tres_digitos_accidentes_personales():
+    assert _ENDOSO_FACTURA.search("600/21 13500137 2409457 389 02/08/2026 02/09/2026").groups() == ("2409457", "389")

@@ -38,7 +38,7 @@ _FILA1 = re.compile(r"Impuestos y Tasas\s*\n\s*([\d.,]+) ([\d.,]+) ([\d.,]+) ([\
 _FILA2 = re.compile(r"Aum\. de Capital\s*\n\s*([\d.,]+) ([\d.,]+) ([\d.,]+) ([\d.,]+) ([\d.,]+) ([\d.,]+)")
 _TOTAL = re.compile(r"Total \$\s*([\d.,]+)")
 # Renglón de detalle de la factura: Ramo/Producto Póliza Referencia Endoso Vigencia.
-_ENDOSO_FACTURA = re.compile(r"\d{4}/\d+ \d+ (\d+) (\d+) \d{2}/\d{2}/\d{4} \d{2}/\d{2}/\d{4}")
+_ENDOSO_FACTURA = re.compile(r"\d{3,4}/\d+ \d+ (\d+) (\d+) \d{2}/\d{2}/\d{4} \d{2}/\d{2}/\d{4}")
 _ENDOSO_POLIZA = re.compile(r"Nro\. de endoso:\s*(\d+)")
 _NUMERO = re.compile(r"FACTURA N\S*\s*:\s*(\d{5})\s*-\s*(\d{8})")
 # Un PDF de mail o Dropbox trae una factura por póliza (Sergio carga una compra por cada una, 15/09/2026).
