@@ -12,6 +12,8 @@ from html import escape
 from src.db.connection import fetch_all
 from src.features.descarga_peajes.portales import COMPRAS
 
+# Cuenta desde la que sale el pedido al Estudio (Sergio 14/12/2026): la predeterminada de Outlook es otra.
+REMITENTE = 'sgiamberardini@gmail.com'
 PARA = 'administracion@estudiocriado.com'
 COPIA = 'rcriado@estudiocriado.com'
 FORMA = {'Transferencia': 'Transferencia bancaria', 'Cheque': 'Cheque Electronico', 'Efectivo': 'Efectivo'}
@@ -124,6 +126,7 @@ def armar(ordenes: dict | list[dict]) -> tuple[bytes, list[str]]:
     """Alternativa sin Outlook: .eml sin enviar (X-Unsent) con las facturas adjuntas."""
     d = datos(ordenes)
     msg = EmailMessage()
+    msg['From'] = REMITENTE
     msg['To'] = PARA
     msg['Cc'] = COPIA
     msg['Subject'] = d['asunto']
@@ -146,7 +149,14 @@ def abrir_en_outlook(ordenes: dict | list[dict]) -> list[str]:
         import win32com.client
         pythoncom.CoInitialize()
         try:
-            m = win32com.client.Dispatch('Outlook.Application').CreateItem(0)  # olMailItem
+            ol = win32com.client.Dispatch('Outlook.Application')
+            cuenta = next((c for c in ol.Session.Accounts if str(c.SmtpAddress).lower() == REMITENTE), None)
+            if cuenta is None:
+                raise ConnectionError(f'La cuenta {REMITENTE} no está configurada en Outlook')
+            # Borrador en la carpeta Borradores de esa cuenta (16 = olFolderDrafts), enviado desde ella.
+            m = cuenta.DeliveryStore.GetDefaultFolder(16).Items.Add(0)  # olMailItem
+            # SendUsingAccount por su DISPID: con pywin32 la asignación directa no se toma (quedaba la predeterminada).
+            m._oleobj_.Invoke(64209, 0, 8, 0, cuenta._oleobj_)
             m.To, m.CC, m.Subject, m.HTMLBody = PARA, COPIA, d['asunto'], d['html']
             for a in d['adjuntos']:
                 m.Attachments.Add(a)
