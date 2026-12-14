@@ -37,6 +37,9 @@ _FECHA_FACTURA = re.compile(r"Sancor Cooperativa de Seguros Limitada\s+(\d{2})/(
 _FILA1 = re.compile(r"Impuestos y Tasas\s*\n\s*([\d.,]+) ([\d.,]+) ([\d.,]+) ([\d.,]+) ([\d.,]+) ([\d.,]+)")
 _FILA2 = re.compile(r"Aum\. de Capital\s*\n\s*([\d.,]+) ([\d.,]+) ([\d.,]+) ([\d.,]+) ([\d.,]+) ([\d.,]+)")
 _TOTAL = re.compile(r"Total \$\s*([\d.,]+)")
+# Renglón de detalle de la factura: Ramo/Producto Póliza Referencia Endoso Vigencia.
+_ENDOSO_FACTURA = re.compile(r"\d{4}/\d+ \d+ (\d+) (\d+) \d{2}/\d{2}/\d{4} \d{2}/\d{2}/\d{4}")
+_ENDOSO_POLIZA = re.compile(r"Nro\. de endoso:\s*(\d+)")
 _NUMERO = re.compile(r"FACTURA N\S*\s*:\s*(\d{5})\s*-\s*(\d{8})")
 # Un PDF de mail o Dropbox trae una factura por póliza (Sergio carga una compra por cada una, 15/09/2026).
 _INICIO = re.compile(r"(?=ORIGINAL\s*\n\s*[ABC] FACTURA N)")
@@ -156,6 +159,7 @@ class ConectorSancor:
             ref, oficial = str(pol.get("referenceNumber") or cert.get("referenceNumber")), str(cert.get("officialNumber") or "")
             ramo = pol.get("branchName") or ""
             movs = self._movimientos(sesion, pol)
+            poliza = self._poliza(sesion, pol, ref, oficial)
             sesion.movimientos[ref] = (ramo, movs)
             for m in movs:
                 impreso = m.get("printDate")
@@ -172,6 +176,8 @@ class ConectorSancor:
                                       bajar=lambda: b"", moneda="ARS", detalle=f"Facturas de pólizas {fecha:%m/%Y}",
                                       id_contacto=self.id_contacto)
                 doc.bajar = self._bajador(sesion, cuerpo, doc)
+                if poliza:
+                    doc.extra["poliza"] = poliza
                 docs[clave] = doc
         disponibles = []
         for doc in docs.values():
@@ -184,6 +190,27 @@ class ConectorSancor:
             doc.bajar = lambda pdf=pdf: pdf
             disponibles.append(doc)
         return disponibles
+
+    def _poliza(self, sesion: _Sesion, pol: dict, ref: str, oficial: str) -> tuple[str, str, bytes] | None:
+        """Póliza vigente ("Póliza" de Descargar documentación): (referencia, endoso, PDF). Va unida al PDF de la
+        factura de ese mismo endoso (la de la renovación), en un solo archivo (14/12/2026)."""
+        try:
+            data = self._api(sesion, "POST", "/api/v1/DocumentationDownload/GetAvailableDocuments",
+                             {"CertificateId": pol.get("certificateId"), "CertificateNumber": int(pol.get("certificateNumber") or 0),
+                              "PolicyNumber": ref, "CoreID": pol.get("coreId") or 1, "BranchId": int(pol.get("branchCode") or 0)})
+            doc = next((d for d in data.get("availableDocuments") or []
+                        if d.get("displayName") == "Póliza" and d.get("section") == "Póliza" and d.get("date")), None)
+            if not doc:
+                return None
+            pdf = self._api(sesion, "POST", "/api/v1/DocumentationDownload/PostDownloadDocument",
+                            {"did_gss": doc["did_gss"], "core_id": pol.get("coreId") or 1,
+                             "policy": {"numberRef": ref, "numberOf": oficial, "branchNumber": int(pol.get("branchCode") or 0),
+                                        "date": doc["date"], "receipt": 0, "certificateNumber": str(pol.get("certificateNumber") or 0)}})
+            contenido = base64.b64decode(pdf["stream"]) if pdf.get("stream") else b""
+            m = _ENDOSO_POLIZA.search(lectores.texto_pdf(contenido)) if contenido else None
+            return (ref, m.group(1), contenido) if m else None
+        except (PortalCambio, KeyError, ValueError):
+            return None  # sin póliza la factura se carga igual
 
     def _bajador(self, sesion: _Sesion, cuerpo: dict, doc: DocumentoPortal):
         def bajar() -> bytes:
@@ -268,7 +295,11 @@ class ConectorSancor:
         cabecera = _cabecera(documento.id_contacto or self.id_contacto, fecha, numero, conceptosNoGravados=tasas + perc_tasa,
                              percepcionIva=perc_iva, ingresosBrutos=perc_iibb, leyDeSellos=sellado)
         cabecera["tipo"] = m.group(1)
-        return DatosCompra(cabecera=cabecera, lineas=lineas, numero=numero, total_impreso=a(total.group(1)))
+        datos = DatosCompra(cabecera=cabecera, lineas=lineas, numero=numero, total_impreso=a(total.group(1)))
+        poliza, endoso = documento.extra.get("poliza"), _ENDOSO_FACTURA.search(t)
+        if poliza and endoso and (endoso.group(1), endoso.group(2)) == poliza[:2]:
+            datos.adjuntos = {"poliza": poliza[2]}  # factura de la renovación: la póliza va en el mismo PDF
+        return datos
 
     def cerrar(self, sesion: _Sesion) -> None:
         sesion.browser.close()
