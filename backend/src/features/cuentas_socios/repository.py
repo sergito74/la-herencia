@@ -260,7 +260,8 @@ def listar_movimientos(id_socio: int) -> list[dict]:
                ct.[Razon Social] AS proveedorOrigen, c.[Nro Documento] AS numeroDocumentoOrigen,
                CASE WHEN m.Origen = 'CompraParticular' AND c.IdDeuda IS NULL THEN 1 ELSE 0 END AS huerfano,
                (SELECT TOP 1 cp.[Razon Social] FROM dbo.PagosSocioProveedor psp JOIN dbo.Contactos cp ON cp.IdContacto = psp.IdContacto
-                WHERE psp.IdMovimientoSocio = m.IdMovimiento) AS pagadoA
+                WHERE psp.IdMovimientoSocio = m.IdMovimiento) AS pagadoA,
+               m.Comprobante AS comprobante
         FROM dbo.MovimientosCuentaSocio m
         LEFT JOIN dbo.Compras c ON m.Origen = 'CompraParticular' AND c.IdDeuda = m.IdOrigen
         LEFT JOIN dbo.Contactos ct ON ct.IdContacto = c.IdContacto

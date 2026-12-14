@@ -25,6 +25,7 @@ export interface MovimientoCuentaSocio {
   idOrigen: number | null;
   proveedorOrigen: string | null;
   pagadoA?: string | null;
+  comprobante?: string | null;
   numeroDocumentoOrigen: string | null;
   medio: string | null;
   motivo: string | null;

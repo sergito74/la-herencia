@@ -10,6 +10,7 @@ import {
   registrarDevolucion,
   type MovimientoCuentaSocio,
 } from "@/services/cuentasSociosApi";
+import { urlDocumentoLocal } from "@/services/comprasApi";
 import { AsignarGastoForm } from "@/components/cuentas-socios/AsignarGastoForm";
 import { SoloLectura } from "@/components/auth/SoloLectura";
 import { SideDrawer } from "@/components/ui/SideDrawer";
@@ -161,6 +162,11 @@ export function CuentaSocio({ idSocio }: { idSocio: number }) {
         <div title={m.usuario ? `Cargado por ${m.usuario}` : undefined}>
           <div>{m.motivo ?? "—"}</div>
           <div className={`text-xs ${m.huerfano ? "text-status-danger" : "text-ink-muted"}`}>{origenTexto(m)}</div>
+          {m.comprobante && (
+            <a href={urlDocumentoLocal(m.comprobante)} target="_blank" rel="noreferrer" className="text-xs text-finance hover:underline">
+              Ver comprobante
+            </a>
+          )}
           {m.conciliacionPendiente && <div className="text-xs text-status-warning">Pendiente de conciliar con el banco</div>}
         </div>
       ),

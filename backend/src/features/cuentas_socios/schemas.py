@@ -27,6 +27,8 @@ class MovimientoCuentaSocio(BaseModel):
     proveedorOrigen: str | None = None
     # Proveedor al que el socio le pagó con fondos propios (PagosSocioProveedor), si lo hay.
     pagadoA: str | None = None
+    # Comprobante de la transferencia del socio (ruta local del PDF o imagen).
+    comprobante: str | None = None
     numeroDocumentoOrigen: str | None = None
     medio: str | None = None
     motivo: str | None = None
