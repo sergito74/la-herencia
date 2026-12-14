@@ -41,7 +41,7 @@ def test_avance_soja_primera():
 
 def test_foto_soja_primera_caso_referencia():
     f = client.get("/api/estimador-costos/foto", params=_q()).json()
-    assert f["total"] == pytest.approx(32836, rel=0.02)
+    assert f["total"] == pytest.approx(34868, rel=0.02)  # 14/12/2026: + insecticida complementario R5-R6 de referencia
     assert f["bloques"]["B"]["dolares"] == pytest.approx(711, rel=0.05)
     cuotas = [r for r in f["renglones"] if r["bloque"] == "C" and "cuota" in (r["origen"]["texto"] or "").lower()]
     assert cuotas, "faltan las cuotas pendientes del seguimiento"
@@ -77,7 +77,7 @@ def test_guardar_reabrir_y_borrar_foto():
     id_foto = r.json()["idFoto"]
     try:
         inf = client.get("/api/estimador-costos/informe", params={"idFoto": id_foto}).json()
-        assert inf["resumen"]["total"] == pytest.approx(32836, rel=0.02)
+        assert inf["resumen"]["total"] == pytest.approx(34868, rel=0.02)  # 14/12/2026: + insecticida complementario R5-R6 de referencia
     finally:
         assert client.delete(f"/api/estimador-costos/fotos/{id_foto}").status_code == 204
     assert fetch_one("SELECT COUNT(*) AS n FROM dbo.EstimadorCostoFoto WHERE IdFoto = ?", (id_foto,))["n"] == 0

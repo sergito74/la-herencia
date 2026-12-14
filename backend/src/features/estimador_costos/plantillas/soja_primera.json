@@ -1,7 +1,7 @@
 {
  "idCultivo": 3,
  "cultivo": "Soja primera",
- "version": "2026.1",
+ "version": "2026.2",
  "aprobada": "2026-12-10",
  "aprobadaPor": "Sergio",
  "asegurable": true,
@@ -187,7 +187,18 @@
     "insecticida"
    ],
    "tipo": "condicional",
-   "disparador": "Reinfestación de chinches sobre umbral"
+   "disparador": "Reinfestación de chinches sobre umbral",
+   "sinAntecedentes": {
+    "fuente": "Especialista agrícola (05), 14/12/2026; seguros (11): las condicionales entran en la suma asegurada",
+    "productos": [
+     {
+      "producto": "SOLOMON O-TEQ",
+      "idProducto": 36972,
+      "dosisHa": 0.4,
+      "unidad": "L"
+     }
+    ]
+   }
   },
   {
    "codigo": "SJ1-09",

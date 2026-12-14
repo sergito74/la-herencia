@@ -1,7 +1,7 @@
 {
  "idCultivo": 2,
  "cultivo": "Maiz diferido",
- "version": "2026.1",
+ "version": "2026.2",
  "aprobada": "2026-12-10",
  "aprobadaPor": "Sergio",
  "asegurable": true,
@@ -143,7 +143,25 @@
     "fungicida"
    ],
    "tipo": "condicional",
-   "disparador": "Cogollero sobre umbral o tizón/roya"
+   "disparador": "Cogollero sobre umbral o tizón/roya",
+   "sinAntecedentes": {
+    "fuente": "Especialista agrícola (05), 14/12/2026; seguros (11): las condicionales entran en la suma asegurada",
+    "productos": [
+     {
+      "producto": "Clorantraniliprole 20% SC",
+      "dosisHa": 0.1,
+      "unidad": "L",
+      "precioUsd": 180.0,
+      "origenPrecio": "precio de mercado, a confirmar con proveedor"
+     },
+     {
+      "producto": "AZOXY PRO",
+      "idProducto": 37791,
+      "dosisHa": 0.4,
+      "unidad": "L"
+     }
+    ]
+   }
   },
   {
    "codigo": "MZD-08",

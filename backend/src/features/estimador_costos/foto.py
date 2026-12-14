@@ -97,6 +97,25 @@ def _bloque_b(av: dict, corte: date, cot: dict | None) -> tuple[list[dict], list
     return filas, avisos
 
 
+def _referencia_sin_antecedentes(et: dict, corte: date) -> dict | None:
+    """Pasada sin campañas de referencia: tratamiento de referencia de la plantilla (especialista agrícola, 14/12/2026).
+    Cada producto al precio de su última compra en el sistema; si nunca se compró, al precio de mercado declarado."""
+    ref = et.get("sinAntecedentes") or {}
+    total, partes = 0.0, []
+    for prod in ref.get("productos") or []:
+        precio = datos.ultimo_precio_usd(int(prod["idProducto"]), corte) if prod.get("idProducto") else None
+        if precio:
+            usd, origen = precio["precioUsd"], f"última compra {precio['texto']}"
+        elif prod.get("precioUsd"):
+            usd, origen = float(prod["precioUsd"]), prod.get("origenPrecio") or "precio de mercado, a confirmar"
+        else:
+            return None
+        dosis = float(prod["dosisHa"])
+        total += usd * dosis
+        partes.append(f"{prod['producto']} {_dec(dosis)} {prod.get('unidad', '')}/ha × us$ {_dec(usd)} ({origen})")
+    return {"usdHa": total, "texto": "; ".join(partes)} if partes else None
+
+
 def _bloque_c(av: dict, corte: date, cot: dict | None, refs: list[dict], incluir_cond: bool) -> list[dict]:
     filas = []
     sup = av["superficie"]
@@ -124,6 +143,15 @@ def _bloque_c(av: dict, corte: date, cot: dict | None, refs: list[dict], incluir
         condicional = e["estado"] == "condicional"
         extra = {"detalleReferencia": detalle, "codigo": e["codigo"], "condicional": condicional,
                  "suma": (not condicional) or incluir_cond}
+        referencia = _referencia_sin_antecedentes(et, corte) if not valores else None
+        if referencia:
+            usd_ha = referencia["usdHa"] + (labor_ha or 0.0)
+            texto = f"Sin campañas con esta pasada: tratamiento de referencia ({referencia['texto']})"
+            if t:
+                texto += f" + labor a tarifa vigente {t['comprobante']} (us$ {_dec(labor_ha)}/ha)"
+            filas.append(_r("C", e["nombre"], e["nombre"] + (" (condicional)" if condicional else ""), ha, usd_ha * ha,
+                            "referencia", texto, e["momento"], True, extra))
+            continue
         if not valores and not (et["momento"] == "presiembra" and et.get("rubrosFactura")):
             filas.append(_r("C", e["nombre"], f"{e['nombre']} (sin antecedentes: cargar a mano)", ha, None,
                             "campanias", "Sin campañas de referencia con esta pasada", e["momento"], True, extra))

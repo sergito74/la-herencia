@@ -34,6 +34,11 @@ def validar(p: dict) -> dict:
                 raise PlantillaInvalida(f"Ventana inválida en {e['codigo']}")
         if e["tipo"] not in ("obligatoria", "condicional"):
             raise PlantillaInvalida(f"Tipo inválido en {e['codigo']}")
+        for prod in (e.get("sinAntecedentes") or {}).get("productos") or []:
+            # Tratamiento de referencia para pasadas sin campañas anteriores (14/12/2026): dosis por ha y precio
+            # (última compra del producto o precio de mercado declarado).
+            if float(prod.get("dosisHa") or 0) <= 0 or not (prod.get("idProducto") or prod.get("precioUsd")):
+                raise PlantillaInvalida(f"Producto de referencia incompleto en {e['codigo']}")
     return p
 
 
