@@ -38,11 +38,15 @@ def dibujo(lotes: list[str], cultivo: str, ancho: float, alto: float, planos: di
     planos = planos if planos is not None else cargar()
     if not planos:
         return None
+    # Lote dividido en loma y bajo (3A → 3AL y 3AB, 14/12/2026): se dibujan las partes, no el lote madre; el lote
+    # madre marcado (campañas sin división) marca las dos partes.
+    divididos = {n: [n + "L", n + "B"] for n in planos if n + "L" in planos and n + "B" in planos}
+    planos = {n: v for n, v in planos.items() if n not in divididos}
     marcados: dict[str, list[str]] = {}
     for l in lotes:
-        p = lote_a_plano(l, list(planos))
-        if p:
-            marcados.setdefault(p, []).append(l)
+        p = lote_a_plano(l, list(planos) + list(divididos))
+        for q in divididos.get(p, [p] if p else []):
+            marcados.setdefault(q, []).append(l)
     todos = [pt for d in planos.values() for pt in d["contorno"]]
     clat = sum(a for a, _ in todos) / len(todos)
     clon = sum(b for _, b in todos) / len(todos)
