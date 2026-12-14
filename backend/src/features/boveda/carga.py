@@ -12,6 +12,7 @@ crea nada y devuelve el motivo. Nunca crea pagos, asientos ni ajustes.
 from __future__ import annotations
 
 from decimal import ROUND_HALF_UP, Decimal
+from pathlib import Path
 
 from src.features.boveda import repository
 from src.features.boveda.conectores import Conector, DocumentoPortal
@@ -69,8 +70,12 @@ def cargar(conector: Conector, doc: DocumentoPortal, pdf: bytes, ruta: str, *, s
     if simular:
         return {**resultado, "estadoCarga": "cargado_auto", "motivo": "Simulación: se cargaría"}
     try:
-        resultado["idCompra"] = compras.create_compra(cabecera, leido.lineas, [])
+        resultado["idCompra"] = compras.create_compra(cabecera, leido.lineas, leido.vencimientos)
     except ValueError as e:
         return {**resultado, "motivo": f"El alta de Compras lo rechazó: {e}"}
+    for sufijo, contenido in leido.adjuntos.items():  # junto a la factura: "<archivo> <sufijo>.pdf"
+        destino = Path(ruta).with_name(f"{Path(ruta).stem} {sufijo}.pdf")
+        if not destino.exists():
+            destino.write_bytes(contenido)
     resultado["estadoCarga"] = "cargado_auto"
     return resultado

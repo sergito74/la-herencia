@@ -86,6 +86,10 @@ class DatosCompra:
     lineas: list[dict]
     numero: str
     total_impreso: Decimal
+    # 14/12/2026: plan de pago impreso ({fechaVencimiento, importe}) y PDFs que acompañan al comprobante
+    # (sufijo del archivo → contenido; ej. el frente de la póliza de granizo de Allianz, " poliza").
+    vencimientos: list[dict] = field(default_factory=list)
+    adjuntos: dict[str, bytes] = field(default_factory=dict)
 
 
 @dataclass

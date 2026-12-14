@@ -365,8 +365,12 @@ class ConectorAllianz(_ChromeComun):
                         proveedor="Allianz", bajar=lambda: b"",
                         numero=f"{e['poliza']} {e['endoso']}",  # clave del portal; la compra lleva el número impreso
                         moneda="ARS", id_contacto=ALLIANZ_CONTACTO,
-                        detalle=f"Póliza {e['poliza']} endoso {e['endoso']} - {pol.get('detalleSecundario') or ''}")
+                        detalle=f"Póliza {e['poliza']} endoso {e['endoso']} - {pol.get('detalleSecundario') or ''}",
+                        extra={"seccion": pol.get("seccion")})
                     doc.bajar = self._bajador(p, url, doc)
+                    if pol.get("seccion") == SECCION_GRANIZO:  # el cultivo y los lotes están en el frente de la póliza
+                        frente = url.replace("partePoliza=FACTURA", "partePoliza=FRENTE")
+                        doc.extra["bajarFrente"] = lambda u=frente: _bajar_pdf(p, u)
                     docs.append(doc)
         return docs
 
@@ -381,6 +385,8 @@ class ConectorAllianz(_ChromeComun):
         if not (m and fecha and premio):
             return None
         prima = _monto(t, "Prima")
+        if documento.extra.get("seccion") == SECCION_GRANIZO:
+            return self._leer_granizo(documento, t, m.group(1), fecha, prima, premio)
         sin_iva = [(c, _monto(t, patron)) for c, patron in
                    (("OSSEG", "OSSEG"), ("Tasa SSN", "Tasa SSN"), ("Contribucion Vial", "Contribuci[oó]n Vial"),
                     ("Recargo Financiero", "Recargo Financiero"), ("Impuestos Internos", "Impuestos Internos"))]
@@ -397,20 +403,78 @@ class ConectorAllianz(_ChromeComun):
         return DatosCompra(cabecera=cabecera, lineas=lineas, numero=m.group(1), total_impreso=Decimal(0))
 
     @staticmethod
+    def _leer_granizo(documento: DocumentoPortal, t: str, numero: str, fecha: date, prima: Decimal,
+                      premio: Decimal) -> DatosCompra | None:
+        """14/12/2026: póliza de granizo — costo del cultivo asegurado (Seguros Agrícolas, Agricultura). Prima y
+        recargo financiero con IVA 21%; OSSEG y Tasa SSN sin IVA; percepción de IVA en la cabecera; el plan de pago
+        impreso como vencimientos. Sin el frente de la póliza no se sabe el cultivo: queda para cargar a mano."""
+        from src.db.connection import fetch_one
+
+        frente = documento.extra.get("frente")
+        datos = leer_frente_granizo(_texto(frente)) if frente else None
+        if not datos:
+            return None
+        cultivo, campania = datos
+        destino = fetch_one("SELECT IdDestino AS id FROM dbo.DestinoCompras WHERE UPPER(Destino) = ?", (cultivo.upper(),))
+        if not destino:
+            return None
+
+        def linea(desc: str, precio: Decimal, iva: float) -> dict:
+            return {**_linea(desc, precio, iva, ALLIANZ_RUBRO_AGRO), "idCentroCosto": CENTRO_AGRICULTURA,
+                    "idDestino": destino["id"], "campaña": campania}
+
+        poliza = documento.numero.split()[0] if documento.numero else ""
+        lineas = [linea(f"Prima pol. {poliza}", prima, 21.0)]
+        recargo = _monto(t, "Recargo Financiero")
+        if recargo:
+            lineas.append(linea("Recargo financiero", recargo, 21.0))
+        lineas += [linea(c, v, 0.0) for c, v in (("OSSEG", _monto(t, "OSSEG")), ("Tasa SSN", _monto(t, "Tasa SSN")),
+                                                  ("Contribucion Vial", _monto(t, r"Contribuci[oó]n Vial"))) if v]
+        cabecera = _cabecera(ALLIANZ_CONTACTO, fecha, numero, percepcionIva=_monto(t, r"I\.V\.A\. Percepci[oó]n \(\d+%\)"),
+                             ingresosBrutos=_monto(t, r"II\.BB\. Percepci[oó]n \(seg[uú]n detalle\)"),
+                             leyDeSellos=_monto(t, "Sellos"))
+        vtos = [{"fechaVencimiento": datetime.strptime(f, "%d/%m/%Y").date().isoformat(), "importe": float(_importe(i))}
+                for f, i in re.findall(r"^\s*\d+\s+(\d{2}/\d{2}/\d{4})\s+([\d.]+,\d{2})\s*$", t, re.M)]
+        return DatosCompra(cabecera=cabecera, lineas=lineas, numero=numero, total_impreso=premio,
+                           vencimientos=vtos, adjuntos={"poliza": frente})
+
+    @staticmethod
     def _bajador(p, url: str, doc: DocumentoPortal):
         def bajar() -> bytes:
-            b64 = p.evaluate("""u => fetch(u).then(r => r.ok ? r.arrayBuffer() : null).then(b => {
-                if (!b) return null;
-                let s = ''; const a = new Uint8Array(b);
-                for (let i = 0; i < a.length; i += 32768) s += String.fromCharCode(...a.subarray(i, i + 32768));
-                return btoa(s);
-            })""", url)
-            if not b64:
-                raise PortalCambio("Allianz no entregó la factura")
-            pdf = base64.b64decode(b64)
+            pdf = _bajar_pdf(p, url)
             doc.fecha = _fecha_emision(pdf) or doc.fecha
+            if "bajarFrente" in doc.extra:
+                doc.extra["frente"] = doc.extra.pop("bajarFrente")()
             return pdf
         return bajar
+
+
+def _bajar_pdf(p, url: str) -> bytes:
+    b64 = p.evaluate("""u => fetch(u).then(r => r.ok ? r.arrayBuffer() : null).then(b => {
+        if (!b) return null;
+        let s = ''; const a = new Uint8Array(b);
+        for (let i = 0; i < a.length; i += 32768) s += String.fromCharCode(...a.subarray(i, i + 32768));
+        return btoa(s);
+    })""", url)
+    if not b64:
+        raise PortalCambio("Allianz no entregó el PDF")
+    return base64.b64decode(b64)
+
+
+SECCION_GRANIZO = "008"
+ALLIANZ_RUBRO_AGRO = 2047893474  # Seguros Agrícolas
+CENTRO_AGRICULTURA = 1
+
+
+def leer_frente_granizo(texto: str) -> tuple[str, str] | None:
+    """Pura: cultivo ("GIRASOL") y campaña ("2026/2027") del frente de una póliza de granizo de Allianz. La campaña
+    sale del fin de vigencia (abril de 2027 → 2026/2027)."""
+    m = re.search(r"Cultivo\s+GR\s+([A-ZÁÉÍÓÚÑ ]+?)\s+Condiciones", texto)
+    v = re.search(r"hasta las \d+ hs\. del \d{2}/\d{2}/(\d{4})", texto) or re.search(r"Fin de vigencia del item \d{2}/\d{2}/(\d{4})", texto)
+    if not (m and v):
+        return None
+    fin = int(v.group(1))
+    return m.group(1).strip(), f"{fin - 1}/{fin}"
 
 
 # ---------------------------------------------------------------- Movistar
