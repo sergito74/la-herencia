@@ -162,3 +162,14 @@ US1 (MVP) → US2 (destete+tacto) → US3 (aplicación/campaña, cuando haya dat
 - [P] = archivos distintos, sin dependencias. [Story] mapea a la user story.
 - Reutilizar SIEMPRE los registros del 052 al cerrar; no duplicar.
 - Respaldo verificado antes de `--aplicar` el DDL. Las pruebas usan datos simulados; no escriben datos reales.
+
+## Incremento · Optimización operativa de Sanidad
+
+Base de auditoría `94ae6d9`. Evidencia en [Optimización operativa](../../auditoria/OPTIMIZACION_OPERATIVA.md) y criterios en [Aceptación](tablero/pruebas-aceptacion.md#optimización-operativa). Conservar TB01–TB10 y los permisos vigentes. Este incremento usa datos sintéticos y LocalDB privada.
+
+- [ ] T030 [P] [US1] Corregir UX-001 en `frontend/src/app/ganaderia/sanidad/agenda/page.tsx`: ofrecer cierre explícito con nota opcional. Cancelar o Escape no envía la solicitud. Preservar el cierre sin nota y devolver el foco al disparador al cancelar.
+- [ ] T031 [P] [US3] Corregir UX-002 en `frontend/src/app/ganaderia/sanidad/page.tsx` y reutilizar la distinción que aplica `frontend/src/components/ganaderia/agenda/FormularioAplicacionSanitaria.tsx`. Ofrecer confirmación solo ante faltantes confirmables. Ante configuración inválida, conservar lo ingresado e indicar que la aplicación no se registró.
+- [ ] T032 [US3] Corregir UX-003 en `frontend/src/app/ganaderia/sanidad/tablero/page.tsx` y `frontend/src/services/ganaderiaApi.ts`. Desde una jornada, registrar la intervención parcial mediante el contrato existente de ejecuciones, mantener la clave de idempotencia en los reintentos y actualizar saldo, historial y estado del acta. Mantener filtros del Tablero y el recorrido individual de tareas sin jornada.
+- [ ] T033 [US3] Ejecutar regresiones de Agenda y Jornadas, el control reproducible de navegador a 390/1280 px y una ejecución parcial con reintento en LocalDB. Entregar el diff, la versión y los resultados para verificación independiente.
+
+**Orden:** T030 y T031 se pueden implementar en paralelo y verificar por separado. Seguir con T032 y cerrar T033 cuando existan evidencias de los tres casos.

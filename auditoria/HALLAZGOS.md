@@ -74,6 +74,8 @@ Versión original de TEC-001 y TEC-002: `main`, `acaef003e77b70f9f3202cd1fa6c112
 
 ## TEC-009 · El detalle de tarjeta intenta abrir SQL en pruebas de contrato simuladas
 
+- **Cerrado · 03/12/2026 · `94ae6d9`.** El [ejecutor aislado](052-pruebas-aisladas.py) sobre `tests/contract/test_tarjetas_resumenes_api.py -k 'list_resumenes or get_resumen_detalle'` obtuvo 4 aprobadas, 31 deseleccionadas, cero intentos ODBC y cero conexiones externas.
+
 - **Tarjetas, spec 008 · P2 · Confirmado y abierto en `70f8731`.** Bloquear `pyodbc.connect` antes de importar la aplicación y ejecutar `pytest -q --tb=short tests/contract/test_tarjetas_resumenes_api.py -k 'list_resumenes or get_resumen_detalle'`. Los dos casos de listado pasaron y los dos de detalle fallaron porque [la lectura de pagos](../backend/src/features/tarjetas_resumenes/router.py:307) quedó sin simular. Al simular `repository.get_pagos` con lista vacía, los cuatro pasaron con cero intentos SQL. Aceptación: pruebas autocontenidas con pagos explícitos y cero intentos de conexión.
 
 ## TEC-010 · Consultar un resumen puede registrar vínculos automáticamente
@@ -214,3 +216,9 @@ Versión original de TEC-001 y TEC-002: `main`, `acaef003e77b70f9f3202cd1fa6c112
 - **Ganadería 052, T076 · P1 · Confirmado por código sobre `3687e75` y el diff local.** El cálculo del aviso de venta en `ventas_hacienda/repository.py` usa `p.CarenciaDias` de `GanProductoSanitario`. La cabecera de aplicación guarda el frasco y la fecha. El plazo aplicado es el del catálogo al consultar la venta.
 - **Criterio aprobado por Sergio el 30/11/2026.** Guardar el plazo y su fuente al registrar la aplicación. Editar el catálogo afecta a las siguientes aplicaciones. Una corrección sobre una aplicación existente requiere motivo y conserva valor anterior, valor nuevo, fuente, usuario y fecha. Tratar como dato incompleto los registros históricos sin plazo verificable.
 - **Aceptación.** Registrar un plazo sintético de 12 días y editar el producto a 3. Una venta al día 8 sigue mostrando el aviso de la primera aplicación. Una aplicación posterior usa 3 días. Una corrección explícita de la primera aplicación a 3 días cambia el aviso y conserva la evidencia de 12 → 3.
+
+## TEC-031 · Dos pruebas del Tablero intentan consultar SQL
+
+- **Sanidad 053 · P2 · Confirmado y abierto en `94ae6d9`.** La prueba de proyección de jornadas alcanza la consulta de necesidades de Presupuesto y la prueba de faltantes alcanza la consulta de Notificaciones. Sus simulaciones no cubren esas dependencias incorporadas en incrementos posteriores. El defecto afecta el aislamiento de las pruebas. No se reprodujo un fallo productivo.
+- **Reproducción.** Desde `backend`, con `PYTHONPATH` apuntando a ese directorio, ejecutar `python ../auditoria/052-pruebas-aisladas.py tests/ganaderia tests/test_auth_roles_campo.py tests/test_stock_fifo.py`. Resultado: 303 aprobadas, 2 fallidas, 26 omitidas, 8 intentos ODBC bloqueados y cero conexiones externas. Casos `test_tablero_proyecta_jornadas_con_acta_pendiente_y_no_duplica_tareas` en `test_jornadas.py` y `test_fronteras_10_y_11_dias_monedas_propios_terceros_y_sin_escrituras` en `test_presupuesto.py`.
+- **Aceptación.** Aislar las dependencias ajenas a cada escenario, conservar las aserciones y repetir la selección con cero fallos y cero intentos ODBC. Mantener los controles con SQL real en LocalDB privada.

@@ -152,3 +152,17 @@ La edición conserva idLineaConsumo, campos bancarios adicionales y vínculos/es
 ## Pagos bancarios anulados — 2026-10-06
 
 Los candidatos de pago excluyen movimientos con resolución vigente SinDocumento o DiferenciaAceptada en ConciliacionesTesoreriaEstado. Solo se considera el último evento; revocar la resolución permite volver a ofrecer el movimiento si no tiene pagos vinculados. Evita volver a aplicar débitos duplicados ya devueltos y documentados. No cambia importes ni crea pagos.
+
+## Vista previa de consumos desde PDF de tarjeta
+
+`POST /api/tarjetas-resumenes/previsualizar-pdf` recibe un multipart con el
+campo `archivo` (PDF de hasta 10 MB). Devuelve el mismo cuerpo que se usa en
+el alta del resumen. La vista previa no escribe movimientos ni vínculos.
+
+El primer formato habilitado es Visa Galicia de la empresa. Se comparan
+consumos más cargos con el total impreso. Con un comercio ya identificado,
+se precarga el número de documento de Compras solo ante una coincidencia
+única de fecha, moneda en pesos, importe y saldo disponible, sin cuota
+ni vínculo previo. Si un documento coincide con varias líneas, ninguna
+lo recibe como propuesta. El alta existente intenta vincular el documento
+al guardar y expone los casos pendientes en Conciliación.

@@ -2,6 +2,8 @@
 
 Extiende `specs/003-tesoreria/contracts/tesoreria-api.md`. Prefijo base: `/api/tesoreria`.
 
+Banco Nación admite también el XLS con encabezado «Fecha Mvto, Fecha Valor, Monto, Referencia, Concepto, Saldo». Usa Fecha Mvto como fecha del movimiento. La Referencia no se registra como comprobante porque no hay equivalencia acreditada. La validación, la vista previa y la confirmación comparten el lector y conservan el control de duplicados para movimientos sin comprobante.
+
 ## POST /api/tesoreria/excel/confirmar
 
 Reprocesa el archivo subido (FR-002), detecta duplicados (FR-003, research.md §2) y persiste los movimientos nuevos en `WC` dentro de una transacción (FR-005). Reusa exactamente el mismo parseo que `POST /api/tesoreria/excel/validar` — si el archivo ya no valida (FR-010), responde 422 sin escribir nada.

@@ -151,7 +151,7 @@ Un usuario administrativo, viendo un movimiento en tesorería que fue cargado po
 
 ## Assumptions
 
-- Se reutiliza el parseo ya implementado en 003 (`excel_import.py`) para BNA (`.xls`) y Galicia (`.xlsx`); esta spec no cambia el formato reconocido ni agrega nuevos bancos.
+- Se reutiliza el lector de 003 (`excel_import.py`) para BNA (`.xls`) y Galicia (`.xlsx`). BNA admite el encabezado original y el alternativo con Fecha Mvto y Fecha Valor, según el contrato de carga.
 - El volumen esperado por carga es el mismo observado en 003 (resúmenes mensuales, cientos de movimientos), no cargas masivas históricas de miles de filas de una sola vez.
 - Tarjetas queda fuera de esta spec — 008/009 ya tienen su propio flujo de carga de resúmenes de tarjeta, con su propia tabla y su propia lógica de conciliación, que no se toca acá.
 - No se agrega en esta spec una pantalla para asignar manualmente el contacto de un movimiento importado sin contacto (Clarifications Q1); si en el futuro se prioriza, es una spec separada.
