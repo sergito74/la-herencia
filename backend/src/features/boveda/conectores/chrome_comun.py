@@ -368,9 +368,10 @@ class ConectorAllianz(_ChromeComun):
                         detalle=f"Póliza {e['poliza']} endoso {e['endoso']} - {pol.get('detalleSecundario') or ''}",
                         extra={"seccion": pol.get("seccion")})
                     doc.bajar = self._bajador(p, url, doc)
-                    if pol.get("seccion") == SECCION_GRANIZO:  # el cultivo y los lotes están en el frente de la póliza
-                        frente = url.replace("partePoliza=FACTURA", "partePoliza=FRENTE")
-                        doc.extra["bajarFrente"] = lambda u=frente: _bajar_pdf(p, u)
+                    # El frente de la póliza va en el mismo PDF que la factura (14/12/2026); en granizo además trae
+                    # el cultivo y los lotes.
+                    frente = url.replace("partePoliza=FACTURA", "partePoliza=FRENTE")
+                    doc.extra["bajarFrente"] = lambda u=frente: _bajar_pdf(p, u)
                     docs.append(doc)
         return docs
 
@@ -400,7 +401,9 @@ class ConectorAllianz(_ChromeComun):
                              ingresosBrutos=ingresos_brutos, leyDeSellos=sellos)
         # El número es el de la factura impresa ("FACTURA A:0007-00150949"), no póliza y endoso (Sergio, 27/10/2026).
         cabecera["numeroDocumento"] = m.group(1)
-        return DatosCompra(cabecera=cabecera, lineas=lineas, numero=m.group(1), total_impreso=Decimal(0))
+        frente = documento.extra.get("frente")
+        return DatosCompra(cabecera=cabecera, lineas=lineas, numero=m.group(1), total_impreso=Decimal(0),
+                           adjuntos={"poliza": frente} if frente else {})
 
     @staticmethod
     def _leer_granizo(documento: DocumentoPortal, t: str, numero: str, fecha: date, prima: Decimal,
@@ -444,7 +447,10 @@ class ConectorAllianz(_ChromeComun):
             pdf = _bajar_pdf(p, url)
             doc.fecha = _fecha_emision(pdf) or doc.fecha
             if "bajarFrente" in doc.extra:
-                doc.extra["frente"] = doc.extra.pop("bajarFrente")()
+                try:
+                    doc.extra["frente"] = doc.extra.pop("bajarFrente")()
+                except PortalCambio:
+                    pass  # sin frente la factura se guarda igual (granizo queda para cargar a mano)
             return pdf
         return bajar
 
