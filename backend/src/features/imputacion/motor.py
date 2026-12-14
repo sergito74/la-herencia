@@ -262,6 +262,19 @@ def misma_labor(rubro: str | None, labor: str | None) -> bool:
     return bool(claves) and any(k in _norm(labor) for k in claves)
 
 
+def cultivos_nombrados(descripcion: str | None, con_cultivo: list[dict]) -> list[int]:
+    """Índices de `con_cultivo` cuyo cultivo nombra el texto del renglón por su primera palabra ("Siembra Maiz" →
+    Maiz y Maiz diferido; "Siembra soja" → Soja primera y segunda). Sin mención: []."""
+    from src.db.connection import fetch_all
+
+    palabras = set(_norm(descripcion).replace(".", " ").split())
+    if not palabras:
+        return []
+    nombres = {f["IdCultivo"]: _norm(f["Cultivo"]).split()[0] for f in fetch_all("SELECT IdCultivo, Cultivo FROM dbo.Cultivos WHERE Cultivo <> 'Sin Cultivo'")
+               if f["Cultivo"]}
+    return [i for i, f in enumerate(con_cultivo) if nombres.get(f["idCultivo"]) in palabras]
+
+
 def evaluar_contratista(id_compra: int) -> tuple[list[dict], str | None]:
     """Reparto propuesto para una factura de contratista/maquinaria, según las
     Órdenes de Trabajo vinculadas en `OrdenesContratistaFacturas` (N a N,
@@ -319,6 +332,11 @@ def evaluar_contratista(id_compra: int) -> tuple[list[dict], str | None]:
             es_labor = _norm(r.get("rubro")) in _LABOR_DE_RUBRO
             destino = [i for i in destino if not es_labor or misma_labor(r.get("rubro"), con_cultivo[i]["_labor"])]
             otra_campania = [i for i in otra_campania if not es_labor or misma_labor(r.get("rubro"), con_cultivo[i]["_labor"])]
+            if not r["idCultivo"] and es_labor:
+                # 14/12/2026: renglón sin cultivo cuyo texto nombra uno ("Siembra Maiz"): solo a los cultivos de la
+                # orden con ese nombre (Maiz y Maiz diferido), no a los demás (la soja tenía su propia factura).
+                destino = [i for i in cultivos_nombrados(r.get("descripcion"), con_cultivo)
+                           if misma_labor(r.get("rubro"), con_cultivo[i]["_labor"])]
             sup = sum(con_cultivo[i]["superficie"] for i in destino)
             sup_otra = sum(con_cultivo[i]["superficie"] for i in otra_campania)
             if destino and sup > EPS:

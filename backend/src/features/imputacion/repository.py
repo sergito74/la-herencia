@@ -350,7 +350,7 @@ def renglones_repartibles(id_compra: int) -> list[dict]:
     marcas = ",".join("?" * len(RUBROS_FUERA_REPARTO))
     return fetch_all(
         "SELECT ISNULL(d.Cantidad, 0) * ISNULL(d.[Precio Unitario], 0) AS neto, cu.IdCultivo AS idCultivo, "
-        "d.IdCampaña AS idCampania, r.Rubro AS rubro FROM dbo.Det_Compras d "
+        "d.IdCampaña AS idCampania, r.Rubro AS rubro, d.[Producto/Servicio] AS descripcion FROM dbo.Det_Compras d "
         "LEFT JOIN dbo.Rubros r ON r.IdRubro = d.IdRubro "
         "LEFT JOIN dbo.DestinoCompras de ON de.IdDestino = d.IdDestino "
         "LEFT JOIN dbo.Cultivos cu ON cu.Cultivo = de.Destino "
