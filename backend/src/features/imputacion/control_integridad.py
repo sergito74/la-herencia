@@ -555,7 +555,14 @@ def _control_superficie_siembra() -> list[dict]:
         ordenes = ordenes_de_siembra(p["c"], p["ca"])
         orden = round(sum(ordenes.values()), 1)
         doc = f"{p['cultivo']} {p['campania']}"
-        if ordenes and not S["teorica"] and superficie_siembra_difiere(orden, S["sembrada"]):
+        # 14/12/2026: si la orden de siembra ya está vinculada a su factura, la orden muestra lo sembrado (055) y
+        # no hay nada que corregir: no se avisa la diferencia.
+        vinculada = ordenes and fetch_all(
+            "SELECT TOP 1 1 AS si FROM dbo.Ordenes_Trabajo o JOIN dbo.OrdenesContratistaFacturas v ON v.IdOrdenTrabajo = o.IdOrdenTrabajo "
+            "JOIN dbo.Ordenes_Trabajo_Insumos i ON i.IdOrdenTrabajo = o.IdOrdenTrabajo JOIN dbo.Ordenes_Trabajo_Distrib d ON d.IdOrdenInsumo = i.IdOrdenInsumo "
+            "WHERE o.IdTipoLabor = 3 AND o.Estado <> 'Anulada' AND d.IdCultivo = ? AND d.IdCampania = ?",
+            (p["c"], p["ca"]))
+        if ordenes and not vinculada and not S["teorica"] and superficie_siembra_difiere(orden, S["sembrada"]):
             ha = lambda v: f"{v:.1f}".replace(".", ",")  # noqa: E731
             lotes = ", ".join(f"{x['lote']} {ha(x['sembrada'])}" for x in sembrada_por_lote(p["c"], p["ca"]) if x["sembrada"] is not None)
             out.append({"tipo": "La orden de siembra no coincide con la factura de siembra", "idCompra": None, "documento": doc,

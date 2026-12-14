@@ -176,9 +176,12 @@ def actualizar_superficie_facturada(id_orden: int) -> None:
         if (id_cultivo, id_campania) not in plan:
             continue
         stmts.append((
-            "MERGE dbo.OrdenesTrabajoEjecucionCultivo AS t USING (SELECT ? AS o, ? AS c, ? AS ca) AS s "
-            "ON t.IdOrdenTrabajo = s.o AND t.IdCultivo = s.c AND t.IdCampania = s.ca "
-            "WHEN MATCHED THEN UPDATE SET SuperficieFacturada = ? "
-            "WHEN NOT MATCHED THEN INSERT (IdOrdenTrabajo, IdCultivo, IdCampania, SuperficieFacturada) VALUES (s.o, s.c, s.ca, ?);",
-            (id_orden, id_cultivo, id_campania, ha, ha)))
+            "UPDATE dbo.OrdenesTrabajoEjecucionCultivo SET SuperficieFacturada = ? "
+            "WHERE IdOrdenTrabajo = ? AND IdCultivo = ? AND IdCampania = ?",
+            (ha, id_orden, id_cultivo, id_campania)))
+        stmts.append((
+            "INSERT INTO dbo.OrdenesTrabajoEjecucionCultivo (IdOrdenTrabajo, IdCultivo, IdCampania, SuperficieFacturada) "
+            "SELECT ?, ?, ?, ? WHERE NOT EXISTS (SELECT 1 FROM dbo.OrdenesTrabajoEjecucionCultivo "
+            "WHERE IdOrdenTrabajo = ? AND IdCultivo = ? AND IdCampania = ?)",
+            (id_orden, id_cultivo, id_campania, ha, id_orden, id_cultivo, id_campania)))
     execute_write_transaction(stmts)
