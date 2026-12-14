@@ -102,7 +102,9 @@ def _descarga(contenido: bytes, nombre: str, ext: str, media: str) -> Response:
     archivo = f"{nombre}.{ext}"
     ascii_ = archivo.encode("ascii", "ignore").decode().replace('"', "")
     return Response(content=contenido, media_type=media, headers={
-        "Content-Disposition": f"attachment; filename=\"{ascii_}\"; filename*=UTF-8''{quote(archivo)}"})
+        "Content-Disposition": f"attachment; filename=\"{ascii_}\"; filename*=UTF-8''{quote(archivo)}",
+        # Siempre el cálculo del momento: el navegador no puede reusar una descarga anterior (14/12/2026).
+        "Cache-Control": "no-store"})
 
 
 @router.get("/informe.pdf")
