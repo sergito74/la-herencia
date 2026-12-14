@@ -497,7 +497,20 @@ def documentos_de_corrida(id_corrida: int) -> list[dict]:
     )
 
 
+PDF_PENDIENTE = "PENDIENTE PDF (datos de ARCA)"
+
+
 def compra_existente(id_contacto: int | None, numero: str | None, ruta: str | None) -> int | None:
+    """Compra ya cargada. 14/12/2026: si se había cargado con los datos de ARCA esperando el PDF, el PDF que llegó
+    (mail, carpeta o portal) queda como su documento original."""
+    id_compra = _compra_existente(id_contacto, numero, ruta)
+    if id_compra and ruta:
+        execute_write("UPDATE dbo.Compras SET [Documento Original] = ? WHERE IdDeuda = ? AND [Documento Original] = ?",
+                      (ruta, id_compra, PDF_PENDIENTE))
+    return id_compra
+
+
+def _compra_existente(id_contacto: int | None, numero: str | None, ruta: str | None) -> int | None:
     from src.features.descarga_peajes.repository import compra_existente as de_037
 
     # Primero por proveedor y número: un mismo PDF puede traer varias facturas (Sancor, 3 pólizas) y la búsqueda por
