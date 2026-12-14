@@ -279,6 +279,18 @@ def _carpetas(id_corrida: int, r: dict, problemas: list[str]) -> None:
                     r["paraCargarAMano"] += estado == "para_cargar"
             except Exception:
                 log.exception("Rutina: fallo al procesar archivo local %s", p.name)
+        from src.features.documentos_nuevos.lectores import gastos_x
+        for p in carpetas.listar_gastos_x(ejercicios):
+            if p.name.lower() in conocidos:
+                continue
+            try:
+                estado = gastos_x.procesar(id_corrida, p)
+                if estado in ("cargado_solo", "para_cargar"):
+                    r["documentosNuevos"] += 1
+                    r["cargadosSolos"] += estado == "cargado_solo"
+                    r["paraCargarAMano"] += estado == "para_cargar"
+            except Exception:
+                log.exception("Rutina: fallo al procesar gasto X %s", p.name)
     except Exception:
         log.exception("Rutina: no se pudieron verificar las carpetas locales")
         problemas.append("Carpetas locales: error al verificar archivos nuevos")

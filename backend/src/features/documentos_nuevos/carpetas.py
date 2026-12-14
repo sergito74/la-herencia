@@ -63,10 +63,21 @@ def listar_archivos_carpetas(ejercicios: list[str]) -> Iterator[Path]:
             carpeta_ej = raiz / ej
             if not carpeta_ej.exists():
                 continue
-            for root, _, files in os.walk(carpeta_ej):
+            for root, dirs, files in os.walk(carpeta_ej):
+                dirs[:] = [d for d in dirs if d != "Gastos X"]  # los lee lectores.gastos_x
                 for f in files:
                     if f.lower().endswith((".pdf", ".xml")):
                         yield Path(root) / f
+
+
+def listar_gastos_x(ejercicios: list[str]) -> Iterator[Path]:
+    """Gastos sin factura (imágenes o PDF) de Compras/<ejercicio>/Gastos X (14/12/2026)."""
+    from src.features.documentos_nuevos.lectores import gastos_x
+
+    for ej in ejercicios:
+        carpeta = COMPRAS / ej / gastos_x.CARPETA
+        if carpeta.is_dir():
+            yield from (p for p in sorted(carpeta.iterdir()) if p.is_file() and p.suffix.lower() in gastos_x.EXTENSIONES)
 
 
 def procesar_archivo_carpeta(id_corrida: int | None, path: Path, conocidos: set[str]) -> str | None:
