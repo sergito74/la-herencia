@@ -9,6 +9,7 @@ import { DetalleCelda } from "@/components/simulador/DetalleCelda";
 import { GraficoSaldo } from "@/components/simulador/GraficoSaldo";
 import { PlanillaFlujo, type CeldaElegida } from "@/components/simulador/PlanillaFlujo";
 import { PlanillaParametros } from "@/components/simulador/PlanillaParametros";
+import { IngresosEgresos } from "@/components/simulador/IngresosEgresos";
 import { Produccion } from "@/components/simulador/Produccion";
 import { Supuestos } from "@/components/simulador/Supuestos";
 import { celdas, columnas, tituloPeriodo, type Moneda, type VerPor } from "@/components/simulador/datos";
@@ -25,7 +26,7 @@ import {
   type CambioParametro, type Simulacion,
 } from "@/services/simuladorApi";
 
-type Pestana = "resumen" | "parametros" | "produccion" | "supuestos";
+type Pestana = "resumen" | "parametros" | "produccion" | "ingresos" | "supuestos";
 type Tema = "agricultura" | "hacienda" | "precios" | "gastos";
 const TEMAS: { id: Tema; label: string }[] = [
   { id: "agricultura", label: "Agricultura" }, { id: "hacienda", label: "Hacienda" },
@@ -149,7 +150,7 @@ function Simulador() {
           <div className="mt-4">
             <Tabs idBase="simulador" activa={pestana} onChange={(t) => setParam({ tab: t })} tabs={[
               { id: "resumen", label: "Resumen" }, { id: "parametros", label: "Parámetros" },
-              { id: "produccion", label: "Producción" }, { id: "supuestos", label: "Supuestos a completar", aviso: cantSupuestos || undefined },
+              { id: "produccion", label: "Producción" }, { id: "ingresos", label: "Ingresos y egresos" }, { id: "supuestos", label: "Supuestos a completar", aviso: cantSupuestos || undefined },
             ]}>
               {pestana === "resumen" && (
                 <div className="space-y-4 pt-3">
@@ -182,6 +183,17 @@ function Simulador() {
                   {params.isLoading && <LoadingState rows={6} />}
                   {params.isError && <ErrorState message="No se pudieron cargar los parámetros." onRetry={() => params.refetch()} />}
                   {params.data && <PlanillaParametros key={tema} filas={params.data.filas} puedeEditar={puedeEditar} guardando={guardar.isPending} onGuardar={(c) => guardar.mutate(c)} />}
+                </div>
+              )}
+
+              {pestana === "ingresos" && (
+                <div className="space-y-3 pt-3">
+                  <div>
+                    <span className="mb-1 block text-xs font-medium text-ink-secondary">Moneda</span>
+                    <Segmentos etiqueta="Moneda" valor={moneda} onChange={(v) => setParam({ moneda: v })}
+                      opciones={[{ id: "ARS", label: "$" }, { id: "USD", label: "us$" }]} />
+                  </div>
+                  <IngresosEgresos sim={s} moneda={moneda} />
                 </div>
               )}
 
