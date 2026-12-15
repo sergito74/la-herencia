@@ -77,6 +77,12 @@ def proponer_retencion(body: PropuestaInput):
     return llamar(retenciones.proponer, body.idContacto, body.fechaPago, facturas, body.excluirOrden)
 
 
+@router.post('/retenciones/certificado')
+def certificado_retencion(body: PropuestaInput):
+    from . import certificado
+    return llamar(certificado.buscar, body.idContacto, [f.idCompra for f in body.facturas], body.fechaPago)
+
+
 @router.get('/retenciones/regimenes')
 def regimenes():
     return llamar(retenciones.regimenes)

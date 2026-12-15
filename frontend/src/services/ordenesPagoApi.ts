@@ -28,6 +28,7 @@ export interface RubroRetencion { idRubro: number; rubro: string; codRegimen: nu
 export interface Regimen { codRegimen: number; concepto: string; alicuota: number; noSujeto: number }
 export interface Exclusion { idExclusion: number; idContacto: number; proveedor: string; desde: string; hasta: string; observaciones: string | null }
 export const proponerRetencion=(body:{idContacto:number;fechaPago:string;facturas:{idCompra:number;importe:number;adelanto?:boolean;codRegimen?:number}[];excluirOrden?:number})=>apiPost<PropuestaRetencion>(`${base}/retenciones/proponer`,body);
+export const certificadoRetencion=(body:{idContacto:number;fechaPago:string;facturas:{idCompra:number;importe:number}[]})=>apiPost<{numero:string;importe:number;fecha:string|null;archivo:string}|null>(`${base}/retenciones/certificado`,body);
 export const rubrosRetencion=()=>apiGet<RubroRetencion[]>(`${base}/retenciones/rubros`);
 export const regimenesRetencion=()=>apiGet<Regimen[]>(`${base}/retenciones/regimenes`);
 export const guardarRubroRetencion=(id:number,body:Omit<RubroRetencion,'idRubro'|'rubro'>)=>apiPut(`${base}/retenciones/rubros/${id}`,body);
