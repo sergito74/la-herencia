@@ -185,7 +185,7 @@ def _descontar_comprometido(plan: list[dict], comprometido: list[dict]) -> None:
 
 
 def proyectar(v: Valores, hoy: date, saldo_ars: float, comprometido: list[dict], patron_agri: dict[int, float],
-              campanias: int = 5, rodeo: dict | None = None) -> dict:
+              campanias: int = 5, rodeo: dict | None = None, palancas: list[dict] | None = None) -> dict:
     s = Sendas(v, hoy)
     periodos = grilla(hoy, campanias)
     camps = sorted({p.campania for p in periodos})
@@ -198,7 +198,9 @@ def proyectar(v: Valores, hoy: date, saldo_ars: float, comprometido: list[dict],
         ganaderia = _plan_ganaderia(v, s, camps, hoy)
     plan = _plan_agricultura(v, s, camps, patron_agri, hoy) + ganaderia + _plan_gastos(v, s, camps, hoy)
     _descontar_comprometido(plan, comp)
-    lineas = [l for l in comp + plan if abs(l['usd']) >= 0.005]
+    credito = [_linea(c['fecha'], c['actividad'], c['rubro'], c['capa'], c['moneda'], c['importe'], s, c['origen'],
+                      c['formula'], c['aCompletar']) for c in palancas or []]
+    lineas = [l for l in comp + plan + credito if abs(l['usd']) >= 0.005]
     for l in lineas:
         l['periodo'] = periodo_de(periodos, l['fecha']).clave
     colchon = v.get('fin.colchon', '', '', 0)

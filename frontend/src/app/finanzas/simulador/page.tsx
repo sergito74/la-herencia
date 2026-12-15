@@ -5,6 +5,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useMemo, useState } from "react";
 
 import { useAuth } from "@/components/auth/AuthContext";
+import { Financiamiento } from "@/components/simulador/Financiamiento";
 import { Escenarios } from "@/components/simulador/Escenarios";
 import { DetalleCelda } from "@/components/simulador/DetalleCelda";
 import { GraficoSaldo } from "@/components/simulador/GraficoSaldo";
@@ -29,7 +30,7 @@ import {
   type CambioParametro, type Simulacion,
 } from "@/services/simuladorApi";
 
-type Pestana = "resumen" | "parametros" | "produccion" | "ingresos" | "supuestos" | "escenarios";
+type Pestana = "resumen" | "parametros" | "produccion" | "ingresos" | "supuestos" | "escenarios" | "financiamiento";
 type Tema = "agricultura" | "hacienda" | "precios" | "gastos";
 const TEMAS: { id: Tema; label: string }[] = [
   { id: "agricultura", label: "Agricultura" }, { id: "hacienda", label: "Hacienda" },
@@ -184,7 +185,7 @@ function Simulador() {
             <Tabs idBase="simulador" activa={pestana} onChange={(t) => setParam({ tab: t })} tabs={[
               { id: "resumen", label: "Resumen" }, { id: "parametros", label: "Parámetros" },
               { id: "produccion", label: "Producción" }, { id: "ingresos", label: "Ingresos y egresos" }, { id: "supuestos", label: "Supuestos a completar", aviso: cantSupuestos || undefined },
-              { id: "escenarios", label: "Escenarios" },
+              { id: "financiamiento", label: "Financiamiento" }, { id: "escenarios", label: "Escenarios" },
             ]}>
               {pestana === "resumen" && (
                 <div className="space-y-4 pt-3">
@@ -240,6 +241,12 @@ function Simulador() {
                   {supuestos.data && <Supuestos items={supuestos.data} onIrATema={(t) => setParam({ tab: "parametros", tema: t })} />}
                 </div>
               )}
+              {pestana === "financiamiento" && idSim !== null && idEsc && (
+                <div className="pt-3">
+                  <Financiamiento idSim={idSim} idEsc={idEsc} esBase={esBase} puedeEditar={puedeEditar} onCambio={() => marcarPendientes(pendientes + 1)} />
+                </div>
+              )}
+
               {pestana === "escenarios" && (
                 <div className="pt-3">
                   {escs.isLoading && <LoadingState rows={4} />}

@@ -7,7 +7,7 @@ import time
 from collections import defaultdict
 from datetime import date, timedelta
 
-from . import fuentes, historico, motor, parametros, repository
+from . import fuentes, historico, motor, palancas as pal, parametros, repository
 from .tiempo import campania_de
 
 _cache: dict = {}
@@ -41,6 +41,8 @@ def _href(origen: dict) -> str | None:
         return f"/compras/{origen['id']}/editar"
     if origen.get('href'):
         return origen['href']
+    if origen.get('tipo') == 'palanca':
+        return '/finanzas/simulador?tab=financiamiento'
     if origen.get('tabla') in ('eCheq', 'Transferencia'):
         return '/finanzas/ordenes-pago'
     return None
@@ -107,10 +109,21 @@ def _capas(esc: dict, textos: dict) -> list[list[dict]]:
     return capas
 
 
-def _proyectar(esc: dict, datos: dict, comp: list[dict], capas: list[list[dict]], hoy: date) -> dict:
+def _cadena(esc: dict) -> list[int]:
+    ids, e = [], esc
+    while e:
+        ids.append(e['id'])
+        e = repository.escenario(e['padre']) if e.get('padre') else None
+    return ids
+
+
+def _proyectar(esc: dict, datos: dict, comp: list[dict], capas: list[list[dict]], hoy: date,
+               aplicadas: list[dict] | None = None) -> dict:
     valores = parametros.Valores(capas + [datos['precarga']])
+    if aplicadas is None:
+        aplicadas = repository.palancas(_cadena(esc))
     return motor.proyectar(valores, hoy, datos['saldo']['total'], [dict(c) for c in comp], datos['u12']['patronAgri'],
-                           esc['campanias'] or 5, rodeo=datos.get('rodeo'))
+                           esc['campanias'] or 5, rodeo=datos.get('rodeo'), palancas=pal.lineas_motor(aplicadas))
 
 
 def recalcular(id_escenario: int, refrescar: bool = False) -> dict:
@@ -201,6 +214,9 @@ def diferencias(id_escenario: int) -> list[dict]:
     return sorted(out, key=lambda d: -abs(d['efectoUsd']))
 
 
+CAPITAL = ('Crédito tomado', 'Devolución de crédito')
+
+
 def comparar(ids: list[int]) -> list[dict]:
     """Hasta 3 simulaciones: saldo mínimo, primer quiebre y resultado por campaña (lo proyectado, en us$)."""
     out = []
@@ -209,13 +225,57 @@ def comparar(ids: list[int]) -> list[dict]:
         camp = {p['periodo']: p['campania'] for p in s['periodos']}
         res = defaultdict(float)
         for l in s['lineas']:
-            res[camp.get(l['periodo'], '')] += l['usd']
+            if l['rubro'] not in CAPITAL:  # el capital de un crédito no es resultado
+                res[camp.get(l['periodo'], '')] += l['usd']
         e = repository.escenario(s['idEscenario'])
         out.append({'idSimulacion': i, 'idEscenario': e['id'], 'escenario': e['nombre'], 'esBase': bool(e['esBase']),
                     'ejecutada': s['ejecutada'], 'saldoMinimoUsd': s['saldoMinimoUsd'], 'saldoMinimoArs': s['saldoMinimoArs'],
                     'fechaPrimerQuiebre': s['fechaPrimerQuiebre'], 'faltanteArs': s['faltanteArs'],
                     'resultadoPorCampania': {k: round(v, 2) for k, v in sorted(res.items()) if k}})
     return out
+
+
+def _sendas(esc: dict, hoy: date) -> motor.Sendas:
+    datos = _datos_del_dia(hoy)
+    return motor.Sendas(parametros.Valores(_capas(esc, {}) + [datos['precarga']]), hoy)
+
+
+def financiamiento(id_simulacion: int) -> dict:
+    """Lo que falta para no bajar del colchón, las formas de cubrirlo y las palancas ya aplicadas en el escenario."""
+    hoy = date.today()
+    s = repository.simulacion(id_simulacion)
+    esc = repository.escenario(s['idEscenario'])
+    sendas = _sendas(esc, hoy)
+    aplicadas = repository.palancas(_cadena(esc))
+    necesidad = round(max(s['colchonUsd'] - s['saldoMinimoUsd'], 0), 2)
+    fecha = None
+    if s['fechaPrimerQuiebre']:
+        q = str(s['fechaPrimerQuiebre'])[:10]
+        per = next((p for p in s['periodos'] if str(p['hasta'])[:10] == q), None)
+        fecha = date.fromisoformat(str(per['desde'] if per else q)[:10])
+    opciones = pal.sugerir(repository.lineas(), aplicadas, necesidad, max(fecha, hoy), sendas.tc) if fecha else []
+    return {'necesidadUsd': necesidad, 'fecha': fecha, 'opciones': opciones,
+            'aplicadas': [{**p, 'propia': p['escenario'] == esc['id'], 'tipoTexto': pal.TIPOS.get(p['tipo'], p['tipo']),
+                           'vencimiento': p['fecha'] + timedelta(days=p['plazoDias'])} for p in aplicadas]}
+
+
+def aplicar_palanca(id_escenario: int, id_linea: int, fecha: date, monto_usd: float) -> int:
+    esc = repository.escenario(id_escenario)
+    if esc['esBase']:
+        raise repository.ErrorUsuario('El Base queda como está: para aplicar una forma de cubrir el quiebre, creá un escenario')
+    if monto_usd <= 0:
+        raise repository.ErrorUsuario('El monto tiene que ser mayor que cero')
+    hoy = date.today()
+    l = repository.linea(id_linea)
+    if l.get('vigenciaHasta') and str(l['vigenciaHasta'])[:10] < fecha.isoformat():
+        raise repository.ErrorUsuario('La línea ya no está vigente en esa fecha')
+    tc = _sendas(esc, hoy).tc(fecha)
+    monto = monto_usd if l['moneda'] == 'USD' else monto_usd * tc
+    if monto > pal.disponible(l, repository.palancas(_cadena(esc))) + 0.01:
+        raise repository.ErrorUsuario('El monto supera lo que queda disponible en la línea')
+    return repository.aplicar_palanca(id_escenario, fecha, round(monto_usd, 2), {
+        'idLinea': l['id'], 'tipo': l['tipo'], 'entidad': l['entidad'], 'moneda': l['moneda'], 'tasaAnual': l['tasaAnual'],
+        'plazoDias': l['plazoDias'], 'montoMoneda': round(monto, 2)})
 
 
 def caducar_cache() -> None:

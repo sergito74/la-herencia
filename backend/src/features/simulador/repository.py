@@ -160,3 +160,87 @@ def baja_escenario(id_: int) -> None:
     with _cn() as cn:
         cn.execute('UPDATE dbo.SimEscenario SET Activo=0, Modificado=SYSDATETIME() WHERE IdEscenario=?', (id_,))
         cn.commit()
+
+
+# ---- Líneas de crédito (reales, comunes a todos los escenarios) y palancas aplicadas en un escenario ----
+
+TIPOS_LINEA = {'canje': 'Canje', 'tarjeta_agro': 'Tarjeta agro', 'echeq_descuento': 'Descuento de eCheq', 'prestamo': 'Préstamo'}
+
+_SQL_LINEAS = """SELECT IdLinea id, Tipo tipo, Entidad entidad, Moneda moneda,
+        CAST(CASE WHEN Moneda='USD' THEN TopeUSD ELSE TopeARS END AS float) tope,
+        CAST(ISNULL(CASE WHEN Moneda='USD' THEN UsadoUSD ELSE UsadoARS END, 0) AS float) usado,
+        CAST(TasaAnual AS float) tasaAnual, PlazoDias plazoDias, VigenciaHasta vigenciaHasta
+    FROM dbo.SimLineaCredito WHERE Vigente=1"""
+
+
+def lineas() -> list[dict]:
+    return fetch_all(_SQL_LINEAS + ' ORDER BY Entidad, Tipo')
+
+
+def linea(id_: int) -> dict:
+    l = fetch_one(_SQL_LINEAS + ' AND IdLinea=?', (id_,))
+    if not l:
+        raise ErrorUsuario('La línea de crédito no existe')
+    return l
+
+
+def guardar_linea(d: dict, id_: int | None = None) -> int:
+    if d['tipo'] not in TIPOS_LINEA:
+        raise ErrorUsuario('Tipo de línea desconocido')
+    if d['moneda'] not in ('ARS', 'USD'):
+        raise ErrorUsuario('La moneda tiene que ser pesos o dólares')
+    if d['tope'] <= 0 or d['plazoDias'] <= 0 or d['tasaAnual'] < 0 or (d.get('usado') or 0) < 0:
+        raise ErrorUsuario('El tope y el plazo tienen que ser mayores que cero, y la tasa y lo usado no pueden ser negativos')
+    usd = d['moneda'] == 'USD'
+    vals = (d['tipo'], d['entidad'].strip(), d['moneda'], None if usd else d['tope'], d['tope'] if usd else None,
+            None if usd else (d.get('usado') or 0), (d.get('usado') or 0) if usd else None, d['tasaAnual'], d['plazoDias'],
+            d.get('vigenciaHasta'))
+    with _cn() as cn:
+        if id_:
+            linea(id_)
+            cn.execute('UPDATE dbo.SimLineaCredito SET Tipo=?, Entidad=?, Moneda=?, TopeARS=?, TopeUSD=?, UsadoARS=?, UsadoUSD=?, '
+                       'TasaAnual=?, PlazoDias=?, VigenciaHasta=? WHERE IdLinea=?', (*vals, id_))
+        else:
+            id_ = cn.execute('INSERT INTO dbo.SimLineaCredito (Tipo, Entidad, Moneda, TopeARS, TopeUSD, UsadoARS, UsadoUSD, TasaAnual, '
+                             'PlazoDias, VigenciaHasta) OUTPUT INSERTED.IdLinea VALUES (?,?,?,?,?,?,?,?,?,?)', vals).fetchone()[0]
+        cn.commit()
+    return int(id_)
+
+
+def baja_linea(id_: int) -> None:
+    linea(id_)
+    with _cn() as cn:
+        cn.execute('UPDATE dbo.SimLineaCredito SET Vigente=0 WHERE IdLinea=?', (id_,))
+        cn.commit()
+
+
+def palancas(ids_escenarios: list[int]) -> list[dict]:
+    """Palancas aplicadas en estos escenarios (el escenario y los de arriba: se heredan como los parámetros)."""
+    if not ids_escenarios:
+        return []
+    marcas = ','.join('?' * len(ids_escenarios))
+    filas = fetch_all(f"SELECT IdEvento id, IdEscenario escenario, Fecha fecha, CAST(ImporteUSD AS float) montoUsd, Detalle detalle "
+                      f"FROM dbo.SimEvento WHERE Tipo='palanca' AND IdEscenario IN ({marcas}) ORDER BY Fecha, IdEvento",
+                      tuple(ids_escenarios))
+    for f in filas:
+        f.update(json.loads(f.pop('detalle') or '{}'))
+        if isinstance(f['fecha'], str):
+            f['fecha'] = date.fromisoformat(f['fecha'][:10])
+    return filas
+
+
+def aplicar_palanca(id_escenario: int, fecha: date, monto_usd: float, detalle: dict) -> int:
+    with _cn() as cn:
+        id_ = cn.execute("INSERT INTO dbo.SimEvento (IdEscenario, Tipo, Fecha, ImporteUSD, Detalle) OUTPUT INSERTED.IdEvento "
+                         "VALUES (?, 'palanca', ?, ?, ?)", (id_escenario, fecha, monto_usd, json.dumps(detalle, ensure_ascii=False))
+                         ).fetchone()[0]
+        cn.commit()
+    return int(id_)
+
+
+def quitar_palanca(id_escenario: int, id_evento: int) -> None:
+    if not fetch_one("SELECT 1 x FROM dbo.SimEvento WHERE IdEvento=? AND IdEscenario=? AND Tipo='palanca'", (id_evento, id_escenario)):
+        raise ErrorUsuario('Esa palanca no es de este escenario')
+    with _cn() as cn:
+        cn.execute('DELETE FROM dbo.SimEvento WHERE IdEvento=?', (id_evento,))
+        cn.commit()

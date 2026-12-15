@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections import defaultdict
+from datetime import date
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, Field
@@ -169,3 +170,60 @@ def supuestos(id_: int):
                           'valor': l['importe'], 'unidad': 'ARS' if l['moneda'] == 'ARS' else 'USD', 'href': l['origen'].get('href'),
                           'fecha': l['fecha']})
     return items
+
+
+# ---- Líneas de crédito y palancas (T030) ----
+
+class LineaCredito(BaseModel):
+    tipo: str = Field(max_length=20)
+    entidad: str = Field(min_length=1, max_length=100)
+    moneda: str = Field(max_length=3)
+    tope: float
+    usado: float = 0
+    tasaAnual: float
+    plazoDias: int
+    vigenciaHasta: date | None = None
+
+
+@router.get('/lineas')
+def lineas():
+    return {'tipos': repository.TIPOS_LINEA, 'lineas': _llamar(repository.lineas)}
+
+
+@router.post('/lineas', dependencies=[Depends(exigir_admin)])
+def crear_linea(body: LineaCredito):
+    return {'id': _llamar(repository.guardar_linea, body.model_dump())}
+
+
+@router.put('/lineas/{id_}', dependencies=[Depends(exigir_admin)])
+def modificar_linea(id_: int, body: LineaCredito):
+    return {'id': _llamar(repository.guardar_linea, body.model_dump(), id_)}
+
+
+@router.delete('/lineas/{id_}', dependencies=[Depends(exigir_admin)])
+def baja_linea(id_: int):
+    _llamar(repository.baja_linea, id_)
+    return {'ok': True}
+
+
+@router.get('/simulaciones/{id_}/financiamiento')
+def financiamiento(id_: int):
+    """Lo que falta para el colchón, las formas de cubrirlo de la más barata a la más cara y las ya aplicadas."""
+    return _llamar(corrida.financiamiento, id_)
+
+
+class PalancaNueva(BaseModel):
+    idLinea: int
+    fecha: date
+    montoUsd: float
+
+
+@router.post('/escenarios/{id_}/palancas', dependencies=[Depends(exigir_admin)])
+def aplicar_palanca(id_: int, body: PalancaNueva):
+    return {'id': _llamar(corrida.aplicar_palanca, id_, body.idLinea, body.fecha, body.montoUsd)}
+
+
+@router.delete('/escenarios/{id_}/palancas/{id_evento}', dependencies=[Depends(exigir_admin)])
+def quitar_palanca(id_: int, id_evento: int):
+    _llamar(repository.quitar_palanca, id_, id_evento)
+    return {'ok': True}

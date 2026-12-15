@@ -37,3 +37,17 @@ export const modificarEscenario = (id: number, body: { nombre: string; descripci
 export const bajaEscenario = (id: number) => apiDelete(`${base}/escenarios/${id}`);
 export const diferenciasEscenario = (id: number) => apiGet<Diferencia[]>(`${base}/escenarios/${id}/diferencias`);
 export const compararSimulaciones = (ids: number[]) => apiGet<Comparacion[]>(`${base}/comparar`, { simulaciones: ids.join(",") });
+
+export type TipoLinea = "canje" | "tarjeta_agro" | "echeq_descuento" | "prestamo";
+export interface LineaCredito { id: number; tipo: TipoLinea; entidad: string; moneda: "ARS" | "USD"; tope: number; usado: number; tasaAnual: number; plazoDias: number; vigenciaHasta: string | null }
+export type LineaCreditoNueva = Omit<LineaCredito, "id">;
+export interface OpcionFinanciamiento { idLinea: number; tipo: TipoLinea; tipoTexto: string; entidad: string; moneda: "ARS" | "USD"; tasaAnual: number; plazoDias: number; costoAnualUsd: number; disponible: number; disponibleUsd: number; montoUsd: number; monto: number; fecha: string; vencimiento: string; devolucion: number; costoUsd: number }
+export interface PalancaAplicada { id: number; escenario: number; propia: boolean; idLinea: number; tipo: TipoLinea; tipoTexto: string; entidad: string; moneda: "ARS" | "USD"; tasaAnual: number; plazoDias: number; montoUsd: number; montoMoneda: number; fecha: string; vencimiento: string }
+export interface Financiamiento { necesidadUsd: number; fecha: string | null; opciones: OpcionFinanciamiento[]; aplicadas: PalancaAplicada[] }
+export const listarLineas = () => apiGet<{ tipos: Record<TipoLinea, string>; lineas: LineaCredito[] }>(`${base}/lineas`);
+export const crearLinea = (body: LineaCreditoNueva) => apiPost<{ id: number }>(`${base}/lineas`, body);
+export const modificarLinea = (id: number, body: LineaCreditoNueva) => apiPut<{ id: number }>(`${base}/lineas/${id}`, body);
+export const bajaLinea = (id: number) => apiDelete(`${base}/lineas/${id}`);
+export const financiamientoSimulacion = (idSim: number) => apiGet<Financiamiento>(`${base}/simulaciones/${idSim}/financiamiento`);
+export const aplicarPalanca = (idEsc: number, body: { idLinea: number; fecha: string; montoUsd: number }) => apiPost<{ id: number }>(`${base}/escenarios/${idEsc}/palancas`, body);
+export const quitarPalanca = (idEsc: number, idEvento: number) => apiDelete(`${base}/escenarios/${idEsc}/palancas/${idEvento}`);

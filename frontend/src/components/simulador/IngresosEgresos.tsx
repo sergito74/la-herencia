@@ -7,7 +7,7 @@ import type { Simulacion } from "@/services/simuladorApi";
 
 import { importeLinea, importeReal, tcReal, type Moneda } from "./datos";
 
-type Bloque = "agricultura" | "ganaderia" | "otros" | "estructura" | "impuestos" | "financiero" | "socios";
+type Bloque = "agricultura" | "ganaderia" | "otros" | "estructura" | "impuestos" | "financiero" | "credito" | "socios";
 const ACTIVIDADES: { id: Bloque; titulo: string; margen: boolean }[] = [
   { id: "agricultura", titulo: "Agricultura", margen: true },
   { id: "ganaderia", titulo: "Hacienda", margen: true },
@@ -15,11 +15,13 @@ const ACTIVIDADES: { id: Bloque; titulo: string; margen: boolean }[] = [
   { id: "estructura", titulo: "Gastos de estructura y administración", margen: false },
   { id: "impuestos", titulo: "Impuestos", margen: false },
   { id: "financiero", titulo: "Financiero", margen: false },
+  { id: "credito", titulo: "Créditos tomados y devueltos (capital, fuera del resultado)", margen: false },
   { id: "socios", titulo: "Socios (aportes y retiros, fuera del resultado)", margen: false },
 ];
 
 /** A qué actividad va un importe: los ingresos reales vienen sin actividad y se ubican por su rubro. */
 function bloqueDe(actividad: string, rubro: string): Bloque {
+  if (/^(crédito tomado|devolución de crédito)$/i.test(rubro)) return "credito";
   if (actividad === "socios" || /cuenta de socios/i.test(rubro)) return "socios";
   if (/resultados financieros/i.test(rubro)) return "financiero";
   if (actividad === "agricultura" || actividad === "ganaderia" || actividad === "impuestos" || actividad === "financiero") return actividad;
@@ -94,7 +96,7 @@ export function IngresosEgresos({ sim, moneda }: { sim: Simulacion; moneda: Mone
     );
   };
 
-  const todos = [...porBloque.entries()].filter(([b]) => b !== "socios").flatMap(([, g]) => [...g.ingresos, ...g.egresos]);
+  const todos = [...porBloque.entries()].filter(([b]) => b !== "socios" && b !== "credito").flatMap(([, g]) => [...g.ingresos, ...g.egresos]);
 
   return (
     <div className="space-y-2">
