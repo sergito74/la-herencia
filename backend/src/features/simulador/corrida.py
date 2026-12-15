@@ -95,23 +95,32 @@ def _real(real: dict, hasta: date) -> tuple[list[dict], list[dict]]:
     return lineas, saldos
 
 
+def _capas(esc: dict, textos: dict) -> list[list[dict]]:
+    """Cambios del escenario, luego los de su padre, y así hasta el Base (el histórico va aparte)."""
+    capas, e = [], esc
+    while e:
+        capa = [{**c, 'valor': float(c['valor']) if c['valor'] is not None else None, 'origen': 'usuario',
+                 'ambitoTexto': textos.get((c['clave'], c['ambito']), c['ambito']), 'escenario': e['id']}
+                for c in repository.cambios(e['id'])]
+        capas.append(capa)
+        e = repository.escenario(e['padre']) if e.get('padre') else None
+    return capas
+
+
+def _proyectar(esc: dict, datos: dict, comp: list[dict], capas: list[list[dict]], hoy: date) -> dict:
+    valores = parametros.Valores(capas + [datos['precarga']])
+    return motor.proyectar(valores, hoy, datos['saldo']['total'], [dict(c) for c in comp], datos['u12']['patronAgri'],
+                           esc['campanias'] or 5, rodeo=datos.get('rodeo'))
+
+
 def recalcular(id_escenario: int, refrescar: bool = False) -> dict:
     hoy = date.today()
     esc = repository.escenario(id_escenario)
     datos = _datos_del_dia(hoy, refrescar)
-    capas, e = [], esc
-    while e:  # escenario → padre → ... → histórico
-        capas.append([{**c, 'valor': float(c['valor']) if c['valor'] is not None else None, 'origen': 'usuario'}
-                      for c in repository.cambios(e['id'])])
-        e = repository.escenario(e['padre']) if e.get('padre') else None
     textos = {(f['clave'], f['ambito']): f['ambitoTexto'] for f in datos['precarga']}
-    for capa in capas:
-        for c in capa:
-            c['ambitoTexto'] = textos.get((c['clave'], c['ambito']), c['ambito'])
-    valores = parametros.Valores(capas + [datos['precarga']])
+    capas = _capas(esc, textos)
     comp = fuentes.comprometido(hoy)
-    r = motor.proyectar(valores, hoy, datos['saldo']['total'], comp, datos['u12']['patronAgri'], esc['campanias'] or 5,
-                        rodeo=datos.get('rodeo'))
+    r = _proyectar(esc, datos, comp, capas, hoy)
     for l in r['lineas']:
         l['origen']['href'] = _href(l['origen'])
     r['real'], r['saldosReales'] = _real(datos['real'], hoy)
@@ -141,17 +150,71 @@ def asegurar_base() -> dict:
 
 
 def parametros_de(id_escenario: int, tema: str | None = None) -> list[dict]:
-    """Planilla de parámetros: valor efectivo, histórico, origen y si Sergio lo cambió."""
+    """Planilla de parámetros: valor efectivo (propio, heredado de los escenarios de arriba o histórico)."""
     hoy = date.today()
     datos = _datos_del_dia(hoy)
-    propios = {(c['clave'], c['ambito'], c['campania']): c for c in repository.cambios(id_escenario)}
+    esc = repository.escenario(id_escenario)
+    capas = _capas(esc, {})
     out = []
     for f in datos['precarga']:
         if tema and f['tema'] != tema:
             continue
-        c = propios.get((f['clave'], f['ambito'], f['campania']))
-        out.append({**f, 'valor': float(c['valor']) if c and c['valor'] is not None else f['valor'],
-                    'editado': bool(c), 'origen': 'usuario' if c else f['origen']})
+        c = None
+        for capa in capas:
+            idx = {(x['clave'], x['ambito'], x['campania']): x for x in capa}
+            c = idx.get((f['clave'], f['ambito'], f['campania'])) or idx.get((f['clave'], f['ambito'], ''))
+            if c:
+                break
+        propio = bool(c) and c['escenario'] == id_escenario
+        out.append({**f, 'valor': c['valor'] if c else f['valor'], 'editado': propio, 'heredado': bool(c) and not propio,
+                    'origen': 'usuario' if c else f['origen']})
+    return out
+
+
+def diferencias(id_escenario: int) -> list[dict]:
+    """Cada cambio respecto del Base y cuánto mueve el saldo mínimo: se recalcula sin ese cambio y se compara."""
+    hoy = date.today()
+    esc = repository.escenario(id_escenario)
+    datos = _datos_del_dia(hoy)
+    textos = {(f['clave'], f['ambito']): f['ambitoTexto'] for f in datos['precarga']}
+    hist = {(f['clave'], f['ambito'], f['campania']): f for f in datos['precarga']}
+    capas = _capas(esc, textos)
+    propias = capas[:-1] if len(capas) > 1 else []  # lo del Base no es diferencia
+    if not any(propias):
+        return []
+    comp = fuentes.comprometido(hoy)
+    minimo = _proyectar(esc, datos, comp, capas, hoy)['minimo']['saldoUsd']
+    vistos, out = set(), []
+    for capa in propias:
+        for c in capa:
+            k = (c['clave'], c['ambito'], c['campania'])
+            if k in vistos:
+                continue
+            vistos.add(k)
+            sin = [[x for x in cp if (x['clave'], x['ambito'], x['campania']) != k] for cp in capas]
+            otro = _proyectar(esc, datos, comp, sin, hoy)['minimo']['saldoUsd']
+            h = hist.get(k) or hist.get((c['clave'], c['ambito'], next((x[2] for x in hist if x[:2] == k[:2]), '')))
+            out.append({'clave': c['clave'], 'ambito': c['ambito'], 'campania': c['campania'],
+                        'etiqueta': (h or {}).get('etiqueta', c['clave']), 'ambitoTexto': c.get('ambitoTexto') or '',
+                        'unidad': (h or {}).get('unidad', ''), 'valor': c['valor'], 'valorBase': (h or {}).get('valor'),
+                        'heredado': c['escenario'] != id_escenario, 'efectoUsd': round(minimo - otro, 2)})
+    return sorted(out, key=lambda d: -abs(d['efectoUsd']))
+
+
+def comparar(ids: list[int]) -> list[dict]:
+    """Hasta 3 simulaciones: saldo mínimo, primer quiebre y resultado por campaña (lo proyectado, en us$)."""
+    out = []
+    for i in ids[:3]:
+        s = repository.simulacion(i)
+        camp = {p['periodo']: p['campania'] for p in s['periodos']}
+        res = defaultdict(float)
+        for l in s['lineas']:
+            res[camp.get(l['periodo'], '')] += l['usd']
+        e = repository.escenario(s['idEscenario'])
+        out.append({'idSimulacion': i, 'idEscenario': e['id'], 'escenario': e['nombre'], 'esBase': bool(e['esBase']),
+                    'ejecutada': s['ejecutada'], 'saldoMinimoUsd': s['saldoMinimoUsd'], 'saldoMinimoArs': s['saldoMinimoArs'],
+                    'fechaPrimerQuiebre': s['fechaPrimerQuiebre'], 'faltanteArs': s['faltanteArs'],
+                    'resultadoPorCampania': {k: round(v, 2) for k, v in sorted(res.items()) if k}})
     return out
 
 

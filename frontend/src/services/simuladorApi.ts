@@ -1,4 +1,4 @@
-import { apiGet, apiPost, apiPut } from "./apiClient";
+import { apiDelete, apiGet, apiPatch, apiPost, apiPut } from "./apiClient";
 
 export type Capa = "R" | "C" | "S";
 export interface OrigenLinea { tipo: "documento" | "calculo" | string; tabla?: string; id?: number; descripcion?: string; href?: string | null; factores?: { etiqueta: string; valor: number; unidad: string; clave?: string; ambito?: string; campania?: string }[] }
@@ -6,7 +6,7 @@ export interface LineaSim { fecha: string; periodo: string; actividad: string; r
 export interface PeriodoSim { periodo: string; desde: string; hasta: string; tipo: "semana" | "mes"; campania: string; netoUsd: number; saldoUsd: number; saldoArs: number; tc: number; estado: "ok" | "colchon" | "cero" }
 export interface MovimientoReal { fecha: string; contacto: string | null; concepto: string | null; documento: string | null; cuenta: string | null; ars: number; href: string | null }
 export interface LineaReal { periodo: string; actividad: string; rubro: string; capa: "R"; ars: number; movimientos?: MovimientoReal[] }
-export interface ParametroSim { clave: string; ambito: string; ambitoTexto: string; campania: string; valor: number | null; historico: number | null; unidad: string; origen: "historico" | "usuario" | "a_completar" | string; casos: number; nota: string; tema: string; etiqueta: string; editado?: boolean }
+export interface ParametroSim { clave: string; ambito: string; ambitoTexto: string; campania: string; valor: number | null; historico: number | null; unidad: string; origen: "historico" | "usuario" | "a_completar" | string; casos: number; nota: string; tema: string; etiqueta: string; editado?: boolean; heredado?: boolean }
 export interface Simulacion {
   id: number; idEscenario: number; ejecutada: string; fechaCorte: string; fechaSaldoInicial: string | null;
   saldoInicialArs: number; saldoInicialUsd: number; saldoMinimoUsd: number; saldoMinimoArs: number; colchonUsd: number;
@@ -27,3 +27,13 @@ export const parametrosEscenario = (idEscenario: number, tema?: string) =>
 export const guardarParametros = (idEscenario: number, cambios: CambioParametro[]) =>
   apiPut<{ guardados: number }>(`${base}/escenarios/${idEscenario}/parametros`, cambios);
 export const supuestosSimulacion = (id: number) => apiGet<Supuesto[]>(`${base}/simulaciones/${id}/supuestos`);
+
+export interface EscenarioLista { id: number; nombre: string; descripcion: string | null; esBase: boolean; padre: number | null; nombrePadre: string | null; idSimulacion: number | null; ejecutada: string | null; saldoMinimoUsd: number | null; saldoMinimoArs: number | null; fechaPrimerQuiebre: string | null; faltanteArs: number | null; cambios: number }
+export interface Diferencia { clave: string; ambito: string; campania: string; etiqueta: string; ambitoTexto: string; unidad: string; valor: number | null; valorBase: number | null; heredado: boolean; efectoUsd: number }
+export interface Comparacion { idSimulacion: number; idEscenario: number; escenario: string; esBase: boolean; ejecutada: string; saldoMinimoUsd: number; saldoMinimoArs: number; fechaPrimerQuiebre: string | null; faltanteArs: number | null; resultadoPorCampania: Record<string, number> }
+export const listarEscenarios = () => apiGet<EscenarioLista[]>(`${base}/escenarios`);
+export const crearEscenario = (body: { nombre: string; idPadre: number; descripcion?: string | null }) => apiPost<{ id: number }>(`${base}/escenarios`, body);
+export const modificarEscenario = (id: number, body: { nombre: string; descripcion?: string | null }) => apiPatch<{ ok: boolean }>(`${base}/escenarios/${id}`, body);
+export const bajaEscenario = (id: number) => apiDelete(`${base}/escenarios/${id}`);
+export const diferenciasEscenario = (id: number) => apiGet<Diferencia[]>(`${base}/escenarios/${id}/diferencias`);
+export const compararSimulaciones = (ids: number[]) => apiGet<Comparacion[]>(`${base}/comparar`, { simulaciones: ids.join(",") });

@@ -5,6 +5,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useMemo, useState } from "react";
 
 import { useAuth } from "@/components/auth/AuthContext";
+import { Escenarios } from "@/components/simulador/Escenarios";
 import { DetalleCelda } from "@/components/simulador/DetalleCelda";
 import { GraficoSaldo } from "@/components/simulador/GraficoSaldo";
 import { PlanillaFlujo, type CeldaElegida } from "@/components/simulador/PlanillaFlujo";
@@ -21,12 +22,14 @@ import { EmptyState, ErrorState, LoadingState } from "@/components/ui/States";
 import { Tabs } from "@/components/ui/Tabs";
 import { TiraIndicadores } from "@/components/ui/TiraIndicadores";
 import { formatFecha, formatFechaHora, formatMoneda, type MonedaFormato } from "@/lib/format";
+import { ApiError } from "@/services/apiClient";
 import {
-  escenarioBase, guardarParametros, obtenerSimulacion, parametrosEscenario, recalcular, supuestosSimulacion,
+  bajaEscenario, crearEscenario, escenarioBase, guardarParametros, listarEscenarios, modificarEscenario, obtenerSimulacion,
+  parametrosEscenario, recalcular, supuestosSimulacion,
   type CambioParametro, type Simulacion,
 } from "@/services/simuladorApi";
 
-type Pestana = "resumen" | "parametros" | "produccion" | "ingresos" | "supuestos";
+type Pestana = "resumen" | "parametros" | "produccion" | "ingresos" | "supuestos" | "escenarios";
 type Tema = "agricultura" | "hacienda" | "precios" | "gastos";
 const TEMAS: { id: Tema; label: string }[] = [
   { id: "agricultura", label: "Agricultura" }, { id: "hacienda", label: "Hacienda" },
@@ -55,10 +58,27 @@ function Simulador() {
     router.replace(`${pathname}?${p.toString()}`, { scroll: false });
   };
 
+  const [anterior, setAnterior] = useState<Simulacion | null>(null);
   const base = useQuery({ queryKey: ["simulador-base"], queryFn: escenarioBase, staleTime: 5 * 60_000 });
-  const idEsc = base.data?.id;
-  const [idSim, setIdSim] = useState<number | null>(null);
-  useEffect(() => { if (base.data?.ultima && idSim === null) setIdSim(base.data.ultima.id); }, [base.data, idSim]);
+  const escs = useQuery({ queryKey: ["simulador-escenarios"], queryFn: listarEscenarios, enabled: !!base.data });
+  const idEsc = Number(sp.get("esc")) || base.data?.id;
+  const escActual = escs.data?.find((e) => e.id === idEsc);
+  const esBase = idEsc === base.data?.id;
+  // Simulación recién recalculada por escenario; si no, la última guardada.
+  const [recien, setRecien] = useState<Record<number, number>>({});
+  const idSim: number | null = (idEsc && recien[idEsc]) || (esBase ? base.data?.ultima?.id : escActual?.idSimulacion) || null;
+
+  const [formEsc, setFormEsc] = useState<{ modo: "nuevo" | "renombrar" | "baja"; nombre: string; descripcion: string } | null>(null);
+  const invalidarEscs = () => qc.invalidateQueries({ queryKey: ["simulador-escenarios"] });
+  const elegirEsc = (id: number) => { setAnterior(null); setParam({ esc: String(id) }); };
+  const accionEsc = useMutation({
+    mutationFn: async (f: NonNullable<typeof formEsc>) => {
+      if (f.modo === "nuevo") return (await crearEscenario({ nombre: f.nombre.trim(), idPadre: idEsc!, descripcion: f.descripcion.trim() || null })).id;
+      if (f.modo === "renombrar") { await modificarEscenario(idEsc!, { nombre: f.nombre.trim(), descripcion: f.descripcion.trim() || null }); return idEsc!; }
+      await bajaEscenario(idEsc!); return base.data!.id;
+    },
+    onSuccess: (id) => { setFormEsc(null); invalidarEscs(); qc.invalidateQueries({ queryKey: ["simulador-comparar"] }); elegirEsc(id); },
+  });
 
   const sim = useQuery({ queryKey: ["simulador-sim", idSim], queryFn: () => obtenerSimulacion(idSim!), enabled: idSim !== null, staleTime: Infinity });
   const supuestos = useQuery({ queryKey: ["simulador-supuestos", idSim], queryFn: () => supuestosSimulacion(idSim!), enabled: idSim !== null, staleTime: Infinity });
@@ -73,12 +93,12 @@ function Simulador() {
   useEffect(() => { if (idEsc) setPendientes(Number(sessionStorage.getItem(clavePend) || 0)); }, [idEsc, clavePend]);
   const marcarPendientes = (n: number) => { setPendientes(n); if (n) sessionStorage.setItem(clavePend, String(n)); else sessionStorage.removeItem(clavePend); };
 
-  const [anterior, setAnterior] = useState<Simulacion | null>(null);
   const recalc = useMutation({
     mutationFn: () => recalcular(idEsc!),
     onSuccess: (r) => {
       setAnterior(sim.data ?? null);
-      setIdSim(r.idSimulacion);
+      setRecien((x) => ({ ...x, [idEsc!]: r.idSimulacion }));
+      invalidarEscs();
       marcarPendientes(0);
       qc.invalidateQueries({ queryKey: ["simulador-parametros"] });
     },
@@ -114,7 +134,20 @@ function Simulador() {
       <PageHeader titulo="Simulador" ayuda="Saldo de caja proyectado desde el saldo real de hoy, con lo que ya está comprometido y lo que se supone que va a pasar." />
 
       <div className="mb-3 flex flex-wrap items-center gap-3">
-        <span className="font-medium">{base.data?.nombre ?? "Base"}</span>
+        <label className="flex items-center gap-2 text-sm">
+          <span className="text-ink-secondary">Escenario</span>
+          <select className="rounded-md border border-border bg-surface px-2 py-1 text-sm font-medium" value={idEsc ?? ""}
+            onChange={(e) => elegirEsc(Number(e.target.value))} disabled={!escs.data}>
+            {(escs.data ?? (base.data ? [{ id: base.data.id, nombre: base.data.nombre }] : [])).map((e) => <option key={e.id} value={e.id}>{e.nombre}</option>)}
+          </select>
+        </label>
+        {puedeEditar && escs.data && (
+          <div className="flex items-center gap-2">
+            <Button variant="secondary" onClick={() => setFormEsc({ modo: "nuevo", nombre: "", descripcion: "" })}>Nuevo escenario</Button>
+            {!esBase && escActual && <Button variant="secondary" onClick={() => setFormEsc({ modo: "renombrar", nombre: escActual.nombre, descripcion: escActual.descripcion ?? "" })}>Renombrar</Button>}
+            {!esBase && escActual && <Button variant="secondary" onClick={() => setFormEsc({ modo: "baja", nombre: escActual.nombre, descripcion: "" })}>Dar de baja</Button>}
+          </div>
+        )}
         {s && <span className="text-sm text-ink-secondary">Simulación del {formatFechaHora(s.ejecutada)}</span>}
         <div className="ml-auto flex items-center gap-3">
           {pendientes > 0 && <span className="text-sm font-medium text-status-warning">Hay cambios sin recalcular</span>}
@@ -131,7 +164,7 @@ function Simulador() {
       {cargando && <LoadingState rows={8} />}
       {error && <ErrorState message="No se pudo calcular la simulación." onRetry={() => { base.refetch(); sim.refetch(); }} />}
 
-      {base.data && !base.data.ultima && !cargando && (
+      {base.data && idEsc && idSim === null && !cargando && (escs.data || !base.data.ultima) && (
         <EmptyState message="Este escenario no tiene cálculo" accion={puedeEditar ? <Button variant="primary" onClick={() => recalc.mutate()}>Recalcular</Button> : undefined} />
       )}
 
@@ -151,6 +184,7 @@ function Simulador() {
             <Tabs idBase="simulador" activa={pestana} onChange={(t) => setParam({ tab: t })} tabs={[
               { id: "resumen", label: "Resumen" }, { id: "parametros", label: "Parámetros" },
               { id: "produccion", label: "Producción" }, { id: "ingresos", label: "Ingresos y egresos" }, { id: "supuestos", label: "Supuestos a completar", aviso: cantSupuestos || undefined },
+              { id: "escenarios", label: "Escenarios" },
             ]}>
               {pestana === "resumen" && (
                 <div className="space-y-4 pt-3">
@@ -206,6 +240,13 @@ function Simulador() {
                   {supuestos.data && <Supuestos items={supuestos.data} onIrATema={(t) => setParam({ tab: "parametros", tema: t })} />}
                 </div>
               )}
+              {pestana === "escenarios" && (
+                <div className="pt-3">
+                  {escs.isLoading && <LoadingState rows={4} />}
+                  {escs.isError && <ErrorState message="No se pudieron cargar los escenarios." onRetry={() => escs.refetch()} />}
+                  {escs.data && idEsc && <Escenarios escenarios={escs.data} actual={idEsc} onElegir={elegirEsc} />}
+                </div>
+              )}
             </Tabs>
           </div>
         </>
@@ -223,6 +264,37 @@ function Simulador() {
               </div>
             )}
           </>
+        )}
+      </SideDrawer>
+      <SideDrawer open={formEsc !== null} onClose={() => { setFormEsc(null); accionEsc.reset(); }} maxWidthClass="max-w-md"
+        title={formEsc?.modo === "nuevo" ? "Nuevo escenario" : formEsc?.modo === "renombrar" ? "Renombrar escenario" : "Dar de baja el escenario"}>
+        {formEsc && (
+          <form className="space-y-3 p-4" onSubmit={(e) => { e.preventDefault(); accionEsc.mutate(formEsc); }}>
+            {formEsc.modo === "baja" ? (
+              <p className="text-sm">Se da de baja <span className="font-medium">{formEsc.nombre}</span> con sus cambios. El Base no se toca.</p>
+            ) : (
+              <>
+                {formEsc.modo === "nuevo" && <p className="text-sm text-ink-secondary">Sale de {escActual?.nombre ?? "Base"}: arranca con sus mismos datos y se cambian en la pestaña Parámetros.</p>}
+                <label className="block text-sm">
+                  <span className="mb-1 block text-xs font-medium text-ink-secondary">Nombre</span>
+                  <input className="w-full rounded-md border border-border bg-surface px-2 py-1 text-sm" value={formEsc.nombre} maxLength={100} required autoFocus
+                    onChange={(e) => setFormEsc({ ...formEsc, nombre: e.target.value })} />
+                </label>
+                <label className="block text-sm">
+                  <span className="mb-1 block text-xs font-medium text-ink-secondary">Descripción (opcional)</span>
+                  <textarea className="w-full rounded-md border border-border bg-surface px-2 py-1 text-sm" rows={3} value={formEsc.descripcion} maxLength={500}
+                    onChange={(e) => setFormEsc({ ...formEsc, descripcion: e.target.value })} />
+                </label>
+              </>
+            )}
+            {accionEsc.isError && <p className="text-sm text-status-danger">{accionEsc.error instanceof ApiError && accionEsc.error.status === 422 ? accionEsc.error.message : "No se pudo guardar."}</p>}
+            <div className="flex justify-end gap-2">
+              <Button variant="secondary" type="button" onClick={() => setFormEsc(null)}>Cancelar</Button>
+              <Button variant={formEsc.modo === "baja" ? "danger" : "primary"} type="submit" disabled={accionEsc.isPending || (formEsc.modo !== "baja" && !formEsc.nombre.trim())}>
+                {accionEsc.isPending ? "Guardando…" : formEsc.modo === "baja" ? "Dar de baja" : "Guardar"}
+              </Button>
+            </div>
+          </form>
         )}
       </SideDrawer>
     </main>

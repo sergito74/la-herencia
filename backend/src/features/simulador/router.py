@@ -23,6 +23,8 @@ def _llamar(fn, *args, **kw):
         return fn(*args, **kw)
     except LookupError as exc:
         raise HTTPException(404, 'No se encontró la simulación') from exc
+    except repository.ErrorUsuario as exc:
+        raise HTTPException(422, str(exc)) from exc
     except ValueError as exc:
         raise HTTPException(422, 'No se pudo calcular la simulación.') from exc
 
@@ -31,6 +33,56 @@ def _llamar(fn, *args, **kw):
 def base():
     """El escenario Base con su última simulación; si no es de hoy, la recalcula."""
     return _llamar(corrida.asegurar_base)
+
+
+class EscenarioNuevo(BaseModel):
+    nombre: str = Field(min_length=1, max_length=80)
+    idPadre: int
+    descripcion: str | None = Field(default=None, max_length=400)
+
+
+class EscenarioCambio(BaseModel):
+    nombre: str = Field(min_length=1, max_length=80)
+    descripcion: str | None = Field(default=None, max_length=400)
+
+
+@router.get('/escenarios')
+def escenarios():
+    return repository.escenarios()
+
+
+@router.post('/escenarios', dependencies=[Depends(exigir_admin)])
+def crear_escenario(body: EscenarioNuevo):
+    return {'id': _llamar(repository.crear_escenario, body.nombre.strip(), body.idPadre, body.descripcion)}
+
+
+@router.patch('/escenarios/{id_}', dependencies=[Depends(exigir_admin)])
+def modificar_escenario(id_: int, body: EscenarioCambio):
+    _llamar(repository.modificar_escenario, id_, body.nombre.strip(), body.descripcion)
+    return {'ok': True}
+
+
+@router.delete('/escenarios/{id_}', dependencies=[Depends(exigir_admin)])
+def baja_escenario(id_: int):
+    _llamar(repository.baja_escenario, id_)
+    return {'ok': True}
+
+
+@router.get('/escenarios/{id_}/diferencias')
+def diferencias(id_: int):
+    """Parámetros distintos del Base con su efecto en el saldo mínimo, de mayor a menor."""
+    return _llamar(corrida.diferencias, id_)
+
+
+@router.get('/comparar')
+def comparar(simulaciones: str):
+    try:
+        ids = [int(x) for x in simulaciones.split(',') if x.strip()]
+    except ValueError as exc:
+        raise HTTPException(422, 'Simulaciones inválidas') from exc
+    if not 1 <= len(ids) <= 3:
+        raise HTTPException(422, 'Se comparan de 1 a 3 escenarios')
+    return _llamar(corrida.comparar, ids)
 
 
 @router.post('/escenarios/{id_}/recalcular', dependencies=[Depends(exigir_admin)])
