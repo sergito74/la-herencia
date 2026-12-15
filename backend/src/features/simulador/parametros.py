@@ -81,29 +81,40 @@ def precarga(hoy: date) -> list[dict]:
         else:
             filas.append(_fila('inf.mensual', '', c, {'valor': round((dev or 0) * 100, 3), 'origen': 'a_completar',
                                                       'nota': 'No se pudo leer la expectativa del BCRA: se usa la suba del dólar'}))
-    # Agricultura por cultivo (suma de sus lotes del plan); años 2 a 5 copian la primera campaña.
+    # Agricultura por lote del plan (rinde de cada lote = mediana de su cultivo); años 2 a 5 copian la primera campaña.
     agri = historico.agricultura()
     fut = futuros.leer(hoy)
     rel_fut = futuros.relacion_propia(fut) if fut else {}
-    plan = historico.plan_agricola(camps[0])
-    ha_cultivo = {}
-    for l in plan:
-        ha_cultivo[l['cultivo']] = ha_cultivo.get(l['cultivo'], 0) + float(l['ha'] or 0)
+    plan = sorted(historico.plan_agricola(camps[0]), key=lambda l: (_orden_lote(l['numero']), l['cultivo']))
     u12 = historico.ultimos_12_meses(hoy)
-    ha_prev = sum(float(l['ha'] or 0) for l in historico.plan_agricola(campania_de(date(hoy.year - 1, hoy.month, 1))))
+    ha_prev = sum(float(l['ha'] or 0) for l in historico.plan_agricola(campania_de(date(hoy.year - 1, hoy.month, 1)))
+                  if not _es_pastura(agri, l['cultivo']))
     costo_ha = u12['centrosUsd'].get('Agricultura', 0) / ha_prev if ha_prev else None
     for c in camps:
         filas.append(_fila('agri.costo_ha', '', c, {'valor': round(costo_ha, 2) if costo_ha else None,
                                                     'origen': 'historico' if costo_ha else 'a_completar', 'casos': 12,
                                                     'nota': f'Egresos de Agricultura de los últimos 12 meses ÷ {ha_prev:.0f} ha'}))
-        for cul, ha in sorted(ha_cultivo.items()):
-            a = agri.get(cul) or {}
-            amb, txt = f'cultivo={cul}', a.get('nombre', str(cul))
-            filas.append(_fila('agri.ha', amb, c, {'valor': round(ha, 2), 'origen': 'historico', 'casos': 1,
-                                                   'nota': f'Plan agrícola {camps[0]}'}, txt))
-            if a.get('ganaderia'):
+        cultivos_vendidos = set()
+        for l in plan:
+            a = agri.get(l['cultivo']) or {}
+            nombre = a.get('nombre', str(l['cultivo']))
+            amb = f"lote={l['lote']};cultivo={l['cultivo']}"
+            txt = f"Lote {l['numero']} · {nombre}" + (' (forraje)' if a.get('ganaderia') else '')
+            if _es_pastura(agri, l['cultivo']):
+                continue  # pastura perenne: su costo va con la hacienda, no con el costo agrícola por hectárea
+            filas.append(_fila('agri.ha', amb, c, {'valor': round(float(l['ha'] or 0), 2), 'origen': 'historico', 'casos': 1,
+                                                   'nota': f'Superficie del lote, plan agrícola {camps[0]}'}, txt))
+            if a.get('ganaderia') or not a.get('rinde'):
                 continue  # forraje para la hacienda: sin venta, el costo queda en el costo por hectárea
-            for k, campo in (('agri.rinde', 'rinde'), ('agri.precio', 'precio'), ('agri.mes_cosecha', 'mesCosecha')):
+            r = a['rinde']
+            filas.append(_fila('agri.rinde', amb, c, {**r, 'nota': f"Mediana de {nombre} en las campañas base"
+                                                           + (f" ({r['casos']} campañas)" if r.get('casos') else '')
+                                                           + (f"; {r['nota']}" if r.get('nota') else '')}, txt))
+            cultivos_vendidos.add(l['cultivo'])
+        for cul in sorted(cultivos_vendidos):
+            a = agri[cul]
+            amb, txt = f'cultivo={cul}', a['nombre']
+            for k, campo in (('agri.precio', 'precio'), ('agri.mes_cosecha', 'mesCosecha')):
                 valor = a[campo]
                 if k == 'agri.precio' and fut and a['mesCosecha'].get('valor'):
                     p_fut = futuros.precio(fut, rel_fut, txt, c, a['mesCosecha']['valor'])
@@ -163,3 +174,14 @@ class Valores:
 
     def ambitos(self, clave):
         return sorted({a for (k, a, _) in self.idx if k == clave})
+
+
+def _orden_lote(numero) -> tuple:
+    """Lote 2A antes que 10A: primero el número, después las letras."""
+    import re
+    m = re.match(r'(\d+)(.*)', str(numero or ''))
+    return (int(m.group(1)), m.group(2)) if m else (9999, str(numero))
+
+
+def _es_pastura(agri: dict, cultivo: int) -> bool:
+    return 'pastura' in str((agri.get(cultivo) or {}).get('nombre', '')).lower()

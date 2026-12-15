@@ -8,6 +8,8 @@ export function Produccion({ parametros }: { parametros: ParametroSim[] }) {
   const campanias = [...new Set(parametros.filter((p) => p.campania).map((p) => p.campania))].sort();
   const valor = (clave: string, ambito: string, c: string) => parametros.find((p) => p.clave === clave && p.ambito === ambito && p.campania === c)?.valor ?? null;
   const cultivos = [...new Map(parametros.filter((p) => p.clave === "agri.ha").map((p) => [p.ambito, p.ambitoTexto])).entries()];
+  const nombreCultivo = (texto: string) => texto.split(" · ")[1] ?? texto;
+  const porCultivo = [...new Set(cultivos.map(([, t]) => nombreCultivo(t)))].sort();
   const celda = (v: number | null, max = 1) => (v === null ? "—" : formatNumero(v, { max }));
   const th = "whitespace-nowrap border-b border-border px-3 py-2 text-right font-medium";
   const td = "whitespace-nowrap px-3 py-1 text-right tabular-nums";
@@ -20,7 +22,7 @@ export function Produccion({ parametros }: { parametros: ParametroSim[] }) {
           <table className="min-w-full text-sm">
             <thead className="bg-surface-sunken">
               <tr>
-                <th scope="col" className="border-b border-border px-3 py-2 text-left font-medium">Cultivo</th>
+                <th scope="col" className="border-b border-border px-3 py-2 text-left font-medium">Lote y cultivo</th>
                 {campanias.map((c) => <th key={c} scope="col" className={th}>{c}<div className="text-[11px] font-normal text-ink-secondary">ha · qq/ha · t</div></th>)}
               </tr>
             </thead>
@@ -31,6 +33,17 @@ export function Produccion({ parametros }: { parametros: ParametroSim[] }) {
                   {campanias.map((c) => {
                     const ha = valor("agri.ha", amb, c), r = valor("agri.rinde", amb, c);
                     return <td key={c} className={td}>{celda(ha)} · {celda(r)} · {ha && r ? formatNumero((ha * r) / 10, { max: 0 }) : "—"}</td>;
+                  })}
+                </tr>
+              ))}
+              {porCultivo.map((nombre) => (
+                <tr key={nombre} className="border-b border-border bg-surface-sunken/60">
+                  <th scope="row" className="px-3 py-1 text-left font-medium">Total {nombre}</th>
+                  {campanias.map((c) => {
+                    const lotes = cultivos.filter(([, t]) => nombreCultivo(t) === nombre);
+                    const ha = lotes.reduce((s, [a]) => s + (valor("agri.ha", a, c) ?? 0), 0);
+                    const t = lotes.reduce((s, [a]) => s + ((valor("agri.ha", a, c) ?? 0) * (valor("agri.rinde", a, c) ?? 0)) / 10, 0);
+                    return <td key={c} className={td}>{celda(ha)} · {ha && t ? formatNumero((t * 10) / ha, { max: 1 }) : "—"} · {t ? formatNumero(t, { max: 0 }) : "—"}</td>;
                   })}
                 </tr>
               ))}

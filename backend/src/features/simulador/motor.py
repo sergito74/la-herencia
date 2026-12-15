@@ -69,19 +69,23 @@ def _plan_agricultura(v: Valores, s: Sendas, camps: list[str], patron: dict[int,
                                   {'tipo': 'parametro', 'clave': 'agri.costo_ha', 'campania': c},
                                   f'{_n(ha_total, 0)} ha × us$ {_n(costo, 0)}/ha × {_n(w * 100, 0)} % del año ({c})'))
         for amb in v.ambitos('agri.rinde'):
-            ha, rinde, precio, mes = (v.get('agri.ha', amb, c), v.get('agri.rinde', amb, c), v.get('agri.precio', amb, c),
-                                      v.get('agri.mes_cosecha', amb, c))
+            cul = f"cultivo={amb.split('cultivo=')[-1]}"
+            ha, rinde, precio, mes = (v.get('agri.ha', amb, c), v.get('agri.rinde', amb, c), v.get('agri.precio', cul, c),
+                                      v.get('agri.mes_cosecha', cul, c))
             if not (ha and rinde and precio and mes):
                 continue
             fila = v.fila('agri.rinde', amb, c) or {}
-            f = fecha_venta_grano(fila.get('ambitoTexto', ''), c, int(mes))
+            nombre = (v.fila('agri.precio', cul, c) or {}).get('ambitoTexto', '')
+            f = fecha_venta_grano(nombre, c, int(mes))
             if f < hoy:
                 continue
             t = ha * rinde / 10
-            out.append(_linea(f, 'agricultura', f"Venta {fila.get('ambitoTexto', amb)}", 'S', 'USD', t * precio, s,
+            lote = fila.get('ambitoTexto', amb).split(' · ')[0]
+            out.append(_linea(f, 'agricultura', f"Venta {nombre}", 'S', 'USD', t * precio, s,
                               {'tipo': 'parametro', 'clave': 'agri.rinde', 'ambito': amb, 'campania': c},
-                              f'{_n(ha, 0)} ha × {_n(rinde, 1)} qq/ha × us$ {_n(precio, 0)}/t = {_n(t, 0)} t ({c})',
-                              any((v.fila(k, amb, c) or {}).get('origen') == 'a_completar' for k in ('agri.rinde', 'agri.precio'))))
+                              f'{lote}: {_n(ha, 1)} ha × {_n(rinde, 1)} qq/ha × us$ {_n(precio, 0)}/t = {_n(t, 0)} t ({c})',
+                              (v.fila('agri.rinde', amb, c) or {}).get('origen') == 'a_completar'
+                              or (v.fila('agri.precio', cul, c) or {}).get('origen') == 'a_completar'))
     return out
 
 

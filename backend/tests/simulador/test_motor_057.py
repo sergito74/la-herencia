@@ -71,3 +71,22 @@ def test_gasto_en_pesos_sube_con_inflacion_y_se_pasa_a_usd():
     g = sorted((l for l in r['lineas'] if l['rubro'] == 'Adm. General'), key=lambda l: l['fecha'])
     assert g[0]['moneda'] == 'ARS' and g[-1]['importe'] < g[0]['importe'] < 0  # más inflación → más gasto
     assert abs(g[0]['usd'] - g[0]['importe'] / 1000) < 0.01
+
+
+def test_venta_por_lote_con_precio_y_mes_del_cultivo():
+    from src.features.simulador.parametros import _orden_lote
+    c = '2026/2027'
+    filas = [
+        {'clave': 'tc.hoy', 'valor': 1000},
+        {'clave': 'agri.ha', 'ambito': 'lote=1;cultivo=7', 'campania': c, 'valor': 10, 'ambitoTexto': 'Lote 2A · Soja'},
+        {'clave': 'agri.rinde', 'ambito': 'lote=1;cultivo=7', 'campania': c, 'valor': 30, 'ambitoTexto': 'Lote 2A · Soja'},
+        {'clave': 'agri.ha', 'ambito': 'lote=2;cultivo=7', 'campania': c, 'valor': 5, 'ambitoTexto': 'Lote 10A · Soja'},
+        {'clave': 'agri.rinde', 'ambito': 'lote=2;cultivo=7', 'campania': c, 'valor': 20, 'ambitoTexto': 'Lote 10A · Soja'},
+        {'clave': 'agri.precio', 'ambito': 'cultivo=7', 'campania': c, 'valor': 300, 'ambitoTexto': 'Soja'},
+        {'clave': 'agri.mes_cosecha', 'ambito': 'cultivo=7', 'campania': c, 'valor': 5, 'ambitoTexto': 'Soja'},
+    ]
+    r = motor.proyectar(Valores([filas]), HOY, 0, [], {}, 1)
+    ventas = [l for l in r['lineas'] if l['rubro'] == 'Venta Soja']
+    assert sorted(round(l['usd']) for l in ventas) == [3000, 9000]  # 5 ha × 2 t × 300 y 10 ha × 3 t × 300
+    assert all(l['fecha'] == date(2027, 5, 15) for l in ventas) and ventas[0]['formula'].startswith('Lote')
+    assert sorted(['10A', '2A', '3B'], key=_orden_lote) == ['2A', '3B', '10A']

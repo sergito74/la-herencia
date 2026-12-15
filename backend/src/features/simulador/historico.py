@@ -37,10 +37,12 @@ def cultivos() -> list[dict]:
 
 
 def plan_agricola(campania: str) -> list[dict]:
-    """Lotes con su cultivo en una campaña (hasta 2 cultivos por lote). Hectáreas de Lotes.Superficie."""
-    return fetch_all("SELECT p.IdLote lote, l.[Numero Lote] numero, p.IdCultivo cultivo, l.Superficie ha "
+    """Lotes con su cultivo en una campaña (hasta 2 cultivos por lote). La campaña se normaliza: la fina y las pasturas
+    cargadas como "2026" son de la campaña 2026/2027. Hectáreas de Lotes.Superficie."""
+    return fetch_all("SELECT DISTINCT p.IdLote lote, l.[Numero Lote] numero, p.IdCultivo cultivo, l.Superficie ha "
                      "FROM dbo.PlanAgricola p JOIN dbo.Lotes l ON l.IdLote=p.IdLote "
-                     "JOIN dbo.[Campañas] c ON c.[IdCampaña]=p.[IdCampaña] WHERE c.[Campaña]=? AND p.NoSembrado=0", (campania,))
+                     "JOIN dbo.[Campañas] c ON c.[IdCampaña]=p.[IdCampaña] WHERE c.[Campaña] IN (?, ?) AND p.NoSembrado=0",
+                     (campania, campania[:4]))
 
 
 def agricultura() -> dict[int, dict]:
