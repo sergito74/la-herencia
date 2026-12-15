@@ -108,3 +108,14 @@ export function formatFechaHora(value: string | null | undefined): string {
   const match = value.match(/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})/);
   return match ? `${match[3]}/${match[2]}/${match[1]} ${match[4]}:${match[5]}` : formatFecha(value);
 }
+
+/** Importe abreviado para ejes y rótulos de gráficos: "$ 5 M", "us$ 26,1 mil".
+ * En tablas y planillas usar siempre `formatMonto`/`formatMoneda` (importe completo). */
+export function formatMontoCorto(value: number, moneda: MonedaFormato = "Pesos"): string {
+  if (!Number.isFinite(value)) return "—";
+  const prefijo = moneda === "Dolares" ? "us$" : "$";
+  const a = Math.abs(value);
+  if (a >= 1e6) return `${prefijo} ${formatNumero(value / 1e6, { max: 1 })} M`;
+  if (a >= 1e3) return `${prefijo} ${formatNumero(value / 1e3, { max: 1 })} mil`;
+  return `${prefijo} ${formatMonto(value, 0)}`;
+}

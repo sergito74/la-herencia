@@ -1,0 +1,145 @@
+"""Catálogo de parámetros, precarga del escenario Base desde la historia y herencia (FR-009 a FR-011).
+
+Herencia: valor del escenario para la campaña → del escenario para todas → del padre → histórico (ValorHistorico).
+"""
+
+from __future__ import annotations
+
+from datetime import date
+
+from . import historico
+from .tiempo import campania_de
+
+TEMAS = {'precios': 'Precios y tipo de cambio', 'agricultura': 'Agricultura', 'hacienda': 'Hacienda', 'gastos': 'Gastos'}
+
+# clave → (tema, etiqueta, unidad, por campaña)
+CATALOGO = {
+    'tc.hoy': ('precios', 'Dólar BNA de partida', '$/US$', False),
+    'tc.devaluacion': ('precios', 'Suba mensual del dólar', '%', True),
+    'inf.mensual': ('precios', 'Inflación mensual', '%', True),
+    'fin.colchon': ('precios', 'Colchón mínimo de caja', 'US$', False),
+    'agri.costo_ha': ('agricultura', 'Costo agrícola por hectárea', 'US$/ha', True),
+    'agri.ha': ('agricultura', 'Hectáreas', 'ha', True),
+    'agri.rinde': ('agricultura', 'Rinde', 'qq/ha', True),
+    'agri.precio': ('agricultura', 'Precio', 'US$/t', True),
+    'agri.mes_cosecha': ('agricultura', 'Mes de cosecha y venta', 'mes', True),
+    'gan.vientres': ('hacienda', 'Vientres entorados', 'cab', True),
+    'gan.prenez': ('hacienda', 'Preñez', '%', True),
+    'gan.destete': ('hacienda', 'Destete (sobre preñadas)', '%', True),
+    'gan.mortandad': ('hacienda', 'Mortandad de adultos y recría', '%', True),
+    'gan.refugo': ('hacienda', 'Refugo de vientres', '%', True),
+    'gan.precio_ternero': ('hacienda', 'Precio de terneros', 'US$/kg', True),
+    'gan.peso_ternero': ('hacienda', 'Peso de venta de terneros', 'kg', True),
+    'gan.mes_ternero': ('hacienda', 'Mes de venta de terneros', 'mes', True),
+    'gan.precio_vaca': ('hacienda', 'Precio de vacas de refugo', 'US$/kg', True),
+    'gan.peso_vaca': ('hacienda', 'Peso de vacas de refugo', 'kg', True),
+    'gan.mes_vaca': ('hacienda', 'Mes de venta del refugo', 'mes', True),
+    'gan.cabezas': ('hacienda', 'Cabezas totales', 'cab', True),
+    'gan.costo_cab': ('hacienda', 'Costo ganadero por cabeza por año', 'US$/cab', True),
+    'gastos.mensual': ('gastos', 'Gasto mensual', '$', True),
+    'ingresos.mensual': ('gastos', 'Ingreso mensual', '$', True),
+}
+
+
+def campanias(hoy: date, n: int = 5) -> list[str]:
+    c = int(campania_de(hoy)[:4])
+    return [f'{c + i}/{c + i + 1}' for i in range(n)]
+
+
+def _fila(clave, ambito, campania, p, etiqueta_ambito=None):
+    tema, etiqueta, unidad, _ = CATALOGO[clave]
+    return {'clave': clave, 'ambito': ambito, 'ambitoTexto': etiqueta_ambito or '', 'campania': campania or '',
+            'valor': p['valor'], 'historico': p['valor'], 'unidad': p.get('unidad') or unidad, 'origen': p['origen'],
+            'casos': p.get('casos'), 'nota': p.get('nota'), 'tema': tema, 'etiqueta': etiqueta}
+
+
+def precarga(hoy: date) -> list[dict]:
+    """Valores de partida del Base. Lo que no tiene fuente va 'a_completar' con su estimación rotulada."""
+    camps = campanias(hoy)
+    filas = []
+    tc = historico.tc_hoy(hoy)
+    dev, casos_tc = historico.devaluacion_mensual(hoy)
+    filas.append(_fila('tc.hoy', '', '', {'valor': tc[0] if tc else None, 'origen': 'historico' if tc else 'a_completar',
+                                          'casos': 1, 'nota': f'BNA vendedor del {tc[1]:%d/%m/%Y}' if tc else None}))
+    filas.append(_fila('fin.colchon', '', '', {'valor': round(5_000_000 / tc[0], 2) if tc else None, 'origen': 'usuario',
+                                               'nota': '$ 5.000.000 al TC de hoy, fijo en us$'}))
+    for c in camps:
+        filas.append(_fila('tc.devaluacion', '', c, {'valor': round((dev or 0) * 100, 3), 'origen': 'historico' if dev else 'a_completar',
+                                                     'casos': casos_tc, 'nota': 'Promedio de los últimos 12 meses del BNA'}))
+        filas.append(_fila('inf.mensual', '', c, {'valor': round((dev or 0) * 100, 3), 'origen': 'a_completar',
+                                                  'nota': 'Sin fuente de inflación cargada: se usa la suba del dólar'}))
+    # Agricultura por cultivo (suma de sus lotes del plan); años 2 a 5 copian la primera campaña.
+    agri = historico.agricultura()
+    plan = historico.plan_agricola(camps[0])
+    ha_cultivo = {}
+    for l in plan:
+        ha_cultivo[l['cultivo']] = ha_cultivo.get(l['cultivo'], 0) + float(l['ha'] or 0)
+    u12 = historico.ultimos_12_meses(hoy)
+    ha_prev = sum(float(l['ha'] or 0) for l in historico.plan_agricola(campania_de(date(hoy.year - 1, hoy.month, 1))))
+    costo_ha = u12['centrosUsd'].get('Agricultura', 0) / ha_prev if ha_prev else None
+    for c in camps:
+        filas.append(_fila('agri.costo_ha', '', c, {'valor': round(costo_ha, 2) if costo_ha else None,
+                                                    'origen': 'historico' if costo_ha else 'a_completar', 'casos': 12,
+                                                    'nota': f'Egresos de Agricultura de los últimos 12 meses ÷ {ha_prev:.0f} ha'}))
+        for cul, ha in sorted(ha_cultivo.items()):
+            a = agri.get(cul) or {}
+            amb, txt = f'cultivo={cul}', a.get('nombre', str(cul))
+            filas.append(_fila('agri.ha', amb, c, {'valor': round(ha, 2), 'origen': 'historico', 'casos': 1,
+                                                   'nota': f'Plan agrícola {camps[0]}'}, txt))
+            if a.get('ganaderia'):
+                continue  # forraje para la hacienda: sin venta, el costo queda en el costo por hectárea
+            for k, campo in (('agri.rinde', 'rinde'), ('agri.precio', 'precio'), ('agri.mes_cosecha', 'mesCosecha')):
+                filas.append(_fila(k, amb, c, a[campo], txt))
+    # Hacienda desde el último recuento y las ventas.
+    st = historico.stock_hacienda()
+    cats = {x['nombre']: float(x['cabezas'] or 0) for x in st['categorias']}
+    vientres = sum(v for k, v in cats.items() if k in ('Vacas', 'Vacas preñadas', 'Vacas 2º servicio', 'Vaquillonas preñadas', 'Vaquillonas 2 dientes'))
+    cabezas = sum(cats.values())
+    hv = historico.hacienda_ventas()
+    costo_cab = u12['centrosUsd'].get('Ganaderia', 0) / cabezas if cabezas else None
+    nota_rec = f"Recuento del {date.fromisoformat(str(st['fecha'])[:10]):%d/%m/%Y}" if st['fecha'] else None
+    for c in camps:
+        filas += [
+            _fila('gan.vientres', '', c, {'valor': vientres, 'origen': 'historico' if vientres else 'a_completar', 'casos': 1, 'nota': nota_rec}),
+            _fila('gan.cabezas', '', c, {'valor': cabezas, 'origen': 'historico' if cabezas else 'a_completar', 'casos': 1, 'nota': nota_rec}),
+            _fila('gan.prenez', '', c, {'valor': 95, 'origen': 'usuario', 'nota': 'Definido por Sergio'}),
+            _fila('gan.destete', '', c, {'valor': 90, 'origen': 'usuario', 'nota': 'Definido por Sergio'}),
+            _fila('gan.mortandad', '', c, {'valor': 2, 'origen': 'a_completar', 'nota': 'Estimado: falta calcularlo de las muertes registradas'}),
+            _fila('gan.refugo', '', c, {'valor': 15, 'origen': 'a_completar', 'nota': 'Estimado: completar con el último tacto'}),
+            _fila('gan.costo_cab', '', c, {'valor': round(costo_cab, 2) if costo_cab else None, 'origen': 'historico' if costo_cab else 'a_completar',
+                                           'casos': 12, 'nota': f'Egresos de Ganadería de los últimos 12 meses ÷ {cabezas:.0f} cabezas'}),
+        ]
+        for k, g, campo in (('gan.precio_ternero', 'terneros', 'precio'), ('gan.peso_ternero', 'terneros', 'peso'),
+                            ('gan.mes_ternero', 'terneros', 'mes'), ('gan.precio_vaca', 'vacas', 'precio'),
+                            ('gan.peso_vaca', 'vacas', 'peso'), ('gan.mes_vaca', 'vacas', 'mes')):
+            filas.append(_fila(k, '', c, (hv.get(g) or {}).get(campo) or {'valor': None, 'origen': 'a_completar'}))
+        for centro in historico.CENTROS_ESTRUCTURA:
+            v = u12['centrosArs'].get(centro)
+            if v:
+                filas.append(_fila('gastos.mensual', f'centro={centro}', c, {'valor': round(v / 12, 2), 'origen': 'historico', 'casos': 12,
+                                   'nota': 'Promedio de los últimos 12 meses, en pesos de hoy'}, centro))
+        for rubro, v in u12['otrosIngresosArs'].items():
+            if v > 0:
+                filas.append(_fila('ingresos.mensual', f'rubro={rubro}', c, {'valor': round(v / 12, 2), 'origen': 'historico', 'casos': 12,
+                                   'nota': 'Promedio de los últimos 12 meses, en pesos de hoy'}, rubro))
+    return filas
+
+
+class Valores:
+    """Resuelve un valor con la herencia: escenario por campaña → escenario todas → padre → histórico."""
+
+    def __init__(self, capas: list[list[dict]]):
+        self.idx = {}
+        for capa in reversed(capas):  # la primera capa (escenario) gana
+            for f in capa:
+                self.idx[(f['clave'], f.get('ambito') or '', f.get('campania') or '')] = f
+
+    def fila(self, clave, ambito='', campania=''):
+        return self.idx.get((clave, ambito, campania)) or self.idx.get((clave, ambito, ''))
+
+    def get(self, clave, ambito='', campania='', defecto=None):
+        f = self.fila(clave, ambito, campania)
+        return defecto if not f or f.get('valor') is None else float(f['valor'])
+
+    def ambitos(self, clave):
+        return sorted({a for (k, a, _) in self.idx if k == clave})

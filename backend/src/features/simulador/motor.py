@@ -1,0 +1,192 @@
+"""Motor puro del simulador (sin base de datos): de parámetros + saldo + compromisos a líneas, saldo y quiebre.
+
+Todo se calcula en us$ (B12): lo que se paga en pesos se proyecta en pesos con la inflación del escenario y se pasa a
+us$ con la senda de dólar (E38). Lo comprometido descuenta lo planificado de la misma actividad hasta agotarlo (FR-004).
+"""
+
+from __future__ import annotations
+
+from collections import defaultdict
+from datetime import date
+
+from .parametros import Valores
+from .tiempo import Periodo, campania_de, grilla, meses_entre, periodo_de
+
+
+class Sendas:
+    def __init__(self, v: Valores, hoy: date):
+        self.v, self.hoy = v, hoy
+        self.tc0 = v.get('tc.hoy') or 0
+
+    def _acum(self, clave: str, f: date) -> float:
+        """Factor compuesto mes a mes desde hoy con la tasa de cada campaña."""
+        factor, d = 1.0, self.hoy
+        n = max(meses_entre(self.hoy, f), 0)
+        enteros = int(n)
+        for i in range(enteros):
+            m = date(d.year + (d.month + i - 1) // 12, (d.month + i - 1) % 12 + 1, 1)
+            factor *= 1 + (self.v.get(clave, '', campania_de(m), 0) or 0) / 100
+        return factor * (1 + (self.v.get(clave, '', campania_de(f), 0) or 0) / 100 * (n - enteros))
+
+    def tc(self, f: date) -> float:
+        return self.tc0 * self._acum('tc.devaluacion', f)
+
+    def inflacion(self, f: date) -> float:
+        return self._acum('inf.mensual', f)
+
+
+def _fecha_mes(campania: str, mes: int) -> date:
+    inicio = int(campania[:4])
+    return date(inicio if mes >= 7 else inicio + 1, int(mes), 15)
+
+
+
+def _n(x: float, dec: int = 0) -> str:
+    """Número con el formato del sistema: miles '.', decimales ','."""
+    t = f'{x:,.{dec}f}'
+    return t.replace(',', '\x00').replace('.', ',').replace('\x00', '.')
+
+def _linea(fecha, actividad, rubro, capa, moneda, importe, s: Sendas, origen, formula, a_completar=False):
+    tc = s.tc(fecha)
+    usd = importe if moneda == 'USD' else (importe / tc if tc else 0)
+    return {'fecha': fecha, 'actividad': actividad, 'rubro': rubro, 'capa': capa, 'moneda': moneda,
+            'importe': round(importe, 2), 'tc': round(tc, 4), 'usd': round(usd, 2), 'origen': origen,
+            'formula': formula, 'aCompletar': a_completar}
+
+
+def _plan_agricultura(v: Valores, s: Sendas, camps: list[str], patron: dict[int, float], hoy: date) -> list[dict]:
+    out = []
+    for c in camps:
+        ha_total = sum(v.get('agri.ha', a, c, 0) for a in v.ambitos('agri.ha'))
+        costo = v.get('agri.costo_ha', '', c)
+        if costo and ha_total:
+            pesos = patron or {m: 1 / 12 for m in range(1, 13)}
+            for mes, w in pesos.items():
+                f = _fecha_mes(c, mes)
+                if f < hoy:
+                    continue
+                out.append(_linea(f, 'agricultura', 'Costos agrícolas', 'S', 'USD', -costo * ha_total * w, s,
+                                  {'tipo': 'parametro', 'clave': 'agri.costo_ha', 'campania': c},
+                                  f'{_n(ha_total, 0)} ha × us$ {_n(costo, 0)}/ha × {_n(w * 100, 0)} % del año ({c})'))
+        for amb in v.ambitos('agri.rinde'):
+            ha, rinde, precio, mes = (v.get('agri.ha', amb, c), v.get('agri.rinde', amb, c), v.get('agri.precio', amb, c),
+                                      v.get('agri.mes_cosecha', amb, c))
+            if not (ha and rinde and precio and mes):
+                continue
+            f = _fecha_mes(c, int(mes))
+            if f < hoy:
+                continue
+            fila = v.fila('agri.rinde', amb, c) or {}
+            t = ha * rinde / 10
+            out.append(_linea(f, 'agricultura', f"Venta {fila.get('ambitoTexto', amb)}", 'S', 'USD', t * precio, s,
+                              {'tipo': 'parametro', 'clave': 'agri.rinde', 'ambito': amb, 'campania': c},
+                              f'{_n(ha, 0)} ha × {_n(rinde, 1)} qq/ha × us$ {_n(precio, 0)}/t = {_n(t, 0)} t ({c})',
+                              any((v.fila(k, amb, c) or {}).get('origen') == 'a_completar' for k in ('agri.rinde', 'agri.precio'))))
+    return out
+
+
+def _plan_ganaderia(v: Valores, s: Sendas, camps: list[str], hoy: date) -> list[dict]:
+    """Rodeo de cría por campaña: terneros = vientres × preñez × destete; se venden los machos y las hembras que no se
+    retienen para reponer el refugo (mantiene los vientres). Refugo = vientres × % refugo."""
+    out = []
+    for c in camps:
+        vi = v.get('gan.vientres', '', c, 0)
+        prenez, destete = v.get('gan.prenez', '', c, 0) / 100, v.get('gan.destete', '', c, 0) / 100
+        mort, refugo = v.get('gan.mortandad', '', c, 0) / 100, v.get('gan.refugo', '', c, 0) / 100
+        terneros = vi * prenez * destete
+        reposicion = min(vi * (refugo + mort), terneros / 2)
+        venta = terneros - reposicion
+        pt, kt, mt = v.get('gan.precio_ternero', '', c), v.get('gan.peso_ternero', '', c), v.get('gan.mes_ternero', '', c)
+        if venta > 0 and pt and kt and mt and _fecha_mes(c, int(mt)) >= hoy:
+            out.append(_linea(_fecha_mes(c, int(mt)), 'ganaderia', 'Venta de terneros', 'S', 'USD', venta * kt * pt, s,
+                              {'tipo': 'parametro', 'clave': 'gan.prenez', 'campania': c},
+                              f'{_n(vi, 0)} vientres × {_n(prenez * 100, 0)} % preñez × {_n(destete * 100, 0)} % destete = {_n(terneros, 0)} terneros; '
+                              f'se retienen {_n(reposicion, 0)} y se venden {_n(venta, 0)} × {_n(kt, 0)} kg × us$ {_n(pt, 2)}/kg ({c})'))
+        pv, kv, mv = v.get('gan.precio_vaca', '', c), v.get('gan.peso_vaca', '', c), v.get('gan.mes_vaca', '', c)
+        if vi and refugo and pv and kv and mv and _fecha_mes(c, int(mv)) >= hoy:
+            out.append(_linea(_fecha_mes(c, int(mv)), 'ganaderia', 'Venta de refugo', 'S', 'USD', vi * refugo * kv * pv, s,
+                              {'tipo': 'parametro', 'clave': 'gan.refugo', 'campania': c},
+                              f'{_n(vi, 0)} vientres × {_n(refugo * 100, 0)} % refugo × {_n(kv, 0)} kg × us$ {_n(pv, 2)}/kg ({c})',
+                              (v.fila('gan.refugo', '', c) or {}).get('origen') == 'a_completar'))
+        cab, cc = v.get('gan.cabezas', '', c, 0), v.get('gan.costo_cab', '', c)
+        if cab and cc:
+            for mes in range(1, 13):
+                f = _fecha_mes(c, mes)
+                if f >= hoy:
+                    out.append(_linea(f, 'ganaderia', 'Costos ganaderos', 'S', 'USD', -cab * cc / 12, s,
+                                      {'tipo': 'parametro', 'clave': 'gan.costo_cab', 'campania': c},
+                                      f'{_n(cab, 0)} cabezas × us$ {_n(cc, 0)}/cabeza al año ÷ 12 ({c})'))
+    return out
+
+
+def _plan_gastos(v: Valores, s: Sendas, camps: list[str], hoy: date) -> list[dict]:
+    out = []
+    for clave, signo, act in (('gastos.mensual', -1, 'estructura'), ('ingresos.mensual', 1, 'otros')):
+        for amb in v.ambitos(clave):
+            for c in camps:
+                base = v.get(clave, amb, c)
+                if not base:
+                    continue
+                txt = (v.fila(clave, amb, c) or {}).get('ambitoTexto', amb)
+                for mes in range(1, 13):
+                    f = _fecha_mes(c, mes)
+                    if f < hoy:
+                        continue
+                    inf = s.inflacion(f)
+                    out.append(_linea(f, 'impuestos' if txt.startswith('Impuestos') else act, txt, 'S', 'ARS',
+                                      signo * base * inf, s, {'tipo': 'parametro', 'clave': clave, 'ambito': amb, 'campania': c},
+                                      f'$ {_n(base, 0)} de hoy × {_n(inf, 3)} de inflación acumulada'))
+    return out
+
+
+def _descontar_comprometido(plan: list[dict], comprometido: list[dict]) -> None:
+    """FR-004: lo comprometido de una actividad reduce el plan de egresos de esa actividad, de lo más próximo en
+    adelante, hasta agotarlo (nunca deja plan positivo)."""
+    resto = defaultdict(float)
+    for c in comprometido:
+        if c['usd'] < 0 and c['actividad'] in ('agricultura', 'ganaderia'):
+            resto[c['actividad']] += -c['usd']
+    for l in sorted(plan, key=lambda x: x['fecha']):
+        r = resto.get(l['actividad'], 0)
+        if r <= 0 or l['usd'] >= 0:
+            continue
+        baja = min(r, -l['usd'])
+        factor = (l['usd'] + baja) / l['usd'] if l['usd'] else 0
+        l['usd'] = round(l['usd'] + baja, 2)
+        l['importe'] = round(l['importe'] * factor, 2)
+        l['formula'] += f' (menos us$ {_n(baja, 0)} ya comprometidos)'
+        resto[l['actividad']] = r - baja
+
+
+def proyectar(v: Valores, hoy: date, saldo_ars: float, comprometido: list[dict], patron_agri: dict[int, float],
+              campanias: int = 5) -> dict:
+    s = Sendas(v, hoy)
+    periodos = grilla(hoy, campanias)
+    camps = sorted({p.campania for p in periodos})
+    comp = [_linea(c['fecha'], c['actividad'], c['rubro'], c['capa'], c['moneda'], c['importe'], s, c['origen'],
+                   c['formula'], c['aCompletar']) for c in comprometido]
+    plan = _plan_agricultura(v, s, camps, patron_agri, hoy) + _plan_ganaderia(v, s, camps, hoy) + _plan_gastos(v, s, camps, hoy)
+    _descontar_comprometido(plan, comp)
+    lineas = [l for l in comp + plan if abs(l['usd']) >= 0.005]
+    for l in lineas:
+        l['periodo'] = periodo_de(periodos, l['fecha']).clave
+    colchon = v.get('fin.colchon', '', '', 0)
+    por_periodo = defaultdict(float)
+    for l in lineas:
+        por_periodo[l['periodo']] += l['usd']
+    saldo_usd = saldo_ars / s.tc0 if s.tc0 else 0
+    filas, minimo, quiebre = [], None, None
+    for p in periodos:
+        saldo_usd += por_periodo[p.clave]
+        tc = s.tc(p.hasta)
+        fila = {'periodo': p.clave, 'desde': p.desde, 'hasta': p.hasta, 'tipo': p.tipo, 'campania': p.campania,
+                'netoUsd': round(por_periodo[p.clave], 2), 'saldoUsd': round(saldo_usd, 2), 'saldoArs': round(saldo_usd * tc, 2),
+                'tc': round(tc, 4), 'estado': 'cero' if saldo_usd < 0 else 'colchon' if saldo_usd < colchon else 'ok'}
+        filas.append(fila)
+        if minimo is None or saldo_usd < minimo['saldoUsd']:
+            minimo = fila
+        if quiebre is None and saldo_usd < colchon:
+            quiebre = {**fila, 'faltanteUsd': round(colchon - saldo_usd, 2), 'faltanteArs': round((colchon - saldo_usd) * tc, 2)}
+    return {'periodos': filas, 'lineas': sorted(lineas, key=lambda l: (l['fecha'], l['actividad'])), 'minimo': minimo,
+            'quiebre': quiebre, 'colchonUsd': colchon, 'saldoInicialUsd': round(saldo_ars / s.tc0, 2) if s.tc0 else 0,
+            'tcInicial': s.tc0}

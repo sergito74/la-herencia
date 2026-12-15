@@ -14,7 +14,7 @@ type DelServidor = { tipo: string; titulo: string; subtitulo?: string; idContact
 const PANTALLAS: Resultado[] = [
   ["Inicio", "/"], ["Tesorería", "/finanzas/tesoreria"], ["Cuentas corrientes", "/finanzas/cuentas-corrientes"],
   ["Saldos de proveedores", "/finanzas/cuentas-corrientes/saldos"], ["Órdenes de pago", "/finanzas/ordenes-pago"],
-  ["Cajas y socios", "/finanzas/cajas"], ["Flujo de caja", "/finanzas/flujo-caja-real"], ["Facturas esperadas", "/finanzas/facturas-esperadas"],
+  ["Cajas y socios", "/finanzas/cajas"], ["Flujo de caja", "/finanzas/flujo-caja-real"], ["Simulador", "/finanzas/simulador"], ["Facturas esperadas", "/finanzas/facturas-esperadas"],
   ["Tarjetas", "/finanzas/tarjetas"], ["Impuestos", "/finanzas/impuestos"], ["Compras", "/compras"], ["Ventas de hacienda", "/ventas/hacienda"],
   ["Ventas de granos", "/ventas/granos"], ["Pastaje", "/ventas/pastaje"], ["Órdenes de trabajo", "/produccion/ordenes"],
   ["Planificación agrícola", "/produccion/planificacion"], ["Remitos", "/produccion/remitos"], ["Stock de insumos", "/produccion/stock"],

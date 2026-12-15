@@ -325,4 +325,6 @@ async def health() -> dict:
 from src.features.ordenes_pago.router import router as ordenes_pago_router
 from src.features.ganaderia.router import router as ganaderia_router  # noqa: E402
 app.include_router(ordenes_pago_router)
+from src.features.simulador.router import router as simulador_router
+app.include_router(simulador_router)
 app.include_router(ganaderia_router)

@@ -128,6 +128,7 @@ const NAV_ITEMS: NavItem[] = [
       { href: "/finanzas/cajas", label: "Cajas y socios" },
       { href: "/finanzas/flujo-caja-real", label: "Flujo de caja real" },
       { href: "/finanzas/flujo-caja-rubro", label: "Flujo de caja por rubro" },
+      { href: "/finanzas/simulador", label: "Simulador" },
       { href: "/finanzas/facturas-esperadas", label: "Facturas esperadas" },
       { href: "/finanzas/cuentas-corrientes", label: "Cuentas corrientes", nuevos: "cuentasCorrientes" },
       { href: "/finanzas/tarjetas", label: "Tarjetas" },

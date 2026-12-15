@@ -1,0 +1,167 @@
+"""Precarga de parámetros desde la historia (FR-009, R4). Solo lectura.
+
+Cada valor sale con su origen ('historico' o 'a_completar') y la cantidad de casos que lo sostienen. Base 2020-2026 en
+US$; la campaña 2022/2023 (año 2023, extraordinario) queda fuera de la mediana por defecto (decisión de Sergio).
+"""
+
+from __future__ import annotations
+
+import statistics
+from collections import defaultdict
+from datetime import date, timedelta
+
+from src.db.connection import fetch_all
+from src.features.flujo_caja import cotizacion
+
+CAMPANIAS_BASE = ['2020/2021', '2021/2022', '2023/2024', '2024/2025', '2025/2026']  # sin 2022/2023
+CENTROS_ESTRUCTURA = ['Adm. General', 'Personal', 'Impuestos', 'Impuestos bancarios']
+CENTROS_FUERA = {'Socios'}  # socios y Condominio quedan afuera (decisión de Sergio)
+# Ingresos que no salen de la producción: se proyectan como "otros ingresos". Las ventas (granos y hacienda) las
+# calcula el motor; socios quedan afuera; los rendimientos del FIMA y lo sin rubro no se proyectan.
+INGRESOS_EXCLUIDOS = ('Cuenta de socios', 'Resultados financieros', 'Sin rubro asignado')
+
+
+def _p(valor, unidad, origen='historico', casos=None, nota=None):
+    return {'valor': None if valor is None else round(float(valor), 6), 'unidad': unidad, 'origen': origen,
+            'casos': casos, 'nota': nota}
+
+
+def _mediana(xs):
+    xs = [x for x in xs if x is not None]
+    return statistics.median(xs) if xs else None
+
+
+def cultivos() -> list[dict]:
+    return fetch_all('SELECT c.IdCultivo id, c.Cultivo nombre, m.IdGrano grano, m.EsGanaderia ganaderia '
+                     'FROM dbo.Cultivos c JOIN dbo.Map_CultivoResultado m ON m.IdCultivo=c.IdCultivo WHERE m.Activo=1')
+
+
+def plan_agricola(campania: str) -> list[dict]:
+    """Lotes con su cultivo en una campaña (hasta 2 cultivos por lote). Hectáreas de Lotes.Superficie."""
+    return fetch_all("SELECT p.IdLote lote, l.[Numero Lote] numero, p.IdCultivo cultivo, l.Superficie ha "
+                     "FROM dbo.PlanAgricola p JOIN dbo.Lotes l ON l.IdLote=p.IdLote "
+                     "JOIN dbo.[Campañas] c ON c.[IdCampaña]=p.[IdCampaña] WHERE c.[Campaña]=? AND p.NoSembrado=0", (campania,))
+
+
+def agricultura() -> dict[int, dict]:
+    """Por cultivo: rinde (qq/ha), precio (US$/t) y mes de cosecha, desde ventas ÷ hectáreas del plan."""
+    ha = defaultdict(float)
+    for r in fetch_all("SELECT c.[Campaña] camp, p.IdCultivo cul, SUM(l.Superficie) ha FROM dbo.PlanAgricola p "
+                       "JOIN dbo.Lotes l ON l.IdLote=p.IdLote JOIN dbo.[Campañas] c ON c.[IdCampaña]=p.[IdCampaña] "
+                       "WHERE p.NoSembrado=0 GROUP BY c.[Campaña], p.IdCultivo"):
+        ha[(r['camp'], r['cul'])] = float(r['ha'] or 0)
+    ventas = fetch_all("SELECT m.IdCultivo cul, v.[Campaña] camp, v.Fecha f, v.[Cantidad vendida] kg, v.[Precio unitario] p, "
+                       "v.[Tipo Cambio] tc FROM dbo.[Venta Granos] v JOIN dbo.Map_CultivoResultado m ON m.IdGrano=v.IdProducto "
+                       "WHERE m.Activo=1 AND v.Fecha>='2020-07-01' AND ISNULL(v.[Cantidad vendida],0)>0")
+    kg, precios, meses = defaultdict(float), defaultdict(list), defaultdict(list)
+    for v in ventas:
+        kg[(v['camp'], v['cul'])] += float(v['kg'])
+        if v['p'] and v['tc']:
+            precios[v['cul']].append(float(v['p']) / float(v['tc']))
+        f = v['f'] if isinstance(v['f'], date) else date.fromisoformat(str(v['f'])[:10])
+        meses[v['cul']].append(f.month)
+    out = {}
+    for c in cultivos():
+        rindes = [kg[(camp, c['id'])] / ha[(camp, c['id'])] / 100 for camp in CAMPANIAS_BASE
+                  if ha.get((camp, c['id'])) and kg.get((camp, c['id']))]
+        if c['ganaderia'] or c['grano'] is None:
+            out[c['id']] = {'nombre': c['nombre'], 'ganaderia': True}
+            continue
+        mes = _mediana(meses[c['id']])
+        out[c['id']] = {
+            'nombre': c['nombre'], 'ganaderia': False,
+            'rinde': _p(_mediana(rindes), 'qq/ha', 'historico' if rindes else 'a_completar', len(rindes),
+                        'Sale de lo vendido: no incluye grano guardado ni consumido'),
+            'precio': _p(_mediana(precios[c['id']]), 'US$/t', 'historico' if precios[c['id']] else 'a_completar', len(precios[c['id']])),
+            'mesCosecha': _p(round(mes) if mes else None, 'mes', 'historico' if mes else 'a_completar', len(meses[c['id']])),
+        }
+    return out
+
+
+def _tc_medio(serie, f):
+    c = cotizacion.cotizacion_del_dia(serie, f)
+    return c[0] if c else None
+
+
+def ultimos_12_meses(hoy: date) -> dict:
+    """Movimientos reales de los últimos 12 meses, por centro de costo y rubro, en pesos y US$ (FR-023)."""
+    from src.features.flujo_caja import repository as flujo
+
+    desde = date(hoy.year - 1, hoy.month, 1)
+    hasta = date(hoy.year, hoy.month, 1) - timedelta(days=1)
+    datos = flujo.flujo_por_rubro(desde, hasta, 'mes', 'ARS')
+    serie = cotizacion.cargar_serie(desde, hasta)
+    centros_ars, centros_usd, patron_agri = defaultdict(float), defaultdict(float), defaultdict(float)
+    ingresos_ars, rubros_ingreso = defaultdict(float), defaultdict(float)
+    for p in datos['_partes']:
+        imp = float(p.get('importeArs') or 0)
+        f = date.fromisoformat(str(p['fecha'])[:10])
+        tc = _tc_medio(serie, f) or 1
+        if p['seccion'] == 'egresos' and p.get('centroCosto') not in CENTROS_FUERA:
+            centros_ars[p['centroCosto']] += -imp
+            centros_usd[p['centroCosto']] += -imp / tc
+            if p['centroCosto'] == 'Agricultura':
+                patron_agri[f.month] += -imp / tc
+        elif p['seccion'] == 'ingresos':
+            rubro = (p.get('rubro') or 'Otros ingresos')
+            if not rubro.startswith('Venta') and rubro not in INGRESOS_EXCLUIDOS:
+                ingresos_ars[rubro] += imp
+            rubros_ingreso[rubro] += imp
+    total_agri = sum(patron_agri.values()) or 1
+    return {'desde': desde, 'hasta': hasta, 'centrosArs': dict(centros_ars), 'centrosUsd': dict(centros_usd),
+            'patronAgri': {m: v / total_agri for m, v in patron_agri.items()}, 'otrosIngresosArs': dict(ingresos_ars),
+            'rubrosIngreso': dict(rubros_ingreso)}
+
+
+def tc_hoy(hoy: date) -> tuple[float, date] | None:
+    serie = cotizacion.cargar_serie(hoy - timedelta(days=10), hoy)
+    return cotizacion.cotizacion_del_dia(serie, hoy)
+
+
+def devaluacion_mensual(hoy: date) -> tuple[float | None, int]:
+    serie = cotizacion.cargar_serie(date(hoy.year - 1, hoy.month, 1), hoy)
+    if len(serie) < 30:
+        return None, len(serie)
+    k = sorted(serie)
+    meses = max((k[-1] - k[0]).days / 30.4, 1)
+    return (serie[k[-1]] / serie[k[0]]) ** (1 / meses) - 1, len(serie)
+
+
+def stock_hacienda() -> dict:
+    """Último recuento no anulado, por categoría (D27). Los movimientos posteriores quedan para la etapa del rodeo mes a mes."""
+    r = fetch_all('SELECT TOP 1 IdRecuento id, Fecha f FROM dbo.GanRecuento WHERE Anulado=0 ORDER BY Fecha DESC, IdRecuento DESC')
+    if not r:
+        return {'fecha': None, 'categorias': []}
+    cats = fetch_all('SELECT c.IdCategoria id, c.Nombre nombre, c.EsReproductor repro, c.Sexo sexo, c.PesoTipicoKg peso, '
+                     'SUM(d.Cabezas) cabezas FROM dbo.GanRecuentoDetalle d JOIN dbo.GanCategoria c ON c.IdCategoria=d.IdCategoria '
+                     'WHERE d.IdRecuento=? GROUP BY c.IdCategoria, c.Nombre, c.EsReproductor, c.Sexo, c.PesoTipicoKg', (r[0]['id'],))
+    return {'fecha': r[0]['f'], 'categorias': cats}
+
+
+def hacienda_ventas() -> dict:
+    """Precio US$/kg y peso por cabeza de terneros y vacas, y mes habitual de venta (ventas desde jul/2020).
+    En Det_Ventas Hacienda, Cantidad son los kg y Peso Total las cabezas."""
+    filas = fetch_all("SELECT v.Fecha f, t.[Tipo de Hacienda] tipo, d.Cantidad kg, d.[Peso Total] cab, d.[Precio unitario (A)] p "
+                      "FROM dbo.[Venta Hacienda] v JOIN dbo.[Det_Ventas Hacienda] d ON d.IdVenta=v.IdVenta "
+                      "JOIN dbo.[Tipo Hacienda] t ON t.IdTipoHacienda=d.IdTipoProducto "
+                      "WHERE v.Fecha>='2020-07-01' AND d.Cantidad>0 AND d.[Peso Total]>0 AND d.[Precio unitario (A)]>0")
+    if not filas:
+        return {}
+    serie = cotizacion.cargar_serie(date(2020, 6, 1), date.today())
+    grupos = {'terneros': ('Terneros', 'Terneras', 'Novillitos'), 'vacas': ('Vacas', 'Vacas conserva')}
+    out = {}
+    for g, tipos in grupos.items():
+        precios, pesos, meses = [], [], []
+        for f in filas:
+            if f['tipo'] not in tipos:
+                continue
+            d = f['f'] if isinstance(f['f'], date) else date.fromisoformat(str(f['f'])[:10])
+            tc = _tc_medio(serie, d)
+            if tc:
+                precios.append(float(f['p']) / tc)
+            pesos.append(float(f['kg']) / float(f['cab']))
+            meses.append(d.month)
+        out[g] = {'precio': _p(_mediana(precios), 'US$/kg', 'historico' if precios else 'a_completar', len(precios)),
+                  'peso': _p(_mediana(pesos), 'kg', 'historico' if pesos else 'a_completar', len(pesos)),
+                  'mes': _p(round(_mediana(meses)) if meses else None, 'mes', 'historico' if meses else 'a_completar', len(meses))}
+    return out
