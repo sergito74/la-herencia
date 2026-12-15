@@ -37,6 +37,13 @@ export function FormularioOrdenPago({orden,inicial,cerrar,guardado}:{orden?:Orde
  const [conceptos,setConceptos]=useState<Record<number,number>>(()=>{const r=orden?.retenciones??[];const f=orden?.facturas??[];return r.length===1&&f.length===1?{[f[0].idCompra]:r[0].codRegimen}:{};});
  const regimenes=useQuery({queryKey:['ret-regimenes'],queryFn:regimenesRetencion,staleTime:3600_000});
  const [propuesta,setPropuesta]=useState<PropuestaRetencion|null>(orden?.retenciones?.length?{condicion:{retiene:true},lineas:orden.retenciones,total:orden.retencionGanancias,avisos:[]}:null);
+ // Retención del certificado del Estudio (15/12/2026): reemplaza la calculada sin cambiar la regla; la calculada y el número
+ // de certificado quedan guardados en el detalle del cálculo para que se vea por qué difieren.
+ const leerCert=(s?:string)=>{try{const d=JSON.parse(s||'{}');return d.certificado?{numero:String(d.certificado),calculada:Number(d.retencionCalculada)}:null;}catch{return null;}};
+ const [cert,setCert]=useState<{abierto:boolean;numero:string;importe:number}>({abierto:false,numero:'',importe:0});
+ const lineaCert=(propuesta?.lineas??[]).filter(l=>!l.diferida);
+ const usarCertificado=()=>setPropuesta(p=>p&&{...p,total:cert.importe,lineas:p.lineas.map(l=>{if(l.diferida)return l;let d:Record<string,unknown>={};try{d=JSON.parse(l.simulador||'{}');}catch{/* sin detalle */}
+   const calculada=leerCert(l.simulador)?.calculada??l.retencion;return {...l,retencion:cert.importe,simulador:JSON.stringify({...d,certificado:cert.numero,retencionCalculada:calculada})};})});
  const facturasBody=()=>Object.entries(seleccion).map(([idCompra,importe])=>({idCompra:Number(idCompra),importe}));
  const calcular=useMutation({mutationFn:()=>proponerRetencion({idContacto:contacto!,fechaPago:pago,facturas:facturasBody().map(f=>({...f,codRegimen:conceptos[f.idCompra]})),excluirOrden:orden?.idOrdenPago}),onSuccess:setPropuesta});
  const cambiarSeleccion:typeof setSeleccion=v=>{setSeleccion(v);setPropuesta(null);};
@@ -92,6 +99,14 @@ export function FormularioOrdenPago({orden,inicial,cerrar,guardado}:{orden?:Orde
     </tbody></table>}
     {propuesta?.avisos.map(a=><p key={a} className="text-sm text-ink-secondary">{a}</p>)}
     {propuesta&&<p className="text-sm text-ink-secondary">Es una propuesta: confirmala antes de emitir. El certificado lo emite el estudio contable.</p>}
+    {lineaCert.map(l=>{const c=leerCert(l.simulador);return c&&<p key={l.codRegimen} className="text-sm text-status-warning">Retención del certificado {c.numero}: {formatMoneda(l.retencion)} (calculada por el sistema: {formatMoneda(c.calculada)}).</p>;})}
+    {propuesta?.condicion.retiene&&lineaCert.length===1&&(cert.abierto
+     ?<div className="flex flex-wrap items-end gap-2 text-sm" aria-label="Retención del certificado">
+       <label>N.º de certificado <input aria-label="Número de certificado" className={`${campo} block`} placeholder="0000-2026-000019" maxLength={30} value={cert.numero} onChange={e=>setCert(x=>({...x,numero:e.target.value}))}/></label>
+       <label>Importe retenido <ImporteInput aria-label="Importe del certificado" value={cert.importe} onChange={n=>setCert(x=>({...x,importe:n}))}/></label>
+       <button type="button" className={campo} disabled={!cert.numero.trim()||cert.importe<=0} onClick={()=>{usarCertificado();setCert(x=>({...x,abierto:false}));}}>Aplicar</button>
+       <button type="button" onClick={()=>setCert(x=>({...x,abierto:false}))}>Cancelar</button></div>
+     :<button type="button" className={campo} onClick={()=>setCert(x=>({...x,abierto:true}))}>Usar retención del certificado</button>)}
    </section>
    <h3 className="font-semibold">Medios de pago previstos</h3>
    {medios.map((m,i)=><div key={i} className="flex flex-wrap gap-2">
