@@ -35,14 +35,28 @@ export function DetalleCelda({ sim, eleccion, moneda, puedeEditar, onGuardar, gu
         <section>
           <h3 className="mb-1 flex items-center gap-2 font-medium"><StatusBadge label="Real" tone="neutral" /></h3>
           <ul className="divide-y divide-border">
-            {celda.reales.map((l, i) => (
-              <li key={i} className="flex justify-between py-1">
-                <span>{tituloMes(l.periodo)}</span>
-                <span className="tabular-nums">{formatMoneda(importeReal(l, moneda, tc), fmt)}</span>
+            {celda.reales.flatMap((l) => l.movimientos ?? []).map((m, i) => (
+              <li key={i} className="py-2">
+                <div className="flex justify-between gap-2">
+                  <span>{m.contacto ?? m.concepto}</span>
+                  <span className="whitespace-nowrap tabular-nums">{formatMoneda(moneda === "USD" ? m.ars / tc : m.ars, fmt)}</span>
+                </div>
+                <div className="text-xs text-ink-secondary">
+                  Pagado {formatFecha(m.fecha)}{m.cuenta ? ` · ${m.cuenta}` : ""}{m.documento ? ` · ${m.documento}` : ""}{m.concepto && m.contacto ? ` · ${m.concepto}` : ""}
+                </div>
+                {m.href
+                  ? <Link href={m.href} className="text-xs font-medium text-finance hover:underline">Ver documento</Link>
+                  : <span className="text-xs text-ink-muted">Movimiento del extracto, sin documento asociado</span>}
               </li>
             ))}
           </ul>
-          <Link href="/finanzas/flujo-caja-rubro" className="mt-1 inline-block text-xs font-medium text-finance hover:underline">Ver los movimientos en Flujo de caja por rubro</Link>
+          {celda.reales.some((l) => !l.movimientos) && (
+            <ul className="divide-y divide-border">
+              {celda.reales.filter((l) => !l.movimientos).map((l, i) => (
+                <li key={i} className="flex justify-between py-1"><span>{tituloMes(l.periodo)}</span><span className="tabular-nums">{formatMoneda(importeReal(l, moneda, tc), fmt)}</span></li>
+              ))}
+            </ul>
+          )}
         </section>
       )}
 

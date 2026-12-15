@@ -4,7 +4,8 @@ export type Capa = "R" | "C" | "S";
 export interface OrigenLinea { tipo: "documento" | "calculo" | string; tabla?: string; id?: number; descripcion?: string; href?: string | null; factores?: { etiqueta: string; valor: number; unidad: string; clave?: string; ambito?: string; campania?: string }[] }
 export interface LineaSim { fecha: string; periodo: string; actividad: string; rubro: string; capa: Capa; moneda: "ARS" | "USD"; importe: number; tc: number; usd: number; origen: OrigenLinea; formula: string; aCompletar: boolean }
 export interface PeriodoSim { periodo: string; desde: string; hasta: string; tipo: "semana" | "mes"; campania: string; netoUsd: number; saldoUsd: number; saldoArs: number; tc: number; estado: "ok" | "colchon" | "cero" }
-export interface LineaReal { periodo: string; actividad: string; rubro: string; capa: "R"; ars: number }
+export interface MovimientoReal { fecha: string; contacto: string | null; concepto: string | null; documento: string | null; cuenta: string | null; ars: number; href: string | null }
+export interface LineaReal { periodo: string; actividad: string; rubro: string; capa: "R"; ars: number; movimientos?: MovimientoReal[] }
 export interface ParametroSim { clave: string; ambito: string; ambitoTexto: string; campania: string; valor: number | null; historico: number | null; unidad: string; origen: "historico" | "usuario" | "a_completar" | string; casos: number; nota: string; tema: string; etiqueta: string; editado?: boolean }
 export interface Simulacion {
   id: number; idEscenario: number; ejecutada: string; fechaCorte: string; fechaSaldoInicial: string | null;

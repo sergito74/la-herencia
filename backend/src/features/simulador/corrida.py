@@ -44,18 +44,51 @@ def _href(origen: dict) -> str | None:
     return None
 
 
+RUTAS_DOC = {
+    'CompraDeuda': '/compras/{id}/editar',
+    'Impuesto': '/finanzas/impuestos/{id}/editar',
+    'VentaGranos': '/ventas/granos/{id}/editar',
+    'VentaHacienda': '/ventas/hacienda/{id}/editar',
+    'Pastaje': '/ventas/pastaje/{id}',
+    'Remuneracion': '/personal/remuneraciones',
+}
+
+
+def _documentos(partes: list[dict]) -> dict:
+    from src.features.flujo_caja.repository import _obtener_detalles_documentos
+    docs = {(d['tipo'], d['id']) for p in partes if (d := p.get('documentoAplicado')) and d.get('id')}
+    try:
+        return _obtener_detalles_documentos(list(docs)) if docs else {}
+    except Exception:  # el detalle es un adorno: sin él igual se enlaza el documento
+        return {}
+
+
+def _movimiento(p: dict, detalles: dict) -> dict:
+    d = p.get('documentoAplicado') or {}
+    det = detalles.get((d.get('tipo'), d.get('id'))) or {}
+    ruta = RUTAS_DOC.get(d.get('tipo'))
+    documento = ' '.join(str(x) for x in (det.get('tipoComprobante'), det.get('nroComprobante')) if x) or None
+    return {'fecha': str(p['fecha'])[:10], 'contacto': det.get('proveedor') or p.get('contacto'),
+            'concepto': det.get('detalleConcepto') or p.get('concepto'), 'documento': documento,
+            'cuenta': p.get('cuenta'), 'ars': round(float(p.get('importeArs') or 0), 2),
+            'href': ruta.format(id=d['id']) if ruta and d.get('id') else None}
+
+
 def _real(real: dict, hasta: date) -> tuple[list[dict], list[dict]]:
-    """Meses reales de la campaña actual (desde el 1/7), por actividad y rubro, y el saldo de fin de cada mes."""
+    """Meses reales de la campaña actual (desde el 1/7), por actividad y rubro, con cada movimiento y su documento."""
     act = {'Agricultura': 'agricultura', 'Ganaderia': 'ganaderia', 'Personal': 'estructura', 'Adm. General': 'estructura',
            'Impuestos': 'impuestos', 'Impuestos bancarios': 'impuestos', 'Socios': 'socios'}
-    filas = defaultdict(float)
-    for p in real['_partes']:
-        if p['seccion'] not in ('ingresos', 'egresos'):
-            continue
+    partes = [p for p in real['_partes'] if p['seccion'] in ('ingresos', 'egresos')]
+    detalles = _documentos(partes)
+    filas = defaultdict(lambda: [0.0, []])
+    for p in partes:
         f = date.fromisoformat(str(p['fecha'])[:10])
         a = 'ingresos' if p['seccion'] == 'ingresos' else act.get(p.get('centroCosto'), 'estructura')
-        filas[(f'{f.year}-{f.month:02d}', a, p.get('rubro') or 'Sin rubro')] += float(p.get('importeArs') or 0)
-    lineas = [{'periodo': k[0], 'actividad': k[1], 'rubro': k[2], 'capa': 'R', 'ars': round(v, 2)} for k, v in filas.items()]
+        fila = filas[(f'{f.year}-{f.month:02d}', a, p.get('rubro') or 'Sin rubro')]
+        fila[0] += float(p.get('importeArs') or 0)
+        fila[1].append(_movimiento(p, detalles))
+    lineas = [{'periodo': k[0], 'actividad': k[1], 'rubro': k[2], 'capa': 'R', 'ars': round(v, 2),
+               'movimientos': sorted(m, key=lambda x: x['fecha'])} for k, (v, m) in filas.items()]
     saldos = [{'periodo': k, 'saldoArs': round(v, 2)} for k, v in real['saldoFinalPorPeriodo'].items()]
     return lineas, saldos
 

@@ -1046,7 +1046,7 @@ def _obtener_detalles_documentos(documentos: list[tuple[str, int]]) -> dict[tupl
                        c.[Razon Social] as proveedor, pc.Detalle as detalleConcepto
                 FROM dbo.PastajeComprobantes pc
                 LEFT JOIN dbo.ContratosPastaje cp ON cp.IdContratoPastaje = pc.IdContratoPastaje
-                LEFT JOIN dbo.Contactos c ON c.IdContacto = cp.IdCliente
+                LEFT JOIN dbo.Contactos c ON c.IdContacto = cp.IdContactoCliente
                 WHERE pc.IdComprobante IN ({placeholders})
             """, tuple(batch))
             for r in rows:
