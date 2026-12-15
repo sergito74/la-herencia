@@ -10,6 +10,7 @@ from collections import defaultdict
 from datetime import date
 
 from .parametros import Valores
+from .rodeo import simular as simular_rodeo
 from .tiempo import fecha_venta_grano, Periodo, campania_de, grilla, meses_entre, periodo_de
 
 
@@ -89,6 +90,27 @@ def _plan_agricultura(v: Valores, s: Sendas, camps: list[str], patron: dict[int,
     return out
 
 
+def _plan_rodeo(v: Valores, s: Sendas, rodeo: dict, hoy: date, hasta: date) -> tuple[list[dict], list[dict]]:
+    """Ventas y costos ganaderos del rodeo mes a mes (rodeo.simular)."""
+    eventos, tabla = simular_rodeo(v, rodeo, hoy, hasta)
+    out = []
+    for e in eventos:
+        f, c = e['fecha'], e['campania']
+        if f < hoy:
+            continue
+        if e['tipo'] == 'venta':
+            out.append(_linea(f, 'ganaderia', e['rubro'], 'S', 'USD', e['cabezas'] * e['kg'] * e['usdKg'], s,
+                              {'tipo': 'parametro', 'clave': e['clave'], 'campania': c}, f"{e['formula']} ({c})",
+                              e.get('aCompletar', False)))
+        elif e['tipo'] == 'costo':
+            cc = v.get('gan.costo_cab', '', c)
+            if cc and e['cabezas']:
+                out.append(_linea(f, 'ganaderia', 'Costos ganaderos', 'S', 'USD', -e['cabezas'] * cc / 12, s,
+                                  {'tipo': 'parametro', 'clave': 'gan.costo_cab', 'campania': c},
+                                  f"{_n(e['cabezas'], 0)} cabezas este mes × us$ {_n(cc, 0)}/cabeza al año ÷ 12 ({c})"))
+    return out, tabla
+
+
 def _plan_ganaderia(v: Valores, s: Sendas, camps: list[str], hoy: date) -> list[dict]:
     """Rodeo de cría por campaña: terneros = vientres × preñez × destete; se venden los machos y las hembras que no se
     retienen para reponer el refugo (mantiene los vientres). Refugo = vientres × % refugo."""
@@ -163,13 +185,18 @@ def _descontar_comprometido(plan: list[dict], comprometido: list[dict]) -> None:
 
 
 def proyectar(v: Valores, hoy: date, saldo_ars: float, comprometido: list[dict], patron_agri: dict[int, float],
-              campanias: int = 5) -> dict:
+              campanias: int = 5, rodeo: dict | None = None) -> dict:
     s = Sendas(v, hoy)
     periodos = grilla(hoy, campanias)
     camps = sorted({p.campania for p in periodos})
     comp = [_linea(c['fecha'], c['actividad'], c['rubro'], c['capa'], c['moneda'], c['importe'], s, c['origen'],
                    c['formula'], c['aCompletar']) for c in comprometido]
-    plan = _plan_agricultura(v, s, camps, patron_agri, hoy) + _plan_ganaderia(v, s, camps, hoy) + _plan_gastos(v, s, camps, hoy)
+    tabla_rodeo = []
+    if rodeo and rodeo.get('stock'):
+        ganaderia, tabla_rodeo = _plan_rodeo(v, s, rodeo, hoy, max(p.hasta for p in periodos))
+    else:
+        ganaderia = _plan_ganaderia(v, s, camps, hoy)
+    plan = _plan_agricultura(v, s, camps, patron_agri, hoy) + ganaderia + _plan_gastos(v, s, camps, hoy)
     _descontar_comprometido(plan, comp)
     lineas = [l for l in comp + plan if abs(l['usd']) >= 0.005]
     for l in lineas:
@@ -193,4 +220,4 @@ def proyectar(v: Valores, hoy: date, saldo_ars: float, comprometido: list[dict],
             quiebre = {**fila, 'faltanteUsd': round(colchon - saldo_usd, 2), 'faltanteArs': round((colchon - saldo_usd) * tc, 2)}
     return {'periodos': filas, 'lineas': sorted(lineas, key=lambda l: (l['fecha'], l['actividad'])), 'minimo': minimo,
             'quiebre': quiebre, 'colchonUsd': colchon, 'saldoInicialUsd': round(saldo_ars / s.tc0, 2) if s.tc0 else 0,
-            'tcInicial': s.tc0}
+            'tcInicial': s.tc0, 'rodeo': tabla_rodeo}

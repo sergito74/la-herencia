@@ -35,6 +35,9 @@ CATALOGO = {
     'gan.peso_vaca': ('hacienda', 'Peso de vacas de refugo', 'kg', True),
     'gan.mes_vaca': ('hacienda', 'Mes de venta del refugo', 'mes', True),
     'gan.cabezas': ('hacienda', 'Cabezas totales', 'cab', True),
+    'gan.meta_vientres': ('hacienda', 'Meta de vientres', 'cab', True),
+    'gan.mes_paricion': ('hacienda', 'Mes de parición', 'mes', True),
+    'gan.mes_cambio': ('hacienda', 'Mes de cambio de categoría', 'mes', True),
     'gan.costo_cab': ('hacienda', 'Costo ganadero por cabeza por año', 'US$/cab', True),
     'gastos.mensual': ('gastos', 'Gasto mensual', '$', True),
     'ingresos.mensual': ('gastos', 'Ingreso mensual', '$', True),
@@ -127,15 +130,25 @@ def precarga(hoy: date) -> list[dict]:
     vientres = sum(v for k, v in cats.items() if k in ('Vacas', 'Vacas preñadas', 'Vacas 2º servicio', 'Vaquillonas preñadas', 'Vaquillonas 2 dientes'))
     cabezas = sum(cats.values())
     hv = historico.hacienda_ventas()
+    rod = historico.rodeo_inicial()
+    recria = sum(float(x['cabezas'] or 0) for x in st['categorias'] if not x['repro'] and x['sexo'] == 'H' and x['nombre'] != 'Terneras')
+    mort = rod.get('mortandad')
     costo_cab = u12['centrosUsd'].get('Ganaderia', 0) / cabezas if cabezas else None
     nota_rec = f"Recuento del {date.fromisoformat(str(st['fecha'])[:10]):%d/%m/%Y}" if st['fecha'] else None
     for c in camps:
         filas += [
-            _fila('gan.vientres', '', c, {'valor': vientres, 'origen': 'historico' if vientres else 'a_completar', 'casos': 1, 'nota': nota_rec}),
-            _fila('gan.cabezas', '', c, {'valor': cabezas, 'origen': 'historico' if cabezas else 'a_completar', 'casos': 1, 'nota': nota_rec}),
+            _fila('gan.meta_vientres', '', c, {'valor': vientres + recria, 'origen': 'historico' if vientres else 'a_completar', 'casos': 1,
+                                               'nota': f'{nota_rec}: {vientres:.0f} vientres más {recria:.0f} hembras en recría'}),
+            _fila('gan.mes_paricion', '', c, {'valor': rod.get('mesParicion') or 8, 'origen': 'historico' if rod.get('mesParicion') else 'a_completar',
+                                              'nota': 'Mes con más nacimientos registrados desde jul/2022'}),
+            _fila('gan.mes_cambio', '', c, {'valor': rod.get('mesCambio') or 10, 'origen': 'historico' if rod.get('mesCambio') else 'a_completar',
+                                            'nota': 'Mes con más cambios de categoría registrados desde jul/2022'}),
             _fila('gan.prenez', '', c, {'valor': 95, 'origen': 'usuario', 'nota': 'Definido por Sergio'}),
             _fila('gan.destete', '', c, {'valor': 90, 'origen': 'usuario', 'nota': 'Definido por Sergio'}),
-            _fila('gan.mortandad', '', c, {'valor': 2, 'origen': 'a_completar', 'nota': 'Estimado: falta calcularlo de las muertes registradas'}),
+            _fila('gan.mortandad', '', c, {'valor': round(mort * 100, 2) if mort else 2, 'origen': 'historico' if mort else 'a_completar',
+                                           'casos': rod.get('casosMortandad'),
+                                           'nota': (f"{rod.get('casosMortandad')} muertes registradas desde jul/2022 sobre el rodeo promedio de los recuentos"
+                                                    if mort else 'Estimado: no hay muertes registradas')}),
             _fila('gan.refugo', '', c, {'valor': 15, 'origen': 'a_completar', 'nota': 'Estimado: completar con el último tacto'}),
             _fila('gan.costo_cab', '', c, {'valor': round(costo_cab, 2) if costo_cab else None, 'origen': 'historico' if costo_cab else 'a_completar',
                                            'casos': 12, 'nota': f'Egresos de Ganadería de los últimos 12 meses ÷ {cabezas:.0f} cabezas'}),

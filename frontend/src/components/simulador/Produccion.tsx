@@ -1,10 +1,13 @@
 "use client";
 
 import { formatNumero } from "@/lib/format";
-import type { ParametroSim } from "@/services/simuladorApi";
+import type { ParametroSim, Simulacion } from "@/services/simuladorApi";
 
-/** Producción supuesta (solo lectura): hectáreas y rinde por cultivo, y rodeo por campaña. */
-export function Produccion({ parametros }: { parametros: ParametroSim[] }) {
+import { tituloMes } from "./datos";
+
+/** Producción supuesta (solo lectura): lotes con hectáreas, rinde y toneladas, y el rodeo por categoría mes a mes. */
+export function Produccion({ parametros, rodeo }: { parametros: ParametroSim[]; rodeo?: Simulacion["rodeo"] }) {
+  const categorias = [...new Set((rodeo ?? []).flatMap((r) => Object.keys(r.categorias)))];
   const campanias = [...new Set(parametros.filter((p) => p.campania).map((p) => p.campania))].sort();
   const valor = (clave: string, ambito: string, c: string) => parametros.find((p) => p.clave === clave && p.ambito === ambito && p.campania === c)?.valor ?? null;
   const cultivos = [...new Map(parametros.filter((p) => p.clave === "agri.ha").map((p) => [p.ambito, p.ambitoTexto])).entries()];
@@ -57,32 +60,36 @@ export function Produccion({ parametros }: { parametros: ParametroSim[] }) {
       </section>
 
       <section>
-        <h2 className="mb-2 text-sm font-semibold">Hacienda</h2>
-        <div className="overflow-auto rounded border border-border">
-          <table className="min-w-full text-sm">
-            <thead className="bg-surface-sunken">
-              <tr>
-                <th scope="col" className="border-b border-border px-3 py-2 text-left font-medium">Rodeo</th>
-                {campanias.map((c) => <th key={c} scope="col" className={th}>{c}</th>)}
-              </tr>
-            </thead>
-            <tbody>
-              {[
-                ["Vientres", (c: string) => valor("gan.vientres", "", c)],
-                ["Cabezas totales", (c: string) => valor("gan.cabezas", "", c)],
-                ["Terneros destetados", (c: string) => {
-                  const v = valor("gan.vientres", "", c), p = valor("gan.prenez", "", c), d = valor("gan.destete", "", c);
-                  return v !== null && p !== null && d !== null ? (v * p * d) / 10000 : null;
-                }],
-              ].map(([nombre, f]) => (
-                <tr key={nombre as string} className="border-b border-border last:border-0">
-                  <th scope="row" className="px-3 py-1 text-left font-normal">{nombre as string}</th>
-                  {campanias.map((c) => <td key={c} className={td}>{celda((f as (c: string) => number | null)(c), 0)}</td>)}
+        <h2 className="mb-2 text-sm font-semibold">Hacienda, mes a mes</h2>
+        {!rodeo?.length ? <p className="text-sm text-ink-secondary">No hay recuento de hacienda para proyectar el rodeo.</p> : (
+          <div className="max-h-[60vh] overflow-auto rounded border border-border">
+            <table className="min-w-full border-separate border-spacing-0 text-sm">
+              <caption className="sr-only">Cabezas por categoría al cierre de cada mes</caption>
+              <thead className="sticky top-0 z-20 bg-surface-sunken">
+                <tr>
+                  <th scope="col" className="sticky left-0 z-30 min-w-52 border-b border-border bg-surface-sunken px-3 py-2 text-left font-medium">Categoría (cabezas)</th>
+                  {rodeo.map((r) => <th key={r.mes} scope="col" className={th}>{tituloMes(r.mes)}</th>)}
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {categorias.map((cat) => (
+                  <tr key={cat}>
+                    <th scope="row" className="sticky left-0 z-10 bg-surface px-3 py-1 text-left font-normal">{cat}</th>
+                    {rodeo.map((r) => <td key={r.mes} className={td}>{r.categorias[cat] ? formatNumero(r.categorias[cat], { max: 0 }) : <span className="text-ink-muted">—</span>}</td>)}
+                  </tr>
+                ))}
+                <tr className="font-medium">
+                  <th scope="row" className="sticky left-0 z-10 border-t border-border bg-surface px-3 py-1 text-left">Vientres</th>
+                  {rodeo.map((r) => <td key={r.mes} className={`${td} border-t border-border`}>{formatNumero(r.vientres, { max: 0 })}</td>)}
+                </tr>
+                <tr className="font-semibold">
+                  <th scope="row" className="sticky left-0 z-10 bg-surface-sunken px-3 py-1 text-left">Total</th>
+                  {rodeo.map((r) => <td key={r.mes} className={`${td} bg-surface-sunken`}>{formatNumero(r.total, { max: 0 })}</td>)}
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        )}
       </section>
     </div>
   );

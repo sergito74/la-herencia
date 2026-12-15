@@ -197,7 +197,7 @@ function Simulador() {
                 </div>
               )}
 
-              {pestana === "produccion" && <div className="pt-3"><Produccion parametros={s.parametros} /></div>}
+              {pestana === "produccion" && <div className="pt-3"><Produccion parametros={s.parametros} rodeo={s.rodeo} /></div>}
 
               {pestana === "supuestos" && (
                 <div className="pt-3">

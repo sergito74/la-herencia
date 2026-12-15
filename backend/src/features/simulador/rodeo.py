@@ -1,0 +1,98 @@
+"""Rodeo mes a mes (T020): cohortes por categoría desde el último recuento.
+
+Orden de cada mes: mortandad → parición → ventas (machos y hembras sobrantes; refugo) → cambio de categoría.
+Los costos ganaderos se calculan con las cabezas de cada mes.
+"""
+
+from __future__ import annotations
+
+from datetime import date
+
+from .tiempo import campania_de
+
+MACHOS_VENTA = ('Terneros', 'Novillitos', 'Novillos')
+TERNERAS = 'Terneras'
+VACAS = ('Vacas', 'Vacas preñadas', 'Vacas 2º servicio')
+
+
+def _n(x: float, dec: int = 0) -> str:
+    t = f'{x:,.{dec}f}'
+    return t.replace(',', '\x00').replace('.', ',').replace('\x00', '.')
+
+
+def _meses(desde: date, hasta: date) -> list[date]:
+    out, m = [], date(desde.year, desde.month, 1)
+    while m <= hasta:
+        out.append(m)
+        m = date(m.year + m.month // 12, m.month % 12 + 1, 1)
+    return out
+
+
+def simular(v, rodeo: dict, hoy: date, hasta: date) -> tuple[list[dict], list[dict]]:
+    """Devuelve (eventos, tabla). Evento: {fecha, tipo, cabezas, kg, usdKg, campania, formula, aCompletar, clave}.
+    Tabla: una fila por mes con las cabezas de cada categoría al cierre del mes."""
+    cats = {c['id']: c for c in rodeo['categorias']}
+    por_nombre = {c['nombre']: c['id'] for c in rodeo['categorias']}
+    stock = {i: float(rodeo['stock'].get(i, 0)) for i in cats}
+    vientres_ids = [i for i, c in cats.items() if c['repro'] and c['sexo'] == 'H']
+    recria_ids = [i for i, c in cats.items() if not c['repro'] and c['sexo'] == 'H' and c['nombre'] != TERNERAS]
+    eventos, tabla = [], []
+    for m in _meses(hoy, hasta):
+        c = campania_de(m)
+        g = lambda k, d=0: v.get(k, '', c, d) or d  # noqa: E731
+        mort = g('gan.mortandad') / 100
+        for i in stock:
+            stock[i] *= 1 - mort / 12
+        vientres = sum(stock[i] for i in vientres_ids)
+        if m.month == int(g('gan.mes_paricion', 8)):
+            nacidos = vientres * g('gan.prenez') / 100 * g('gan.destete') / 100
+            for nombre in (TERNERAS, 'Terneros'):
+                if nombre in por_nombre:
+                    stock[por_nombre[nombre]] += nacidos / 2
+            eventos.append({'fecha': m, 'tipo': 'nacimiento', 'cabezas': nacidos, 'campania': c,
+                            'formula': f'{_n(vientres)} vientres × {_n(g("gan.prenez"))} % preñez × '
+                                       f'{_n(g("gan.destete"))} % destete = {_n(nacidos)} terneros'})
+        if m.month == int(g('gan.mes_ternero', 10)) and m >= hoy.replace(day=1):
+            pt, kt = g('gan.precio_ternero'), g('gan.peso_ternero')
+            machos = {n: stock[por_nombre[n]] for n in MACHOS_VENTA if n in por_nombre and stock[por_nombre[n]] >= 0.5}
+            for n, cab in machos.items():
+                kg = kt if n == 'Terneros' else float(cats[por_nombre[n]]['peso'] or kt)
+                eventos.append({'fecha': m.replace(day=15), 'tipo': 'venta', 'rubro': 'Venta de terneros' if n == 'Terneros' else 'Venta de novillos',
+                                'cabezas': cab, 'kg': kg, 'usdKg': pt, 'campania': c, 'clave': 'gan.precio_ternero',
+                                'formula': f'{_n(cab)} {n.lower()} × {_n(kg)} kg × us$ {_n(pt, 2)}/kg'})
+                stock[por_nombre[n]] = 0
+            if TERNERAS in por_nombre:
+                meta = g('gan.meta_vientres')
+                recria = sum(stock[i] for i in recria_ids)
+                reposicion = vientres * (g('gan.refugo') / 100 + mort)
+                retener = max(0.0, min(stock[por_nombre[TERNERAS]], reposicion + meta - vientres - recria))
+                sobran = stock[por_nombre[TERNERAS]] - retener
+                if sobran >= 0.5:
+                    eventos.append({'fecha': m.replace(day=15), 'tipo': 'venta', 'rubro': 'Venta de terneras', 'cabezas': sobran,
+                                    'kg': kt, 'usdKg': pt, 'campania': c, 'clave': 'gan.meta_vientres',
+                                    'formula': f'{_n(sobran)} terneras × {_n(kt)} kg × us$ {_n(pt, 2)}/kg; se retienen {_n(retener)} '
+                                               f'(reposición {_n(reposicion)} y meta de {_n(meta)} vientres con {_n(vientres)} '
+                                               f'vientres y {_n(recria)} hembras en recría)'})
+                stock[por_nombre[TERNERAS]] = retener
+        if m.month == int(g('gan.mes_vaca', 6)) and m >= hoy.replace(day=1):
+            refugo, pv, kv = g('gan.refugo') / 100, g('gan.precio_vaca'), g('gan.peso_vaca')
+            for n in VACAS:
+                if n in por_nombre and stock[por_nombre[n]] >= 0.5 and refugo:
+                    cab = stock[por_nombre[n]] * refugo
+                    stock[por_nombre[n]] -= cab
+                    eventos.append({'fecha': m.replace(day=15), 'tipo': 'venta', 'rubro': 'Venta de refugo', 'cabezas': cab,
+                                    'kg': kv, 'usdKg': pv, 'campania': c, 'clave': 'gan.refugo',
+                                    'aCompletar': (v.fila('gan.refugo', '', c) or {}).get('origen') == 'a_completar',
+                                    'formula': f'{_n(cab)} {n.lower()} ({_n(refugo * 100)} % refugo) × {_n(kv)} kg × us$ {_n(pv, 2)}/kg'})
+        if m.month == int(g('gan.mes_cambio', 10)):
+            nuevo = {i: 0.0 for i in stock}
+            for i, cab in stock.items():
+                destino = cats[i]['sig'] if cats[i]['sig'] in nuevo else i
+                nuevo[destino] += cab
+            stock = nuevo
+        total = sum(stock.values())
+        eventos.append({'fecha': m.replace(day=15), 'tipo': 'costo', 'cabezas': total, 'campania': c})
+        tabla.append({'mes': f'{m.year}-{m.month:02d}', 'campania': c, 'total': round(total, 1),
+                      'vientres': round(sum(stock[i] for i in vientres_ids), 1),
+                      'categorias': {cats[i]['nombre']: round(x, 1) for i, x in stock.items() if x >= 0.05}})
+    return eventos, tabla

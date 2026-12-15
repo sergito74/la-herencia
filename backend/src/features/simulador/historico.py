@@ -167,3 +167,41 @@ def hacienda_ventas() -> dict:
                   'peso': _p(_mediana(pesos), 'kg', 'historico' if pesos else 'a_completar', len(pesos)),
                   'mes': _p(round(_mediana(meses)) if meses else None, 'mes', 'historico' if meses else 'a_completar', len(meses))}
     return out
+
+
+def rodeo_inicial() -> dict:
+    """Stock del último recuento más los movimientos posteriores, con las categorías y su categoría siguiente; además el
+    mes habitual de parición y de cambio de categoría y la mortandad anual, sacados de los movimientos desde jul/2022."""
+    st = stock_hacienda()
+    cats = fetch_all('SELECT IdCategoria id, Nombre nombre, Sexo sexo, EsReproductor repro, PesoTipicoKg peso, '
+                     'IdCategoriaSiguiente sig, Orden orden FROM dbo.GanCategoria WHERE Activo=1 ORDER BY Orden')
+    stock = {c['id']: float(c['cabezas'] or 0) for c in st['categorias']}
+    if st['fecha']:
+        movs = fetch_all("SELECT Tipo tipo, IdCategoria cat, IdCategoriaDestino dest, Cabezas cab FROM dbo.GanMovimiento "
+                         "WHERE Anulado=0 AND Fecha>? AND Tipo IN ('Venta','Muerte','Nacimiento','Compra','CambioCategoria')",
+                         (str(st['fecha'])[:10],))
+        for m in movs:
+            n = float(m['cab'] or 0)
+            if m['tipo'] in ('Venta', 'Muerte'):
+                stock[m['cat']] = max(stock.get(m['cat'], 0) - n, 0)
+            elif m['tipo'] in ('Nacimiento', 'Compra'):
+                stock[m['cat']] = stock.get(m['cat'], 0) + n
+            elif m['dest']:
+                stock[m['cat']] = max(stock.get(m['cat'], 0) - n, 0)
+                stock[m['dest']] = stock.get(m['dest'], 0) + n
+    por_mes = fetch_all("SELECT Tipo tipo, MONTH(Fecha) mes, SUM(Cabezas) cab, MIN(Fecha) desde FROM dbo.GanMovimiento "
+                        "WHERE Anulado=0 AND Fecha>='2022-07-01' AND Tipo IN ('Nacimiento','CambioCategoria','Muerte') "
+                        "GROUP BY Tipo, MONTH(Fecha)")
+
+    def mes_mayor(tipo):
+        filas = [f for f in por_mes if f['tipo'] == tipo]
+        return max(filas, key=lambda f: f['cab'])['mes'] if filas else None
+
+    muertes = sum(float(f['cab'] or 0) for f in por_mes if f['tipo'] == 'Muerte')
+    recuentos = fetch_all("SELECT r.Fecha f, SUM(d.Cabezas) cab FROM dbo.GanRecuento r JOIN dbo.GanRecuentoDetalle d "
+                          "ON d.IdRecuento=r.IdRecuento WHERE r.Anulado=0 AND r.Fecha>='2022-07-01' GROUP BY r.Fecha")
+    grandes = [float(r['cab']) for r in recuentos if float(r['cab'] or 0) >= 100]  # los chicos son recuentos parciales
+    anios = max((date.today() - date(2022, 7, 1)).days / 365.25, 1)
+    mortandad = (muertes / anios) / (sum(grandes) / len(grandes)) if grandes and muertes else None
+    return {'fecha': st['fecha'], 'stock': stock, 'categorias': cats, 'mesParicion': mes_mayor('Nacimiento'),
+            'mesCambio': mes_mayor('CambioCategoria'), 'mortandad': mortandad, 'casosMortandad': int(muertes)}

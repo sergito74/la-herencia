@@ -30,7 +30,7 @@ def _datos_del_dia(hoy: date, refrescar: bool = False) -> dict:
         if ultimo:
             saldo = {**saldo, 'cuentas': ultimo, 'total': round(sum(ultimo.values()), 2)}
         c = {'t': time.time(), 'precarga': parametros.precarga(hoy), 'saldo': saldo,
-             'u12': historico.ultimos_12_meses(hoy), 'real': real}
+             'u12': historico.ultimos_12_meses(hoy), 'real': real, 'rodeo': historico.rodeo_inicial()}
         _cache.clear()
         _cache[hoy] = c
         return c
@@ -110,7 +110,8 @@ def recalcular(id_escenario: int, refrescar: bool = False) -> dict:
             c['ambitoTexto'] = textos.get((c['clave'], c['ambito']), c['ambito'])
     valores = parametros.Valores(capas + [datos['precarga']])
     comp = fuentes.comprometido(hoy)
-    r = motor.proyectar(valores, hoy, datos['saldo']['total'], comp, datos['u12']['patronAgri'], esc['campanias'] or 5)
+    r = motor.proyectar(valores, hoy, datos['saldo']['total'], comp, datos['u12']['patronAgri'], esc['campanias'] or 5,
+                        rodeo=datos.get('rodeo'))
     for l in r['lineas']:
         l['origen']['href'] = _href(l['origen'])
     r['real'], r['saldosReales'] = _real(datos['real'], hoy)

@@ -11,6 +11,7 @@ export interface Simulacion {
   id: number; idEscenario: number; ejecutada: string; fechaCorte: string; fechaSaldoInicial: string | null;
   saldoInicialArs: number; saldoInicialUsd: number; saldoMinimoUsd: number; saldoMinimoArs: number; colchonUsd: number;
   fechaPrimerQuiebre: string | null; faltanteUsd: number | null; faltanteArs: number | null;
+  rodeo?: { mes: string; campania: string; total: number; vientres: number; categorias: Record<string, number> }[];
   parametros: ParametroSim[]; lineas: LineaSim[]; periodos: PeriodoSim[]; real: { lineas: LineaReal[]; saldos: { periodo: string; saldoArs: number }[] };
 }
 export interface Escenario { id: number; nombre: string; ultima: { id: number; ejecutada: string; fechaCorte: string } | null }
