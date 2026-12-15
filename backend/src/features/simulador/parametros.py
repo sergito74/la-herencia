@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from . import historico
+from . import historico, rem
 from .tiempo import campania_de
 
 TEMAS = {'precios': 'Precios y tipo de cambio', 'agricultura': 'Agricultura', 'hacienda': 'Hacienda', 'gastos': 'Gastos'}
@@ -63,11 +63,24 @@ def precarga(hoy: date) -> list[dict]:
                                           'casos': 1, 'nota': f'BNA vendedor del {tc[1]:%d/%m/%Y}' if tc else None}))
     filas.append(_fila('fin.colchon', '', '', {'valor': round(5_000_000 / tc[0], 2) if tc else None, 'origen': 'usuario',
                                                'nota': '$ 5.000.000 al TC de hoy, fijo en us$'}))
+    senda_inf = rem.senda_inflacion(hoy)
+    senda_tc = rem.senda_devaluacion(hoy)
+    pub = (rem.leer() or {}).get('publicacion', '')
     for c in camps:
-        filas.append(_fila('tc.devaluacion', '', c, {'valor': round((dev or 0) * 100, 3), 'origen': 'historico' if dev else 'a_completar',
-                                                     'casos': casos_tc, 'nota': 'Promedio de los últimos 12 meses del BNA'}))
-        filas.append(_fila('inf.mensual', '', c, {'valor': round((dev or 0) * 100, 3), 'origen': 'a_completar',
-                                                  'nota': 'Sin fuente de inflación cargada: se usa la suba del dólar'}))
+        d_rem = rem.promedio_campania(senda_tc, c)
+        if d_rem is not None:
+            filas.append(_fila('tc.devaluacion', '', c, {'valor': round(d_rem * 100, 3), 'origen': 'historico', 'casos': 1,
+                                                         'nota': f'Expectativa del mercado (REM del BCRA, {pub})'}))
+        else:
+            filas.append(_fila('tc.devaluacion', '', c, {'valor': round((dev or 0) * 100, 3), 'origen': 'historico' if dev else 'a_completar',
+                                                         'casos': casos_tc, 'nota': 'Promedio de los últimos 12 meses del BNA'}))
+        i_rem = rem.promedio_campania(senda_inf, c)
+        if i_rem is not None:
+            filas.append(_fila('inf.mensual', '', c, {'valor': round(i_rem * 100, 3), 'origen': 'historico', 'casos': 1,
+                                                      'nota': f'Expectativa del mercado (REM del BCRA, {pub})'}))
+        else:
+            filas.append(_fila('inf.mensual', '', c, {'valor': round((dev or 0) * 100, 3), 'origen': 'a_completar',
+                                                      'nota': 'No se pudo leer la expectativa del BCRA: se usa la suba del dólar'}))
     # Agricultura por cultivo (suma de sus lotes del plan); años 2 a 5 copian la primera campaña.
     agri = historico.agricultura()
     plan = historico.plan_agricola(camps[0])
