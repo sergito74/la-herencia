@@ -76,6 +76,14 @@ export function FormularioOrdenPago({orden,inicial,cerrar,guardado}:{orden?:Orde
   }else if(neto>0)setMedios(m=>[{...(m[0]??{medio:'Transferencia',cuenta:''}),importe:neto,fecha:null}]);
  // eslint-disable-next-line react-hooks/exhaustive-deps
  },[q.data,seleccion,retencion,adelantos,planAuto]);
+ // Rearmar (Sergio 15/12/2026): saldo a pagar ÷ cantidad de cuotas pendientes, con sus fechas; la retención se descuenta
+ // de la primera cuota (de la segunda si la primera es un adelanto). Los centavos del redondeo van a la última.
+ const rearmar=()=>{const f=q.data?.find(x=>x.idCompra in seleccion);if(!f)return;
+  const pend=cuotasPendientes(f);const n=Math.max(pend.length,1);const saldo=seleccion[f.idCompra];
+  const cuota=Math.floor(saldo/n*100)/100;const idx=adelantos[f.idCompra]&&n>1?1:0;
+  editarMedios(Array.from({length:n},(_,i)=>({medio:i===0?'Transferencia':'Cheque',cuenta:i===0?'Banco Galicia':'eCheq Banco Galicia',
+   fecha:pend[i]?.fecha.slice(0,10)??null,
+   importe:Math.round(((i===n-1?saldo-cuota*(n-1):cuota)-(i===idx?retencion:0))*100)/100})));};
  const guardar=useMutation({mutationFn:()=>guardarOP({idContacto:contacto!,fecha,fechaPago:pago,moneda:'ARS',observaciones:nota,
    facturas:facturasBody(),medios,retenciones:(propuesta?.lineas??[]).filter(l=>!l.diferida).map(({diferida:_d,...l})=>l),version:orden?.version},orden?.idOrdenPago),onSuccess:guardado});
  return <section className="rounded-xl border bg-white p-5 space-y-4" aria-label="Confeccionar orden de pago">
@@ -128,7 +136,7 @@ export function FormularioOrdenPago({orden,inicial,cerrar,guardado}:{orden?:Orde
     {medios.map((m,i)=>{const nuevo=Math.round((m.importe+diferencia)*100)/100;return <button key={i} type="button" disabled={nuevo<=0} className={campo}
       onClick={()=>editarMedios(v=>v.map((x,j)=>j===i?{...x,importe:nuevo}:x))}>{m.medio} {m.fecha?formatFecha(m.fecha):''} ({formatMoneda(nuevo)})</button>;})}
     {diferencia>0&&<button type="button" className={campo} onClick={()=>editarMedios(v=>[...v,{medio:'Transferencia',cuenta:v[0]?.cuenta??'',importe:diferencia,fecha:null}])}>Un medio nuevo</button>}
-    {(q.data?.filter(f=>f.idCompra in seleccion).length===1)&&<button type="button" className={campo} onClick={()=>setPlanAuto(true)}>Rearmar desde las cuotas</button>}
+    {(q.data?.filter(f=>f.idCompra in seleccion).length===1)&&<button type="button" className={campo} onClick={rearmar}>Rearmar desde las cuotas</button>}
    </div>}
    <label className="block">Observaciones<textarea aria-label="Observaciones" className={`${campo} block w-full`} maxLength={1000} value={nota} onChange={e=>setNota(e.target.value)}/></label>
    {guardar.isError&&<p role="alert" className="text-status-danger">{guardar.error.message}</p>}
