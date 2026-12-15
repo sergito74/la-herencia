@@ -10,7 +10,7 @@ from collections import defaultdict
 from datetime import date
 
 from .parametros import Valores
-from .tiempo import Periodo, campania_de, grilla, meses_entre, periodo_de
+from .tiempo import fecha_venta_grano, Periodo, campania_de, grilla, meses_entre, periodo_de
 
 
 class Sendas:
@@ -73,10 +73,10 @@ def _plan_agricultura(v: Valores, s: Sendas, camps: list[str], patron: dict[int,
                                       v.get('agri.mes_cosecha', amb, c))
             if not (ha and rinde and precio and mes):
                 continue
-            f = _fecha_mes(c, int(mes))
+            fila = v.fila('agri.rinde', amb, c) or {}
+            f = fecha_venta_grano(fila.get('ambitoTexto', ''), c, int(mes))
             if f < hoy:
                 continue
-            fila = v.fila('agri.rinde', amb, c) or {}
             t = ha * rinde / 10
             out.append(_linea(f, 'agricultura', f"Venta {fila.get('ambitoTexto', amb)}", 'S', 'USD', t * precio, s,
                               {'tipo': 'parametro', 'clave': 'agri.rinde', 'ambito': amb, 'campania': c},

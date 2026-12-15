@@ -62,3 +62,11 @@ def periodo_de(periodos: list[Periodo], f: date) -> Periodo:
 
 def meses_entre(a: date, b: date) -> float:
     return (b.year - a.year) * 12 + (b.month - a.month) + (b.day - a.day) / 30.0
+
+
+def fecha_venta_grano(cultivo: str, campania: str, mes: int) -> date:
+    """Día 15 del mes de venta del grano de la campaña: la cosecha 2026/2027 se vende en 2027 aunque sea en julio
+    o después; solo la fina (trigo, cebada) que se vende en noviembre o diciembre cae en el primer año."""
+    ini = int(campania[:4])
+    fina = any(x in (cultivo or '').lower() for x in ('trigo', 'cebada'))
+    return date(ini if fina and int(mes) >= 11 else ini + 1, int(mes), 15)

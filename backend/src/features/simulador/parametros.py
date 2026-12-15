@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from . import historico, rem
+from . import futuros, historico, rem
 from .tiempo import campania_de
 
 TEMAS = {'precios': 'Precios y tipo de cambio', 'agricultura': 'Agricultura', 'hacienda': 'Hacienda', 'gastos': 'Gastos'}
@@ -83,6 +83,8 @@ def precarga(hoy: date) -> list[dict]:
                                                       'nota': 'No se pudo leer la expectativa del BCRA: se usa la suba del dólar'}))
     # Agricultura por cultivo (suma de sus lotes del plan); años 2 a 5 copian la primera campaña.
     agri = historico.agricultura()
+    fut = futuros.leer(hoy)
+    rel_fut = futuros.relacion_propia(fut) if fut else {}
     plan = historico.plan_agricola(camps[0])
     ha_cultivo = {}
     for l in plan:
@@ -102,7 +104,12 @@ def precarga(hoy: date) -> list[dict]:
             if a.get('ganaderia'):
                 continue  # forraje para la hacienda: sin venta, el costo queda en el costo por hectárea
             for k, campo in (('agri.rinde', 'rinde'), ('agri.precio', 'precio'), ('agri.mes_cosecha', 'mesCosecha')):
-                filas.append(_fila(k, amb, c, a[campo], txt))
+                valor = a[campo]
+                if k == 'agri.precio' and fut and a['mesCosecha'].get('valor'):
+                    p_fut = futuros.precio(fut, rel_fut, txt, c, a['mesCosecha']['valor'])
+                    if p_fut:
+                        valor = {**valor, **p_fut, 'origen': 'historico'}
+                filas.append(_fila(k, amb, c, valor, txt))
     # Hacienda desde el último recuento y las ventas.
     st = historico.stock_hacienda()
     cats = {x['nombre']: float(x['cabezas'] or 0) for x in st['categorias']}
