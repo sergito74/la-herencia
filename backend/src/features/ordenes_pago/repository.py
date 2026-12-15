@@ -49,7 +49,7 @@ def obtener(id_):
     row['medios'] = fetch_all('SELECT Medio medio,Cuenta cuenta,Importe importe,Fecha fecha FROM dbo.OrdenesPago_Medios '
                              'WHERE IdOrdenPago=? ORDER BY IdMedio', (id_,))
     row['retenciones'] = fetch_all('SELECT CodRegimen codRegimen,Concepto concepto,BasePago basePago,PagosAnteriores pagosAnteriores,'
-                                   'RetencionesAnteriores retencionesAnteriores,Alicuota alicuota,NoSujeto noSujeto,Retencion retencion '
+                                   "RetencionesAnteriores retencionesAnteriores,Alicuota alicuota,NoSujeto noSujeto,Retencion retencion,ISNULL(Simulador,'{}') simulador "
                                    'FROM dbo.OrdenesPago_Retenciones WHERE IdOrdenPago=? ORDER BY CodRegimen', (id_,))
     row['repartoNeto'] = reparto_neto(row)
     return row

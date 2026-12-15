@@ -101,7 +101,15 @@ export function FormularioOrdenPago({orden,inicial,cerrar,guardado}:{orden?:Orde
     <input type="date" aria-label={`Fecha del medio ${i+1}`} title="Fecha de pago o vencimiento del cheque" className={campo} value={m.fecha??""} onChange={e=>editarMedios(v=>v.map((x,j)=>j===i?{...x,fecha:e.target.value||null}:x))}/>
     {medios.length>1&&<button type="button" onClick={()=>editarMedios(v=>v.filter((_,j)=>i!==j))}>Quitar</button>}</div>)}
    <button type="button" className={campo} onClick={()=>editarMedios(v=>[...v,{medio:'Transferencia',cuenta:'',importe:0}])}>Agregar medio</button>
-   <p className="font-semibold">Facturas: {formatMoneda(total)} · Retención: {formatMoneda(retencion)} · Neto a pagar: {formatMoneda(total-retencion)} · Falta distribuir: {formatMoneda(diferencia)}{Math.abs(diferencia)>0.005&&medios.length>0&&<button type="button" className="ml-2 text-sm font-normal text-finance underline" onClick={()=>editarMedios(m=>m.map((x,i)=>i===m.length-1?{...x,importe:Math.round((x.importe+diferencia)*100)/100}:x))}>Completar con el último medio</button>}</p>
+   <p className="font-semibold">Facturas: {formatMoneda(total)} · Retención: {formatMoneda(retencion)} · Neto a pagar: {formatMoneda(total-retencion)} · Falta distribuir: {formatMoneda(diferencia)}</p>
+   {/* Diferencia por cambio de retención (15/12/2026): Sergio elige dónde va; ningún medio puede quedar en cero o negativo. */}
+   {Math.abs(diferencia)>0.005&&medios.length>0&&<div className="flex flex-wrap items-center gap-2 text-sm" aria-label="Opciones para la diferencia">
+    <span>Pasar la diferencia a:</span>
+    {medios.map((m,i)=>{const nuevo=Math.round((m.importe+diferencia)*100)/100;return <button key={i} type="button" disabled={nuevo<=0} className={campo}
+      onClick={()=>editarMedios(v=>v.map((x,j)=>j===i?{...x,importe:nuevo}:x))}>{m.medio} {m.fecha?formatFecha(m.fecha):''} ({formatMoneda(nuevo)})</button>;})}
+    {diferencia>0&&<button type="button" className={campo} onClick={()=>editarMedios(v=>[...v,{medio:'Transferencia',cuenta:v[0]?.cuenta??'',importe:diferencia,fecha:null}])}>Un medio nuevo</button>}
+    {(q.data?.filter(f=>f.idCompra in seleccion).length===1)&&<button type="button" className={campo} onClick={()=>setPlanAuto(true)}>Rearmar desde las cuotas</button>}
+   </div>}
    <label className="block">Observaciones<textarea aria-label="Observaciones" className={`${campo} block w-full`} maxLength={1000} value={nota} onChange={e=>setNota(e.target.value)}/></label>
    {guardar.isError&&<p role="alert" className="text-status-danger">{guardar.error.message}</p>}
    <div className="flex gap-3"><button className={boton} disabled={guardar.isPending||!contacto||total<=0||!propuesta||diferencia!==0}>Guardar borrador</button><button type="button" className={campo} onClick={cerrar}>Cancelar</button></div>

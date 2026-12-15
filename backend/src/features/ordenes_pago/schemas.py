@@ -33,7 +33,7 @@ class RetencionInput(Estricto):
     alicuota: Decimal
     noSujeto: Decimal = Field(ge=0)
     retencion: Decimal = Field(ge=0, max_digits=18, decimal_places=2)
-    simulador: str
+    simulador: str = '{}'  # al reabrir un borrador guardado no siempre viene
 
 
 class OrdenInput(Estricto):
