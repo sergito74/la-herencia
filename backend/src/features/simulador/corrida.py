@@ -39,6 +39,8 @@ def _datos_del_dia(hoy: date, refrescar: bool = False) -> dict:
 def _href(origen: dict) -> str | None:
     if origen.get('tabla') == 'Compras' and origen.get('id'):
         return f"/compras/{origen['id']}/editar"
+    if origen.get('href'):
+        return origen['href']
     if origen.get('tabla') in ('eCheq', 'Transferencia'):
         return '/finanzas/ordenes-pago'
     return None
