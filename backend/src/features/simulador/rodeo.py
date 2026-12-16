@@ -1,6 +1,9 @@
 """Rodeo mes a mes (T020): cohortes por categoría desde el último recuento.
 
-Orden de cada mes: mortandad → parición → ventas (machos y hembras sobrantes; refugo) → cambio de categoría.
+Orden de cada mes: mortandad → parición → destete y ventas (machos y hembras sobrantes; refugo) → cambio de categoría.
+Paren las vacas (con la preñez) y las vaquillonas preñadas (con la de vaquillonas); las de 2 dientes todavía no.
+Los terneros nacidos quedan al pie de la madre hasta el mes de venta: ahí se venden los machos y se retienen las
+hembras que hacen falta, que recién entonces pasan a Terneras. Así nadie cambia de categoría con 2 meses.
 Los costos ganaderos se calculan con las cabezas de cada mes.
 """
 
@@ -13,6 +16,7 @@ from .tiempo import campania_de
 MACHOS_VENTA = ('Terneros', 'Novillitos', 'Novillos')
 TERNERAS = 'Terneras'
 VACAS = ('Vacas', 'Vacas preñadas', 'Vacas 2º servicio')
+VAQ_PRENADAS = 'Vaquillonas preñadas'
 
 
 def _n(x: float, dec: int = 0) -> str:
@@ -36,6 +40,9 @@ def simular(v, rodeo: dict, hoy: date, hasta: date) -> tuple[list[dict], list[di
     stock = {i: float(rodeo['stock'].get(i, 0)) for i in cats}
     vientres_ids = [i for i, c in cats.items() if c['repro'] and c['sexo'] == 'H']
     recria_ids = [i for i, c in cats.items() if not c['repro'] and c['sexo'] == 'H' and c['nombre'] != TERNERAS]
+    paren_vacas = [por_nombre[n] for n in VACAS if n in por_nombre]
+    paren_vaq = [por_nombre[VAQ_PRENADAS]] if VAQ_PRENADAS in por_nombre else []
+    al_pie = {'M': 0.0, 'H': 0.0}  # nacidos que todavía no se destetaron
     eventos, tabla = [], []
     for m in _meses(hoy, hasta):
         c = campania_de(m)
@@ -43,17 +50,25 @@ def simular(v, rodeo: dict, hoy: date, hasta: date) -> tuple[list[dict], list[di
         mort = g('gan.mortandad') / 100
         for i in stock:
             stock[i] *= 1 - mort / 12
+        for s_ in al_pie:
+            al_pie[s_] *= 1 - mort / 12
         vientres = sum(stock[i] for i in vientres_ids)
         if m.month == int(g('gan.mes_paricion', 8)):
-            nacidos = vientres * g('gan.prenez') / 100 * g('gan.destete') / 100
-            for nombre in (TERNERAS, 'Terneros'):
-                if nombre in por_nombre:
-                    stock[por_nombre[nombre]] += nacidos / 2
+            vacas, vaq = sum(stock[i] for i in paren_vacas), sum(stock[i] for i in paren_vaq)
+            p_vaca, p_vaq, dest = g('gan.prenez') / 100, g('gan.prenez_vaquillona', g('gan.prenez')) / 100, g('gan.destete') / 100
+            nacidos = (vacas * p_vaca + vaq * p_vaq) * dest
+            al_pie['M'] += nacidos / 2
+            al_pie['H'] += nacidos / 2
             eventos.append({'fecha': m, 'tipo': 'nacimiento', 'cabezas': nacidos, 'campania': c,
-                            'formula': f'{_n(vientres)} vientres × {_n(g("gan.prenez"))} % preñez × '
-                                       f'{_n(g("gan.destete"))} % destete = {_n(nacidos)} terneros'})
-        if m.month == int(g('gan.mes_ternero', 10)) and m >= hoy.replace(day=1):
+                            'formula': f'({_n(vacas)} vacas × {_n(p_vaca * 100)} % + {_n(vaq)} vaquillonas preñadas × '
+                                       f'{_n(p_vaq * 100)} %) × {_n(dest * 100)} % destete = {_n(nacidos)} terneros'})
+        if m.month == int(g('gan.mes_ternero', 4)) and m >= hoy.replace(day=1):
             pt, kt = g('gan.precio_ternero'), g('gan.peso_ternero')
+            if 'Terneros' in por_nombre:
+                stock[por_nombre['Terneros']] += al_pie['M']
+            if TERNERAS in por_nombre:
+                stock[por_nombre[TERNERAS]] += al_pie['H']
+            al_pie = {'M': 0.0, 'H': 0.0}
             machos = {n: stock[por_nombre[n]] for n in MACHOS_VENTA if n in por_nombre and stock[por_nombre[n]] >= 0.5}
             for n, cab in machos.items():
                 kg = kt if n == 'Terneros' else float(cats[por_nombre[n]]['peso'] or kt)
@@ -90,9 +105,10 @@ def simular(v, rodeo: dict, hoy: date, hasta: date) -> tuple[list[dict], list[di
                 destino = cats[i]['sig'] if cats[i]['sig'] in nuevo else i
                 nuevo[destino] += cab
             stock = nuevo
-        total = sum(stock.values())
+        total = sum(stock.values()) + al_pie['M'] + al_pie['H']
         eventos.append({'fecha': m.replace(day=15), 'tipo': 'costo', 'cabezas': total, 'campania': c})
         tabla.append({'mes': f'{m.year}-{m.month:02d}', 'campania': c, 'total': round(total, 1),
                       'vientres': round(sum(stock[i] for i in vientres_ids), 1),
-                      'categorias': {cats[i]['nombre']: round(x, 1) for i, x in stock.items() if x >= 0.05}})
+                      'categorias': {**{cats[i]['nombre']: round(x, 1) for i, x in stock.items() if x >= 0.05},
+                                     **({'Terneros al pie': round(al_pie['M'] + al_pie['H'], 1)} if al_pie['M'] + al_pie['H'] >= 0.05 else {})}})
     return eventos, tabla

@@ -16,27 +16,37 @@ CATS = [
 
 def _v(**extra):
     base = {'tc.hoy': 1000, 'gan.prenez': 100, 'gan.destete': 100, 'gan.mortandad': 0, 'gan.refugo': 0,
-            'gan.mes_paricion': 8, 'gan.mes_cambio': 10, 'gan.mes_ternero': 10, 'gan.mes_vaca': 6,
+            'gan.mes_paricion': 8, 'gan.mes_cambio': 10, 'gan.mes_ternero': 4, 'gan.mes_vaca': 6,
             'gan.precio_ternero': 2, 'gan.peso_ternero': 160, 'gan.precio_vaca': 1, 'gan.peso_vaca': 400,
             'gan.meta_vientres': 100, 'gan.costo_cab': 0}
     base.update(extra)
     return Valores([[{'clave': k, 'ambito': '', 'campania': '', 'valor': x} for k, x in base.items()]])
 
 
-def test_paricion_venta_de_machos_y_cambio_de_categoria():
+def test_paricion_destete_venta_de_machos_y_cambio_de_categoria_por_edad():
     rodeo = {'stock': {11: 100}, 'categorias': CATS}
-    eventos, tabla = simular(_v(), rodeo, HOY, date(2027, 12, 1))
+    eventos, tabla = simular(_v(**{'gan.meta_vientres': 150}), rodeo, HOY, date(2028, 12, 1))
     agosto = next(t for t in tabla if t['mes'] == '2027-08')
-    assert agosto['categorias'] == {'Terneras': 50.0, 'Terneros': 50.0, 'Vacas': 100.0}
-    ventas = {e['rubro']: round(e['cabezas']) for e in eventos if e['tipo'] == 'venta'}
-    assert ventas['Venta de terneros'] == 50
+    assert agosto['categorias'] == {'Terneros al pie': 100.0, 'Vacas': 100.0}
     octubre = next(t for t in tabla if t['mes'] == '2027-10')
-    assert 'Terneras' not in octubre['categorias']  # las retenidas pasaron a su categoría siguiente
+    assert octubre['categorias'] == agosto['categorias']  # con 2 meses no cambian de categoría
+    ventas = [e for e in eventos if e.get('rubro') == 'Venta de terneros']
+    assert round(ventas[0]['cabezas']) == 50 and ventas[0]['fecha'] == date(2028, 4, 15)
+    assert next(t for t in tabla if t['mes'] == '2028-05')['categorias'].get('Terneras') == 50.0
+    assert 'Terneras' not in next(t for t in tabla if t['mes'] == '2028-10')['categorias']  # con 14 meses pasan
+
+
+def test_paren_vacas_y_vaquillonas_preniadas_no_las_de_2_dientes():
+    cats = CATS + [{'id': 7, 'nombre': 'Vaquillonas preñadas', 'sexo': 'H', 'repro': True, 'peso': 400, 'sig': 11}]
+    rodeo = {'stock': {11: 100, 3: 50, 7: 20}, 'categorias': cats}
+    eventos, _ = simular(_v(**{'gan.prenez': 90, 'gan.prenez_vaquillona': 80}), rodeo, HOY, date(2027, 9, 1))
+    nac = next(e for e in eventos if e['tipo'] == 'nacimiento')
+    assert round(nac['cabezas'], 1) == 100 * 0.9 + 20 * 0.8
 
 
 def test_se_retienen_solo_las_terneras_que_faltan_para_la_meta():
     rodeo = {'stock': {11: 80}, 'categorias': CATS}
-    eventos, _ = simular(_v(**{'gan.meta_vientres': 90}), rodeo, HOY, date(2027, 12, 1))
+    eventos, _ = simular(_v(**{'gan.meta_vientres': 90}), rodeo, HOY, date(2028, 6, 1))
     terneras = next(e for e in eventos if e.get('rubro') == 'Venta de terneras')
     assert round(terneras['cabezas']) == 30  # nacen 40, faltan 10 para la meta
 

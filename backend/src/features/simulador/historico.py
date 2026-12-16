@@ -161,7 +161,8 @@ def stock_hacienda() -> dict:
         return {'fecha': None, 'categorias': []}
     cats = fetch_all('SELECT c.IdCategoria id, c.Nombre nombre, c.EsReproductor repro, c.Sexo sexo, c.PesoTipicoKg peso, '
                      'SUM(d.Cabezas) cabezas FROM dbo.GanRecuentoDetalle d JOIN dbo.GanCategoria c ON c.IdCategoria=d.IdCategoria '
-                     'WHERE d.IdRecuento=? GROUP BY c.IdCategoria, c.Nombre, c.EsReproductor, c.Sexo, c.PesoTipicoKg', (r[0]['id'],))
+                     'WHERE d.IdRecuento=? AND d.IdContactoDueno IS NULL '  # la hacienda de terceros es pastaje, no rodeo propio
+                     'GROUP BY c.IdCategoria, c.Nombre, c.EsReproductor, c.Sexo, c.PesoTipicoKg', (r[0]['id'],))
     return {'fecha': r[0]['f'], 'categorias': cats}
 
 
@@ -178,7 +179,7 @@ def hacienda_ventas() -> dict:
     grupos = {'terneros': ('Terneros', 'Terneras', 'Novillitos'), 'vacas': ('Vacas', 'Vacas conserva')}
     out = {}
     for g, tipos in grupos.items():
-        precios, pesos, meses = [], [], []
+        precios, pesos, meses = [], [], defaultdict(float)
         for f in filas:
             if f['tipo'] not in tipos:
                 continue
@@ -187,10 +188,12 @@ def hacienda_ventas() -> dict:
             if tc:
                 precios.append(float(f['p']) / tc)
             pesos.append(float(f['kg']) / float(f['cab']))
-            meses.append(d.month)
+            meses[d.month] += float(f['cab'])
+        mes = max(meses, key=meses.get) if meses else None  # el mes en que más cabezas se venden (las ventas no son parejas)
         out[g] = {'precio': _p(_mediana(precios), 'US$/kg', 'historico' if precios else 'a_completar', len(precios)),
                   'peso': _p(_mediana(pesos), 'kg', 'historico' if pesos else 'a_completar', len(pesos)),
-                  'mes': _p(round(_mediana(meses)) if meses else None, 'mes', 'historico' if meses else 'a_completar', len(meses))}
+                  'mes': _p(mes, 'mes', 'historico' if mes else 'a_completar', len(meses),
+                            'Mes en que más cabezas se vendieron desde jul/2020' if mes else None)}
     return out
 
 
@@ -203,7 +206,7 @@ def rodeo_inicial() -> dict:
     stock = {c['id']: float(c['cabezas'] or 0) for c in st['categorias']}
     if st['fecha']:
         movs = fetch_all("SELECT Tipo tipo, IdCategoria cat, IdCategoriaDestino dest, Cabezas cab FROM dbo.GanMovimiento "
-                         "WHERE Anulado=0 AND Fecha>? AND Tipo IN ('Venta','Muerte','Nacimiento','Compra','CambioCategoria')",
+                         "WHERE Anulado=0 AND IdContactoDueno IS NULL AND Fecha>? AND Tipo IN ('Venta','Muerte','Nacimiento','Compra','CambioCategoria')",
                          (str(st['fecha'])[:10],))
         for m in movs:
             n = float(m['cab'] or 0)
@@ -215,7 +218,7 @@ def rodeo_inicial() -> dict:
                 stock[m['cat']] = max(stock.get(m['cat'], 0) - n, 0)
                 stock[m['dest']] = stock.get(m['dest'], 0) + n
     por_mes = fetch_all("SELECT Tipo tipo, MONTH(Fecha) mes, SUM(Cabezas) cab, MIN(Fecha) desde FROM dbo.GanMovimiento "
-                        "WHERE Anulado=0 AND Fecha>='2022-07-01' AND Tipo IN ('Nacimiento','CambioCategoria','Muerte') "
+                        "WHERE Anulado=0 AND IdContactoDueno IS NULL AND Fecha>='2022-07-01' AND Tipo IN ('Nacimiento','CambioCategoria','Muerte') "
                         "GROUP BY Tipo, MONTH(Fecha)")
 
     def mes_mayor(tipo):
@@ -224,7 +227,7 @@ def rodeo_inicial() -> dict:
 
     muertes = sum(float(f['cab'] or 0) for f in por_mes if f['tipo'] == 'Muerte')
     recuentos = fetch_all("SELECT r.Fecha f, SUM(d.Cabezas) cab FROM dbo.GanRecuento r JOIN dbo.GanRecuentoDetalle d "
-                          "ON d.IdRecuento=r.IdRecuento WHERE r.Anulado=0 AND r.Fecha>='2022-07-01' GROUP BY r.Fecha")
+                          "ON d.IdRecuento=r.IdRecuento WHERE r.Anulado=0 AND d.IdContactoDueno IS NULL AND r.Fecha>='2022-07-01' GROUP BY r.Fecha")
     grandes = [float(r['cab']) for r in recuentos if float(r['cab'] or 0) >= 100]  # los chicos son recuentos parciales
     anios = max((date.today() - date(2022, 7, 1)).days / 365.25, 1)
     mortandad = (muertes / anios) / (sum(grandes) / len(grandes)) if grandes and muertes else None
@@ -333,7 +336,7 @@ def rodeo_al(fecha: date) -> dict:
     r = rodeo_inicial()
     stock = dict(r['stock'])
     for m in fetch_all("SELECT Tipo tipo, IdCategoria cat, IdCategoriaDestino dest, Cabezas cab FROM dbo.GanMovimiento "
-                       "WHERE Anulado=0 AND Fecha>? AND Tipo IN ('Venta','Muerte','Nacimiento','Compra','CambioCategoria')",
+                       "WHERE Anulado=0 AND IdContactoDueno IS NULL AND Fecha>? AND Tipo IN ('Venta','Muerte','Nacimiento','Compra','CambioCategoria')",
                        (fecha.isoformat(),)):
         n = float(m['cab'] or 0)
         if m['tipo'] in ('Venta', 'Muerte'):
