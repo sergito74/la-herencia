@@ -308,7 +308,7 @@ def diferencias(id_escenario: int) -> list[dict]:
     return sorted(out, key=lambda d: -abs(d['efectoUsd']))
 
 
-CAPITAL = ('Crédito tomado', 'Devolución de crédito')
+CAPITAL = ('Crédito tomado', 'Devolución de crédito', 'Compra de vaquillonas preñadas')
 
 
 def comparar(ids: list[int]) -> list[dict]:

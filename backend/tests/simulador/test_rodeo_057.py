@@ -36,12 +36,47 @@ def test_paricion_destete_venta_de_machos_y_cambio_de_categoria_por_edad():
     assert 'Terneras' not in next(t for t in tabla if t['mes'] == '2028-10')['categorias']  # con 14 meses pasan
 
 
-def test_paren_vacas_y_vaquillonas_preniadas_no_las_de_2_dientes():
+def test_paren_vacas_y_vaquillonas_en_servicio_y_las_vacias_se_venden():
     cats = CATS + [{'id': 7, 'nombre': 'Vaquillonas preñadas', 'sexo': 'H', 'repro': True, 'peso': 400, 'sig': 11}]
     rodeo = {'stock': {11: 100, 3: 50, 7: 20}, 'categorias': cats}
-    eventos, _ = simular(_v(**{'gan.prenez': 90, 'gan.prenez_vaquillona': 80}), rodeo, HOY, date(2027, 9, 1))
+    eventos, tabla = simular(_v(**{'gan.prenez': 90, 'gan.prenez_vaquillona': 80}), rodeo, HOY, date(2027, 8, 1))
     nac = next(e for e in eventos if e['tipo'] == 'nacimiento')
-    assert round(nac['cabezas'], 1) == 100 * 0.9 + 20 * 0.8
+    assert round(nac['cabezas'], 1) == 90 + 50 * 0.8 + 20  # las 10 vacías de las vacas se vendieron en el tacto
+    vacias = next(e for e in eventos if e.get('rubro') == 'Venta de vaquillonas vacías')
+    assert round(vacias['cabezas'], 1) == 10
+    assert tabla[-1]['categorias']['Vacas'] == 150  # 90 vacas preñadas + las vaquillonas que parieron
+
+
+def test_la_ternera_retenida_entra_en_servicio_segun_la_edad():
+    cats = CATS + [{'id': 5, 'nombre': 'Terneras 15 meses', 'sexo': 'H', 'repro': False, 'peso': 280, 'sig': 3}]
+    rodeo = {'stock': {11: 100, 1: 30}, 'categorias': cats}
+    _, t15 = simular(_v(**{'gan.edad_servicio': 15, 'gan.meta_vientres': 200}), rodeo, HOY, date(2027, 10, 1))
+    assert t15[-1]['categorias'].get('Vaquillonas 2 dientes') == 30  # servicio a los 15 meses
+    _, t27 = simular(_v(**{'gan.edad_servicio': 27, 'gan.meta_vientres': 200}), rodeo, HOY, date(2027, 10, 1))
+    assert t27[-1]['categorias'].get('Terneras 15 meses') == 30 and 'Vaquillonas 2 dientes' not in t27[-1]['categorias']
+
+
+def test_refugo_por_edad_mas_vacias():
+    eventos, _ = simular(_v(**{'gan.prenez': 90, 'gan.refugo': 5}), {'stock': {11: 100}, 'categorias': CATS}, HOY, date(2027, 7, 1))
+    refugo = next(e for e in eventos if e.get('rubro') == 'Venta de refugo')
+    assert round(refugo['cabezas'], 1) == 15
+
+
+def test_recria_vende_novillitos_mas_pesados_y_mas_tarde():
+    rodeo = {'stock': {11: 100}, 'categorias': CATS}
+    ev, _ = simular(_v(**{'gan.ciclo': 1, 'opo.recria_meses': 5, 'opo.recria_kg_dia': 0.5, 'opo.recria_precio': 90}),
+                    rodeo, HOY, date(2028, 12, 1))
+    assert not [e for e in ev if e.get('rubro') == 'Venta de terneros']
+    nov = next(e for e in ev if e.get('rubro') == 'Venta de novillitos')
+    assert nov['fecha'] == date(2028, 9, 15) and round(nov['kg']) == 236 and round(nov['usdKg'], 2) == 1.8
+
+
+def test_compra_de_vaquillonas_suma_vientres():
+    cats = CATS + [{'id': 7, 'nombre': 'Vaquillonas preñadas', 'sexo': 'H', 'repro': True, 'peso': 400, 'sig': 11}]
+    ev, tabla = simular(_v(**{'gan.compra_vaquillonas': 20, 'gan.precio_vaquillona': 1200}),
+                        {'stock': {11: 100}, 'categorias': cats}, HOY, date(2027, 5, 1))
+    compra = next(e for e in ev if e.get('rubro') == 'Compra de vaquillonas preñadas')
+    assert compra['cabezas'] == 20 and tabla[-1]['vientres'] == 120
 
 
 def test_se_retienen_solo_las_terneras_que_faltan_para_la_meta():
@@ -58,10 +93,10 @@ def test_motor_usa_el_rodeo_y_guarda_la_tabla():
 
 def test_toros_de_mas_se_venden_y_los_que_faltan_se_compran():
     cats = CATS + [{'id': 14, 'nombre': 'Toros', 'sexo': 'M', 'repro': True, 'peso': 700, 'sig': None}]
-    ev, _ = simular(_v(**{'gan.toros_pct': 3.5, 'gan.precio_toro': 3000}), {'stock': {11: 100, 14: 8}, 'categorias': cats},
+    ev, _ = simular(_v(**{'gan.toros_pct': 3.5, 'gan.precio_toro': 3000, 'gan.toros_reposicion': 0}), {'stock': {11: 100, 14: 8}, 'categorias': cats},
                     HOY, date(2027, 7, 1))
     venta = next(e for e in ev if e.get('clave') == 'gan.toros_pct')
     assert round(venta['cabezas'], 1) == 4.5 and venta['fecha'] == date(2027, 6, 15)
-    ev, _ = simular(_v(**{'gan.toros_pct': 3.5, 'gan.precio_toro': 3000}), {'stock': {11: 100, 14: 1}, 'categorias': cats},
+    ev, _ = simular(_v(**{'gan.toros_pct': 3.5, 'gan.precio_toro': 3000, 'gan.toros_reposicion': 0}), {'stock': {11: 100, 14: 1}, 'categorias': cats},
                     HOY, date(2027, 7, 1))
     assert round(next(e for e in ev if e['tipo'] == 'compra')['cabezas'], 1) == 2.5

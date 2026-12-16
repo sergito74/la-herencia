@@ -15,7 +15,7 @@ from datetime import date
 from .tiempo import campania_de
 
 CENTRO_DE = {'agricultura': 'Agricultura', 'ganaderia': 'Ganaderia', 'estructura': 'Adm. General'}
-FUERA_DEL_RESULTADO = ('Crédito tomado', 'Devolución de crédito')
+FUERA_DEL_RESULTADO = ('Crédito tomado', 'Devolución de crédito', 'Compra de vaquillonas preñadas')
 ANTICIPOS = [25.0] + [75.0 / 9] * 9
 
 

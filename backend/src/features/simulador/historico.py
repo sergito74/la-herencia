@@ -177,7 +177,7 @@ def hacienda_ventas(hasta: date | None = None) -> dict:
     if not filas:
         return {}
     serie = cotizacion.cargar_serie(date(2020, 6, 1), min(hasta or date.today(), date.today()))
-    grupos = {'terneros': ('Terneros', 'Terneras', 'Novillitos'), 'vacas': ('Vacas', 'Vacas conserva')}
+    grupos = {'terneros': ('Terneros', 'Novillitos'), 'terneras': ('Terneras',), 'vacas': ('Vacas', 'Vacas conserva')}
     out = {}
     for g, tipos in grupos.items():
         precios, pesos, meses = [], [], defaultdict(float)
