@@ -15,10 +15,19 @@ _lock = threading.Lock()
 TTL = 3600  # la historia y los extractos cambian poco: se releen a la hora o al recalcular con datos nuevos
 
 
+def _vigente(cache: dict, hoy: date) -> dict | None:
+    c = cache.get(hoy)
+    return c if c and c['t'] > time.time() - TTL else None
+
+
 def _datos_del_dia(hoy: date, refrescar: bool = False) -> dict:
+    # Quien encuentra la lectura vigente no espera: el candado es solo para no leer dos veces lo mismo.
+    if not refrescar and (c := _vigente(_cache, hoy)):
+        return c
+    t0 = time.time()
     with _lock:
-        c = _cache.get(hoy)
-        if c and not refrescar and c['t'] > time.time() - TTL:
+        c = _vigente(_cache, hoy)
+        if c and (not refrescar or c['t'] >= t0):
             return c
         inicio = date(int(campania_de(hoy)[:4]), 7, 1)
         from src.features.flujo_caja import repository as flujo
@@ -37,15 +46,20 @@ def _datos_del_dia(hoy: date, refrescar: bool = False) -> dict:
 
 
 _comp: dict = {}
+_lock_comp = threading.Lock()
 
 
 def _comprometido(hoy: date, fresco: bool = False) -> list[dict]:
     """Compromisos del día (lento de leer): Recalcular los relee; las consultas usan la última lectura de la hora."""
-    c = _comp.get(hoy)
-    if fresco or not c or c['t'] < time.time() - TTL:
-        c = {'t': time.time(), 'v': fuentes.comprometido(hoy)}
-        _comp.clear()
-        _comp[hoy] = c
+    if not fresco and (c := _vigente(_comp, hoy)):
+        return c['v']
+    t0 = time.time()
+    with _lock_comp:
+        c = _vigente(_comp, hoy)
+        if not c or (fresco and c['t'] < t0):
+            c = {'t': time.time(), 'v': fuentes.comprometido(hoy)}
+            _comp.clear()
+            _comp[hoy] = c
     return c['v']
 
 
@@ -172,7 +186,17 @@ def recalcular(id_escenario: int, refrescar: bool = False) -> dict:
                'saldo': p['saldoUsd']} for p in r['periodos']]
     efectivos = [f for f in datos['precarga']] + [c for capa in capas for c in capa]
     id_ = repository.guardar_simulacion(id_escenario, hoy, r, efectivos, datos['saldo'], filas)
+    caducar_escenarios()
+    threading.Thread(target=_precalcular, args=(id_,), daemon=True).start()
     return {'idSimulacion': id_}
+
+
+def _precalcular(id_simulacion: int) -> None:
+    """Deja listas las oportunidades (y los costos por cultivo que usan) para cuando se abra esa pestaña."""
+    try:
+        oportunidades(id_simulacion)
+    except Exception:  # si falla, se calcula al abrir la pestaña
+        pass
 
 
 def _escalar(valores: parametros.Valores, reglas: list[tuple[str, str | None, float]]) -> list[dict]:
@@ -510,11 +534,16 @@ def ultimo_backtest() -> dict | None:
     return {'idSimulacion': s['id'], 'ejecutada': s['ejecutada'], **s['backtest']} if s and s.get('backtest') else None
 
 
-def caducar_cache() -> None:
-    _comp.clear()
+def caducar_escenarios() -> None:
+    """Algo del escenario cambió (supuestos, financiamiento, riesgos, inversiones): sensibilidad y oportunidades se rehacen."""
     _sens.clear()
     _opo.clear()
+
+
+def caducar_cache() -> None:
+    _comp.clear()
     _cache.clear()
+    caducar_escenarios()
 
 
 _ = timedelta  # (reservado para la prueba contra lo real)
@@ -556,11 +585,17 @@ def _resultado(r: dict) -> dict[str, float]:
     return res
 
 
+_lock_opo = threading.Lock()
+
+
 def oportunidades(id_simulacion: int) -> dict:
     clave = (id_simulacion, date.today())
-    if clave not in _opo:
-        _opo[clave] = _oportunidades(id_simulacion)
-    return _opo[clave]
+    if clave in _opo:
+        return _opo[clave]
+    with _lock_opo:  # si ya se está calculando (después de Recalcular), se espera ese cálculo
+        if clave not in _opo:
+            _opo[clave] = _oportunidades(id_simulacion)
+        return _opo[clave]
 
 
 def _oportunidades(id_simulacion: int) -> dict:

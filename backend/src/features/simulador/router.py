@@ -11,7 +11,14 @@ from pydantic import BaseModel, Field
 from . import corrida, repository
 from .parametros import CATALOGO, TEMAS
 
-router = APIRouter(prefix='/api/simulador', tags=['simulador'])
+def _caducar(request: Request):
+    """Todo lo que no es consulta cambia el escenario o el financiamiento: lo calculado sobre él se rehace."""
+    yield
+    if request.method != 'GET':
+        corrida.caducar_escenarios()
+
+
+router = APIRouter(prefix='/api/simulador', tags=['simulador'], dependencies=[Depends(_caducar)])
 
 
 def exigir_admin(request: Request) -> None:

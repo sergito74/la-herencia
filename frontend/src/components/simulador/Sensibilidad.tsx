@@ -31,7 +31,7 @@ export function Sensibilidad({ idSim }: { idSim: number }) {
         <span className="mb-1 block text-xs font-medium text-ink-secondary">Cuánto sube o baja cada dato</span>
         <Segmentos etiqueta="Variación" valor={pct} onChange={setPct} opciones={[{ id: "10", label: "10 %" }, { id: "20", label: "20 %" }, { id: "30", label: "30 %" }]} />
       </div>
-      {q.isLoading && <><LoadingState rows={6} /><p className="text-sm text-ink-secondary">Se recalcula la simulación una vez por cada dato: tarda unos segundos.</p></>}
+      {q.isLoading && <LoadingState rows={6} />}
       {q.isError && <ErrorState message="No se pudo calcular la sensibilidad." onRetry={() => q.refetch()} />}
       {d && (
         <>

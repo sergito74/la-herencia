@@ -22,7 +22,7 @@ const dif = (v: number) => {
 export function Oportunidades({ idSim, onIrASupuestos }: { idSim: number; onIrASupuestos: () => void }) {
   const q = useQuery({ queryKey: ["simulador-oportunidades", idSim], queryFn: () => oportunidadesSimulacion(idSim), staleTime: Infinity });
 
-  if (q.isLoading) return <><LoadingState rows={6} /><p className="text-sm text-ink-secondary">Se recalcula la simulación con cada alternativa: la primera vez del día tarda alrededor de un minuto.</p></>;
+  if (q.isLoading) return <LoadingState rows={6} />;
   if (q.isError) return <ErrorState message="No se pudieron calcular las oportunidades." onRetry={() => q.refetch()} />;
   const ops = q.data?.oportunidades ?? [];
   return (
