@@ -275,12 +275,23 @@ def precarga(hoy: date, con_mercado: bool = True, real: dict | None = None) -> l
     costo_cab = u12['centrosUsd'].get('Ganaderia', 0) / cabezas if cabezas else None
     nota_rec = f"Recuento del {date.fromisoformat(str(st['fecha'])[:10]):%d/%m/%Y} con los movimientos posteriores" if st['fecha'] else None
     mercado = hacienda_mercado.leer() if con_mercado else None
+    pesos = {'terneros': ((hv.get('terneros') or {}).get('peso') or {}).get('valor') or 180,
+             'terneras': ((hv.get('terneras') or {}).get('peso') or {}).get('valor') or 170,
+             'vaca': ((hv.get('vacas') or {}).get('peso') or {}).get('valor') or 400, 'toro': 800}
+    pesos = {k: round(x) for k, x in pesos.items()}
+    sistema = hacienda_mercado.precios_sistema(hoy, pesos) if con_mercado and tc else {}
+    toro_mercado = None
+    if sistema.get('toro') and sistema['toro'].get('precioCabeza'):
+        t = sistema['toro']
+        toro_mercado = {'valor': round(t['precioCabeza'] / tc[0], 0), 'origen': 'historico', 'casos': 1,
+                        'nota': f"{t['fuenteTexto']}, {t['mes']}: {t['detalle']}, $ {_miles(t['precioCabeza'])} ÷ dólar {_miles(tc[0])}"}
     vaq_mercado = None
     if mercado and tc:
         m = hacienda_mercado.por_cabeza(mercado, 'Vaquillonas C/ gtia de pre')
         if m:
             vaq_mercado = {'valor': round(m[0] / tc[0], 0), 'origen': 'historico', 'casos': 1,
-                           'nota': f"Mercado: vaquillonas con garantía de preñez, $ {_miles(m[0])} ÷ dólar {_miles(tc[0])} "
+                           'nota': f"Entre Surcos y Corrales (promedio semanal publicado por Monasterio Tattersall): vaquillonas con "
+                                   f"garantía de preñez, $ {_miles(m[0])} ÷ dólar {_miles(tc[0])} "
                                    f"(semana {mercado['semana']})"}
     for c in camps:
         filas += [
@@ -312,7 +323,8 @@ def precarga(hoy: date, con_mercado: bool = True, real: dict | None = None) -> l
                                                     if mort else 'Estimado: no hay muertes registradas')}),
             _fila('gan.toros_pct', '', c, {'valor': 3.5, 'origen': 'a_completar',
                                            'nota': 'Estimado: toros cada 100 vientres; los que sobran se venden con el refugo y los que faltan se compran'}),
-            _fila('gan.precio_toro', '', c, {'valor': 3000, 'origen': 'a_completar', 'nota': 'Estimado: completar con lo que cuesta un toro'}),
+            _fila('gan.precio_toro', '', c, toro_mercado or {'valor': 3000, 'origen': 'a_completar',
+                                                             'nota': 'Estimado: no se pudo leer el precio de los toros'}),
             _fila('gan.refugo', '', c, {'valor': 7, 'origen': 'a_completar',
                                          'nota': 'Estimado (5 a 8 %): vacas viejas; las vacías del tacto salen de la preñez y se venden aparte'}),
             _fila('gan.costo_cab', '', c, {'valor': round(costo_cab, 2) if costo_cab else None, 'origen': 'historico' if costo_cab else 'a_completar',
@@ -323,14 +335,13 @@ def precarga(hoy: date, con_mercado: bool = True, real: dict | None = None) -> l
                             ('gan.peso_ternera', 'terneras', 'peso'), ('gan.precio_vaca', 'vacas', 'precio'),
                             ('gan.peso_vaca', 'vacas', 'peso'), ('gan.mes_vaca', 'vacas', 'mes')):
             propio = (hv.get(g) or {}).get(campo) or {'valor': None, 'origen': 'a_completar'}
-            if campo == 'precio' and g in ('terneros', 'terneras') and mercado and tc:
-                peso = ((hv.get(g) or {}).get('peso') or {}).get('valor') or (180 if g == 'terneros' else 170)
-                m = hacienda_mercado.por_kg(mercado, g.capitalize(), peso)
-                if m:
-                    nota = f"Mercado: {m[1].lower()}, $ {_miles(m[0])}/kg ÷ dólar {_miles(tc[0])} (semana {mercado['semana']})"
-                    if propio.get('valor'):
-                        nota += f"; lo cobrado por Giamigli: {propio['valor']:.2f} US$/kg".replace('.', ',', 1)
-                    propio = {'valor': round(m[0] / tc[0], 3), 'origen': 'historico', 'casos': 1, 'nota': nota}
+            clave_m = {'terneros': 'terneros', 'terneras': 'terneras', 'vacas': 'vaca'}.get(g)
+            m = sistema.get(clave_m) if campo == 'precio' else None
+            if m and tc:
+                nota = f"{m['fuenteTexto']}, {m['mes']}: {m['detalle']}, $ {_miles(m['precioKg'])}/kg ÷ dólar {_miles(tc[0])}"
+                if propio.get('valor'):
+                    nota += f"; lo cobrado por Giamigli desde 2020: {propio['valor']:.2f} US$/kg".replace('.', ',')
+                propio = {'valor': round(m['precioKg'] / tc[0], 3), 'origen': 'historico', 'casos': 1, 'nota': nota}
             filas.append(_fila(k, '', c, propio))
         for cul, a in agri.items():
             ev, nota_f = next((x for k, x in OFERTA_INVIERNO.items() if k in (a.get('nombre') or '').lower()), (None, None))
