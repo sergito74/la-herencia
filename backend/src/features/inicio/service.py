@@ -94,11 +94,12 @@ def _planilla_matias() -> dict:
 
 
 def _costo_pendiente() -> dict:
-    """Productos con stock cuyo costo todavía no tiene factura ni precio del pedido."""
+    """Productos con stock cuyo costo todavía no tiene factura ni precio del pedido. Restos de redondeo (0,0001 kg) no
+    cuentan: la pantalla de stock los muestra en 0 (16/12/2026)."""
     from src.features.remitos.stock_datos import calcular_stock
 
     n = sum(1 for v in calcular_stock().values()
-            if any((c.get("restante") or 0) > 1e-9 and c.get("estadoCosto") == "pendiente" for c in v.get("capas", [])))
+            if any((c.get("restante") or 0) >= 0.005 and c.get("estadoCosto") == "pendiente" for c in v.get("capas", [])))
     return {"cantidad": n}
 
 
