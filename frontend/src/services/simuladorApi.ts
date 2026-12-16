@@ -100,7 +100,7 @@ export const correrBacktest = () => apiPost<Backtest>(`${base}/backtest`, {});
 export interface CeldaPlan { cultivos: { id: number; nombre: string }[]; origen: "plan" | "rotacion" | "usuario"; uso: "agricola" | "ganadero" | "sin uso" }
 export interface ResumenCampania {
   campania: string; lluvioso: boolean; haAgricola: number; haGanadera: number; porCultivo: Record<string, number>;
-  objetivos: Record<string, number | null>; receptividad: number | null;
+  objetivos: Record<string, number | null>; receptividad: number | null; capacidadEv: number; haForraje: number;
   margenAgricolaUsd?: number; margenAgricolaHa?: number | null; margenGanaderoUsd?: number; margenGanaderoHa?: number | null;
   resultadoUsd?: number; inversionVientresUsd?: number; saldoMinimoUsd?: number | null; fechaSaldoMinimo?: string | null;
   vientresCierre?: number | null; cabezasCierre?: number | null; evInvierno?: number | null; cargaEvHa?: number | null; valorHaciendaUsd?: number | null;

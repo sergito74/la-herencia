@@ -9,7 +9,7 @@ from collections import defaultdict
 
 from datetime import date
 
-from . import futuros, historico, rem
+from . import hacienda_mercado, futuros, historico, rem
 from .tiempo import campania_de
 
 TEMAS = {'precios': 'Precios y tipo de cambio', 'agricultura': 'Agricultura', 'hacienda': 'Hacienda', 'gastos': 'Gastos', 'impuestos': 'Impuestos', 'extremos': 'Pesimista y optimista', 'oportunidades': 'Oportunidades'}
@@ -57,7 +57,8 @@ CATALOGO = {
     'gan.mes_cambio': ('hacienda', 'Mes de cambio de categoría', 'mes', True),
     'gan.costo_cab': ('hacienda', 'Costo ganadero por cabeza por año', 'US$/cab', True),
     'gan.ha_campo': ('hacienda', 'Superficie total del campo', 'ha', False),
-    'gan.receptividad': ('hacienda', 'Receptividad de la superficie ganadera', 'EV/ha', True),
+    'gan.receptividad': ('hacienda', 'Receptividad del campo natural en invierno', 'EV/ha', True),
+    'gan.oferta_invierno': ('hacienda', 'Carga que sostiene cada forraje en invierno', 'EV/ha', True),
     'gastos.mensual': ('gastos', 'Gasto mensual', '$', True),
     'ingresos.mensual': ('gastos', 'Ingreso mensual', '$', True),
     'imp.iva_ventas': ('impuestos', 'IVA de las ventas de granos y hacienda', '%', False),
@@ -126,6 +127,15 @@ def ha_encharcada(numero: str, ha: float) -> float:
         if n.startswith(k):
             return round(agua * min(ha / total, 1), 2)
     return 0.0
+
+
+# EV por ha que sostiene cada forraje en julio y agosto (lo consumido de mayo a septiembre, unos 1,5 t de materia seca por EV).
+OFERTA_INVIERNO = {
+    'avena': (2.0, 'Estimado: avena, unas 3 t de materia seca en otoño-invierno'),
+    'diferido': (4.5, 'Estimado: maíz diferido, unas 7 t de materia seca aprovechable'),
+    'sorgo': (5.0, 'Estimado: sorgo para silo o diferido, unas 8 t de materia seca aprovechable'),
+    'pastura': (1.2, 'Estimado: pastura en invierno'),
+}
 
 
 ORIGEN_PLAN = {'plan': 'Plan agrícola cargado', 'rotacion': 'Rotación del lote', 'usuario': 'Cambiado en el escenario'}
@@ -260,21 +270,29 @@ def precarga(hoy: date, con_mercado: bool = True, real: dict | None = None) -> l
     mort = rod.get('mortandad')
     costo_cab = u12['centrosUsd'].get('Ganaderia', 0) / cabezas if cabezas else None
     nota_rec = f"Recuento del {date.fromisoformat(str(st['fecha'])[:10]):%d/%m/%Y} con los movimientos posteriores" if st['fecha'] else None
+    mercado = hacienda_mercado.leer() if con_mercado else None
+    vaq_mercado = None
+    if mercado and tc:
+        m = hacienda_mercado.por_cabeza(mercado, 'Vaquillonas C/ gtia de pre')
+        if m:
+            vaq_mercado = {'valor': round(m[0] / tc[0], 0), 'origen': 'historico', 'casos': 1,
+                           'nota': f"Mercado: vaquillonas con garantía de preñez, $ {m[0]:,.0f} ÷ dólar {tc[0]:,.0f} "
+                                   f"(semana {mercado['semana']})".replace(',', '.')}
     for c in camps:
         filas += [
             _fila('gan.meta_vientres', '', c, {'valor': round(vientres), 'origen': 'historico' if vientres else 'a_completar', 'casos': 1,
                                                'nota': f'{nota_rec}: {vientres:.0f} vientres (mantener el rodeo); '
                                                        f'hay {recria:.0f} hembras en recría'}),
-            _fila('gan.edad_servicio', '', c, {'valor': 27, 'origen': 'a_completar',
-                                               'nota': 'Estimado: 27 meses es lo común en la zona; 15 meses si llegan a unos 280 kg con verdeo'}),
+            _fila('gan.edad_servicio', '', c, {'valor': 15, 'origen': 'usuario', 'nota': 'Definido por Sergio: entore a los 15 meses'}),
             _fila('gan.toros_reposicion', '', c, {'valor': 20, 'origen': 'a_completar', 'nota': 'Estimado: un toro dura 4 a 5 servicios'}),
             _fila('gan.compra_vaquillonas', '', c, {'valor': 0, 'origen': 'usuario', 'nota': 'Para crecer más rápido que con la retención propia'}),
-            _fila('gan.precio_vaquillona', '', c, {'valor': 1200, 'origen': 'a_completar', 'nota': 'Estimado: completar con el precio de mercado'}),
+            _fila('gan.precio_vaquillona', '', c, vaq_mercado or {'valor': 1200, 'origen': 'a_completar',
+                                                                   'nota': 'Estimado: no se pudo leer el precio de mercado'}),
             _fila('gan.mes_compra_vaq', '', c, {'valor': 4, 'origen': 'usuario', 'nota': 'Antes del invierno'}),
             _fila('gan.ciclo', '', c, {'valor': 0, 'origen': 'usuario', 'nota': 'Hoy se venden al destete'}),
-            _fila('gan.receptividad', '', c, {'valor': 0.8, 'origen': 'a_completar',
-                                              'nota': 'Estimado: campo natural 0,5 a 0,7, pasturas 1,2 a 1,6, verdeos más en invierno; '
-                                                      'se compara con la carga de julio y agosto'}),
+            _fila('gan.receptividad', '', c, {'valor': 0.6, 'origen': 'a_completar',
+                                              'nota': 'Estimado: campo natural en invierno 0,5 a 0,7; los verdeos, el diferido, '
+                                                      'el silo y las pasturas suman su propia oferta'}),
             _fila('gan.mes_paricion', '', c, {'valor': rod.get('mesParicion') or 8, 'origen': 'historico' if rod.get('mesParicion') else 'a_completar',
                                               'nota': 'Mes con más nacimientos registrados desde jul/2022'}),
             _fila('gan.mes_cambio', '', c, {'valor': rod.get('mesCambio') or 10, 'origen': 'historico' if rod.get('mesCambio') else 'a_completar',
@@ -300,7 +318,21 @@ def precarga(hoy: date, con_mercado: bool = True, real: dict | None = None) -> l
                             ('gan.mes_ternero', 'terneros', 'mes'), ('gan.precio_ternera', 'terneras', 'precio'),
                             ('gan.peso_ternera', 'terneras', 'peso'), ('gan.precio_vaca', 'vacas', 'precio'),
                             ('gan.peso_vaca', 'vacas', 'peso'), ('gan.mes_vaca', 'vacas', 'mes')):
-            filas.append(_fila(k, '', c, (hv.get(g) or {}).get(campo) or {'valor': None, 'origen': 'a_completar'}))
+            propio = (hv.get(g) or {}).get(campo) or {'valor': None, 'origen': 'a_completar'}
+            if campo == 'precio' and g in ('terneros', 'terneras') and mercado and tc:
+                peso = ((hv.get(g) or {}).get('peso') or {}).get('valor') or (180 if g == 'terneros' else 170)
+                m = hacienda_mercado.por_kg(mercado, g.capitalize(), peso)
+                if m:
+                    nota = f"Mercado: {m[1].lower()}, $ {m[0]:,.0f}/kg ÷ dólar {tc[0]:,.0f} (semana {mercado['semana']})".replace(',', '.')
+                    if propio.get('valor'):
+                        nota += f"; lo cobrado por Giamigli: {propio['valor']:.2f} US$/kg".replace('.', ',', 1)
+                    propio = {'valor': round(m[0] / tc[0], 3), 'origen': 'historico', 'casos': 1, 'nota': nota}
+            filas.append(_fila(k, '', c, propio))
+        for cul, a in agri.items():
+            ev, nota_f = next((x for k, x in OFERTA_INVIERNO.items() if k in (a.get('nombre') or '').lower()), (None, None))
+            if ev:
+                filas.append(_fila('gan.oferta_invierno', f'cultivo={cul}', c, {'valor': ev, 'origen': 'a_completar', 'nota': nota_f},
+                                   a['nombre']))
         for centro in historico.CENTROS_ESTRUCTURA:
             v = u12['centrosArs'].get(centro)
             if v and centro == 'Impuestos':

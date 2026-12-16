@@ -191,8 +191,9 @@ export function PlanCampanias({ idEsc, esBase, puedeEditar, onCambio }: { idEsc:
                   <Fila titulo="en la semana del" p={p} valor={(r) => (r.fechaSaldoMinimo ? formatFecha(r.fechaSaldoMinimo) : "—")} sub />
                   <Fila titulo="Vientres al cierre" p={p} valor={(r) => num(r.vientresCierre)} />
                   <Fila titulo="Cabezas al cierre" p={p} valor={(r) => num(r.cabezasCierre)} />
-                  <Fila titulo="Carga de invierno (EV/ha ganadera)" p={p} valor={(r) => (r.cargaEvHa === null || r.cargaEvHa === undefined ? "—"
-                    : <span className={r.receptividad && r.cargaEvHa > r.receptividad ? "text-status-warning" : ""}>{num(r.cargaEvHa, 2)} de {num(r.receptividad, 2)}</span>)} />
+                  <Fila titulo="Hacienda en invierno (EV)" p={p} valor={(r) => (r.evInvierno === null || r.evInvierno === undefined ? "—"
+                    : <span className={r.capacidadEv && r.evInvierno > r.capacidadEv ? "text-status-warning" : ""}>{num(r.evInvierno, 0)} de {num(r.capacidadEv, 0)}</span>)} />
+                  <Fila titulo="con verdeos, diferido, silo y pasturas en" p={p} valor={(r) => `${num(r.haForraje, 1)} ha`} sub />
                   <Fila titulo="Valor de la hacienda" p={p} valor={(r) => usd(r.valorHaciendaUsd)} />
                 </tbody>
               </table>

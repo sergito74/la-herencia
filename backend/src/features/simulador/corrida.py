@@ -901,7 +901,7 @@ def plan_campanias(id_escenario: int) -> dict:
     resumen = []
     for c in camps:
         por_cultivo: dict = defaultdict(float)
-        ha_agri = ha_lotes_agri = 0.0
+        ha_agri = ha_lotes_agri = ha_forraje = capacidad = 0.0
         agua_total = sum(a for a, _ in parametros.ENCHARCADA.values()) if c in lluv else 0
         for l in plan['lotes']:
             p = planificado[c][l['lote']]
@@ -912,11 +912,19 @@ def plan_campanias(id_escenario: int) -> dict:
                 agua_total -= agua
             for i in p['cultivos']:
                 por_cultivo[nombres.get(i, str(i))] += l['ha'] - agua
+            if p['uso'] != 'agricola':
+                ofertas = [v.get('gan.oferta_invierno', f'cultivo={i}', c) for i in p['cultivos']]
+                ofertas = [o for o in ofertas if o]
+                if ofertas:  # verdeo, diferido, silo o pastura: su propia oferta en vez del campo natural
+                    ha_forraje += l['ha'] - agua
+                    capacidad += (l['ha'] - agua) * sum(ofertas)
         ha_campo = v.get('gan.ha_campo', '', c, 0) or 0
         ha_gan = max(ha_campo - ha_lotes_agri - agua_total, 0)  # lo encharcado en lotes ganaderos tampoco se pastorea
+        capacidad += max(ha_gan - ha_forraje, 0) * (v.get('gan.receptividad', '', c) or 0)
         fila = {'campania': c, 'lluvioso': c in lluv, 'haAgricola': round(ha_agri, 1), 'haGanadera': round(ha_gan, 1),
                 'porCultivo': {k: round(x, 1) for k, x in sorted(por_cultivo.items())},
-                'objetivos': {k: v.get(k, '', c) for k in OBJETIVOS}, 'receptividad': v.get('gan.receptividad', '', c)}
+                'objetivos': {k: v.get(k, '', c) for k in OBJETIVOS}, 'receptividad': v.get('gan.receptividad', '', c),
+                'capacidadEv': round(capacidad, 0), 'haForraje': round(ha_forraje, 1)}
         if s:
             # Cada venta y costo en la campaña de su cultivo o parámetro (el maíz de 27/28 se cobra en 28/29); la caja va por fecha.
             lin = [l for l in s['lineas'] if l['capa'] == 'S'
@@ -940,9 +948,9 @@ def plan_campanias(id_escenario: int) -> dict:
                 'vientresCierre': round(cierre['vientres']) if cierre else None, 'cabezasCierre': round(cierre['total']) if cierre else None,
                 'evInvierno': round(ev, 1) if ev else None, 'cargaEvHa': round(ev / ha_gan, 2) if ev and ha_gan else None,
                 'valorHaciendaUsd': round(_valor_hacienda(cierre, v, c, datos['rodeo']), 0) if cierre else None})
-            if fila['cargaEvHa'] and fila['receptividad'] and fila['cargaEvHa'] > fila['receptividad']:
-                avisos.append({'campania': c, 'lote': '', 'texto': f"Carga de invierno de {fila['cargaEvHa']:.2f} EV/ha en "
-                               f"{ha_gan:.0f} ha ganaderas: pasa la receptividad de {fila['receptividad']:.2f}".replace('.', ',')})
+            if ev and capacidad and ev > capacidad:
+                avisos.append({'campania': c, 'lote': '', 'texto': f"En invierno hay {ev:.0f} EV y el campo con sus verdeos, diferidos "
+                               f"y silo sostiene {capacidad:.0f}: faltan {ev - capacidad:.0f} EV de comida".replace('.', ',')})
         resumen.append(fila)
     return {'campanias': camps, 'lotes': lotes, 'opciones': opciones, 'resumen': resumen, 'avisos': avisos,
             'simulacion': {'id': s['id'], 'ejecutada': s['ejecutada']} if s else None,
