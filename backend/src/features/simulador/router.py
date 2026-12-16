@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from collections import defaultdict
 from datetime import date
 
@@ -18,6 +19,7 @@ def _caducar(request: Request):
         corrida.caducar_escenarios()
 
 
+_log = logging.getLogger(__name__)
 router = APIRouter(prefix='/api/simulador', tags=['simulador'], dependencies=[Depends(_caducar)])
 
 
@@ -35,6 +37,11 @@ def _llamar(fn, *args, **kw):
         raise HTTPException(422, str(exc)) from exc
     except ValueError as exc:
         raise HTTPException(422, 'No se pudo calcular la simulación.') from exc
+    except HTTPException:
+        raise
+    except Exception as exc:  # lo no previsto: queda en el registro y el usuario recibe un mensaje claro
+        _log.exception('simulador')
+        raise HTTPException(500, 'No se pudo calcular la simulación. Probá Recalcular.') from exc
 
 
 @router.get('/base')

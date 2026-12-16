@@ -50,8 +50,7 @@ def simular(v, rodeo: dict, hoy: date, hasta: date) -> tuple[list[dict], list[di
         mort = g('gan.mortandad') / 100
         for i in stock:
             stock[i] *= 1 - mort / 12
-        for s_ in al_pie:
-            al_pie[s_] *= 1 - mort / 12
+        # La pérdida de terneros hasta el destete ya está en el % de destete: la mortandad no los toca.
         vientres = sum(stock[i] for i in vientres_ids)
         if m.month == int(g('gan.mes_paricion', 8)):
             vacas, vaq = sum(stock[i] for i in paren_vacas), sum(stock[i] for i in paren_vaq)
@@ -79,7 +78,8 @@ def simular(v, rodeo: dict, hoy: date, hasta: date) -> tuple[list[dict], list[di
             if TERNERAS in por_nombre:
                 meta = g('gan.meta_vientres')
                 recria = sum(stock[i] for i in recria_ids)
-                reposicion = vientres * (g('gan.refugo') / 100 + mort)
+                # Lo que se retiene entra como vientre en unos 2 años: se cubre la reposición de esos 2 años.
+                reposicion = vientres * (g('gan.refugo') / 100 + mort) * 2
                 retener = max(0.0, min(stock[por_nombre[TERNERAS]], reposicion + meta - vientres - recria))
                 sobran = stock[por_nombre[TERNERAS]] - retener
                 if sobran >= 0.5:
@@ -99,6 +99,25 @@ def simular(v, rodeo: dict, hoy: date, hasta: date) -> tuple[list[dict], list[di
                                     'kg': kv, 'usdKg': pv, 'campania': c, 'clave': 'gan.refugo',
                                     'aCompletar': (v.fila('gan.refugo', '', c) or {}).get('origen') == 'a_completar',
                                     'formula': f'{_n(cab)} {n.lower()} ({_n(refugo * 100)} % refugo) × {_n(kv)} kg × us$ {_n(pv, 2)}/kg'})
+        if m.month == int(g('gan.mes_vaca', 6)) and m >= hoy.replace(day=1) and 'Toros' in por_nombre and g('gan.toros_pct'):
+            i_t = por_nombre['Toros']
+            vientres = sum(stock[i] for i in vientres_ids)
+            meta_t = vientres * g('gan.toros_pct') / 100
+            dif = stock[i_t] - meta_t
+            if dif >= 1:
+                kg_t = float(cats[i_t].get('peso') or 650)
+                eventos.append({'fecha': m.replace(day=15), 'tipo': 'venta', 'rubro': 'Venta de refugo', 'cabezas': dif,
+                                'kg': kg_t, 'usdKg': g('gan.precio_vaca'), 'campania': c, 'clave': 'gan.toros_pct',
+                                'aCompletar': (v.fila('gan.toros_pct', '', c) or {}).get('origen') == 'a_completar',
+                                'formula': f'{_n(dif)} toros de más ({_n(stock[i_t])} para {_n(vientres)} vientres al '
+                                           f'{_n(g("gan.toros_pct"), 1)} %) × {_n(kg_t)} kg × us$ {_n(g("gan.precio_vaca"), 2)}/kg'})
+                stock[i_t] = meta_t
+            elif dif <= -1 and g('gan.precio_toro'):
+                eventos.append({'fecha': m.replace(day=15), 'tipo': 'compra', 'rubro': 'Compra de toros', 'cabezas': -dif,
+                                'usdCab': g('gan.precio_toro'), 'campania': c, 'clave': 'gan.precio_toro',
+                                'aCompletar': (v.fila('gan.precio_toro', '', c) or {}).get('origen') == 'a_completar',
+                                'formula': f'{_n(-dif)} toros que faltan para {_n(vientres)} vientres × us$ {_n(g("gan.precio_toro"))}'})
+                stock[i_t] = meta_t
         if m.month == int(g('gan.mes_cambio', 10)):
             nuevo = {i: 0.0 for i in stock}
             for i, cab in stock.items():

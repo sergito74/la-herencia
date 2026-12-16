@@ -54,3 +54,14 @@ def test_se_retienen_solo_las_terneras_que_faltan_para_la_meta():
 def test_motor_usa_el_rodeo_y_guarda_la_tabla():
     r = motor.proyectar(_v(), HOY, 0, [], {}, 2, rodeo={'stock': {11: 100}, 'categorias': CATS})
     assert r['rodeo'] and any(l['rubro'] == 'Venta de terneros' for l in r['lineas'])
+
+
+def test_toros_de_mas_se_venden_y_los_que_faltan_se_compran():
+    cats = CATS + [{'id': 14, 'nombre': 'Toros', 'sexo': 'M', 'repro': True, 'peso': 700, 'sig': None}]
+    ev, _ = simular(_v(**{'gan.toros_pct': 3.5, 'gan.precio_toro': 3000}), {'stock': {11: 100, 14: 8}, 'categorias': cats},
+                    HOY, date(2027, 7, 1))
+    venta = next(e for e in ev if e.get('clave') == 'gan.toros_pct')
+    assert round(venta['cabezas'], 1) == 4.5 and venta['fecha'] == date(2027, 6, 15)
+    ev, _ = simular(_v(**{'gan.toros_pct': 3.5, 'gan.precio_toro': 3000}), {'stock': {11: 100, 14: 1}, 'categorias': cats},
+                    HOY, date(2027, 7, 1))
+    assert round(next(e for e in ev if e['tipo'] == 'compra')['cabezas'], 1) == 2.5

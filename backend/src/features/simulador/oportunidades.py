@@ -41,20 +41,25 @@ def ventas_de(lineas: list[dict], campania: str, cultivo: str) -> list[dict]:
             and _cultivo(l['origen'].get('ambito', '')) == str(cultivo) and l['usd'] > 0]
 
 
-def silo(ventas: list[dict], nombre: str, precio_cosecha: float, meses: int, costo_t: float, precio_tarde: float,
-         posicion: str) -> list[dict]:
-    """No vender a cosecha: se resta la venta, se suma la venta tardía y se paga el silo al embolsar."""
-    if not ventas or not precio_cosecha:
+def silo(ventas: list[dict], nombre: str, precio_cosecha: float, meses: int, costo_t: float, fut_cosecha: float,
+         fut_tarde: float, posicion: str, merma_pct: float = 0) -> list[dict]:
+    """No vender a cosecha: se resta la venta, se paga el silo al embolsar y se vende más tarde lo que queda después de
+    la merma. El precio de más tarde es el del escenario × lo que el futuro paga por esperar (misma curva de futuros),
+    así la diferencia es la prima por guardar y no la diferencia entre el precio cargado y el futuro."""
+    if not ventas or not precio_cosecha or not fut_cosecha:
         return []
     t = sum(l['usd'] for l in ventas) / precio_cosecha
     f = min(l['fecha'] for l in ventas)
     tarde = _mas_meses(f, meses)
+    prima = fut_tarde / fut_cosecha
+    quedan = t * (1 - merma_pct / 100)
     return [
         _l(f, 'agricultura', f'Venta {nombre}', -t * precio_cosecha,
            f'{_n(t)} t de {nombre.lower()} que no se venden a cosecha × us$ {_n(precio_cosecha)}/t', 'silo'),
         _l(f, 'agricultura', 'Silo bolsa', -t * costo_t, f'{_n(t)} t × us$ {_n(costo_t, 1)}/t de silo bolsa', 'silo'),
-        _l(tarde, 'agricultura', f'Venta {nombre}', t * precio_tarde,
-           f'{_n(t)} t vendidas {meses} meses después × us$ {_n(precio_tarde)}/t (futuro de {posicion})', 'silo'),
+        _l(tarde, 'agricultura', f'Venta {nombre}', quedan * precio_cosecha * prima,
+           f'{_n(quedan)} t ({_n(merma_pct, 1)} % de merma) vendidas {meses} meses después × us$ {_n(precio_cosecha)}/t × '
+           f'{_n(prima, 3)} (futuro de {posicion} us$ {_n(fut_tarde)} ÷ futuro de cosecha us$ {_n(fut_cosecha)})', 'silo'),
     ]
 
 
@@ -74,7 +79,7 @@ def margenes(v, campania: str, costos: dict[str, float]) -> list[dict]:
         fila = v.fila('agri.precio', f'cultivo={cul}', campania) or {}
         nombre, precio = fila.get('ambitoTexto', cul), v.get('agri.precio', f'cultivo={cul}', campania)
         mes = v.get('agri.mes_cosecha', f'cultivo={cul}', campania)
-        if not (precio and mes) or cul not in costos or any(x in nombre.lower() for x in FINA):
+        if not (precio and mes) or cul not in costos or any(x in nombre.lower() for x in FINA + ('segunda',)):
             continue
         rinde = d['qq'] / d['ha']
         ingreso = rinde / 10 * precio
@@ -84,12 +89,12 @@ def margenes(v, campania: str, costos: dict[str, float]) -> list[dict]:
     return sorted(out, key=lambda x: -x['margenHa'])
 
 
-def mezcla(tabla: list[dict], campania: str, patron: dict[int, float], hoy: date) -> list[dict]:
-    """Las ha del cultivo de menor margen se siembran con el de mayor margen."""
+def mezcla(tabla: list[dict], campania: str, patron: dict[int, float], hoy: date, pct: float = 100) -> list[dict]:
+    """El `pct` % de las ha del cultivo de menor margen se siembra con el de mayor margen."""
     if len(tabla) < 2:
         return []
     mejor, peor = tabla[0], tabla[-1]
-    ha = peor['ha']
+    ha = peor['ha'] * pct / 100
     out = [
         _l(peor['fechaVenta'], 'agricultura', f"Venta {peor['nombre']}", -ha * peor['ingresoHa'],
            f"{_n(ha, 1)} ha que dejan de ser {peor['nombre'].lower()} × us$ {_n(peor['ingresoHa'])}/ha ({campania})", 'mezcla'),
@@ -107,8 +112,10 @@ def mezcla(tabla: list[dict], campania: str, patron: dict[int, float], hoy: date
     return out
 
 
-def recria(ventas_terneros: list[dict], meses: int, kg: float, pct_precio: float, costo_cab: float, hasta: date) -> list[dict]:
-    """Los machos se venden como novillitos `meses` después; mientras tanto cuestan lo mismo por cabeza que el rodeo."""
+def recria(ventas_terneros: list[dict], meses: int, kg_dia: float, pct_precio: float, costo_cab: float, hasta: date,
+           mortandad_pct: float = 0) -> list[dict]:
+    """Los machos se venden como novillitos `meses` después, con lo que engordan por día y descontando la mortandad;
+    mientras tanto cuestan lo mismo por cabeza que el rodeo."""
     out = []
     for e in ventas_terneros:
         venta = _mas_meses(e['fecha'], meses)
@@ -116,25 +123,31 @@ def recria(ventas_terneros: list[dict], meses: int, kg: float, pct_precio: float
             continue
         cab, kt, pt = e['cabezas'], e['kg'], e['usdKg']
         p = pt * pct_precio / 100
+        kg = kt + kg_dia * (venta - e['fecha']).days
+        vivos = cab * (1 - mortandad_pct / 100 * meses / 12)
         out.append(_l(e['fecha'], 'ganaderia', 'Venta de terneros', -cab * kt * pt,
                       f'{_n(cab)} terneros que no se venden al destete × {_n(kt)} kg × us$ {_n(pt, 2)}/kg', 'recria'))
-        out.append(_l(venta, 'ganaderia', 'Venta de novillos', cab * kg * p,
-                      f'{_n(cab)} novillitos × {_n(kg)} kg × us$ {_n(p, 2)}/kg ({_n(pct_precio)} % del ternero)', 'recria'))
+        out.append(_l(venta, 'ganaderia', 'Venta de novillos', vivos * kg * p,
+                      f'{_n(vivos)} novillitos (después de la mortandad) × {_n(kg)} kg ({_n(kt)} kg + {_n(kg_dia, 2)} kg/día) '
+                      f'× us$ {_n(p, 2)}/kg ({_n(pct_precio)} % del ternero)', 'recria'))
         for k in range(1, meses + 1):
             out.append(_l(_mas_meses(e['fecha'], k), 'ganaderia', 'Costos ganaderos', -cab * costo_cab / 12,
                           f'{_n(cab)} novillitos en recría × us$ {_n(costo_cab)}/cabeza al año ÷ 12', 'recria'))
     return out
 
 
-def pastaje(ventas_terneros: list[dict], meses: int, usd_cab_mes: float, hasta: date) -> list[dict]:
-    """Los machos se venden al destete y su pasto se alquila a terceros por los mismos meses."""
+def pastaje(ventas_terneros: list[dict], meses: int, usd_cab_mes: float, hasta: date, ev: float = 1.0) -> list[dict]:
+    """Los machos se venden al destete y su pasto se alquila a terceros por los mismos meses. `ev`: cuántas cabezas de
+    terceros entran por cada ternero (equivalente vaca del ternero ÷ el de la hacienda que se toma)."""
     out = []
     for e in ventas_terneros:
         if _mas_meses(e['fecha'], meses) > hasta:
             continue
+        cab = e['cabezas'] * ev
         for k in range(1, meses + 1):
-            out.append(_l(_mas_meses(e['fecha'], k), 'ganaderia', 'Pastaje', e['cabezas'] * usd_cab_mes,
-                          f"{_n(e['cabezas'])} cabezas de terceros × us$ {_n(usd_cab_mes, 2)} por cabeza por mes", 'pastaje'))
+            out.append(_l(_mas_meses(e['fecha'], k), 'ganaderia', 'Pastaje', cab * usd_cab_mes,
+                          f"{_n(cab)} cabezas de terceros (el pasto de {_n(e['cabezas'])} terneros) × us$ {_n(usd_cab_mes, 2)} por cabeza por mes",
+                          'pastaje'))
     return out
 
 

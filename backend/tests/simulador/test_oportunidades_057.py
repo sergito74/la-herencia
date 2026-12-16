@@ -41,15 +41,18 @@ def test_cultivo_sin_costo_no_entra_en_la_mezcla():
 
 def test_silo_resta_la_venta_suma_la_tardia_y_paga_el_silo():
     ventas = [{'fecha': date(2028, 5, 15), 'usd': 30_000}]  # 100 t a 300
-    ls = opo.silo(ventas, 'Soja', 300, 3, 6, 320, 'agosto 2028')
-    assert [round(l['importe'], 2) for l in ls] == [-30_000, -600, 32_000]
+    # el futuro paga 330 en agosto contra 300 en mayo: +10 % sobre el precio del escenario, 1 % de merma
+    ls = opo.silo(ventas, 'Soja', 300, 3, 6, 300, 330, 'agosto 2028', 1)
+    assert [round(l['importe'], 2) for l in ls] == [-30_000, -600, round(99 * 330, 2)]
     assert ls[2]['fecha'] == date(2028, 8, 15)
 
 
 def test_recria_cambia_terneros_por_novillitos_con_su_costo():
     ev = [{'fecha': date(2027, 4, 15), 'cabezas': 10, 'kg': 190, 'usdKg': 3.0}]
-    ls = opo.recria(ev, 6, 300, 90, 120, date(2031, 6, 30))
-    assert ls[0]['importe'] == -5700 and ls[1]['importe'] == 8100 and ls[1]['fecha'] == date(2027, 10, 15)
+    ls = opo.recria(ev, 6, 0.6, 90, 120, date(2031, 6, 30))  # 183 días × 0,6 kg = 109,8 kg más
+    assert ls[0]['importe'] == -5700 and ls[1]['importe'] == round(10 * 299.8 * 2.7, 2) and ls[1]['fecha'] == date(2027, 10, 15)
+    con_muertes = opo.recria(ev, 6, 0.6, 90, 120, date(2031, 6, 30), mortandad_pct=4)
+    assert con_muertes[1]['importe'] == round(10 * 0.98 * 299.8 * 2.7, 2)
     assert len(ls) == 8 and round(sum(l['importe'] for l in ls[2:]), 2) == -600  # 10 cab × 120/12 × 6 meses
 
 

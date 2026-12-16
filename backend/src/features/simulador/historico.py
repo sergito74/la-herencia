@@ -202,7 +202,7 @@ def rodeo_inicial() -> dict:
     """Stock del último recuento más los movimientos posteriores, con las categorías y su categoría siguiente; además el
     mes habitual de parición y de cambio de categoría y la mortandad anual, sacados de los movimientos desde jul/2022."""
     st = stock_hacienda()
-    cats = fetch_all('SELECT IdCategoria id, Nombre nombre, Sexo sexo, EsReproductor repro, PesoTipicoKg peso, '
+    cats = fetch_all('SELECT IdCategoria id, Nombre nombre, Sexo sexo, EsReproductor repro, PesoTipicoKg peso, CoefEV ev, '
                      'IdCategoriaSiguiente sig, Orden orden FROM dbo.GanCategoria WHERE Activo=1 ORDER BY Orden')
     stock = {c['id']: float(c['cabezas'] or 0) for c in st['categorias']}
     if st['fecha']:
@@ -230,7 +230,7 @@ def rodeo_inicial() -> dict:
     recuentos = fetch_all("SELECT r.Fecha f, SUM(d.Cabezas) cab FROM dbo.GanRecuento r JOIN dbo.GanRecuentoDetalle d "
                           "ON d.IdRecuento=r.IdRecuento WHERE r.Anulado=0 AND d.IdContactoDueno IS NULL AND r.Fecha>='2022-07-01' GROUP BY r.Fecha")
     grandes = [float(r['cab']) for r in recuentos if float(r['cab'] or 0) >= 100]  # los chicos son recuentos parciales
-    anios = max((date.today() - date(2022, 7, 1)).days / 365.25, 1)
+    anios = max((date.today() - date(2022, 7, 1)).days / 365.25, 1)  # muertes registradas hasta hoy
     mortandad = (muertes / anios) / (sum(grandes) / len(grandes)) if grandes and muertes else None
     return {'fecha': st['fecha'], 'stock': stock, 'categorias': cats, 'mesParicion': mes_mayor('Nacimiento'),
             'mesCambio': mes_mayor('CambioCategoria'), 'mortandad': mortandad, 'casosMortandad': int(muertes)}

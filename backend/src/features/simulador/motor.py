@@ -85,7 +85,7 @@ def _plan_agricultura(v: Valores, s: Sendas, camps: list[str], patron: dict[int,
             f = fecha_venta_grano(nombre, c, int(mes))
             if f < hoy:
                 continue
-            factor, textos = riesgo.factor_venta(eventos, c, amb)
+            factor, textos = riesgo.factor_venta(eventos, c, amb, any(x in nombre.lower() for x in ('trigo', 'cebada')))
             t = ha * rinde / 10 * factor
             if not t:
                 continue
@@ -109,6 +109,10 @@ def _plan_rodeo(v: Valores, s: Sendas, rodeo: dict, hoy: date, hasta: date) -> t
             continue
         if e['tipo'] == 'venta':
             out.append(_linea(f, 'ganaderia', e['rubro'], 'S', 'USD', e['cabezas'] * e['kg'] * e['usdKg'], s,
+                              {'tipo': 'parametro', 'clave': e['clave'], 'campania': c}, f"{e['formula']} ({c})",
+                              e.get('aCompletar', False)))
+        elif e['tipo'] == 'compra':
+            out.append(_linea(f, 'ganaderia', e['rubro'], 'S', 'USD', -e['cabezas'] * e['usdCab'], s,
                               {'tipo': 'parametro', 'clave': e['clave'], 'campania': c}, f"{e['formula']} ({c})",
                               e.get('aCompletar', False)))
         elif e['tipo'] == 'costo':

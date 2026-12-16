@@ -69,11 +69,12 @@ def leer(hoy: date) -> dict | None:
                 COPIA.write_text(json.dumps(v), encoding='utf-8')
             else:
                 v = None
-        except (requests.RequestException, ValueError):
+        except (requests.RequestException, ValueError, KeyError, TypeError):
             v = None
     if v is None and COPIA.exists():
         v = json.loads(COPIA.read_text(encoding='utf-8'))
-    _memo.update(t=time.time(), v=v)
+    # Si no se pudo bajar, se reintenta a los 10 minutos y no a la hora.
+    _memo.update(t=time.time() - (0 if v and COPIA.exists() and COPIA.stat().st_mtime > time.time() - UN_DIA else 3000), v=v)
     return v
 
 
@@ -91,7 +92,9 @@ def relacion_propia(datos: dict) -> dict[str, tuple[float, int]]:
         f = str(v['f'])[:10]
         previas = [k for k in disp if k <= f]
         if previas:
-            rel.setdefault(cod, []).append(float(v['p']) / float(v['tc']) / disp[max(previas)])
+            r = float(v['p']) / float(v['tc']) / disp[max(previas)]
+            if 0.6 <= r <= 1.4:  # fuera de ±40 % del disponible es precio o TC mal cargado
+                rel.setdefault(cod, []).append(r)
     return {c: (statistics.median(r), len(r)) for c, r in rel.items() if r}
 
 

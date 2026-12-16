@@ -35,10 +35,10 @@ def _del(eventos, tipo, c, lote=None):
             and (lote is None or not e['ambito'] or lote_de(e['ambito']) == lote)]
 
 
-def factor_venta(eventos: list[dict], c: str, ambito: str) -> tuple[float, list[str]]:
-    """Lo que queda de la venta del lote y el texto de cada evento que la baja."""
+def factor_venta(eventos: list[dict], c: str, ambito: str, fina: bool = False) -> tuple[float, list[str]]:
+    """Lo que queda de la venta del lote y el texto de cada evento que la baja. La sequía de verano no toca la fina."""
     lote, f, txt = lote_de(ambito), 1.0, []
-    for tipo in ('inundacion', 'granizo', 'sequia'):
+    for tipo in ('inundacion', 'granizo') + (() if fina else ('sequia',)):
         for e in _del(eventos, tipo, c, lote):
             p = min(max(e['porcentaje'] or 0, 0), 100)
             if p:

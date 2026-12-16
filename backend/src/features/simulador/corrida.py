@@ -238,14 +238,21 @@ def banda(esc: dict, datos: dict, comp: list[dict], capas: list[list[dict]], hoy
     return out
 
 
+_lock_base = threading.Lock()
+
+
 def asegurar_base() -> dict:
     hoy = date.today()
     b = repository.base(campania_de(hoy))
+    vieja = lambda u: not u or not u['fechaCorte'] or str(u['fechaCorte'])[:10] != hoy.isoformat()  # noqa: E731
     ult = repository.ultima_simulacion(b['id'])
-    # El Base se actualiza solo (FR-028): si la última simulación no es de hoy, se recalcula al abrir.
-    if not ult or (ult['fechaCorte'] and str(ult['fechaCorte'])[:10] != hoy.isoformat()):
-        recalcular(b['id'])
-        ult = repository.ultima_simulacion(b['id'])
+    # El Base se actualiza solo (FR-028): si la última simulación no es de hoy, se recalcula al abrir (una sola vez).
+    if vieja(ult):
+        with _lock_base:
+            ult = repository.ultima_simulacion(b['id'])
+            if vieja(ult):
+                recalcular(b['id'])
+                ult = repository.ultima_simulacion(b['id'])
     return {**b, 'ultima': ult}
 
 
@@ -437,12 +444,24 @@ def _palancas_sensibilidad(valores: parametros.Valores, datos: dict) -> list[tup
 def sensibilidad(id_simulacion: int, pct: float = 10) -> dict:
     """Tornado (FR-035): un parámetro a la vez, ±pct %, y cuánto mueve el saldo mínimo en us$."""
     clave = ('sens', id_simulacion, pct, date.today())
-    if clave not in _sens:
-        _sens[clave] = _sensibilidad(id_simulacion, pct)
-    return _sens[clave]
+    if clave in _sens:
+        return _sens[clave]
+    with _lock_sens:
+        _purgar(_sens, -1)
+        if clave not in _sens:
+            _sens[clave] = _sensibilidad(id_simulacion, pct)
+        return _sens[clave]
 
 
 _sens: dict = {}
+_lock_sens = threading.Lock()
+
+
+def _purgar(cache: dict, pos: int) -> None:
+    """Saca lo calculado otros días (la fecha va en la posición `pos` de la clave)."""
+    hoy = date.today()
+    for k in [k for k in list(cache) if k[pos] != hoy]:
+        cache.pop(k, None)
 
 
 def _sensibilidad(id_simulacion: int, pct: float) -> dict:
@@ -615,6 +634,7 @@ def oportunidades(id_simulacion: int) -> dict:
     if clave in _opo:
         return _opo[clave]
     with _lock_opo:  # si ya se está calculando (después de Recalcular), se espera ese cálculo
+        _purgar(_opo, -1)
         if clave not in _opo:
             _opo[clave] = _oportunidades(id_simulacion)
         return _opo[clave]
@@ -664,6 +684,7 @@ def _oportunidades(id_simulacion: int) -> dict:
     fut = futuros.leer(hoy)
     rel = futuros.relacion_propia(fut) if fut else {}
     meses, costo_t = int(v.get('opo.silo_meses', '', '', 3)), v.get('opo.silo_costo', '', '', 0)
+    merma = v.get('opo.silo_merma', '', '', 0)
     if c1 and fut:
         alts = []
         for cul in sorted({opo._cultivo(l['origen']['ambito']) for l in ventas_grano if l['origen']['campania'] == c1}):
@@ -672,58 +693,73 @@ def _oportunidades(id_simulacion: int) -> dict:
             precio = v.get('agri.precio', f'cultivo={cul}', c1)
             if not ventas or not precio:
                 continue
-            p = futuros.precio_en(fut, rel, nombre, opo._mas_meses(min(l['fecha'] for l in ventas), meses))
-            if not p or not p['exacta']:
-                continue  # sin futuro para ese mes no hay con qué comparar
+            f0 = min(l['fecha'] for l in ventas)
+            p0 = futuros.precio_en(fut, rel, nombre, f0)
+            p = futuros.precio_en(fut, rel, nombre, opo._mas_meses(f0, meses))
+            if not p or not p['exacta'] or not p0 or not p0['exacta']:
+                continue  # sin futuro para los dos meses no hay con qué comparar
             alts.append(medir(f'Guardar {nombre.lower()} {meses} meses',
-                              f"Se vende en {p['posicion']} a us$ {opo._n(p['valor'])}/t en lugar de us$ {opo._n(precio)}/t a cosecha",
-                              {'lineas': opo.silo(ventas, nombre, precio, meses, costo_t, p['valor'], p['posicion'])}))
+                              f"El futuro de {p['posicion']} paga us$ {opo._n(p['valor'] - p0['valor'])}/t más que el de {p0['posicion']}",
+                              {'lineas': opo.silo(ventas, nombre, precio, meses, costo_t, p0['valor'], p['valor'], p['posicion'], merma)}))
         if alts:
             out.append({'id': 'silo', 'titulo': 'Vender o guardar en silo', 'campania': c1,
                         'pregunta': f'¿Conviene guardar la cosecha {c1} y venderla más tarde, al precio de los futuros?',
-                        'alternativas': alts, 'supuestos': sup('opo.silo_meses', 'opo.silo_costo'),
-                        'nota': 'El precio de más adelante es el futuro de Rosario de ese mes, ajustado por lo que se cobra de verdad.'})
+                        'alternativas': alts, 'supuestos': sup('opo.silo_meses', 'opo.silo_costo', 'opo.silo_merma'),
+                        'nota': 'Lo que se gana por esperar sale de la misma curva de futuros de Rosario (mes de venta contra mes de cosecha) '
+                                'aplicado al precio del escenario. No incluye flete ni comisión extra.'})
 
     # Mezcla de cultivos (la campaña que todavía no se sembró).
     if c2:
         cultivos = {opo._cultivo(a) for a in v.ambitos('agri.rinde')}
-        tabla = opo.margenes(v, c2, _costos_por_cultivo(c1, cultivos))
-        lineas = opo.mezcla(tabla, c2, datos['u12']['patronAgri'], hoy)
+        costos = _costos_por_cultivo(c1, cultivos)
+        tabla = opo.margenes(v, c2, costos)
+        pct = v.get('opo.mezcla_pct', '', '', 25)
+        lineas = opo.mezcla(tabla, c2, datos['u12']['patronAgri'], hoy, pct)
+        sin_costo = sorted(textos.get(('agri.precio', f'cultivo={c}'), c) for c in cultivos
+                           if c not in costos and ('agri.precio', f'cultivo={c}') in textos)
         if lineas:
             mejor, peor = tabla[0], tabla[-1]
             out.append({'id': 'mezcla', 'titulo': 'Mezcla de cultivos', 'campania': c2,
                         'pregunta': f'¿Qué pasa si en {c2} se siembra más del cultivo que deja más margen por ha?',
-                        'alternativas': [medir(f"{opo._n(peor['ha'], 1)} ha de {peor['nombre'].lower()} a {mejor['nombre'].lower()}",
+                        'alternativas': [medir(f"{opo._n(peor['ha'] * pct / 100, 1)} ha de {peor['nombre'].lower()} a {mejor['nombre'].lower()}",
                                                f"Margen de {mejor['nombre'].lower()} us$ {opo._n(mejor['margenHa'])}/ha contra "
                                                f"us$ {opo._n(peor['margenHa'])}/ha de {peor['nombre'].lower()}", {'lineas': lineas})],
-                        'tabla': [{**t, 'fechaVenta': t['fechaVenta'].isoformat()} for t in tabla], 'supuestos': [],
-                        'nota': 'El costo de cada cultivo es el del estimador de costos de la campaña en curso. No mira la rotación de los lotes.'})
+                        'tabla': [{**t, 'fechaVenta': t['fechaVenta'].isoformat()} for t in tabla], 'supuestos': sup('opo.mezcla_pct'),
+                        'nota': f'El costo de cada cultivo es el del estimador de costos de {c1}. La soja de segunda y la fina no entran '
+                                '(van juntas en el mismo lote). No mira la rotación de cada lote.'
+                                + (f" Sin costo en el estimador, quedan afuera: {', '.join(sin_costo)}." if sin_costo else '')})
 
     # Recría de machos y pastaje contra recría propia.
     rod = datos.get('rodeo')
     if rod and rod.get('stock'):
         evs, _ = rodeo_mod.simular(v, rod, hoy, hasta)
         terneros = [e for e in evs if e['tipo'] == 'venta' and e.get('rubro') == 'Venta de terneros' and e['fecha'] >= hoy]
-        rm, kg, pct = int(v.get('opo.recria_meses', '', '', 7)), v.get('opo.recria_kg', '', '', 300), v.get('opo.recria_precio', '', '', 90)
+        rm, kg_dia, pct = int(v.get('opo.recria_meses', '', '', 7)), v.get('opo.recria_kg_dia', '', '', 0.65), v.get('opo.recria_precio', '', '', 90)
+        evs_cat = {c['nombre']: float(c.get('ev') or 0) for c in rod.get('categorias', [])}
+        ev = (evs_cat.get('Terneros') or 0.6) / (evs_cat.get('Vaquillonas 1-2') or 0.8)
         if terneros:
             cc = v.get('gan.costo_cab', '', terneros[0]['campania'], 0)
-            lin_r = opo.recria(terneros, rm, kg, pct, cc, hasta)
+            mort = v.get('gan.mortandad', '', terneros[0]['campania'], 0)
+            lin_r = opo.recria(terneros, rm, kg_dia, pct, cc, hasta, mort)
             if lin_r:
-                recr = medir('Recriar los machos', f'Novillitos de {opo._n(kg)} kg, {rm} meses después del destete', {'lineas': lin_r})
+                recr = medir('Recriar los machos', f'Ganando {opo._n(kg_dia, 2)} kg por día, {rm} meses después del destete', {'lineas': lin_r})
                 out.append({'id': 'recria', 'titulo': 'Recría de machos',
                             'pregunta': '¿Conviene recriar los terneros machos en lugar de venderlos al destete?',
-                            'alternativas': [recr], 'supuestos': sup('opo.recria_meses', 'opo.recria_kg', 'opo.recria_precio'),
-                            'nota': 'Los machos en recría cuestan lo mismo por cabeza que el resto del rodeo; no suma suplemento aparte.'})
+                            'alternativas': [recr], 'supuestos': sup('opo.recria_meses', 'opo.recria_kg_dia', 'opo.recria_precio'),
+                            'nota': 'Los machos en recría cuestan lo mismo por cabeza que el resto del rodeo (con sanidad y algo de suplemento) '
+                                    'y se les aplica la mortandad del rodeo. No resta comisión ni flete aparte.'})
                 usd = v.get('opo.pastaje', '', '', 0)
-                lin_p = opo.pastaje(terneros, rm, usd, hasta) if usd else []
+                lin_p = opo.pastaje(terneros, rm, usd, hasta, ev) if usd else []
                 if lin_p:
                     out.append({'id': 'pastaje', 'titulo': 'Pastaje contra recría propia',
                                 'pregunta': '¿El pasto de esos meses deja más recriando los machos propios o tomando hacienda de terceros?',
                                 'alternativas': [recr, medir('Vender al destete y tomar pastaje',
-                                                             f'Las mismas cabezas de terceros a us$ {opo._n(usd, 2)} por cabeza por mes',
+                                                             f'El mismo pasto con hacienda de terceros a us$ {opo._n(usd, 2)} por cabeza por mes',
                                                              {'lineas': lin_p})],
                                 'supuestos': sup('opo.recria_meses', 'opo.pastaje'),
-                                'nota': 'El pastaje se mide con las mismas cabezas y meses que la recría.'})
+                                'nota': f'El pastaje se mide con el mismo pasto y los mismos meses que la recría: cada ternero deja lugar para '
+                                        f'{opo._n(ev, 2)} cabezas de terceros (por equivalente vaca). La hacienda de terceros no suma costos '
+                                        'propios; el personal y la estructura del campo siguen igual en los dos casos.'})
 
     # Suma asegurada (seguro de granizo por cultivo).
     if c1:

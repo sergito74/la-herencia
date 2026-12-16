@@ -5,6 +5,8 @@ Herencia: valor del escenario para la campaña → del escenario para todas → 
 
 from __future__ import annotations
 
+from collections import defaultdict
+
 from datetime import date
 
 from . import futuros, historico, rem
@@ -30,6 +32,8 @@ CATALOGO = {
     'gan.prenez_vaquillona': ('hacienda', 'Preñez de vaquillonas', '%', True),
     'gan.destete': ('hacienda', 'Destete (sobre preñadas)', '%', True),
     'gan.mortandad': ('hacienda', 'Mortandad de adultos y recría', '%', True),
+    'gan.toros_pct': ('hacienda', 'Toros cada 100 vientres', '%', True),
+    'gan.precio_toro': ('hacienda', 'Precio de compra de un toro', 'US$/cab', True),
     'gan.refugo': ('hacienda', 'Refugo de vientres', '%', True),
     'gan.precio_ternero': ('hacienda', 'Precio de terneros', 'US$/kg', True),
     'gan.peso_ternero': ('hacienda', 'Peso de venta de terneros', 'kg', True),
@@ -59,9 +63,11 @@ CATALOGO = {
     'imp.resultado_acumulado': ('impuestos', 'Resultado de la campaña en curso hasta hoy', 'US$', False),
     'imp.ganancias_ultimo': ('impuestos', 'Último impuesto de Ganancias determinado', '$', False),
     'opo.silo_meses': ('oportunidades', 'Meses de guardado en silo bolsa', 'meses', False),
+    'opo.silo_merma': ('oportunidades', 'Merma del silo bolsa', '%', False),
+    'opo.mezcla_pct': ('oportunidades', 'Parte de las ha que se cambian de cultivo', '%', False),
     'opo.silo_costo': ('oportunidades', 'Costo del silo bolsa (embolsado, bolsa y extracción)', 'US$/t', False),
     'opo.recria_meses': ('oportunidades', 'Meses de recría de los machos', 'meses', False),
-    'opo.recria_kg': ('oportunidades', 'Peso de venta del novillito', 'kg', False),
+    'opo.recria_kg_dia': ('oportunidades', 'Engorde de la recría', 'kg/día', False),
     'opo.recria_precio': ('oportunidades', 'Precio del novillito contra el del ternero', '%', False),
     'opo.pastaje': ('oportunidades', 'Pastaje cobrado por cabeza por mes', 'US$/cab', False),
     'opo.seguro_tasa': ('oportunidades', 'Tasa del seguro de granizo', '%', False),
@@ -165,15 +171,20 @@ def precarga(hoy: date, con_mercado: bool = True, real: dict | None = None) -> l
                 filas.append(_fila(k, amb, c, valor, txt))
     # Hacienda desde el último recuento y las ventas.
     st = historico.stock_hacienda()
-    cats = {x['nombre']: float(x['cabezas'] or 0) for x in st['categorias']}
+    hv = historico.hacienda_ventas(hoy)
+    rod = historico.rodeo_inicial()  # el recuento propio más lo que se movió después (ventas, muertes, nacimientos)
+    cat_rod = {c['id']: c for c in rod['categorias']}
+    cats = defaultdict(float)
+    for i, cab in rod['stock'].items():
+        if i in cat_rod:
+            cats[cat_rod[i]['nombre']] += cab
     vientres = sum(v for k, v in cats.items() if k in ('Vacas', 'Vacas preñadas', 'Vacas 2º servicio', 'Vaquillonas preñadas', 'Vaquillonas 2 dientes'))
     cabezas = sum(cats.values())
-    hv = historico.hacienda_ventas(hoy)
-    rod = historico.rodeo_inicial()
-    recria = sum(float(x['cabezas'] or 0) for x in st['categorias'] if not x['repro'] and x['sexo'] == 'H' and x['nombre'] != 'Terneras')
+    recria = sum(cab for i, cab in rod['stock'].items() if i in cat_rod and not cat_rod[i]['repro'] and cat_rod[i]['sexo'] == 'H'
+                 and cat_rod[i]['nombre'] != 'Terneras')
     mort = rod.get('mortandad')
     costo_cab = u12['centrosUsd'].get('Ganaderia', 0) / cabezas if cabezas else None
-    nota_rec = f"Recuento del {date.fromisoformat(str(st['fecha'])[:10]):%d/%m/%Y}" if st['fecha'] else None
+    nota_rec = f"Recuento del {date.fromisoformat(str(st['fecha'])[:10]):%d/%m/%Y} con los movimientos posteriores" if st['fecha'] else None
     for c in camps:
         filas += [
             _fila('gan.meta_vientres', '', c, {'valor': vientres + recria, 'origen': 'historico' if vientres else 'a_completar', 'casos': 1,
@@ -190,6 +201,9 @@ def precarga(hoy: date, con_mercado: bool = True, real: dict | None = None) -> l
                                            'casos': rod.get('casosMortandad'),
                                            'nota': (f"{rod.get('casosMortandad')} muertes registradas desde jul/2022 sobre el rodeo promedio de los recuentos"
                                                     if mort else 'Estimado: no hay muertes registradas')}),
+            _fila('gan.toros_pct', '', c, {'valor': 3.5, 'origen': 'a_completar',
+                                           'nota': 'Estimado: toros cada 100 vientres; los que sobran se venden con el refugo y los que faltan se compran'}),
+            _fila('gan.precio_toro', '', c, {'valor': 3000, 'origen': 'a_completar', 'nota': 'Estimado: completar con lo que cuesta un toro'}),
             _fila('gan.refugo', '', c, {'valor': 15, 'origen': 'a_completar', 'nota': 'Estimado: completar con el último tacto'}),
             _fila('gan.costo_cab', '', c, {'valor': round(costo_cab, 2) if costo_cab else None, 'origen': 'historico' if costo_cab else 'a_completar',
                                            'casos': 12, 'nota': f'Egresos de Ganadería de los últimos 12 meses ÷ {cabezas:.0f} cabezas'}),
@@ -243,10 +257,14 @@ def _oportunidades(pastaje: dict | None, tc: float | None) -> list[dict]:
     usd = pastaje['arsCabMes'] / tc if pastaje and tc else None
     return [
         _fila('opo.silo_meses', '', '', {'valor': 3, 'origen': 'a_completar', 'nota': 'Estimado: cuánto se guarda antes de vender'}),
-        _fila('opo.silo_costo', '', '', {'valor': 6, 'origen': 'a_completar',
-                                         'nota': 'Estimado: completar con lo que cobran el embolsado, la bolsa y la extracción'}),
+        _fila('opo.silo_costo', '', '', {'valor': 9, 'origen': 'a_completar',
+                                         'nota': 'Estimado (us$ 8 a 10/t en la zona): completar con lo que cobran el embolsado, la bolsa y la extracción'}),
+        _fila('opo.silo_merma', '', '', {'valor': 1, 'origen': 'a_completar', 'nota': 'Estimado: grano que se pierde en la bolsa'}),
+        _fila('opo.mezcla_pct', '', '', {'valor': 25, 'origen': 'usuario',
+                                         'nota': 'Parte de las ha del cultivo de menor margen que se pasa al de mayor margen'}),
         _fila('opo.recria_meses', '', '', {'valor': 7, 'origen': 'a_completar', 'nota': 'Estimado: del destete a la venta como novillito'}),
-        _fila('opo.recria_kg', '', '', {'valor': 300, 'origen': 'a_completar', 'nota': 'Estimado: peso de venta del novillito'}),
+        _fila('opo.recria_kg_dia', '', '', {'valor': 0.65, 'origen': 'a_completar',
+                                            'nota': 'Estimado: engorde a pasto con algo de suplemento (de 162 a 300 kg en 7 meses)'}),
         _fila('opo.recria_precio', '', '', {'valor': 90, 'origen': 'a_completar',
                                             'nota': 'Estimado: el kilo de novillito vale menos que el de ternero'}),
         _fila('opo.pastaje', '', '', {'valor': round(usd, 2) if usd else None, 'origen': 'historico' if usd else 'a_completar',
