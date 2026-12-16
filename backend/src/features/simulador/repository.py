@@ -68,23 +68,25 @@ def _json(o):
     raise TypeError(type(o))
 
 
-def guardar_simulacion(id_escenario: int, hoy: date, r: dict, parametros: list[dict], saldo: dict, resumen: list[dict]) -> int:
+def guardar_simulacion(id_escenario: int, hoy: date, r: dict, parametros: list[dict], saldo: dict, resumen: list[dict],
+                       backtest: dict | None = None) -> int:
     detalle = gzip.compress(json.dumps({'lineas': r['lineas'], 'periodos': r['periodos'], 'real': r.get('real', []),
-                                        'rodeo': r.get('rodeo', []), 'banda': r.get('banda')},
+                                        'rodeo': r.get('rodeo', []), 'banda': r.get('banda'), 'backtest': backtest},
                                        default=_json).encode())
     q, m = r['quiebre'], r['minimo']
     with _cn() as cn:
         cur = cn.execute(
             'INSERT INTO dbo.SimCorrida (IdEscenario, FechaCorte, ParametrosJSON, FechaSaldoInicial, SaldoInicialARS, SaldoInicialUSD, '
-            'SaldoMinimoUSD, SaldoMinimoARS, ColchonUSD, FechaPrimerQuiebre, FaltanteQuiebreUSD, FaltanteQuiebreARS, DetalleGz) '
-            'OUTPUT INSERTED.IdCorrida VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)',
+            'SaldoMinimoUSD, SaldoMinimoARS, ColchonUSD, FechaPrimerQuiebre, FaltanteQuiebreUSD, FaltanteQuiebreARS, DetalleGz, EsBacktest) '
+            'OUTPUT INSERTED.IdCorrida VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
             (id_escenario, hoy.isoformat(), json.dumps(parametros, default=_json), str(saldo['fechaExtracto'] or hoy)[:10],
              saldo['total'], r['saldoInicialUsd'], m['saldoUsd'], m['saldoArs'], r['colchonUsd'],
              str(q['hasta'])[:10] if q else None, q['faltanteUsd'] if q else None, q['faltanteArs'] if q else None,
-             pyodbc.Binary(detalle)))
+             pyodbc.Binary(detalle), 1 if backtest else 0))
         id_ = cur.fetchone()[0]
         cur.fast_executemany = True
-        cur.executemany('INSERT INTO dbo.SimCorridaResumen (IdCorrida, Periodo, Actividad, Rubro, Capa, IngresoUSD, EgresoUSD, SaldoUSD) '
+        if resumen:
+            cur.executemany('INSERT INTO dbo.SimCorridaResumen (IdCorrida, Periodo, Actividad, Rubro, Capa, IngresoUSD, EgresoUSD, SaldoUSD) '
                         'VALUES (?,?,?,?,?,?,?,?)',
                         [(id_, x['periodo'], x['actividad'], x['rubro'][:80], x['capa'], x['ingreso'], x['egreso'], x.get('saldo'))
                          for x in resumen])
@@ -338,3 +340,8 @@ def quitar_poliza(id_escenario: int, id_poliza: int) -> None:
 def simulaciones(id_escenario: int) -> list[dict]:
     return fetch_all('SELECT IdCorrida id, Ejecutada ejecutada, FechaCorte fechaCorte, CAST(SaldoMinimoUSD AS float) saldoMinimoUsd '
                      'FROM dbo.SimCorrida WHERE IdEscenario=? AND EsBacktest=0 ORDER BY Ejecutada DESC, IdCorrida DESC', (id_escenario,))
+
+
+def ultimo_backtest() -> dict | None:
+    f = fetch_one('SELECT TOP 1 IdCorrida id FROM dbo.SimCorrida WHERE EsBacktest=1 ORDER BY Ejecutada DESC, IdCorrida DESC')
+    return simulacion(f['id']) if f else None

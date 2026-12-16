@@ -5,7 +5,7 @@ import { Fragment, useState } from "react";
 
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/States";
 import { formatFecha, formatFechaHora, formatMoneda } from "@/lib/format";
-import { planVsReal, simulacionesEscenario } from "@/services/simuladorApi";
+import { planVsReal, simulacionesEscenario, type PlanVsReal } from "@/services/simuladorApi";
 
 import { tituloCorto } from "./datos";
 
@@ -25,7 +25,6 @@ export function PlanReal({ idEsc }: { idEsc: number }) {
   })();
   const idSim = elegida ?? porDefecto;
   const q = useQuery({ queryKey: ["simulador-plan-real", idSim], queryFn: () => planVsReal(idSim!), enabled: idSim !== null });
-  const [abierta, setAbierta] = useState<string | null>(null);
 
   if (sims.isLoading) return <LoadingState rows={4} />;
   if (sims.isError) return <ErrorState message="No se pudieron cargar las simulaciones." onRetry={() => sims.refetch()} />;
@@ -50,7 +49,20 @@ export function PlanReal({ idEsc }: { idEsc: number }) {
             En pesos. Lo real sale de los extractos cargados{q.data.realHasta ? ` (hasta el ${formatFecha(q.data.realHasta)})` : ""}; en el mes de la simulación cuenta solo lo posterior a ella.
             {" "}Una diferencia positiva es más caja que la proyectada. Las simulaciones nuevas ya usan lo real en los meses cargados.
           </p>
-          {q.data.meses.map((m) => (
+          <MesesPlanReal meses={q.data.meses} />
+        </>
+      )}
+    </div>
+  );
+}
+
+
+/** Un cuadro por mes: proyectado, real y diferencia por bloque, con los rubros de cada lado al abrirlo. */
+export function MesesPlanReal({ meses }: { meses: PlanVsReal["meses"] }) {
+  const [abierta, setAbierta] = useState<string | null>(null);
+  return (
+    <>
+          {meses.map((m) => (
             <section key={m.mes}>
               <h2 className="mb-2 text-sm font-semibold">{tituloCorto(`${m.mes}-01`)}{m.parcial && <span className="ml-2 font-normal text-ink-secondary">(mes en curso: lo real todavía está incompleto)</span>}</h2>
               <div className="overflow-auto rounded border border-border">
@@ -100,8 +112,6 @@ export function PlanReal({ idEsc }: { idEsc: number }) {
               </div>
             </section>
           ))}
-        </>
-      )}
-    </div>
+    </>
   );
 }

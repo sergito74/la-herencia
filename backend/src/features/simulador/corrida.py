@@ -447,6 +447,53 @@ def plan_vs_real(id_simulacion: int) -> dict:
             'realHasta': actual.get('fechaSaldoInicial')}
 
 
+DESDE_BACKTEST = date(2025, 7, 1)
+
+
+def backtest(desde: date = DESDE_BACKTEST) -> dict:
+    """T037: el simulador corrido como si fuera el {desde}, contra lo que pasó de verdad, mes a mes y rubro por rubro.
+    Parte del saldo real de ese día y de los parámetros que salen de la historia anterior; el dólar es el que hubo.
+    El rodeo es el de hoy deshaciendo los movimientos posteriores. Sin los compromisos de ese momento (no se pueden reconstruir)."""
+    from src.features.flujo_caja import cotizacion, repository as flujo
+    hoy = date.today()
+    hasta = date(hoy.year, hoy.month, 1) - timedelta(days=1)  # último mes cerrado
+    esc = repository.escenario(repository.base(campania_de(hoy))['id'])
+    pre = parametros.precarga(desde, con_mercado=False)
+    serie = cotizacion.cargar_serie(desde - timedelta(days=10), hasta)
+    tc_mes = {}
+    for d, v in sorted(serie.items()):
+        tc_mes[(d.year, d.month)] = v
+    camp_dev = defaultdict(list)
+    meses = sorted(tc_mes)
+    for a, b in zip(meses, meses[1:]):
+        camp_dev[campania_de(date(b[0], b[1], 1))].append(tc_mes[b] / tc_mes[a] - 1)
+    real_dev = [{'clave': 'tc.devaluacion', 'ambito': '', 'campania': c, 'valor': round(sum(x) / len(x) * 100, 3), 'origen': 'historico',
+                 'escenario': -1} for c, x in camp_dev.items() if x]
+    valores = parametros.Valores([real_dev, pre])
+    saldo = fuentes.saldo_inicial(desde)
+    r = motor.proyectar(valores, desde, saldo['total'], [], historico.ultimos_12_meses(desde)['patronAgri'], 5,
+                        rodeo=historico.rodeo_al(desde))
+    real = flujo.flujo_por_rubro(desde, hasta, 'mes', 'ARS')
+    lineas_reales, saldos_reales = _real(real, hasta)
+    comp = plan_real.comparar({'fechaCorte': desde.isoformat(), 'lineas': r['lineas']}, lineas_reales, hoy)
+    proy = defaultdict(float)
+    for p in r['periodos']:
+        proy[str(p['hasta'])[:7]] = p['saldoArs']
+    comp['saldos'] = [{'mes': s['periodo'], 'real': s['saldoArs'], 'proyectado': round(proy.get(s['periodo'], 0), 2)}
+                      for s in sorted(saldos_reales, key=lambda x: x['periodo']) if s['periodo'] in proy]
+    comp['desdeFecha'] = desde
+    comp['hasta'] = hasta
+    for l in r['lineas']:
+        l['origen']['href'] = _href(l['origen'])
+    id_ = repository.guardar_simulacion(esc['id'], desde, r, pre, {**saldo, 'fechaExtracto': desde}, [], backtest=comp)
+    return {'idSimulacion': id_, **comp}
+
+
+def ultimo_backtest() -> dict | None:
+    s = repository.ultimo_backtest()
+    return {'idSimulacion': s['id'], 'ejecutada': s['ejecutada'], **s['backtest']} if s and s.get('backtest') else None
+
+
 def caducar_cache() -> None:
     _sens.clear()
     _cache.clear()

@@ -10,6 +10,7 @@ import { Riesgo } from "@/components/simulador/Riesgo";
 import { Sensibilidad } from "@/components/simulador/Sensibilidad";
 import { Inversiones } from "@/components/simulador/Inversiones";
 import { PlanReal } from "@/components/simulador/PlanReal";
+import { Backtest } from "@/components/simulador/Backtest";
 import { Escenarios } from "@/components/simulador/Escenarios";
 import { DetalleCelda } from "@/components/simulador/DetalleCelda";
 import { GraficoSaldo } from "@/components/simulador/GraficoSaldo";
@@ -34,7 +35,7 @@ import {
   type CambioParametro, type Simulacion,
 } from "@/services/simuladorApi";
 
-type Pestana = "resumen" | "parametros" | "produccion" | "ingresos" | "supuestos" | "escenarios" | "financiamiento" | "riesgo" | "inversiones" | "sensibilidad" | "planreal";
+type Pestana = "resumen" | "parametros" | "produccion" | "ingresos" | "supuestos" | "escenarios" | "financiamiento" | "riesgo" | "inversiones" | "sensibilidad" | "planreal" | "pasado";
 type Tema = "agricultura" | "hacienda" | "precios" | "gastos" | "impuestos" | "extremos";
 const TEMAS: { id: Tema; label: string }[] = [
   { id: "agricultura", label: "Agricultura" }, { id: "hacienda", label: "Hacienda" },
@@ -191,7 +192,7 @@ function Simulador() {
             <Tabs idBase="simulador" activa={pestana} onChange={(t) => setParam({ tab: t })} tabs={[
               { id: "resumen", label: "Resumen" }, { id: "parametros", label: "Parámetros" },
               { id: "produccion", label: "Producción" }, { id: "ingresos", label: "Ingresos y egresos" }, { id: "supuestos", label: "Supuestos a completar", aviso: cantSupuestos || undefined },
-              { id: "financiamiento", label: "Financiamiento" }, { id: "riesgo", label: "Riesgo" }, { id: "inversiones", label: "Inversiones" }, { id: "sensibilidad", label: "Sensibilidad" }, { id: "planreal", label: "Plan vs. real" }, { id: "escenarios", label: "Escenarios" },
+              { id: "financiamiento", label: "Financiamiento" }, { id: "riesgo", label: "Riesgo" }, { id: "inversiones", label: "Inversiones" }, { id: "sensibilidad", label: "Sensibilidad" }, { id: "planreal", label: "Plan vs. real" }, { id: "pasado", label: "Prueba contra el pasado" }, { id: "escenarios", label: "Escenarios" },
             ]}>
               {pestana === "resumen" && (
                 <div className="space-y-4 pt-3">
@@ -264,6 +265,8 @@ function Simulador() {
                   <Inversiones idEsc={idEsc} esBase={esBase} puedeEditar={puedeEditar} onCambio={() => marcarPendientes(pendientes + 1)} />
                 </div>
               )}
+
+              {pestana === "pasado" && <div className="pt-3"><Backtest puedeEditar={puedeEditar} /></div>}
 
               {pestana === "planreal" && idEsc && <div className="pt-3"><PlanReal idEsc={idEsc} /></div>}
 

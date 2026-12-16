@@ -84,3 +84,7 @@ export interface FilaPlanReal { bloque: string; titulo: string; plan: number; re
 export interface PlanVsReal { desde: string; realHasta: string | null; simulacion: { id: number; ejecutada: string }; meses: { mes: string; parcial: boolean; filas: FilaPlanReal[]; neto: { plan: number; real: number; diferencia: number } }[] }
 export const simulacionesEscenario = (idEsc: number) => apiGet<SimulacionLista[]>(`${base}/escenarios/${idEsc}/simulaciones`);
 export const planVsReal = (idSim: number) => apiGet<PlanVsReal>(`${base}/simulaciones/${idSim}/plan-vs-real`);
+
+export interface Backtest { idSimulacion: number; ejecutada?: string; desde: string; desdeFecha: string; hasta: string; meses: PlanVsReal["meses"]; saldos: { mes: string; real: number; proyectado: number }[] }
+export const ultimoBacktest = () => apiGet<Backtest | null>(`${base}/backtest`);
+export const correrBacktest = () => apiPost<Backtest>(`${base}/backtest`, {});

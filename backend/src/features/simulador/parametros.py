@@ -69,7 +69,7 @@ def _fila(clave, ambito, campania, p, etiqueta_ambito=None):
             'casos': p.get('casos'), 'nota': p.get('nota'), 'tema': tema, 'etiqueta': etiqueta}
 
 
-def precarga(hoy: date) -> list[dict]:
+def precarga(hoy: date, con_mercado: bool = True) -> list[dict]:
     """Valores de partida del Base. Lo que no tiene fuente va 'a_completar' con su estimación rotulada."""
     camps = campanias(hoy)
     filas = []
@@ -99,7 +99,7 @@ def precarga(hoy: date) -> list[dict]:
                                                       'nota': 'No se pudo leer la expectativa del BCRA: se usa la suba del dólar'}))
     # Agricultura por lote del plan (rinde de cada lote = mediana de su cultivo); años 2 a 5 copian la primera campaña.
     agri = historico.agricultura()
-    fut = futuros.leer(hoy)
+    fut = futuros.leer(hoy) if con_mercado else None
     rel_fut = futuros.relacion_propia(fut) if fut else {}
     plan = sorted(historico.plan_agricola(camps[0]), key=lambda l: (_orden_lote(l['numero']), l['cultivo']))
     u12 = historico.ultimos_12_meses(hoy)

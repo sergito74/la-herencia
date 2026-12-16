@@ -339,3 +339,16 @@ def simulaciones(id_: int):
 @router.get('/simulaciones/{id_}/plan-vs-real')
 def plan_vs_real(id_: int):
     return _llamar(corrida.plan_vs_real, id_)
+
+
+# ---- Prueba contra el pasado (T037) ----
+
+@router.post('/backtest', dependencies=[Depends(exigir_admin)])
+def correr_backtest():
+    """Corre el simulador como si fuera el 01/07/2025 y lo compara con lo real."""
+    return _llamar(corrida.backtest)
+
+
+@router.get('/backtest')
+def ver_backtest():
+    return _llamar(corrida.ultimo_backtest)

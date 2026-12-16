@@ -287,3 +287,21 @@ def extremos() -> dict:
         if tc and campania_de(d) in CAMPANIAS_BASE:
             por_camp[campania_de(d)].append(float(f['p']) / tc)
     return {'cultivos': cult, 'hacienda': _rango([statistics.median(v) for v in por_camp.values()])}
+
+
+def rodeo_al(fecha: date) -> dict:
+    """El rodeo como estaba en esa fecha: el de hoy deshaciendo los movimientos posteriores (prueba contra el pasado)."""
+    r = rodeo_inicial()
+    stock = dict(r['stock'])
+    for m in fetch_all("SELECT Tipo tipo, IdCategoria cat, IdCategoriaDestino dest, Cabezas cab FROM dbo.GanMovimiento "
+                       "WHERE Anulado=0 AND Fecha>? AND Tipo IN ('Venta','Muerte','Nacimiento','Compra','CambioCategoria')",
+                       (fecha.isoformat(),)):
+        n = float(m['cab'] or 0)
+        if m['tipo'] in ('Venta', 'Muerte'):
+            stock[m['cat']] = stock.get(m['cat'], 0) + n
+        elif m['tipo'] in ('Nacimiento', 'Compra'):
+            stock[m['cat']] = max(stock.get(m['cat'], 0) - n, 0)
+        elif m['dest']:
+            stock[m['dest']] = max(stock.get(m['dest'], 0) - n, 0)
+            stock[m['cat']] = stock.get(m['cat'], 0) + n
+    return {**r, 'fecha': fecha, 'stock': stock}
