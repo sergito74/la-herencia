@@ -20,7 +20,7 @@ import { IngresosEgresos } from "@/components/simulador/IngresosEgresos";
 import { Produccion } from "@/components/simulador/Produccion";
 import { Supuestos } from "@/components/simulador/Supuestos";
 import { celdas, columnas, tituloPeriodo, type Moneda, type VerPor } from "@/components/simulador/datos";
-import { Button } from "@/components/ui/Button";
+import { Button, buttonClass } from "@/components/ui/Button";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Segmentos } from "@/components/ui/Segmentos";
 import { SideDrawer } from "@/components/ui/SideDrawer";
@@ -28,7 +28,7 @@ import { EmptyState, ErrorState, LoadingState } from "@/components/ui/States";
 import { Tabs } from "@/components/ui/Tabs";
 import { TiraIndicadores } from "@/components/ui/TiraIndicadores";
 import { formatFecha, formatFechaHora, formatMoneda, type MonedaFormato } from "@/lib/format";
-import { ApiError } from "@/services/apiClient";
+import { API_BASE_URL, ApiError } from "@/services/apiClient";
 import {
   bajaEscenario, crearEscenario, escenarioBase, guardarParametros, listarEscenarios, modificarEscenario, obtenerSimulacion,
   parametrosEscenario, recalcular, supuestosSimulacion,
@@ -158,6 +158,7 @@ function Simulador() {
         {s && <span className="text-sm text-ink-secondary">Simulación del {formatFechaHora(s.ejecutada)}</span>}
         <div className="ml-auto flex items-center gap-3">
           {pendientes > 0 && <span className="text-sm font-medium text-status-warning">Hay cambios sin recalcular</span>}
+          {s && <a className={buttonClass("secondary")} href={new URL(`/api/simulador/simulaciones/${s.id}/excel`, API_BASE_URL).toString()}>Descargar Excel</a>}
           {puedeEditar && (
             <Button variant={pendientes > 0 ? "primary" : "secondary"} disabled={!idEsc || recalc.isPending} onClick={() => recalc.mutate()}>
               {recalc.isPending ? "Recalculando…" : "Recalcular"}

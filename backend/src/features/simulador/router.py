@@ -352,3 +352,17 @@ def correr_backtest():
 @router.get('/backtest')
 def ver_backtest():
     return _llamar(corrida.ultimo_backtest)
+
+
+# ---- Exportación (T038) ----
+
+@router.get('/simulaciones/{id_}/excel')
+def excel(id_: int):
+    from fastapi.responses import Response
+    from . import exportacion
+    s = _llamar(repository.simulacion, id_)
+    esc = repository.escenario(s['idEscenario'])
+    contenido = exportacion.simulacion_xlsx(s, esc['nombre'])
+    nombre = f"simulacion-{esc['nombre'].lower().replace(' ', '-')}-{str(s['ejecutada'])[:10]}.xlsx"
+    return Response(content=contenido, media_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                    headers={'Content-Disposition': f'attachment; filename="{nombre}"'})
