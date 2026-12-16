@@ -134,8 +134,8 @@ export function Escenarios({ escenarios, actual, onElegir }: { escenarios: Escen
                         {d.heredado && <span className="ml-2 text-xs text-ink-secondary">(viene del escenario del que sale)</span>}
                       </th>
                       <td className="px-3 py-1 text-ink-secondary">{d.campania || "Todas"}</td>
-                      <td className={td}>{textoValor({ valor: d.valorBase, unidad: d.unidad })} {d.unidad.replace("US$", "us$")}</td>
-                      <td className={td}>{textoValor({ valor: d.valor, unidad: d.unidad })} {d.unidad.replace("US$", "us$")}</td>
+                      <td className={td}>{d.valorBaseTexto ?? <>{textoValor({ valor: d.valorBase, unidad: d.unidad })} {d.unidad.replace("US$", "us$")}</>}</td>
+                      <td className={td}>{d.valorTexto ?? <>{textoValor({ valor: d.valor, unidad: d.unidad })} {d.unidad.replace("US$", "us$")}</>}</td>
                       <td className={`${td} font-medium`}>{d.efectoUsd >= 0 ? "+ " : "- "}{formatMoneda(Math.abs(d.efectoUsd), "Dolares")}</td>
                     </tr>
                   ))}

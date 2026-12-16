@@ -30,7 +30,7 @@ export const guardarParametros = (idEscenario: number, cambios: CambioParametro[
 export const supuestosSimulacion = (id: number) => apiGet<Supuesto[]>(`${base}/simulaciones/${id}/supuestos`);
 
 export interface EscenarioLista { id: number; nombre: string; descripcion: string | null; esBase: boolean; padre: number | null; nombrePadre: string | null; idSimulacion: number | null; ejecutada: string | null; saldoMinimoUsd: number | null; saldoMinimoArs: number | null; fechaPrimerQuiebre: string | null; faltanteArs: number | null; cambios: number }
-export interface Diferencia { clave: string; ambito: string; campania: string; etiqueta: string; ambitoTexto: string; unidad: string; valor: number | null; valorBase: number | null; heredado: boolean; efectoUsd: number }
+export interface Diferencia { clave: string; ambito: string; campania: string; etiqueta: string; ambitoTexto: string; unidad: string; valor: number | null; valorBase: number | null; heredado: boolean; efectoUsd: number; valorTexto?: string | null; valorBaseTexto?: string | null }
 export interface Comparacion { idSimulacion: number; idEscenario: number; escenario: string; esBase: boolean; ejecutada: string; saldoMinimoUsd: number; saldoMinimoArs: number; fechaPrimerQuiebre: string | null; faltanteArs: number | null; resultadoPorCampania: Record<string, number> }
 export const listarEscenarios = () => apiGet<EscenarioLista[]>(`${base}/escenarios`);
 export const crearEscenario = (body: { nombre: string; idPadre: number; descripcion?: string | null }) => apiPost<{ id: number }>(`${base}/escenarios`, body);
@@ -96,3 +96,26 @@ export const planVsReal = (idSim: number) => apiGet<PlanVsReal>(`${base}/simulac
 export interface Backtest { idSimulacion: number; ejecutada?: string; desde: string; desdeFecha: string; hasta: string; meses: PlanVsReal["meses"]; saldos: { mes: string; real: number; proyectado: number }[] }
 export const ultimoBacktest = () => apiGet<Backtest | null>(`${base}/backtest`);
 export const correrBacktest = () => apiPost<Backtest>(`${base}/backtest`, {});
+
+export interface CeldaPlan { cultivos: { id: number; nombre: string }[]; origen: "plan" | "rotacion" | "usuario"; uso: "agricola" | "ganadero" | "sin uso" }
+export interface ResumenCampania {
+  campania: string; haAgricola: number; haGanadera: number; porCultivo: Record<string, number>;
+  objetivos: Record<string, number | null>; receptividad: number | null;
+  margenAgricolaUsd?: number; margenAgricolaHa?: number | null; margenGanaderoUsd?: number; margenGanaderoHa?: number | null;
+  resultadoUsd?: number; inversionVientresUsd?: number; saldoMinimoUsd?: number | null; fechaSaldoMinimo?: string | null;
+  vientresCierre?: number | null; cabezasCierre?: number | null; evInvierno?: number | null; cargaEvHa?: number | null; valorHaciendaUsd?: number | null;
+}
+export interface PlanCampanias {
+  campanias: string[];
+  lotes: { lote: number; numero: string; ha: number; anegable: boolean; celdas: Record<string, CeldaPlan> }[];
+  opciones: { id: number; nombre: string; forraje: boolean }[];
+  resumen: ResumenCampania[];
+  avisos: { campania: string; lote: string; texto: string }[];
+  simulacion: { id: number; ejecutada: string } | null;
+  esBase: boolean;
+}
+export const planCampanias = (idEsc: number) => apiGet<PlanCampanias>(`${base}/escenarios/${idEsc}/plan`);
+export const cambiarLotePlan = (idEsc: number, lote: number, campania: string, cultivos: number[] | null) =>
+  apiPut<{ ok: boolean }>(`${base}/escenarios/${idEsc}/plan/lotes`, { lote, campania, cultivos });
+export const marcarAnegable = (idEsc: number, lote: number, anegable: boolean) =>
+  apiPut<{ ok: boolean }>(`${base}/escenarios/${idEsc}/plan/anegables`, { lote, anegable });

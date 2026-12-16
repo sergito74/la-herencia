@@ -344,7 +344,7 @@ def diferencias(id_escenario: int) -> list[dict]:
                         'etiqueta': (h or {}).get('etiqueta', c['clave']), 'ambitoTexto': c.get('ambitoTexto') or '',
                         'unidad': (h or {}).get('unidad', ''), 'valor': c['valor'], 'valorBase': (h or {}).get('valor'),
                         'heredado': c['escenario'] != id_escenario, 'efectoUsd': round(minimo - otro, 2),
-                        'valorTexto': (h or {}).get('valorTexto')})
+                        'valorTexto': (h or {}).get('valorTexto'), 'valorBaseTexto': (h or {}).get('valorBaseTexto')})
     return sorted(out, key=lambda d: -abs(d['efectoUsd']))
 
 
@@ -356,9 +356,9 @@ def _etiqueta_plan(c: dict, datos: dict) -> dict:
     lote = int(c['ambito'].split('=')[1])
     numero = next((l['numero'] for l in plan['lotes'] if l['lote'] == lote), lote)
     if c['clave'] == 'plan.anegable':
-        return {'etiqueta': f'Lote {numero} anegable', 'unidad': '', 'valorTexto': 'Sí' if c['valor'] else 'No'}
+        return {'etiqueta': f'Lote {numero} se anega', 'unidad': '', 'valorTexto': 'Sí' if c['valor'] else 'No', 'valorBaseTexto': 'No'}
     ids = [int(x) for x in (c.get('texto') or '').split(',') if x.strip()]
-    return {'etiqueta': f'Cultivo del lote {numero}', 'unidad': '',
+    return {'etiqueta': f'Cultivo del lote {numero}', 'unidad': '', 'valorBaseTexto': 'Rotación',
             'valorTexto': ' + '.join(plan['nombres'].get(i, str(i)) for i in ids) or 'Sin sembrar'}
 
 
