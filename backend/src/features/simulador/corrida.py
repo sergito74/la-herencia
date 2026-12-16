@@ -7,7 +7,7 @@ import time
 from collections import defaultdict
 from datetime import date, timedelta
 
-from . import fuentes, futuros, historico, oportunidades as opo, rodeo as rodeo_mod, inversiones as inv, plan_real, motor, palancas as pal, parametros, repository, riesgo
+from . import fuentes, futuros, historico, oportunidades as opo, rodeo as rodeo_mod, inversiones as inv, plan_real, motor, palancas as pal, parametros, repository, riesgo, rotacion
 from .tiempo import campania_de
 
 _cache: dict = {}
@@ -38,7 +38,7 @@ def _datos_del_dia(hoy: date, refrescar: bool = False) -> dict:
         ultimo = {cta: vals[max(vals)] for cta, vals in real['saldoFinalPorCuenta'].items() if vals}
         if ultimo:
             saldo = {**saldo, 'cuentas': ultimo, 'total': round(sum(ultimo.values()), 2)}
-        c = {'t': time.time(), 'precarga': parametros.precarga(hoy, real=real), 'saldo': saldo,
+        c = {'t': time.time(), 'precarga': parametros.precarga(hoy, real=real), 'plan': parametros.plan_base(hoy), 'saldo': saldo,
              'u12': historico.ultimos_12_meses(hoy), 'real': real, 'rodeo': historico.rodeo_inicial()}
         _cache.clear()
         _cache[hoy] = c
@@ -128,6 +128,43 @@ def _real(real: dict, hasta: date) -> tuple[list[dict], list[dict]]:
     return lineas, saldos
 
 
+_planes: dict = {}
+
+
+def cambios_plan(capas: list[list[dict]]) -> tuple[dict, set]:
+    """Cultivos cambiados a mano por lote y campaña, y lotes anegables, de las capas del escenario (gana la más cercana)."""
+    cambios, aneg = {}, {}
+    for capa in capas:
+        for f in capa:
+            if f['clave'] == 'plan.lote':
+                cambios.setdefault((int(f['ambito'].split('=')[1]), f['campania']),
+                                   [int(x) for x in (f.get('texto') or '').split(',') if x.strip()])
+            elif f['clave'] == 'plan.anegable':
+                aneg.setdefault(int(f['ambito'].split('=')[1]), bool(f['valor']))
+    return cambios, {l for l, a in aneg.items() if a}
+
+
+def plan_de(datos: dict, capas: list[list[dict]]) -> tuple[dict, list[dict]]:
+    cambios, aneg = cambios_plan(capas)
+    clave = (datos.get('t'), frozenset((k, tuple(v)) for k, v in cambios.items()), frozenset(aneg))
+    if clave not in _planes:
+        if len(_planes) > 100:
+            _planes.clear()
+        _planes[clave] = rotacion.planificar(datos['plan'], cambios, aneg)
+    return _planes[clave]
+
+
+def _base(esc: dict, datos: dict, capas: list[list[dict]] | None = None) -> list[dict]:
+    """Lo histórico del día más las hectáreas y rindes del plan de campañas de este escenario (o de estas capas)."""
+    if 'plan' not in datos:
+        return datos['precarga']
+    plan, _ = plan_de(datos, _capas(esc, {}) if capas is None else capas)
+    clave = ('filas', datos.get('t'), id(plan))
+    if clave not in _planes:
+        _planes[clave] = (plan, datos['precarga'] + parametros.filas_plan(datos['plan'], plan))
+    return _planes[clave][1]
+
+
 def _capas(esc: dict, textos: dict) -> list[list[dict]]:
     """Cambios del escenario, luego los de su padre, y así hasta el Base (el histórico va aparte)."""
     capas, e = [], esc
@@ -151,7 +188,7 @@ def _cadena(esc: dict) -> list[int]:
 def _proyectar(esc: dict, datos: dict, comp: list[dict], capas: list[list[dict]], hoy: date,
                aplicadas: list[dict] | None = None, extra: dict | None = None) -> dict:
     """extra: líneas, eventos y pólizas que se suman sin guardarse (oportunidades)."""
-    valores = parametros.Valores(capas + [datos['precarga']])
+    valores = parametros.Valores(capas + [_base(esc, datos, capas)])
     cadena = _cadena(esc)
     if aplicadas is None:
         aplicadas = repository.palancas(cadena)
@@ -180,7 +217,7 @@ def recalcular(id_escenario: int, refrescar: bool = False) -> dict:
     hoy = date.today()
     esc = repository.escenario(id_escenario)
     datos = _datos_del_dia(hoy, refrescar)
-    textos = {(f['clave'], f['ambito']): f['ambitoTexto'] for f in datos['precarga']}
+    textos = {(f['clave'], f['ambito']): f['ambitoTexto'] for f in _base(esc, datos)}
     capas = _capas(esc, textos)
     comp = _comprometido(hoy, fresco=True)
     r = _proyectar(esc, datos, comp, capas, hoy)
@@ -197,7 +234,7 @@ def recalcular(id_escenario: int, refrescar: bool = False) -> dict:
              for k, v in resumen.items()]
     filas += [{'periodo': p['periodo'], 'actividad': 'total', 'rubro': 'Saldo', 'capa': 'T', 'ingreso': 0, 'egreso': 0,
                'saldo': p['saldoUsd']} for p in r['periodos']]
-    efectivos = [f for f in datos['precarga']] + [c for capa in capas for c in capa]
+    efectivos = [f for f in _base(esc, datos)] + [c for capa in capas for c in capa]
     id_ = repository.guardar_simulacion(id_escenario, hoy, r, efectivos, datos['saldo'], filas)
     caducar_escenarios()
     threading.Thread(target=_precalcular, args=(id_,), daemon=True).start()
@@ -224,7 +261,7 @@ def _escalar(valores: parametros.Valores, reglas: list[tuple[str, str | None, fl
 
 def banda(esc: dict, datos: dict, comp: list[dict], capas: list[list[dict]], hoy: date, r: dict) -> dict:
     """T034: el mismo escenario con los precios, el rinde y la hacienda de la peor y la mejor campaña."""
-    valores = parametros.Valores(capas + [datos['precarga']])
+    valores = parametros.Valores(capas + [_base(esc, datos, capas)])
     out = {}
     for lado, pre in (('pesimista', 'pes'), ('optimista', 'opt')):
         reglas = [('agri.precio', amb, 1 + (valores.get(f'ext.{pre}_precio', amb, '', 0) or 0) / 100)
@@ -263,7 +300,7 @@ def parametros_de(id_escenario: int, tema: str | None = None) -> list[dict]:
     esc = repository.escenario(id_escenario)
     capas = _capas(esc, {})
     out = []
-    for f in datos['precarga']:
+    for f in _base(esc, datos):
         if tema and f['tema'] != tema:
             continue
         c = None
@@ -283,8 +320,8 @@ def diferencias(id_escenario: int) -> list[dict]:
     hoy = date.today()
     esc = repository.escenario(id_escenario)
     datos = _datos_del_dia(hoy)
-    textos = {(f['clave'], f['ambito']): f['ambitoTexto'] for f in datos['precarga']}
-    hist = {(f['clave'], f['ambito'], f['campania']): f for f in datos['precarga']}
+    textos = {(f['clave'], f['ambito']): f['ambitoTexto'] for f in _base(esc, datos)}
+    hist = {(f['clave'], f['ambito'], f['campania']): f for f in _base(esc, datos)}
     capas = _capas(esc, textos)
     propias = capas[:-1] if len(capas) > 1 else []  # lo del Base no es diferencia
     if not any(propias):
@@ -301,14 +338,28 @@ def diferencias(id_escenario: int) -> list[dict]:
             sin = [[x for x in cp if (x['clave'], x['ambito'], x['campania']) != k] for cp in capas]
             otro = _proyectar(esc, datos, comp, sin, hoy)['minimo']['saldoUsd']
             h = hist.get(k) or hist.get((c['clave'], c['ambito'], next((x[2] for x in hist if x[:2] == k[:2]), '')))
+            if c['clave'] in ('plan.lote', 'plan.anegable'):
+                h = _etiqueta_plan(c, datos)
             out.append({'clave': c['clave'], 'ambito': c['ambito'], 'campania': c['campania'],
                         'etiqueta': (h or {}).get('etiqueta', c['clave']), 'ambitoTexto': c.get('ambitoTexto') or '',
                         'unidad': (h or {}).get('unidad', ''), 'valor': c['valor'], 'valorBase': (h or {}).get('valor'),
-                        'heredado': c['escenario'] != id_escenario, 'efectoUsd': round(minimo - otro, 2)})
+                        'heredado': c['escenario'] != id_escenario, 'efectoUsd': round(minimo - otro, 2),
+                        'valorTexto': (h or {}).get('valorTexto')})
     return sorted(out, key=lambda d: -abs(d['efectoUsd']))
 
 
 CAPITAL = ('Crédito tomado', 'Devolución de crédito', 'Compra de vaquillonas preñadas')
+
+
+def _etiqueta_plan(c: dict, datos: dict) -> dict:
+    plan = datos.get('plan') or {'lotes': [], 'nombres': {}}
+    lote = int(c['ambito'].split('=')[1])
+    numero = next((l['numero'] for l in plan['lotes'] if l['lote'] == lote), lote)
+    if c['clave'] == 'plan.anegable':
+        return {'etiqueta': f'Lote {numero} anegable', 'unidad': '', 'valorTexto': 'Sí' if c['valor'] else 'No'}
+    ids = [int(x) for x in (c.get('texto') or '').split(',') if x.strip()]
+    return {'etiqueta': f'Cultivo del lote {numero}', 'unidad': '',
+            'valorTexto': ' + '.join(plan['nombres'].get(i, str(i)) for i in ids) or 'Sin sembrar'}
 
 
 def comparar(ids: list[int]) -> list[dict]:
@@ -331,7 +382,7 @@ def comparar(ids: list[int]) -> list[dict]:
 
 def _sendas(esc: dict, hoy: date) -> motor.Sendas:
     datos = _datos_del_dia(hoy)
-    return motor.Sendas(parametros.Valores(_capas(esc, {}) + [datos['precarga']]), hoy)
+    return motor.Sendas(parametros.Valores(_capas(esc, {}) + [_base(esc, datos)]), hoy)
 
 
 def financiamiento(id_simulacion: int) -> dict:
@@ -387,10 +438,10 @@ def riesgo_de(id_escenario: int) -> dict:
     esc = repository.escenario(id_escenario)
     datos = _datos_del_dia(hoy)
     cadena = _cadena(esc)
-    camps = sorted({f['campania'] for f in datos['precarga'] if f['clave'] == 'agri.ha'})
-    cultivos = {f['ambito'].split('=')[1]: f['ambitoTexto'] for f in datos['precarga'] if f['clave'] == 'agri.precio'}
+    camps = sorted({f['campania'] for f in _base(esc, datos) if f['clave'] == 'agri.ha'})
+    cultivos = {f['ambito'].split('=')[1]: f['ambitoTexto'] for f in _base(esc, datos) if f['clave'] == 'agri.precio'}
     lotes = {}
-    for f in datos['precarga']:
+    for f in _base(esc, datos):
         if f['clave'] == 'agri.ha':
             l = riesgo.lote_de(f['ambito'])
             lotes.setdefault(l, {'id': l, 'nombre': (f['ambitoTexto'] or '').split(' · ')[0], 'cultivos': {}})
@@ -433,7 +484,9 @@ def guardar_poliza(id_escenario: int, d: dict, id_poliza: int | None = None) -> 
 
 def _palancas_sensibilidad(valores: parametros.Valores, datos: dict) -> list[tuple[str, list[tuple[str, str | None]]]]:
     """Los parámetros principales: precio de cada cultivo, rinde, costos, hacienda, estructura, dólar e inflación."""
-    cultivos = sorted({(f['ambito'], f['ambitoTexto']) for f in datos['precarga'] if f['clave'] == 'agri.precio'})
+    sembrados = {a.split('cultivo=')[-1] for a in valores.ambitos('agri.rinde')}
+    cultivos = sorted({(f['ambito'], f['ambitoTexto']) for f in datos['precarga']
+                       if f['clave'] == 'agri.precio' and f['ambito'].split('=')[-1] in sembrados})
     out = [(f'Precio de {txt.lower()}', [('agri.precio', amb)]) for amb, txt in cultivos]
     out += [('Rinde de todos los lotes', [('agri.rinde', None)]), ('Costo agrícola por ha', [('agri.costo_ha', None)]),
             ('Precio de la hacienda', [('gan.precio_ternero', None), ('gan.precio_vaca', None)]),
@@ -471,10 +524,10 @@ def _sensibilidad(id_simulacion: int, pct: float) -> dict:
     s = repository.simulacion(id_simulacion)
     esc = repository.escenario(s['idEscenario'])
     datos = _datos_del_dia(hoy)
-    textos = {(f['clave'], f['ambito']): f['ambitoTexto'] for f in datos['precarga']}
+    textos = {(f['clave'], f['ambito']): f['ambitoTexto'] for f in _base(esc, datos)}
     capas = _capas(esc, textos)
     comp = _comprometido(hoy)
-    valores = parametros.Valores(capas + [datos['precarga']])
+    valores = parametros.Valores(capas + [_base(esc, datos, capas)])
     aplicadas = repository.palancas(_cadena(esc))
     r0 = _proyectar(esc, datos, comp, capas, hoy, aplicadas)
     base = r0['minimo']['saldoUsd']
@@ -656,10 +709,10 @@ def _oportunidades(id_simulacion: int) -> dict:
     s = repository.simulacion(id_simulacion)
     esc = repository.escenario(s['idEscenario'])
     datos = _datos_del_dia(hoy)
-    textos = {(f['clave'], f['ambito']): f['ambitoTexto'] for f in datos['precarga']}
+    textos = {(f['clave'], f['ambito']): f['ambitoTexto'] for f in _base(esc, datos)}
     capas = _capas(esc, textos)
     comp = _comprometido(hoy)
-    v = parametros.Valores(capas + [datos['precarga']])
+    v = parametros.Valores(capas + [_base(esc, datos, capas)])
     aplicadas = repository.palancas(_cadena(esc))
     base = _proyectar(esc, datos, comp, capas, hoy, aplicadas)
     res_base = _resultado(base)
@@ -796,3 +849,113 @@ def _oportunidades(id_simulacion: int) -> dict:
     orden = ['mezcla', 'silo', 'recria', 'pastaje', 'seguro']
     out.sort(key=lambda o: orden.index(o['id']))
     return {'simulacion': id_simulacion, 'oportunidades': out}
+
+
+# ----------------------------------------------------------------- plan de campañas (rotación y objetivos)
+
+OBJETIVOS = ('gan.meta_vientres', 'gan.compra_vaquillonas', 'gan.ciclo', 'gan.edad_servicio')
+
+
+def plan_campanias(id_escenario: int) -> dict:
+    """Grilla lotes × campañas con lo que se siembra, los objetivos de cada campaña y lo que da la última simulación:
+    márgenes, resultado, caja mínima, vientres, carga y valor de la hacienda."""
+    hoy = date.today()
+    esc = repository.escenario(id_escenario)
+    datos = _datos_del_dia(hoy)
+    plan = datos['plan']
+    capas = _capas(esc, {})
+    planificado, avisos = plan_de(datos, capas)
+    avisos = list(avisos)
+    _, aneg = cambios_plan(capas)
+    v = parametros.Valores(capas + [_base(esc, datos, capas)])
+    camps = plan['campanias']
+    nombres = plan['nombres']
+    lotes = [{'lote': l['lote'], 'numero': l['numero'], 'ha': round(l['ha'], 1), 'anegable': l['lote'] in aneg,
+              'celdas': {c: {'cultivos': [{'id': i, 'nombre': nombres.get(i, str(i))} for i in planificado[c][l['lote']]['cultivos']],
+                             'origen': planificado[c][l['lote']]['origen'], 'uso': planificado[c][l['lote']]['uso']}
+                         for c in camps}} for l in plan['lotes']]
+    opciones = sorted(({'id': i, 'nombre': n, 'forraje': i in plan['forraje']} for i, n in nombres.items()),
+                      key=lambda o: (o['forraje'], o['nombre']))
+    sim = repository.ultima_simulacion(id_escenario)
+    s = repository.simulacion(sim['id']) if sim else None
+    camp_de = {p['periodo']: p['campania'] for p in (s or {}).get('periodos', [])}
+    resumen = []
+    for c in camps:
+        por_cultivo: dict = defaultdict(float)
+        ha_agri = 0.0
+        for l in plan['lotes']:
+            p = planificado[c][l['lote']]
+            if p['uso'] == 'agricola':
+                ha_agri += l['ha']
+            for i in p['cultivos']:
+                por_cultivo[nombres.get(i, str(i))] += l['ha']
+        ha_campo = v.get('gan.ha_campo', '', c, 0) or 0
+        ha_gan = max(ha_campo - ha_agri, 0)
+        fila = {'campania': c, 'haAgricola': round(ha_agri, 1), 'haGanadera': round(ha_gan, 1),
+                'porCultivo': {k: round(x, 1) for k, x in sorted(por_cultivo.items())},
+                'objetivos': {k: v.get(k, '', c) for k in OBJETIVOS}, 'receptividad': v.get('gan.receptividad', '', c)}
+        if s:
+            lin = [l for l in s['lineas'] if camp_de.get(l['periodo']) == c and l['capa'] == 'S']
+            agri_v = sum(l['usd'] for l in lin if l['actividad'] == 'agricultura' and l['rubro'].startswith('Venta'))
+            agri_c = sum(l['usd'] for l in lin if l['actividad'] == 'agricultura' and not l['rubro'].startswith('Venta'))
+            gan = [l for l in lin if l['actividad'] == 'ganaderia' and l['rubro'] not in CAPITAL]
+            gan_m = sum(l['usd'] for l in gan)
+            inversion = -sum(l['usd'] for l in lin if l['rubro'] == rodeo_mod.COMPRA_VAQUILLONAS)
+            pers = [p for p in s['periodos'] if p['campania'] == c]
+            minimo = min(pers, key=lambda p: p['saldoUsd']) if pers else None
+            rod = [r for r in (s.get('rodeo') or []) if r['campania'] == c]
+            invierno = [r for r in rod if r['mes'][5:] in ('07', '08')]
+            ev = max((r.get('ev') or 0 for r in invierno), default=None)
+            cierre = rod[-1] if rod else None
+            fila.update({
+                'margenAgricolaUsd': round(agri_v + agri_c, 0), 'margenAgricolaHa': round((agri_v + agri_c) / ha_agri, 1) if ha_agri else None,
+                'margenGanaderoUsd': round(gan_m, 0), 'margenGanaderoHa': round(gan_m / ha_gan, 1) if ha_gan else None,
+                'resultadoUsd': round(_resultado(s).get(c, 0), 0), 'inversionVientresUsd': round(inversion, 0),
+                'saldoMinimoUsd': round(minimo['saldoUsd'], 0) if minimo else None, 'fechaSaldoMinimo': minimo['hasta'] if minimo else None,
+                'vientresCierre': round(cierre['vientres']) if cierre else None, 'cabezasCierre': round(cierre['total']) if cierre else None,
+                'evInvierno': round(ev, 1) if ev else None, 'cargaEvHa': round(ev / ha_gan, 2) if ev and ha_gan else None,
+                'valorHaciendaUsd': round(_valor_hacienda(cierre, v, c, datos['rodeo']), 0) if cierre else None})
+            if fila['cargaEvHa'] and fila['receptividad'] and fila['cargaEvHa'] > fila['receptividad']:
+                avisos.append({'campania': c, 'lote': '', 'texto': f"Carga de invierno de {fila['cargaEvHa']:.2f} EV/ha en "
+                               f"{ha_gan:.0f} ha ganaderas: pasa la receptividad de {fila['receptividad']:.2f}".replace('.', ',')})
+        resumen.append(fila)
+    return {'campanias': camps, 'lotes': lotes, 'opciones': opciones, 'resumen': resumen, 'avisos': avisos,
+            'simulacion': {'id': s['id'], 'ejecutada': s['ejecutada']} if s else None,
+            'esBase': bool(esc.get('esBase'))}
+
+
+def _valor_hacienda(fila: dict, v, c: str, rodeo: dict) -> float:
+    """Cabezas al cierre × peso típico × precio: los adultos al de la vaca y la recría al del ternero."""
+    pesos = {x['nombre']: float(x.get('peso') or 0) for x in rodeo['categorias']}
+    pv, pt = v.get('gan.precio_vaca', '', c, 0) or 0, v.get('gan.precio_ternero', '', c, 0) or 0
+    total = 0.0
+    for n, cab in fila['categorias'].items():
+        kg = pesos.get(n) or v.get('gan.peso_ternero', '', c, 0) or 0
+        adulto = any(x in n.lower() for x in ('vaca', 'toro', 'vaquillona'))
+        total += cab * kg * (pv if adulto else pt)
+    return total
+
+
+def cambiar_lote(id_escenario: int, lote: int, campania: str, cultivos: list[int] | None) -> None:
+    """Cultivos de un lote en una campaña (None vuelve a la rotación). Arrastra la rotación de las siguientes."""
+    esc = repository.escenario(id_escenario)
+    datos = _datos_del_dia(date.today())
+    plan = datos['plan']
+    if lote not in {l['lote'] for l in plan['lotes']}:
+        raise repository.ErrorUsuario('Ese lote no está en el plan')
+    if campania not in plan['campanias']:
+        raise repository.ErrorUsuario('Esa campaña no está en el plan')
+    if cultivos is not None:
+        if len(cultivos) > 2 or any(i not in plan['nombres'] for i in cultivos):
+            raise repository.ErrorUsuario('Elegí hasta dos cultivos de la lista')
+    repository.guardar_cambios(esc['id'], [{'clave': 'plan.lote', 'ambito': f'lote={lote}', 'campania': campania, 'valor': None,
+                                            'texto': ','.join(str(i) for i in (cultivos or [])), 'unidad': 'cultivos',
+                                            'restaurar': cultivos is None}])
+
+
+def marcar_anegable(id_escenario: int, lote: int, anegable: bool) -> None:
+    esc = repository.escenario(id_escenario)
+    if lote not in {l['lote'] for l in _datos_del_dia(date.today())['plan']['lotes']}:
+        raise repository.ErrorUsuario('Ese lote no está en el plan')
+    repository.guardar_cambios(esc['id'], [{'clave': 'plan.anegable', 'ambito': f'lote={lote}', 'campania': '',
+                                            'valor': 1 if anegable else 0, 'unidad': 'si/no', 'restaurar': not anegable}])

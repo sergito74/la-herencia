@@ -45,8 +45,8 @@ def escenario(id_: int) -> dict:
 
 
 def cambios(id_: int) -> list[dict]:
-    return fetch_all("SELECT Clave clave, Ambito ambito, Campania campania, Valor valor, ValorHistorico historico, Modificado modificado "
-                     "FROM dbo.SimParametro WHERE IdEscenario=?", (id_,))
+    return fetch_all("SELECT Clave clave, Ambito ambito, Campania campania, Valor valor, ValorHistorico historico, ValorTexto texto, "
+                     "Modificado modificado FROM dbo.SimParametro WHERE IdEscenario=?", (id_,))
 
 
 def guardar_cambios(id_: int, filas: list[dict]) -> None:
@@ -56,9 +56,9 @@ def guardar_cambios(id_: int, filas: list[dict]) -> None:
                        (id_, f['clave'], f['ambito'], f['campania'], ''))
             if f.get('restaurar'):
                 continue
-            cn.execute("INSERT INTO dbo.SimParametro (IdEscenario, Clave, Ambito, Campania, Periodo, Valor, ValorHistorico, Unidad, "
-                       "Origen) VALUES (?,?,?,?,'',?,?,?,'usuario')",
-                       (id_, f['clave'], f['ambito'], f['campania'], f['valor'], f.get('historico'), f['unidad']))
+            cn.execute("INSERT INTO dbo.SimParametro (IdEscenario, Clave, Ambito, Campania, Periodo, Valor, ValorHistorico, ValorTexto, "
+                       "Unidad, Origen) VALUES (?,?,?,?,'',?,?,?,?,'usuario')",
+                       (id_, f['clave'], f['ambito'], f['campania'], f['valor'], f.get('historico'), f.get('texto'), f['unidad']))
         cn.commit()
 
 

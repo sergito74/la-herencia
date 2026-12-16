@@ -153,6 +153,34 @@ def guardar_parametros(id_: int, cambios: list[CambioParametro]):
     return {'guardados': len(salida)}
 
 
+class CambioLote(BaseModel):
+    lote: int
+    campania: str = Field(min_length=9, max_length=9)
+    cultivos: list[int] | None = None  # None: vuelve a la rotación
+
+
+class LoteAnegable(BaseModel):
+    lote: int
+    anegable: bool
+
+
+@router.get('/escenarios/{id_}/plan')
+def plan(id_: int):
+    return _llamar(corrida.plan_campanias, id_)
+
+
+@router.put('/escenarios/{id_}/plan/lotes', dependencies=[Depends(exigir_admin)])
+def cambiar_lote(id_: int, body: CambioLote):
+    _llamar(corrida.cambiar_lote, id_, body.lote, body.campania, body.cultivos)
+    return {'ok': True}
+
+
+@router.put('/escenarios/{id_}/plan/anegables', dependencies=[Depends(exigir_admin)])
+def marcar_anegable(id_: int, body: LoteAnegable):
+    _llamar(corrida.marcar_anegable, id_, body.lote, body.anegable)
+    return {'ok': True}
+
+
 @router.get('/simulaciones/{id_}/detalle')
 def detalle(id_: int, periodo: str, rubro: str):
     """Las líneas de un rubro en un período (H2): documento o cálculo de cada una."""

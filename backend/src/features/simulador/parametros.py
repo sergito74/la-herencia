@@ -56,6 +56,8 @@ CATALOGO = {
     'gan.mes_paricion': ('hacienda', 'Mes de parición', 'mes', True),
     'gan.mes_cambio': ('hacienda', 'Mes de cambio de categoría', 'mes', True),
     'gan.costo_cab': ('hacienda', 'Costo ganadero por cabeza por año', 'US$/cab', True),
+    'gan.ha_campo': ('hacienda', 'Superficie total del campo', 'ha', False),
+    'gan.receptividad': ('hacienda', 'Receptividad de la superficie ganadera', 'EV/ha', True),
     'gastos.mensual': ('gastos', 'Gasto mensual', '$', True),
     'ingresos.mensual': ('gastos', 'Ingreso mensual', '$', True),
     'imp.iva_ventas': ('impuestos', 'IVA de las ventas de granos y hacienda', '%', False),
@@ -89,6 +91,57 @@ CATALOGO = {
 def campanias(hoy: date, n: int = 5) -> list[str]:
     c = int(campania_de(hoy)[:4])
     return [f'{c + i}/{c + i + 1}' for i in range(n)]
+
+
+def plan_base(hoy: date) -> dict:
+    """Lo que necesita el plan de campañas: los lotes del plan agrícola de la campaña en curso con su superficie y
+    cultivos, lo sembrado en cada lote las 4 campañas anteriores, el rinde de cada cultivo y cuáles son forraje."""
+    camps = campanias(hoy)
+    agri = historico.agricultura(hoy)
+    lotes: dict = {}
+    for l in sorted(historico.plan_agricola(camps[0]), key=lambda l: (_orden_lote(l['numero']), l['cultivo'])):
+        x = lotes.setdefault(l['lote'], {'lote': l['lote'], 'numero': l['numero'], 'ha': float(l['ha'] or 0), 'cultivos': []})
+        x['cultivos'].append(l['cultivo'])
+    historia: dict = defaultdict(dict)
+    a0 = int(camps[0][:4])
+    for k in range(1, 5):
+        c = f'{a0 - k}/{a0 - k + 1}'
+        for l in historico.plan_agricola(c):
+            historia[l['lote']].setdefault(c, []).append(l['cultivo'])
+    return {'campanias': camps, 'lotes': list(lotes.values()), 'historia': dict(historia),
+            'nombres': {cid: a.get('nombre', str(cid)) for cid, a in agri.items()},
+            'forraje': [cid for cid, a in agri.items() if a.get('ganaderia') or _es_pastura(agri, cid)],
+            'pasturas': [cid for cid in agri if _es_pastura(agri, cid)],
+            'rindes': {cid: a['rinde'] for cid, a in agri.items() if not a.get('ganaderia') and a.get('rinde')}}
+
+
+ORIGEN_PLAN = {'plan': 'Plan agrícola cargado', 'rotacion': 'Rotación del lote', 'usuario': 'Cambiado en el escenario'}
+
+
+def filas_plan(plan: dict, planificado: dict) -> list[dict]:
+    """Hectáreas y rinde de cada lote y cultivo en cada campaña del plan (las pasturas van con la hacienda)."""
+    filas = []
+    lotes = {l['lote']: l for l in plan['lotes']}
+    for c, por_lote in planificado.items():
+        for lote, p in por_lote.items():
+            l = lotes[lote]
+            for cul in p['cultivos']:
+                if cul in plan['pasturas']:
+                    continue  # pastura perenne: su costo va con la hacienda, no con el costo agrícola por hectárea
+                nombre = plan['nombres'].get(cul, str(cul))
+                forraje = cul in plan['forraje']
+                amb = f'lote={lote};cultivo={cul}'
+                txt = f"Lote {l['numero']} · {nombre}" + (' (forraje)' if forraje else '')
+                origen = 'usuario' if p['origen'] == 'usuario' else 'historico'
+                filas.append(_fila('agri.ha', amb, c, {'valor': round(l['ha'], 2), 'origen': origen, 'casos': 1,
+                                                       'nota': f"Superficie del lote; {ORIGEN_PLAN[p['origen']].lower()}"}, txt))
+                r = plan['rindes'].get(cul)
+                if forraje or not r:
+                    continue  # forraje para la hacienda: sin venta, el costo queda en el costo por hectárea
+                filas.append(_fila('agri.rinde', amb, c, {**r, 'nota': f"Mediana de {nombre} en las campañas base"
+                                                               + (f" ({r['casos']} campañas)" if r.get('casos') else '')
+                                                               + (f"; {r['nota']}" if r.get('nota') else '')}, txt))
+    return filas
 
 
 def _p_vacio() -> dict:
@@ -137,15 +190,16 @@ def precarga(hoy: date, con_mercado: bool = True, real: dict | None = None) -> l
         else:
             filas.append(_fila('inf.mensual', '', c, {'valor': round((dev or 0) * 100, 3), 'origen': 'a_completar',
                                                       'nota': 'No se pudo leer la expectativa del BCRA: se usa la suba del dólar'}))
-    # Agricultura por lote del plan (rinde de cada lote = mediana de su cultivo); años 2 a 5 copian la primera campaña.
+    # Agricultura: hectáreas y rindes de cada lote salen del plan de campañas de cada escenario (filas_plan).
     agri = historico.agricultura(hoy)  # solo lo vendido antes de la fecha de la corrida (prueba contra el pasado)
     gcom = historico.gastos_comercializacion(hoy)
     fut = futuros.leer(hoy) if con_mercado else None
     rel_fut = futuros.relacion_propia(fut) if fut else {}
-    plan = sorted(historico.plan_agricola(camps[0]), key=lambda l: (_orden_lote(l['numero']), l['cultivo']))
     u12 = historico.ultimos_12_meses(hoy)
     imp = historico.impuestos_12m(hoy)
     filas += _impuestos(imp)
+    filas.append(_fila('gan.ha_campo', '', '', {'valor': historico.superficie_campo(), 'origen': 'a_completar',
+                                               'nota': 'Suma de los lotes sin subdivisiones: confirmar la superficie del campo'}))
     filas += _extremos(historico.extremos(hoy), agri)
     filas += _oportunidades(historico.pastaje(hoy), tc[0] if tc else None)
     ha_prev = sum(float(l['ha'] or 0) for l in historico.plan_agricola(campania_de(date(hoy.year - 1, hoy.month, 1)))
@@ -158,23 +212,8 @@ def precarga(hoy: date, con_mercado: bool = True, real: dict | None = None) -> l
         seg = u12.get('seguroAgriUsd', 0) / ha_prev if ha_prev else 0
         filas.append(_fila('agri.seguro_ha', '', c, {'valor': round(seg, 2), 'origen': 'historico', 'casos': 12,
                                                      'nota': 'Primas de seguros agrícolas de los últimos 12 meses ÷ ha: con una póliza cargada se cuenta solo la diferencia'}))
-        cultivos_vendidos = set()
-        for l in plan:
-            a = agri.get(l['cultivo']) or {}
-            nombre = a.get('nombre', str(l['cultivo']))
-            amb = f"lote={l['lote']};cultivo={l['cultivo']}"
-            txt = f"Lote {l['numero']} · {nombre}" + (' (forraje)' if a.get('ganaderia') else '')
-            if _es_pastura(agri, l['cultivo']):
-                continue  # pastura perenne: su costo va con la hacienda, no con el costo agrícola por hectárea
-            filas.append(_fila('agri.ha', amb, c, {'valor': round(float(l['ha'] or 0), 2), 'origen': 'historico', 'casos': 1,
-                                                   'nota': f'Superficie del lote, plan agrícola {camps[0]}'}, txt))
-            if a.get('ganaderia') or not a.get('rinde'):
-                continue  # forraje para la hacienda: sin venta, el costo queda en el costo por hectárea
-            r = a['rinde']
-            filas.append(_fila('agri.rinde', amb, c, {**r, 'nota': f"Mediana de {nombre} en las campañas base"
-                                                           + (f" ({r['casos']} campañas)" if r.get('casos') else '')
-                                                           + (f"; {r['nota']}" if r.get('nota') else '')}, txt))
-            cultivos_vendidos.add(l['cultivo'])
+        # Precio, mes y gastos de venta de todos los granos con historia: el plan de cada escenario puede rotar a cualquiera.
+        cultivos_vendidos = {cid for cid, a in agri.items() if not a.get('ganaderia') and (a.get('precio') or {}).get('valor')}
         for cul in sorted(cultivos_vendidos):
             a = agri[cul]
             amb, txt = f'cultivo={cul}', a['nombre']
@@ -215,6 +254,9 @@ def precarga(hoy: date, con_mercado: bool = True, real: dict | None = None) -> l
             _fila('gan.precio_vaquillona', '', c, {'valor': 1200, 'origen': 'a_completar', 'nota': 'Estimado: completar con el precio de mercado'}),
             _fila('gan.mes_compra_vaq', '', c, {'valor': 4, 'origen': 'usuario', 'nota': 'Antes del invierno'}),
             _fila('gan.ciclo', '', c, {'valor': 0, 'origen': 'usuario', 'nota': 'Hoy se venden al destete'}),
+            _fila('gan.receptividad', '', c, {'valor': 0.8, 'origen': 'a_completar',
+                                              'nota': 'Estimado: campo natural 0,5 a 0,7, pasturas 1,2 a 1,6, verdeos más en invierno; '
+                                                      'se compara con la carga de julio y agosto'}),
             _fila('gan.mes_paricion', '', c, {'valor': rod.get('mesParicion') or 8, 'origen': 'historico' if rod.get('mesParicion') else 'a_completar',
                                               'nota': 'Mes con más nacimientos registrados desde jul/2022'}),
             _fila('gan.mes_cambio', '', c, {'valor': rod.get('mesCambio') or 10, 'origen': 'historico' if rod.get('mesCambio') else 'a_completar',

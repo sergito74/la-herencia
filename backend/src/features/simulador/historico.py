@@ -432,3 +432,11 @@ def gastos_comercializacion(hasta: date | None = None) -> dict:
 def campania_de_fecha(f: date) -> str:
     a = f.year if f.month >= 7 else f.year - 1
     return f'{a}/{a + 1}'
+
+
+def superficie_campo() -> float:
+    """Suma de los lotes que no tienen otros con su número como prefijo (1B1 y 1B2 dentro de 1B)."""
+    lotes = fetch_all('SELECT [Numero Lote] n, Superficie ha FROM dbo.Lotes')
+    ns = [str(l['n']) for l in lotes]
+    return round(sum(float(l['ha'] or 0) for l in lotes
+                     if not any(o != str(l['n']) and o.startswith(str(l['n'])) for o in ns)), 1)
