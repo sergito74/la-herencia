@@ -198,8 +198,8 @@ def precarga(hoy: date, con_mercado: bool = True, real: dict | None = None) -> l
     u12 = historico.ultimos_12_meses(hoy)
     imp = historico.impuestos_12m(hoy)
     filas += _impuestos(imp)
-    filas.append(_fila('gan.ha_campo', '', '', {'valor': historico.superficie_campo(), 'origen': 'a_completar',
-                                               'nota': 'Suma de los lotes sin subdivisiones: confirmar la superficie del campo'}))
+    filas.append(_fila('gan.ha_campo', '', '', {'valor': 434.6, 'origen': 'usuario',
+                                               'nota': 'Perímetro del campo (plano de lotes)'}))
     filas += _extremos(historico.extremos(hoy), agri)
     filas += _oportunidades(historico.pastaje(hoy), tc[0] if tc else None)
     ha_prev = sum(float(l['ha'] or 0) for l in historico.plan_agricola(campania_de(date(hoy.year - 1, hoy.month, 1)))
