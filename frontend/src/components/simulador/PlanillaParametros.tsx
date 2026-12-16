@@ -105,7 +105,7 @@ export function PlanillaParametros({ filas, puedeEditar, guardando, onGuardar }:
                                 onChange={(v) => setBorrador((b) => ({ ...b, [key]: v }))}
                                 className={`w-28 rounded border border-transparent bg-transparent px-1 text-right hover:border-border focus:border-finance focus:outline-none ${f.editado || enBorrador ? "" : "text-ink-secondary"}`} />
                             ) : <span className={f.editado ? "" : "text-ink-secondary"}>{textoValor(f)}</span>}
-                            {f.origen === "a_completar" && !f.editado && <span className="ml-1"><StatusBadge label="A completar" tone="warning" /></span>}
+                            {f.origen === "a_completar" && !f.editado && <span className="ml-1"><StatusBadge label="A completar" tone="warning" icono /></span>}
                           </td>
                         );
                       })}

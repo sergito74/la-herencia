@@ -454,6 +454,7 @@ def sensibilidad(id_simulacion: int, pct: float = 10) -> dict:
 
 
 _sens: dict = {}
+TASAS_SENS = ('tc.devaluacion', 'inf.mensual')
 _lock_sens = threading.Lock()
 
 
@@ -474,19 +475,27 @@ def _sensibilidad(id_simulacion: int, pct: float) -> dict:
     comp = _comprometido(hoy)
     valores = parametros.Valores(capas + [datos['precarga']])
     aplicadas = repository.palancas(_cadena(esc))
-    base = _proyectar(esc, datos, comp, capas, hoy, aplicadas)['minimo']['saldoUsd']
+    r0 = _proyectar(esc, datos, comp, capas, hoy, aplicadas)
+    base = r0['minimo']['saldoUsd']
+    quiebre = lambda r: r['quiebre']['hasta'] if r['quiebre'] else None  # noqa: E731
     filas = []
     for etiqueta, claves in _palancas_sensibilidad(valores, datos):
-        efecto = {}
+        efecto, fechas = {}, {}
+        # Las tasas mensuales (dólar, inflación) se mueven en puntos: 10 % de una suba del 2 % no mueve nada.
+        tasa = all(c in TASAS_SENS for c, _ in claves)
         for signo in (-1, 1):
-            capa = [{**f, 'valor': float(f['valor']) * (1 + signo * pct / 100), 'escenario': -1}
+            capa = [{**f, 'valor': float(f['valor']) + signo * pct / 10 if tasa else float(f['valor']) * (1 + signo * pct / 100),
+                     'escenario': -1}
                     for (k, amb, _), f in valores.idx.items() if f.get('valor') is not None
                     and any(k == c and (a is None or a == amb) for c, a in claves)]
-            minimo = _proyectar(esc, datos, comp, [capa] + capas, hoy, aplicadas)['minimo']['saldoUsd']
-            efecto[signo] = round(minimo - base, 2)
-        filas.append({'etiqueta': etiqueta, 'menos': efecto[-1], 'mas': efecto[1]})
+            r = _proyectar(esc, datos, comp, [capa] + capas, hoy, aplicadas)
+            efecto[signo] = round(r['minimo']['saldoUsd'] - base, 2)
+            fechas[signo] = quiebre(r)
+        filas.append({'etiqueta': etiqueta, 'menos': efecto[-1], 'mas': efecto[1],
+                      'variacion': f'{pct / 10:g} punto{"s" if pct != 10 else ""} por mes' if tasa else f'{pct:g} %',
+                      'quiebreMenos': fechas[-1], 'quiebreMas': fechas[1]})
     filas.sort(key=lambda f: -max(abs(f['menos']), abs(f['mas'])))
-    return {'pct': pct, 'saldoMinimoUsd': base, 'filas': filas}
+    return {'pct': pct, 'saldoMinimoUsd': base, 'quiebre': quiebre(r0), 'filas': filas}
 
 
 def inversiones_de(id_escenario: int) -> dict:

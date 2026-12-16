@@ -79,3 +79,16 @@ def test_prima_cuenta_solo_lo_que_supera_al_seguro_del_costo_por_ha():
 def test_sin_suma_ni_costo_del_cultivo_la_prima_queda_para_completar():
     l = riesgo.seguros(_v(), [{**POL, 'sumaHaUsd': None}], [], HOY, lambda *a: date(2027, 5, 15))
     assert l[0]['aCompletar']
+
+
+def test_dos_granizos_no_pagan_mas_que_la_suma_asegurada():
+    pol = {**POL, 'franquiciaPct': 0}
+    evs = [_ev('granizo', 60, '1', date(2027, 1, 10)), _ev('granizo', 60, '1', date(2027, 2, 10))]
+    ind = [l for l in riesgo.seguros(_v(), [pol], evs, HOY, lambda *a: date(2027, 5, 15)) if l['rubro'] == 'Indemnización de seguro']
+    assert abs(sum(l['importe'] for l in ind) - 100 * 400) < 0.01
+
+
+def test_granizo_despues_de_la_cosecha_no_se_indemniza():
+    ind = [l for l in riesgo.seguros(_v(), [POL], [_ev('granizo', 50, '1', date(2027, 6, 1))], HOY, lambda *a: date(2027, 5, 15))
+           if l['rubro'] == 'Indemnización de seguro']
+    assert not ind

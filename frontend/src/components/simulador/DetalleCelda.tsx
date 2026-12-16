@@ -91,7 +91,7 @@ function LineaDocumento({ l, moneda }: { l: LineaSim; moneda: Moneda }) {
       </div>
       <div className="flex items-center justify-between gap-2 text-xs text-ink-secondary">
         <span>Pago {formatFecha(l.fecha)} · {l.formula}{l.moneda === "USD" && moneda === "ARS" ? ` · ${formatMoneda(l.importe, "Dolares")}` : ""}</span>
-        {l.aCompletar && <StatusBadge label="A completar" tone="warning" />}
+        {l.aCompletar && <StatusBadge label="A completar" tone="warning" icono />}
       </div>
       {l.origen.href && <Link href={l.origen.href} className="text-xs font-medium text-finance hover:underline">Ver documento</Link>}
     </li>
@@ -113,7 +113,7 @@ function LineaSupuesta({ l, moneda, sim, puedeEditar, onGuardar, guardando }: {
         <span className="whitespace-nowrap italic tabular-nums text-ink-secondary">{formatMoneda(importeLinea(l, moneda), fmt)}</span>
       </div>
       <div className="mt-1 text-xs"><span className="font-medium">Cómo se calcula: </span>{l.formula}</div>
-      {l.aCompletar && <div className="mt-1"><StatusBadge label="A completar" tone="warning" /></div>}
+      {l.aCompletar && <div className="mt-1"><StatusBadge label="A completar" tone="warning" icono /></div>}
       {p && (
         <div className="mt-2 rounded bg-surface-sunken p-2 text-xs">
           <div className="font-medium">{p.etiqueta}{p.ambitoTexto ? ` · ${p.ambitoTexto}` : ""}{p.campania ? ` · ${p.campania}` : ""}</div>

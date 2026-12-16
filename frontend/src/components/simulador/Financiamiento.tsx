@@ -82,7 +82,7 @@ export function Financiamiento({ idSim, idEsc, esBase, puedeEditar, onCambio }: 
                     {f.opciones.map((o) => (
                       <tr key={o.idLinea} className="border-b border-border last:border-0">
                         <th scope="row" className="px-3 py-1 text-left font-normal">{o.tipoTexto} · {o.entidad}</th>
-                        <td className={`${td} font-medium`}>{formatNumero(o.costoAnualUsd, { max: 1 })} %</td>
+                        <td className={`${td} font-medium`}>{formatNumero(o.costoAnualUsd, { max: 1 })} %{o.revisar && <span className="block text-xs font-normal text-status-warning">Sale menor que cero: revisá el recargo sobre el precio de contado y las comisiones</span>}</td>
                         <td className={td}>{formatNumero(o.tasaAnual, { max: 1 })} % en {o.moneda === "USD" ? "us$" : "$"}</td>
                         <td className={td}>{o.plazoDias} días{o.venceAntes && <span className="block text-xs text-status-warning">Vence antes de que la caja se recupere</span>}</td>
                         <td className={td}>{formatMoneda(o.disponible, fmtMon(o.moneda))}</td>

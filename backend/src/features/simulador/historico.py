@@ -269,6 +269,9 @@ def impuestos_12m(hoy: date) -> dict:
                       "AND Fecha>=? ORDER BY Fecha", (date(hoy.year - 3, 1, 1),))
     ventas = fetch_all("SELECT CAST(SUM([Precio unitario]*[Cantidad vendida]/1000) AS float) s FROM dbo.[Venta Granos] "
                        "WHERE Fecha BETWEEN ? AND ?", (desde, hasta))[0]['s'] or 0
+    # La alícuota se mide sobre todas las ventas (granos y hacienda), porque el motor la aplica a las dos.
+    ventas += fetch_all("SELECT CAST(SUM(d.Cantidad*d.[Precio unitario (A)]) AS float) s FROM dbo.[Venta Hacienda] v "
+                        "JOIN dbo.[Det_Ventas Hacienda] d ON d.IdVenta=v.IdVenta WHERE v.Fecha BETWEEN ? AND ?", (desde, hasta))[0]['s'] or 0
     en12 = [p for p in pagos if desde <= p['f'].date() <= hasta]
     gan = [p for p in pagos if p['t'] == 3]
     ganancias = None

@@ -62,7 +62,8 @@ def sugerir(lineas: list[dict], aplicadas: list[dict], necesidad_usd: float, fec
                     'moneda': l['moneda'], 'tasaAnual': l['tasaAnual'], 'plazoDias': l['plazoDias'], 'costoAnualUsd': l['costoAnualUsd'],
                     'disponible': round(disp, 2), 'disponibleUsd': round(disp_usd, 2), 'montoUsd': round(monto_usd, 2),
                     'monto': round(monto, 2), 'fecha': fecha, 'vencimiento': venc, 'devolucion': round(devol, 2),
-                    'costoUsd': round(devol_usd - monto_usd, 2), 'venceAntes': not cubre(l)})
+                    'costoUsd': round(devol_usd - monto_usd, 2), 'venceAntes': not cubre(l),
+                    'revisar': l['costoAnualUsd'] < 0})
     return out
 
 

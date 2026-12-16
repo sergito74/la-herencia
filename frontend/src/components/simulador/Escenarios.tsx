@@ -31,6 +31,7 @@ export function Escenarios({ escenarios, actual, onElegir }: { escenarios: Escen
     <div className="space-y-6">
       <section>
         <h2 className="mb-2 text-sm font-semibold">Escenarios</h2>
+        <p className="mb-2 text-xs text-ink-secondary">Importes en us$, para comparar escenarios sin el efecto de la suba del dólar.</p>
         <div className="overflow-auto rounded border border-border">
           <table className="min-w-full text-sm">
             <thead className="bg-surface-sunken">

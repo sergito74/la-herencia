@@ -99,13 +99,16 @@ def seguros(v, polizas: list[dict], eventos: list[dict], hoy: date, fecha_venta)
                         'formula': f'{nombre} {c}: {_n(ha_tot, 1)} ha × us$ {_n(suma_ha)}/ha × {_n(float(p["tasaPct"]), 2)} % de prima'
                                    + (f', menos us$ {_n(incluida)} que el costo por ha ya trae' if incluida else '')})
         franq = float(p['franquiciaPct'] or 0)
+        cosecha = fecha_venta(str(p['cultivo']), nombre, c)
         for amb, ha in asegurados:
-            for e in _del(eventos, 'granizo', c, lote_de(amb)):
+            cobrado = 0.0  # % de la suma ya pagado en el lote: entre todos los granizos no pasa del 100 %
+            for e in sorted(_del(eventos, 'granizo', c, lote_de(amb)), key=lambda e: e.get('fecha') or date.max):
                 dano = e['porcentaje'] or 0
-                pct = max(dano - franq, 0)
-                if not pct or not e.get('fecha'):
-                    continue
-                indem = min(suma_ha * ha * pct / 100, suma_ha * ha)
+                pct = min(max(dano - franq, 0), 100 - cobrado)
+                if not pct or not e.get('fecha') or (cosecha and e['fecha'] > cosecha):
+                    continue  # sin daño indemnizable, o el granizo cae después de la cosecha
+                cobrado += pct
+                indem = suma_ha * ha * pct / 100
                 f = e['fecha'] + timedelta(days=int(p['dias'] or 45))
                 if f >= hoy:
                     texto = (v.fila('agri.ha', amb, c) or {}).get('ambitoTexto', '').split(' · ')[0] or 'Lote'

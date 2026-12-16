@@ -70,3 +70,10 @@ def test_ganancias_suma_lo_transcurrido_de_la_campania():
     ls = impuestos.plan(v, 1000, [_venta(date(2027, 5, 15), 100_000)], HOY, HASTA)
     saldo = [l for l in ls if l['rubro'].startswith('Ganancias (saldo')][0]
     assert abs(saldo['importe'] + 0.30 * 60_000) < 0.01  # 100.000 proyectado menos 40.000 ya perdidos desde el 1/07
+
+
+def test_quebranto_de_una_campania_baja_la_siguiente():
+    v = _v(ganancias_tasa=30, ganancias_mes=8, ganancias_ultimo=0)
+    ls = impuestos.plan(v, 1000, [_costo(date(2027, 5, 15), 50_000), _venta(date(2028, 5, 15), 100_000)], HOY, HASTA)
+    saldo = [l for l in ls if l['rubro'].startswith('Ganancias (saldo')]
+    assert len(saldo) == 1 and abs(saldo[0]['importe'] + 0.30 * 50_000) < 0.01

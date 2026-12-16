@@ -42,7 +42,7 @@ export const compararSimulaciones = (ids: number[]) => apiGet<Comparacion[]>(`${
 export type TipoLinea = "canje" | "tarjeta_agro" | "echeq_descuento" | "prestamo";
 export interface LineaCredito { id: number; tipo: TipoLinea; entidad: string; moneda: "ARS" | "USD"; tope: number; usado: number; tasaAnual: number; plazoDias: number; vigenciaHasta: string | null }
 export type LineaCreditoNueva = Omit<LineaCredito, "id">;
-export interface OpcionFinanciamiento { idLinea: number; tipo: TipoLinea; tipoTexto: string; entidad: string; moneda: "ARS" | "USD"; tasaAnual: number; plazoDias: number; costoAnualUsd: number; disponible: number; disponibleUsd: number; montoUsd: number; monto: number; fecha: string; vencimiento: string; devolucion: number; costoUsd: number; venceAntes: boolean }
+export interface OpcionFinanciamiento { idLinea: number; tipo: TipoLinea; tipoTexto: string; entidad: string; moneda: "ARS" | "USD"; tasaAnual: number; plazoDias: number; costoAnualUsd: number; disponible: number; disponibleUsd: number; montoUsd: number; monto: number; fecha: string; vencimiento: string; devolucion: number; costoUsd: number; venceAntes: boolean; revisar: boolean }
 export interface PalancaAplicada { id: number; escenario: number; propia: boolean; idLinea: number; tipo: TipoLinea; tipoTexto: string; entidad: string; moneda: "ARS" | "USD"; tasaAnual: number; plazoDias: number; montoUsd: number; montoMoneda: number; fecha: string; vencimiento: string }
 export interface Financiamiento { necesidadUsd: number; fecha: string | null; recupera: string | null; opciones: OpcionFinanciamiento[]; aplicadas: PalancaAplicada[] }
 export const listarLineas = () => apiGet<{ tipos: Record<TipoLinea, string>; lineas: LineaCredito[] }>(`${base}/lineas`);
@@ -67,7 +67,7 @@ export const guardarPoliza = (idEsc: number, body: PolizaNueva, id?: number) =>
   id ? apiPut<{ id: number }>(`${base}/escenarios/${idEsc}/polizas/${id}`, body) : apiPost<{ id: number }>(`${base}/escenarios/${idEsc}/polizas`, body);
 export const quitarPoliza = (idEsc: number, id: number) => apiDelete(`${base}/escenarios/${idEsc}/polizas/${id}`);
 
-export interface Sensibilidad { pct: number; saldoMinimoUsd: number; filas: { etiqueta: string; menos: number; mas: number }[] }
+export interface Sensibilidad { pct: number; saldoMinimoUsd: number; quiebre: string | null; filas: { etiqueta: string; menos: number; mas: number; variacion: string; quiebreMenos: string | null; quiebreMas: string | null }[] }
 export interface AlternativaOportunidad { nombre: string; detalle: string; resultadoUsd: Record<string, number>; totalUsd: number; saldoMinimoUsd: number; primerQuiebre: string | null }
 export interface MargenCultivo { cultivo: string; nombre: string; ha: number; rinde: number; precio: number; ingresoHa: number; costoHa: number; margenHa: number; fechaVenta: string }
 export interface Oportunidad {

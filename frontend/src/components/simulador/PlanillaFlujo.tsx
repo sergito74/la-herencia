@@ -63,7 +63,7 @@ export function PlanillaFlujo({ sim, moneda, verPor, abiertas, onAbrir, onCelda 
                             title={c.real ? "Real" : supuesta ? "Supuesto" : "Comprometido"}
                             className={`rounded px-1 hover:bg-finance-light focus:outline-none focus:ring-2 focus:ring-finance ${c.real ? "text-ink-primary" : supuesta ? "italic text-ink-secondary" : "text-finance"}`}>
                             {formatMonto(celda.valor)}
-                            {celda.aCompletar && <span className="ml-1 align-middle"><StatusBadge label="A completar" tone="warning" /></span>}
+                            {celda.aCompletar && <span className="ml-1 align-middle"><StatusBadge label="A completar" tone="warning" icono /></span>}
                           </button>
                         ) : <span className="text-ink-muted">—</span>}
                       </td>

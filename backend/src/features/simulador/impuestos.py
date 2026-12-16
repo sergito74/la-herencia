@@ -78,12 +78,22 @@ def plan(v, tc0: float, lineas: list[dict], hoy: date, hasta: date) -> list[dict
     mes = int(v.get('imp.ganancias_mes', '', '', 5) or 5)
     resultado = defaultdict(float)
     for l in lineas + out:
-        if l['rubro'] not in FUERA_DEL_RESULTADO and l['actividad'] != 'socios' and not l['rubro'].startswith('IVA'):
-            resultado[campania_de(l['fecha'])] += l['usd'] if 'usd' in l else l['importe']
+        if l['rubro'] in FUERA_DEL_RESULTADO or l['actividad'] == 'socios' or l['rubro'].startswith('IVA'):
+            continue
+        usd = l['usd'] if 'usd' in l else l['importe']
+        if (l.get('origen') or {}).get('tipo') == 'inversion':
+            continue  # compra grande: es capital, se deduce la amortización
+        if l.get('capa') == 'C' and usd < 0:
+            continue  # deuda de compras ya hechas: el gasto es de la campaña en que se compró
+        if l.get('capa') == 'S' and usd < 0 and l['actividad'] in CENTRO_DE:
+            usd *= 1 - (v.get('imp.iva_compras', f"centro={CENTRO_DE[l['actividad']]}", '', 0) or 0) / 100  # sin el IVA crédito
+        resultado[campania_de(l['fecha'])] += usd
     actual = campania_de(hoy)
     resultado[actual] += v.get('imp.resultado_acumulado', '', '', 0) or 0  # lo ya transcurrido de la campaña
     base = (v.get('imp.ganancias_ultimo', '', '', 0) or 0) / tc0 if tc0 else 0
     camps = sorted(c for c in resultado if c >= actual)
+    amort = v.get('imp.amortizacion', '', '', 0) or 0
+    quebranto = favor = 0.0
     for c in camps:
         fin = int(c[5:])  # año en que termina la campaña
         ddjj = date(fin if mes >= 7 else fin + 1, mes, 13)
@@ -96,11 +106,16 @@ def plan(v, tc0: float, lineas: list[dict], hoy: date, hasta: date) -> list[dict
             if a and hoy <= f <= hasta:
                 out.append(_l(f, 'Anticipos de Ganancias', -a, f'Anticipo {i + 1} de 10 de la campaña {c}: {_n(pct, 2)} % de us$ {_n(base)}',
                               'imp.ganancias_ultimo'))
-        imp = max(resultado[c], 0) * tasa / 100
-        saldo = imp - pagados
+        sujeto = resultado[c] - amort + quebranto
+        quebranto = min(sujeto, 0.0)  # la pérdida se descuenta de las campañas siguientes
+        imp = max(sujeto, 0) * tasa / 100
+        saldo = imp - pagados - favor
+        favor = max(-saldo, 0.0)  # anticipos de más: saldo a favor para la declaración siguiente
         if saldo > 0 and hoy <= ddjj <= hasta:
             out.append(_l(ddjj, 'Ganancias (saldo de la declaración)', -saldo,
-                          f'Campaña {c}: resultado us$ {_n(resultado[c])} × {_n(tasa, 1)} % = us$ {_n(imp)}, menos us$ {_n(pagados)} de anticipos',
-                          'imp.ganancias_tasa'))
+                          f'Campaña {c}: resultado us$ {_n(resultado[c])}'
+                          + (f' menos us$ {_n(amort)} de amortizaciones' if amort else '')
+                          + (f' y us$ {_n(sujeto - resultado[c] + amort)} de quebranto anterior' if sujeto - resultado[c] + amort < 0 else '')
+                          + f' × {_n(tasa, 1)} % = us$ {_n(imp)}, menos us$ {_n(pagados)} de anticipos', 'imp.ganancias_tasa'))
         base = imp
     return out

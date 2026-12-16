@@ -185,7 +185,7 @@ function Simulador() {
             { titulo: "Saldo hoy", valor: formatMoneda(usd ? s.saldoInicialUsd : s.saldoInicialArs, fmt), pie: s.fechaSaldoInicial ? `Último extracto: ${formatFecha(s.fechaSaldoInicial)}` : undefined },
             { titulo: "Saldo mínimo", valor: formatMoneda(usd ? s.saldoMinimoUsd : s.saldoMinimoArs, fmt), aviso: s.saldoMinimoUsd < 0,
               pie: dif(usd ? s.saldoMinimoUsd : s.saldoMinimoArs, anterior ? (usd ? anterior.saldoMinimoUsd : anterior.saldoMinimoArs) : undefined)
-                ?? (s.banda ? `Peor campaña: ${formatMoneda(usd ? s.banda.pesimista.saldoMinimoUsd : s.banda.pesimista.saldoMinimoUsd * tcHoy, fmt)} · mejor: ${formatMoneda(usd ? s.banda.optimista.saldoMinimoUsd : s.banda.optimista.saldoMinimoUsd * tcHoy, fmt)}` : undefined) },
+                ?? (s.banda ? `Todo mal a la vez: ${formatMoneda(usd ? s.banda.pesimista.saldoMinimoUsd : s.banda.pesimista.saldoMinimoUsd * tcHoy, fmt)} · todo bien: ${formatMoneda(usd ? s.banda.optimista.saldoMinimoUsd : s.banda.optimista.saldoMinimoUsd * tcHoy, fmt)}` : undefined) },
             { titulo: "Primer quiebre", aviso: !!s.fechaPrimerQuiebre,
               valor: s.fechaPrimerQuiebre ? formatMoneda((usd ? s.faltanteUsd : s.faltanteArs) ?? 0, fmt) : "Sin quiebre en 5 campañas",
               pie: s.fechaPrimerQuiebre ? `Quiebre el ${formatFecha(s.fechaPrimerQuiebre)}: faltan ${formatMoneda((usd ? s.faltanteUsd : s.faltanteArs) ?? 0, fmt)}` : undefined },

@@ -60,7 +60,7 @@ export function GraficoSaldo({ sim, moneda, onPeriodo }: { sim: Simulacion; mone
             <text x={M.izq - 6} y={y(v) + 4} textAnchor="end" className="fill-ink-secondary text-[11px]">{formatMontoCorto(v, fmt)}</text>
           </g>
         ))}
-        <line x1={M.izq} x2={ANCHO - M.der} y1={y(0)} y2={y(0)} className="stroke-status-danger" strokeWidth={1} />
+        <line x1={M.izq} x2={ANCHO - M.der} y1={y(0)} y2={y(0)} className="stroke-status-danger" strokeWidth={1} strokeDasharray="1 3" />
         <text x={ANCHO - M.der} y={y(0) - 4} textAnchor="end" className="fill-status-danger text-[11px]">Sin caja</text>
         <line x1={M.izq} x2={ANCHO - M.der} y1={y(colchon)} y2={y(colchon)} className="stroke-status-warning" strokeWidth={1} strokeDasharray="6 4" />
         <text x={ANCHO - M.der} y={y(colchon) - 4} textAnchor="end" className="fill-status-warning text-[11px]">Colchón {formatMontoCorto(colchon, fmt)}</text>
@@ -69,7 +69,7 @@ export function GraficoSaldo({ sim, moneda, onPeriodo }: { sim: Simulacion; mone
         {banda.length > 0 && (() => {
           const arriba = banda.map((b, i) => `${i ? "L" : "M"}${x(iHoy + 1 + i).toFixed(1)},${y(b.opt ?? 0).toFixed(1)}`).join(" ");
           const abajo = [...banda].reverse().map((b, i) => `L${x(iHoy + banda.length - i).toFixed(1)},${y(b.pes ?? 0).toFixed(1)}`).join(" ");
-          return <path d={`${arriba} ${abajo} Z`} className="fill-finance-light" opacity={0.7} />;
+          return <path d={`${arriba} ${abajo} Z`} className="fill-finance-light stroke-finance" strokeWidth={1} strokeDasharray="2 2" opacity={0.7} />;
         })()}
         <path d={linea(puntos.slice(0, iHoy + 1))} fill="none" className="stroke-ink-primary" strokeWidth={2} />
         <path d={linea(puntos.slice(iHoy))} fill="none" className="stroke-finance" strokeWidth={2} strokeDasharray="4 3" />
@@ -110,9 +110,9 @@ export function GraficoSaldo({ sim, moneda, onPeriodo }: { sim: Simulacion; mone
       <figcaption className="mt-1 flex flex-wrap gap-4 text-xs text-ink-secondary">
         <span className="flex items-center gap-1"><svg width="20" height="6" aria-hidden><line x1="0" x2="20" y1="3" y2="3" className="stroke-ink-primary" strokeWidth={2} /></svg>Real</span>
         <span className="flex items-center gap-1"><svg width="20" height="6" aria-hidden><line x1="0" x2="20" y1="3" y2="3" className="stroke-finance" strokeWidth={2} strokeDasharray="4 3" /></svg>Saldo proyectado</span>
-        {banda.length > 0 && <span className="flex items-center gap-1"><svg width="20" height="10" aria-hidden><rect width="20" height="10" className="fill-finance-light" /></svg>Entre la peor y la mejor campaña desde 2020</span>}
+        {banda.length > 0 && <span className="flex items-center gap-1"><svg width="20" height="10" aria-hidden><rect x="0.5" y="0.5" width="19" height="9" className="fill-finance-light stroke-finance" strokeDasharray="2 2" /></svg>Todo mal a la vez y todo bien a la vez: precios, rinde y hacienda de la peor y la mejor campaña desde 2020</span>}
         <span className="flex items-center gap-1"><svg width="20" height="6" aria-hidden><line x1="0" x2="20" y1="3" y2="3" className="stroke-status-warning" strokeDasharray="6 4" /></svg>Colchón {formatMontoCorto(colchon, fmt)}</span>
-        <span className="flex items-center gap-1"><svg width="20" height="6" aria-hidden><line x1="0" x2="20" y1="3" y2="3" className="stroke-status-danger" /></svg>Sin caja</span>
+        <span className="flex items-center gap-1"><svg width="20" height="6" aria-hidden><line x1="0" x2="20" y1="3" y2="3" className="stroke-status-danger" strokeDasharray="1 3" /></svg>Sin caja</span>
       </figcaption>
     </figure>
   );

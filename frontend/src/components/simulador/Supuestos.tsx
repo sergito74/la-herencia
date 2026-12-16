@@ -19,7 +19,7 @@ export function Supuestos({ items, onIrATema }: { items: Supuesto[]; onIrATema: 
         <li key={i} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm">
           <div>
             <div className="flex items-center gap-2 font-medium">
-              <StatusBadge label="A completar" tone="warning" />
+              <StatusBadge label="A completar" tone="warning" icono />
               {s.etiqueta}{s.ambitoTexto ? ` · ${s.ambitoTexto}` : ""}
             </div>
             <div className="mt-0.5 text-xs text-ink-secondary">

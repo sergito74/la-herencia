@@ -29,7 +29,7 @@ export function Oportunidades({ idSim, onIrASupuestos }: { idSim: number; onIrAS
     <div className="space-y-6">
       <p className="text-sm">
         Cada alternativa se compara contra este escenario. El resultado es antes de Ganancias, por campaña según cuándo entra o sale la plata;
-        el saldo mínimo ya incluye los impuestos. Positivo es mejor que el escenario.
+        el saldo mínimo ya incluye los impuestos. Positivo es mejor que el escenario. Importes en us$.
       </p>
       {ops.length === 0 && <p className="text-sm text-ink-secondary">No hay comparaciones para este escenario.</p>}
       {ops.map((o) => <Tarjeta key={o.id} o={o} onIrASupuestos={onIrASupuestos} />)}
@@ -87,7 +87,7 @@ function Tarjeta({ o, onIrASupuestos }: { o: Oportunidad; onIrASupuestos: () => 
       {o.supuestos.length > 0 && (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
           {o.supuestos.map((s) => (
-            <span key={s.clave} className="flex items-center gap-1">{s.texto}{s.aCompletar && <StatusBadge label="A completar" tone="warning" />}</span>
+            <span key={s.clave} className="flex items-center gap-1">{s.texto}{s.aCompletar && <StatusBadge label="A completar" tone="warning" icono />}</span>
           ))}
           <Button size="sm" variant="ghost" onClick={onIrASupuestos}>Cambiar supuestos</Button>
         </div>
