@@ -10,6 +10,7 @@ from collections import defaultdict
 from datetime import date
 
 from .parametros import Valores
+from . import impuestos
 from .rodeo import simular as simular_rodeo
 from .tiempo import fecha_venta_grano, Periodo, campania_de, grilla, meses_entre, periodo_de
 
@@ -201,6 +202,9 @@ def proyectar(v: Valores, hoy: date, saldo_ars: float, comprometido: list[dict],
     credito = [_linea(c['fecha'], c['actividad'], c['rubro'], c['capa'], c['moneda'], c['importe'], s, c['origen'],
                       c['formula'], c['aCompletar']) for c in palancas or []]
     lineas = [l for l in comp + plan + credito if abs(l['usd']) >= 0.005]
+    hasta = max(p.hasta for p in periodos)
+    lineas += [_linea(c['fecha'], c['actividad'], c['rubro'], c['capa'], c['moneda'], c['importe'], s, c['origen'], c['formula'])
+               for c in impuestos.plan(v, s.tc0, lineas, hoy, hasta) if abs(c['importe']) >= 0.005]
     for l in lineas:
         l['periodo'] = periodo_de(periodos, l['fecha']).clave
     colchon = v.get('fin.colchon', '', '', 0)

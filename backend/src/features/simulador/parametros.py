@@ -10,7 +10,7 @@ from datetime import date
 from . import futuros, historico, rem
 from .tiempo import campania_de
 
-TEMAS = {'precios': 'Precios y tipo de cambio', 'agricultura': 'Agricultura', 'hacienda': 'Hacienda', 'gastos': 'Gastos'}
+TEMAS = {'precios': 'Precios y tipo de cambio', 'agricultura': 'Agricultura', 'hacienda': 'Hacienda', 'gastos': 'Gastos', 'impuestos': 'Impuestos'}
 
 # clave → (tema, etiqueta, unidad, por campaña)
 CATALOGO = {
@@ -41,6 +41,13 @@ CATALOGO = {
     'gan.costo_cab': ('hacienda', 'Costo ganadero por cabeza por año', 'US$/cab', True),
     'gastos.mensual': ('gastos', 'Gasto mensual', '$', True),
     'ingresos.mensual': ('gastos', 'Ingreso mensual', '$', True),
+    'imp.iva_ventas': ('impuestos', 'IVA de las ventas de granos y hacienda', '%', False),
+    'imp.iva_compras': ('impuestos', 'IVA incluido en lo que se paga', '%', False),
+    'imp.iva_saldo_favor': ('impuestos', 'Saldo a favor de IVA de partida', '$', False),
+    'imp.iibb': ('impuestos', 'Ingresos Brutos sobre las ventas', '%', False),
+    'imp.ganancias_tasa': ('impuestos', 'Alícuota de Ganancias', '%', False),
+    'imp.ganancias_mes': ('impuestos', 'Mes de pago de la declaración de Ganancias', 'mes', False),
+    'imp.ganancias_ultimo': ('impuestos', 'Último impuesto de Ganancias determinado', '$', False),
 }
 
 
@@ -90,6 +97,8 @@ def precarga(hoy: date) -> list[dict]:
     rel_fut = futuros.relacion_propia(fut) if fut else {}
     plan = sorted(historico.plan_agricola(camps[0]), key=lambda l: (_orden_lote(l['numero']), l['cultivo']))
     u12 = historico.ultimos_12_meses(hoy)
+    imp = historico.impuestos_12m(hoy)
+    filas += _impuestos(imp)
     ha_prev = sum(float(l['ha'] or 0) for l in historico.plan_agricola(campania_de(date(hoy.year - 1, hoy.month, 1)))
                   if not _es_pastura(agri, l['cultivo']))
     costo_ha = u12['centrosUsd'].get('Agricultura', 0) / ha_prev if ha_prev else None
@@ -159,6 +168,8 @@ def precarga(hoy: date) -> list[dict]:
             filas.append(_fila(k, '', c, (hv.get(g) or {}).get(campo) or {'valor': None, 'origen': 'a_completar'}))
         for centro in historico.CENTROS_ESTRUCTURA:
             v = u12['centrosArs'].get(centro)
+            if v and centro == 'Impuestos':
+                v -= imp['calculadosArs']  # IVA, Ganancias e Ingresos Brutos se calculan aparte
             if v:
                 filas.append(_fila('gastos.mensual', f'centro={centro}', c, {'valor': round(v / 12, 2), 'origen': 'historico', 'casos': 12,
                                    'nota': 'Promedio de los últimos 12 meses, en pesos de hoy'}, centro))
@@ -166,6 +177,30 @@ def precarga(hoy: date) -> list[dict]:
             if v > 0:
                 filas.append(_fila('ingresos.mensual', f'rubro={rubro}', c, {'valor': round(v / 12, 2), 'origen': 'historico', 'casos': 12,
                                    'nota': 'Promedio de los últimos 12 meses, en pesos de hoy'}, rubro))
+    return filas
+
+
+def _impuestos(imp: dict) -> list[dict]:
+    filas = [_fila('imp.iva_ventas', '', '', {'valor': imp['ivaVenta'] or 10.5, 'origen': 'historico' if imp['ivaVenta'] else 'a_completar',
+                                              'casos': imp['casosIvaVenta'], 'nota': 'Alícuota de las liquidaciones de granos de los últimos 2 años'})]
+    for centro, (pct, n) in sorted(imp['ivaCompras'].items()):
+        if centro in ('Agricultura', 'Ganaderia', 'Adm. General'):
+            filas.append(_fila('imp.iva_compras', f'centro={centro}', '', {'valor': round(pct, 2), 'origen': 'historico', 'casos': n,
+                               'nota': 'IVA sobre el total de las facturas de los últimos 12 meses'}, centro))
+    g = imp['ganancias']
+    filas += [
+        _fila('imp.iva_saldo_favor', '', '', {'valor': 0, 'origen': 'a_completar',
+                                              'nota': 'Completar con el saldo técnico a favor de la última declaración de IVA'}),
+        _fila('imp.iibb', '', '', {'valor': round(imp['iibbPct'], 3) if imp['iibbPct'] is not None else None,
+                                   'origen': 'historico' if imp['iibbPct'] is not None else 'a_completar', 'casos': 12,
+                                   'nota': f"Pagado en los últimos 12 meses ($ {imp['iibbPagado']:,.0f}) sobre las ventas de granos".replace(',', '.')}),
+        _fila('imp.ganancias_tasa', '', '', {'valor': 35, 'origen': 'a_completar',
+                                             'nota': 'Estimado (alícuota máxima de sociedades): completar con la del contador'}),
+        _fila('imp.ganancias_mes', '', '', {'valor': g['fecha'].month if g else 5, 'origen': 'historico' if g else 'a_completar', 'casos': 1,
+                                            'nota': f"Mes del último pago ({g['fecha']:%d/%m/%Y})" if g else None}),
+        _fila('imp.ganancias_ultimo', '', '', {'valor': round(g['importe'], 2) if g else 0, 'origen': 'historico' if g else 'a_completar',
+                                               'casos': 1, 'nota': 'Base de los anticipos de la campaña en curso'}),
+    ]
     return filas
 
 

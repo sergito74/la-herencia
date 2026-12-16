@@ -225,7 +225,7 @@ def comparar(ids: list[int]) -> list[dict]:
         camp = {p['periodo']: p['campania'] for p in s['periodos']}
         res = defaultdict(float)
         for l in s['lineas']:
-            if l['rubro'] not in CAPITAL:  # el capital de un crédito no es resultado
+            if l['rubro'] not in CAPITAL and not l['rubro'].startswith('IVA '):  # el capital de un crédito no es resultado
                 res[camp.get(l['periodo'], '')] += l['usd']
         e = repository.escenario(s['idEscenario'])
         out.append({'idSimulacion': i, 'idEscenario': e['id'], 'escenario': e['nombre'], 'esBase': bool(e['esBase']),

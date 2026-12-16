@@ -205,3 +205,35 @@ def rodeo_inicial() -> dict:
     mortandad = (muertes / anios) / (sum(grandes) / len(grandes)) if grandes and muertes else None
     return {'fecha': st['fecha'], 'stock': stock, 'categorias': cats, 'mesParicion': mes_mayor('Nacimiento'),
             'mesCambio': mes_mayor('CambioCategoria'), 'mortandad': mortandad, 'casosMortandad': int(muertes)}
+
+
+TIPOS_CALCULADOS = (1, 3, 7, 22)  # IVA, Ganancias, Ingresos Brutos y anticipos: los calcula el motor (FR-031)
+
+
+def impuestos_12m(hoy: date) -> dict:
+    """Lo que hace falta para calcular IVA, Ganancias e Ingresos Brutos desde las ventas y compras proyectadas."""
+    desde, hasta = date(hoy.year - 1, hoy.month, 1), date(hoy.year, hoy.month, 1) - timedelta(days=1)
+    iva_venta = fetch_all("SELECT AlicuotaIVA a, COUNT(*) n FROM dbo.[Venta Granos] WHERE Fecha>=? AND AlicuotaIVA IS NOT NULL "
+                          "GROUP BY AlicuotaIVA ORDER BY COUNT(*) DESC", (date(hoy.year - 2, hoy.month, 1),))
+    compras = fetch_all("""
+        SELECT cc.[Centro de costos] centro,
+               SUM(d.Cantidad*d.[Precio Unitario]*ISNULL(NULLIF(c.[Tipo de Cambio],0),1)) neto,
+               SUM(d.Cantidad*d.[Precio Unitario]*ISNULL(NULLIF(c.[Tipo de Cambio],0),1)*ISNULL(d.IVA,0)/100) iva, COUNT(DISTINCT c.IdDeuda) n
+        FROM dbo.Det_Compras d JOIN dbo.Compras c ON c.IdDeuda=d.IdCompra
+        JOIN dbo.[Centro de costos] cc ON cc.IdCentro=d.IdCentroCostos
+        WHERE c.Fecha BETWEEN ? AND ? GROUP BY cc.[Centro de costos]""", (desde, hasta))
+    pagos = fetch_all("SELECT IdTipoImpuesto t, Fecha f, CAST(Importe AS float) i FROM dbo.Impuestos WHERE IdTipoImpuesto IN (1,3,7,22) "
+                      "AND Fecha>=? ORDER BY Fecha", (date(hoy.year - 3, 1, 1),))
+    ventas = fetch_all("SELECT CAST(SUM([Precio unitario]*[Cantidad vendida]/1000) AS float) s FROM dbo.[Venta Granos] "
+                       "WHERE Fecha BETWEEN ? AND ?", (desde, hasta))[0]['s'] or 0
+    en12 = [p for p in pagos if desde <= p['f'].date() <= hasta]
+    gan = [p for p in pagos if p['t'] == 3]
+    iibb = sum(p['i'] for p in en12 if p['t'] == 7)
+    return {
+        'ivaVenta': float(iva_venta[0]['a']) if iva_venta else None, 'casosIvaVenta': sum(r['n'] for r in iva_venta),
+        'ivaCompras': {r['centro']: (float(r['iva']) / (float(r['neto']) + float(r['iva'])) * 100, r['n'])
+                       for r in compras if r['neto'] and r['iva']},
+        'ganancias': {'importe': gan[-1]['i'], 'fecha': gan[-1]['f'].date()} if gan else None,
+        'iibbPct': iibb / ventas * 100 if ventas else None, 'iibbPagado': iibb,
+        'calculadosArs': sum(p['i'] for p in en12),
+    }

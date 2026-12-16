@@ -31,10 +31,11 @@ import {
 } from "@/services/simuladorApi";
 
 type Pestana = "resumen" | "parametros" | "produccion" | "ingresos" | "supuestos" | "escenarios" | "financiamiento";
-type Tema = "agricultura" | "hacienda" | "precios" | "gastos";
+type Tema = "agricultura" | "hacienda" | "precios" | "gastos" | "impuestos";
 const TEMAS: { id: Tema; label: string }[] = [
   { id: "agricultura", label: "Agricultura" }, { id: "hacienda", label: "Hacienda" },
   { id: "precios", label: "Precios y tipo de cambio" }, { id: "gastos", label: "Gastos" },
+  { id: "impuestos", label: "Impuestos" },
 ];
 
 export default function SimuladorPage() {
