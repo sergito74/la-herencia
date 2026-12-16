@@ -38,14 +38,17 @@ def disponible(linea: dict, aplicadas: list[dict]) -> float:
     return max(linea['tope'] - (linea['usado'] or 0) - usado, 0.0)
 
 
-def sugerir(lineas: list[dict], aplicadas: list[dict], necesidad_usd: float, fecha: date, tc) -> list[dict]:
-    """De la más barata a la más cara; cada una hasta su tope, hasta cubrir lo que falta. Las que no hacen falta
-    quedan listadas sin monto, para ver qué más hay."""
+def sugerir(lineas: list[dict], aplicadas: list[dict], necesidad_usd: float, fecha: date, tc,
+            recupera: date | None = None) -> list[dict]:
+    """Primero las que vencen después de que la caja vuelve al colchón (`recupera`), de la más barata a la más cara;
+    cada una hasta su tope, hasta cubrir lo que falta. Las que vencen antes devolverían el crédito en el pozo:
+    se sugieren solo si no alcanza con las otras. Las que no hacen falta quedan listadas sin monto."""
     out, resto = [], max(necesidad_usd, 0.0)
     t = tc(fecha) or 1
+    cubre = lambda l: recupera is None or fecha + timedelta(days=l['plazoDias']) >= recupera  # noqa: E731
     opciones = sorted(({**l, 'costoAnualUsd': costo_anual_usd(l, fecha, tc)} for l in lineas
                        if not l.get('vigenciaHasta') or str(l['vigenciaHasta'])[:10] >= fecha.isoformat()),
-                      key=lambda l: l['costoAnualUsd'])
+                      key=lambda l: (not cubre(l), l['costoAnualUsd']))
     for l in opciones:
         disp = disponible(l, aplicadas)
         disp_usd = disp if l['moneda'] == 'USD' else disp / t
@@ -59,7 +62,7 @@ def sugerir(lineas: list[dict], aplicadas: list[dict], necesidad_usd: float, fec
                     'moneda': l['moneda'], 'tasaAnual': l['tasaAnual'], 'plazoDias': l['plazoDias'], 'costoAnualUsd': l['costoAnualUsd'],
                     'disponible': round(disp, 2), 'disponibleUsd': round(disp_usd, 2), 'montoUsd': round(monto_usd, 2),
                     'monto': round(monto, 2), 'fecha': fecha, 'vencimiento': venc, 'devolucion': round(devol, 2),
-                    'costoUsd': round(devol_usd - monto_usd, 2)})
+                    'costoUsd': round(devol_usd - monto_usd, 2), 'venceAntes': not cubre(l)})
     return out
 
 

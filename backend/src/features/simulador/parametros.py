@@ -117,14 +117,14 @@ def precarga(hoy: date, con_mercado: bool = True, real: dict | None = None) -> l
             filas.append(_fila('inf.mensual', '', c, {'valor': round((dev or 0) * 100, 3), 'origen': 'a_completar',
                                                       'nota': 'No se pudo leer la expectativa del BCRA: se usa la suba del dólar'}))
     # Agricultura por lote del plan (rinde de cada lote = mediana de su cultivo); años 2 a 5 copian la primera campaña.
-    agri = historico.agricultura()
+    agri = historico.agricultura(hoy)  # solo lo vendido antes de la fecha de la corrida (prueba contra el pasado)
     fut = futuros.leer(hoy) if con_mercado else None
     rel_fut = futuros.relacion_propia(fut) if fut else {}
     plan = sorted(historico.plan_agricola(camps[0]), key=lambda l: (_orden_lote(l['numero']), l['cultivo']))
     u12 = historico.ultimos_12_meses(hoy)
     imp = historico.impuestos_12m(hoy)
     filas += _impuestos(imp)
-    filas += _extremos(historico.extremos(), agri)
+    filas += _extremos(historico.extremos(hoy), agri)
     filas += _oportunidades(historico.pastaje(hoy), tc[0] if tc else None)
     ha_prev = sum(float(l['ha'] or 0) for l in historico.plan_agricola(campania_de(date(hoy.year - 1, hoy.month, 1)))
                   if not _es_pastura(agri, l['cultivo']))
@@ -168,7 +168,7 @@ def precarga(hoy: date, con_mercado: bool = True, real: dict | None = None) -> l
     cats = {x['nombre']: float(x['cabezas'] or 0) for x in st['categorias']}
     vientres = sum(v for k, v in cats.items() if k in ('Vacas', 'Vacas preñadas', 'Vacas 2º servicio', 'Vaquillonas preñadas', 'Vaquillonas 2 dientes'))
     cabezas = sum(cats.values())
-    hv = historico.hacienda_ventas()
+    hv = historico.hacienda_ventas(hoy)
     rod = historico.rodeo_inicial()
     recria = sum(float(x['cabezas'] or 0) for x in st['categorias'] if not x['repro'] and x['sexo'] == 'H' and x['nombre'] != 'Terneras')
     mort = rod.get('mortandad')

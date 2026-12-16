@@ -27,7 +27,7 @@ export function Backtest({ puedeEditar }: { puedeEditar: boolean }) {
           Se corre el simulador como si fuera el 01/07/2025: con el saldo real de ese día, los parámetros que salen de la historia anterior,
           el rodeo de ese momento y el dólar que hubo. Después se compara mes a mes con lo que pasó. No tiene los compromisos de ese momento.
         </p>
-        {puedeEditar && <Button variant={d ? "secondary" : "primary"} disabled={correr.isPending} onClick={() => correr.mutate()}>{d ? "Volver a correr" : "Correr la prueba"}</Button>}
+        {puedeEditar && <Button variant={d ? "secondary" : "primary"} disabled={correr.isPending} onClick={() => correr.mutate()}>{d ? "Volver a calcular" : "Calcular la prueba"}</Button>}
       </div>
       {correr.isError && <p className="text-sm text-status-danger">No se pudo correr la prueba.</p>}
       {q.isLoading && <LoadingState rows={6} />}

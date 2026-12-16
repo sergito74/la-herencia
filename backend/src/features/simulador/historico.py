@@ -47,7 +47,7 @@ def plan_agricola(campania: str) -> list[dict]:
                      (campania, campania[:4]))
 
 
-def agricultura() -> dict[int, dict]:
+def agricultura(hasta: date | None = None) -> dict[int, dict]:
     """Por cultivo: rinde (qq/ha), precio (US$/t) y mes de cosecha, desde ventas ÷ hectáreas del plan."""
     ha = defaultdict(float)
     for r in fetch_all("SELECT c.[Campaña] camp, p.IdCultivo cul, SUM(l.Superficie) ha FROM dbo.PlanAgricola p "
@@ -56,7 +56,7 @@ def agricultura() -> dict[int, dict]:
         ha[(r['camp'], r['cul'])] = float(r['ha'] or 0)
     ventas = fetch_all("SELECT m.IdCultivo cul, v.[Campaña] camp, v.Fecha f, v.[Cantidad vendida] kg, v.[Precio unitario] p, "
                        "v.[Tipo Cambio] tc FROM dbo.[Venta Granos] v JOIN dbo.Map_CultivoResultado m ON m.IdGrano=v.IdProducto "
-                       "WHERE m.Activo=1 AND v.Fecha>='2020-07-01' AND ISNULL(v.[Cantidad vendida],0)>0")
+                       "WHERE m.Activo=1 AND v.Fecha>='2020-07-01' AND v.Fecha<? AND ISNULL(v.[Cantidad vendida],0)>0", (hasta or date(2100, 1, 1),))
     kg, precios, meses = defaultdict(float), defaultdict(list), defaultdict(list)
     for v in ventas:
         kg[(v['camp'], v['cul'])] += float(v['kg'])
@@ -166,16 +166,17 @@ def stock_hacienda() -> dict:
     return {'fecha': r[0]['f'], 'categorias': cats}
 
 
-def hacienda_ventas() -> dict:
+def hacienda_ventas(hasta: date | None = None) -> dict:
     """Precio US$/kg y peso por cabeza de terneros y vacas, y mes habitual de venta (ventas desde jul/2020).
     En Det_Ventas Hacienda, Cantidad son los kg y Peso Total las cabezas."""
     filas = fetch_all("SELECT v.Fecha f, t.[Tipo de Hacienda] tipo, d.Cantidad kg, d.[Peso Total] cab, d.[Precio unitario (A)] p "
                       "FROM dbo.[Venta Hacienda] v JOIN dbo.[Det_Ventas Hacienda] d ON d.IdVenta=v.IdVenta "
                       "JOIN dbo.[Tipo Hacienda] t ON t.IdTipoHacienda=d.IdTipoProducto "
-                      "WHERE v.Fecha>='2020-07-01' AND d.Cantidad>0 AND d.[Peso Total]>0 AND d.[Precio unitario (A)]>0")
+                      "WHERE v.Fecha>='2020-07-01' AND v.Fecha<? AND d.Cantidad>0 AND d.[Peso Total]>0 AND d.[Precio unitario (A)]>0",
+                      (hasta or date(2100, 1, 1),))
     if not filas:
         return {}
-    serie = cotizacion.cargar_serie(date(2020, 6, 1), date.today())
+    serie = cotizacion.cargar_serie(date(2020, 6, 1), min(hasta or date.today(), date.today()))
     grupos = {'terneros': ('Terneros', 'Terneras', 'Novillitos'), 'vacas': ('Vacas', 'Vacas conserva')}
     out = {}
     for g, tipos in grupos.items():
@@ -296,7 +297,7 @@ def _rango(valores: list[float]) -> dict | None:
     return {'bajo': min(xs) / med, 'alto': max(xs) / med, 'casos': len(xs)}
 
 
-def extremos() -> dict:
+def extremos(hasta: date | None = None) -> dict:
     """Peor y mejor campaña de rinde y precio por cultivo, y de precio de la hacienda (T034: pesimista y optimista)."""
     from .tiempo import campania_de
     ha = defaultdict(float)
@@ -307,7 +308,7 @@ def extremos() -> dict:
     kg, precios = defaultdict(float), defaultdict(list)
     for v in fetch_all("SELECT m.IdCultivo cul, v.[Campaña] camp, v.[Cantidad vendida] kg, v.[Precio unitario] p, v.[Tipo Cambio] tc "
                        "FROM dbo.[Venta Granos] v JOIN dbo.Map_CultivoResultado m ON m.IdGrano=v.IdProducto "
-                       "WHERE m.Activo=1 AND v.Fecha>='2020-07-01' AND ISNULL(v.[Cantidad vendida],0)>0"):
+                       "WHERE m.Activo=1 AND v.Fecha>='2020-07-01' AND v.Fecha<? AND ISNULL(v.[Cantidad vendida],0)>0", (hasta or date(2100, 1, 1),)):
         kg[(v['camp'], v['cul'])] += float(v['kg'])
         if v['p'] and v['tc'] and v['camp'] in CAMPANIAS_BASE:
             precios[(v['cul'], v['camp'])].append(float(v['p']) / float(v['tc']))
@@ -318,12 +319,13 @@ def extremos() -> dict:
         rindes = [kg[(camp, c['id'])] / ha[(camp, c['id'])] for camp in CAMPANIAS_BASE if ha.get((camp, c['id'])) and kg.get((camp, c['id']))]
         pr = [statistics.mean(precios[(c['id'], camp)]) for camp in CAMPANIAS_BASE if precios.get((c['id'], camp))]
         cult[str(c['id'])] = {'rinde': _rango(rindes), 'precio': _rango(pr)}
-    serie = cotizacion.cargar_serie(date(2020, 6, 1), date.today())
+    serie = cotizacion.cargar_serie(date(2020, 6, 1), min(hasta or date.today(), date.today()))
     por_camp = defaultdict(list)
     for f in fetch_all("SELECT v.Fecha f, d.[Precio unitario (A)] p FROM dbo.[Venta Hacienda] v "
                        "JOIN dbo.[Det_Ventas Hacienda] d ON d.IdVenta=v.IdVenta "
-                      "JOIN dbo.[Tipo Hacienda] t ON t.IdTipoHacienda=d.IdTipoProducto WHERE v.Fecha>='2020-07-01' AND d.Cantidad>0 "
-                      "AND d.[Peso Total]>0 AND d.[Precio unitario (A)]>0 AND t.[Tipo de Hacienda] IN ('Terneros','Terneras','Novillitos','Vacas','Vacas conserva')"):
+                      "JOIN dbo.[Tipo Hacienda] t ON t.IdTipoHacienda=d.IdTipoProducto WHERE v.Fecha>='2020-07-01' AND v.Fecha<? AND d.Cantidad>0 "
+                      "AND d.[Peso Total]>0 AND d.[Precio unitario (A)]>0 AND t.[Tipo de Hacienda] IN ('Terneros','Terneras','Novillitos','Vacas','Vacas conserva')",
+                      (hasta or date(2100, 1, 1),)):
         d = f['f'] if isinstance(f['f'], date) else date.fromisoformat(str(f['f'])[:10])
         tc = _tc_medio(serie, d)
         if tc and campania_de(d) in CAMPANIAS_BASE:

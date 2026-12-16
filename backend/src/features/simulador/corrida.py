@@ -340,8 +340,16 @@ def financiamiento(id_simulacion: int) -> dict:
         q = str(s['fechaPrimerQuiebre'])[:10]
         per = next((p for p in s['periodos'] if str(p['hasta'])[:10] == q), None)
         fecha = date.fromisoformat(str(per['desde'] if per else q)[:10])
-    opciones = pal.sugerir(repository.lineas(), aplicadas, necesidad, max(fecha, hoy), sendas.tc) if fecha else []
-    return {'necesidadUsd': necesidad, 'fecha': fecha, 'opciones': opciones,
+    recupera = None
+    if fecha:
+        # Fin del pozo: el primer período después del mínimo en que la caja vuelve al colchón.
+        pers = s['periodos']
+        i_min = min(range(len(pers)), key=lambda i: pers[i]['saldoUsd'])
+        sig = next((p for p in pers[i_min:] if p['saldoUsd'] >= s['colchonUsd']), None)
+        recupera = date.fromisoformat(str(sig['hasta'])[:10]) if sig else None
+    opciones = pal.sugerir(repository.lineas(), aplicadas, necesidad, max(fecha, hoy), sendas.tc,
+                           recupera or date.max) if fecha else []
+    return {'necesidadUsd': necesidad, 'fecha': fecha, 'recupera': recupera, 'opciones': opciones,
             'aplicadas': [{**p, 'propia': p['escenario'] == esc['id'], 'tipoTexto': pal.TIPOS.get(p['tipo'], p['tipo']),
                            'vencimiento': p['fecha'] + timedelta(days=p['plazoDias'])} for p in aplicadas]}
 

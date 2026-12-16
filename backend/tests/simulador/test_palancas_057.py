@@ -55,3 +55,10 @@ def test_palanca_aplicada_entra_y_se_devuelve_con_intereses():
     assert ls[0]['importe'] == 1_000_000 and ls[1]['importe'] == -1_000_000
     assert abs(ls[2]['importe'] + 100_000) < 0.01
     assert ls[1]['fecha'] == date(2027, 3, 25)
+
+
+def test_primero_las_que_vencen_despues_de_que_la_caja_se_recupera():
+    lineas = [_l(1, 'echeq', 'ARS', 50_000_000, 10, 30), _l(2, 'prestamo', 'ARS', 50_000_000, 40, 365)]
+    ops = pal.sugerir(lineas, [], 10_000, HOY, tc_plano, recupera=date(2027, 6, 30))
+    assert [o['idLinea'] for o in ops] == [2, 1]  # el eCheq es más barato pero se devolvería en el pozo
+    assert ops[0]['montoUsd'] == 10_000 and not ops[0]['venceAntes'] and ops[1]['venceAntes']

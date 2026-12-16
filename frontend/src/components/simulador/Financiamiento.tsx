@@ -60,7 +60,7 @@ export function Financiamiento({ idSim, idEsc, esBase, puedeEditar, onCambio }: 
           <>
             <p className="mb-2 text-sm">
               Para no bajar del colchón hacen falta <span className="font-medium">{formatMoneda(f.necesidadUsd, "Dolares")}</span> desde el {formatFecha(f.fecha)}.
-              {" "}Las formas de cubrirlo van de la más barata a la más cara, por su costo anual en dólares con el tipo de cambio de este escenario.
+              {" "}{f.recupera ? `La caja vuelve al colchón el ${formatFecha(f.recupera)}: primero van` : "La caja no vuelve al colchón en el plazo simulado: primero van"} las formas que vencen después, de la más barata a la más cara por su costo anual en dólares con el tipo de cambio de este escenario.
             </p>
             {sinLineas && <EmptyState message="No hay líneas de crédito cargadas, así que no se sugiere financiamiento." detalle="Cargá las líneas reales más abajo." />}
             {f.opciones.length > 0 && (
@@ -84,7 +84,7 @@ export function Financiamiento({ idSim, idEsc, esBase, puedeEditar, onCambio }: 
                         <th scope="row" className="px-3 py-1 text-left font-normal">{o.tipoTexto} · {o.entidad}</th>
                         <td className={`${td} font-medium`}>{formatNumero(o.costoAnualUsd, { max: 1 })} %</td>
                         <td className={td}>{formatNumero(o.tasaAnual, { max: 1 })} % en {o.moneda === "USD" ? "us$" : "$"}</td>
-                        <td className={td}>{o.plazoDias} días</td>
+                        <td className={td}>{o.plazoDias} días{o.venceAntes && <span className="block text-xs text-status-warning">Vence antes de que la caja se recupere</span>}</td>
                         <td className={td}>{formatMoneda(o.disponible, fmtMon(o.moneda))}</td>
                         <td className={td}>{o.montoUsd > 0 ? formatMoneda(o.montoUsd, "Dolares") : <span className="text-ink-secondary">No hace falta</span>}</td>
                         <td className={td}>{o.montoUsd > 0 ? formatMoneda(o.costoUsd, "Dolares") : "—"}</td>
