@@ -44,6 +44,7 @@ class Salida:
     cantidad: float
     tipo: str = "salida"
     orden: int = 0
+    capa: str | None = None  # 16/12/2026: salida que dice de qué capa sale (baja con su remito); el resto sigue FIFO
 
 
 def asignar_fifo(capas: list[Capa], salidas: list[Salida]) -> dict:
@@ -60,12 +61,28 @@ def asignar_fifo(capas: list[Capa], salidas: list[Salida]) -> dict:
     for c in capas_ord:
         c.restante = float(c.cantidad)
     consumos: dict[str, dict] = {}
+    por_id = {c.id: c for c in capas_ord}
+    # Primero las salidas con capa indicada: se reservan de esa capa (lo que no alcance sigue por FIFO).
+    reservado: dict[str, tuple[list, float, float, float]] = {}
+    for s in salidas:
+        capa = por_id.get(s.capa) if s.capa else None
+        if capa is None:
+            continue
+        toma = min(capa.restante, float(s.cantidad))
+        capa.restante -= toma
+        costo = 0.0 if capa.costo_unitario is None else toma * capa.costo_unitario
+        pendiente = toma if capa.costo_unitario is None else 0.0
+        reservado[s.id] = ([{"capa": capa.id, "cantidad": toma, "costo_unitario": capa.costo_unitario}] if toma > EPS else [],
+                           costo, pendiente, float(s.cantidad) - toma)
     puntero = 0
     for s in sorted(salidas, key=lambda x: (x.fecha, x.orden)):
         falta = float(s.cantidad)
         items: list[dict] = []
         costo = 0.0
         pendiente = 0.0
+        if s.id in reservado:
+            items, costo, pendiente, falta = reservado[s.id]
+            items = list(items)
         while falta > EPS and puntero < len(capas_ord):
             capa = capas_ord[puntero]
             if capa.restante <= EPS:

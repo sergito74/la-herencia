@@ -364,14 +364,15 @@ def calcular_stock(id_producto: int | None = None, excluir_remito: int | None = 
     for b in fetch_all(
         f"""
         SELECT d.IdBajaDetalle AS id, b.IdBaja AS idBaja, d.IdProducto AS idProducto, d.Cantidad AS cantidad, b.Fecha AS fecha,
-               b.Motivo AS motivo, b.IdRubro AS idRubro, b.IdCentro AS idCentro
+               b.Motivo AS motivo, b.IdRubro AS idRubro, b.IdCentro AS idCentro, d.IdDetalleRemito AS idDetalleRemito
         FROM dbo.Stock_Bajas_Detalle d JOIN dbo.Stock_Bajas b ON b.IdBaja = d.IdBaja
         WHERE b.Anulada = 0{filtro_b}
         """,
         params_b,
     ):
         sid = f"B{b['id']}"
-        salidas[b["idProducto"]].append(Salida(id=sid, fecha=fecha(b["fecha"]), cantidad=_f(b["cantidad"]), tipo="baja", orden=b["id"]))
+        salidas[b["idProducto"]].append(Salida(id=sid, fecha=fecha(b["fecha"]), cantidad=_f(b["cantidad"]), tipo="baja", orden=b["id"],
+                                                  capa=f"R{b['idDetalleRemito']}" if b["idDetalleRemito"] else None))
         salida_meta[sid] = {"tipo": "baja", "idBaja": b["idBaja"], "idBajaDetalle": b["id"], "fecha": fecha(b["fecha"]), "motivo": b["motivo"],
                             "idRubro": b["idRubro"], "idCentro": b["idCentro"]}
 
