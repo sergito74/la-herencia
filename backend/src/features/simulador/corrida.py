@@ -332,7 +332,55 @@ def guardar_poliza(id_escenario: int, d: dict, id_poliza: int | None = None) -> 
     return repository.guardar_poliza(id_escenario, d, id_poliza)
 
 
+def _palancas_sensibilidad(valores: parametros.Valores, datos: dict) -> list[tuple[str, list[tuple[str, str | None]]]]:
+    """Los parámetros principales: precio de cada cultivo, rinde, costos, hacienda, estructura, dólar e inflación."""
+    cultivos = sorted({(f['ambito'], f['ambitoTexto']) for f in datos['precarga'] if f['clave'] == 'agri.precio'})
+    out = [(f'Precio de {txt.lower()}', [('agri.precio', amb)]) for amb, txt in cultivos]
+    out += [('Rinde de todos los lotes', [('agri.rinde', None)]), ('Costo agrícola por ha', [('agri.costo_ha', None)]),
+            ('Precio de la hacienda', [('gan.precio_ternero', None), ('gan.precio_vaca', None)]),
+            ('Costo ganadero por cabeza', [('gan.costo_cab', None)]), ('Gastos de estructura', [('gastos.mensual', None)]),
+            ('Suba del dólar', [('tc.devaluacion', None)]), ('Inflación', [('inf.mensual', None)])]
+    return [(e, cl) for e, cl in out if any(k == c and (a is None or a == amb) for (k, amb, _) in valores.idx for c, a in cl)]
+
+
+def sensibilidad(id_simulacion: int, pct: float = 10) -> dict:
+    """Tornado (FR-035): un parámetro a la vez, ±pct %, y cuánto mueve el saldo mínimo en us$."""
+    clave = ('sens', id_simulacion, pct, date.today())
+    if clave not in _sens:
+        _sens[clave] = _sensibilidad(id_simulacion, pct)
+    return _sens[clave]
+
+
+_sens: dict = {}
+
+
+def _sensibilidad(id_simulacion: int, pct: float) -> dict:
+    hoy = date.today()
+    s = repository.simulacion(id_simulacion)
+    esc = repository.escenario(s['idEscenario'])
+    datos = _datos_del_dia(hoy)
+    textos = {(f['clave'], f['ambito']): f['ambitoTexto'] for f in datos['precarga']}
+    capas = _capas(esc, textos)
+    comp = fuentes.comprometido(hoy)
+    valores = parametros.Valores(capas + [datos['precarga']])
+    aplicadas = repository.palancas(_cadena(esc))
+    base = _proyectar(esc, datos, comp, capas, hoy, aplicadas)['minimo']['saldoUsd']
+    filas = []
+    for etiqueta, claves in _palancas_sensibilidad(valores, datos):
+        efecto = {}
+        for signo in (-1, 1):
+            capa = [{**f, 'valor': float(f['valor']) * (1 + signo * pct / 100), 'escenario': -1}
+                    for (k, amb, _), f in valores.idx.items() if f.get('valor') is not None
+                    and any(k == c and (a is None or a == amb) for c, a in claves)]
+            minimo = _proyectar(esc, datos, comp, [capa] + capas, hoy, aplicadas)['minimo']['saldoUsd']
+            efecto[signo] = round(minimo - base, 2)
+        filas.append({'etiqueta': etiqueta, 'menos': efecto[-1], 'mas': efecto[1]})
+    filas.sort(key=lambda f: -max(abs(f['menos']), abs(f['mas'])))
+    return {'pct': pct, 'saldoMinimoUsd': base, 'filas': filas}
+
+
 def caducar_cache() -> None:
+    _sens.clear()
     _cache.clear()
 
 

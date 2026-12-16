@@ -287,3 +287,9 @@ def modificar_poliza(id_: int, id_poliza: int, body: Poliza):
 def quitar_poliza(id_: int, id_poliza: int):
     _llamar(repository.quitar_poliza, id_, id_poliza)
     return {'ok': True}
+
+
+@router.get('/simulaciones/{id_}/sensibilidad')
+def sensibilidad(id_: int, pct: float = Query(default=10, gt=0, le=50)):
+    """Qué dato mueve más la caja: cada parámetro principal ±pct %, sobre el saldo mínimo."""
+    return _llamar(corrida.sensibilidad, id_, pct)

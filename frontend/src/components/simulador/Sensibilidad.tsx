@@ -1,0 +1,94 @@
+"use client";
+
+import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
+
+import { Segmentos } from "@/components/ui/Segmentos";
+import { ErrorState, LoadingState } from "@/components/ui/States";
+import { formatMoneda, formatMontoCorto } from "@/lib/format";
+import { sensibilidadSimulacion } from "@/services/simuladorApi";
+
+const ANCHO = 960;
+const FILA = 34;
+const IZQ = 220;
+const DER = 24;
+
+const signo = (v: number) => (Math.abs(v) < 0.5 ? "sin cambio" : `${v > 0 ? "+ " : "- "}${formatMoneda(Math.abs(v), "Dolares")}`);
+
+/** Tornado: cuánto mueve el saldo mínimo cada dato principal si sube o baja un mismo porcentaje. SVG propio. */
+export function Sensibilidad({ idSim }: { idSim: number }) {
+  const [pct, setPct] = useState("10");
+  const q = useQuery({ queryKey: ["simulador-sensibilidad", idSim, pct], queryFn: () => sensibilidadSimulacion(idSim, Number(pct)), staleTime: Infinity });
+  const d = q.data;
+  const max = d ? Math.max(1, ...d.filas.flatMap((f) => [Math.abs(f.menos), Math.abs(f.mas)])) : 1;
+  const centro = IZQ + (ANCHO - IZQ - DER) / 2;
+  const escala = (ANCHO - IZQ - DER) / 2 / max;
+  const alto = d ? d.filas.length * FILA + 40 : 0;
+
+  return (
+    <div className="space-y-3">
+      <div>
+        <span className="mb-1 block text-xs font-medium text-ink-secondary">Cuánto sube o baja cada dato</span>
+        <Segmentos etiqueta="Variación" valor={pct} onChange={setPct} opciones={[{ id: "10", label: "10 %" }, { id: "20", label: "20 %" }, { id: "30", label: "30 %" }]} />
+      </div>
+      {q.isLoading && <><LoadingState rows={6} /><p className="text-sm text-ink-secondary">Se recalcula la simulación una vez por cada dato: tarda unos segundos.</p></>}
+      {q.isError && <ErrorState message="No se pudo calcular la sensibilidad." onRetry={() => q.refetch()} />}
+      {d && (
+        <>
+          <p className="text-sm">
+            Saldo mínimo de esta simulación: <span className="font-medium">{formatMoneda(d.saldoMinimoUsd, "Dolares")}</span>.
+            {" "}Cada barra muestra cuánto cambia si ese dato baja (barra clara) o sube (barra oscura) un {d.pct} %, dejando todo lo demás igual.
+          </p>
+          <svg viewBox={`0 0 ${ANCHO} ${alto}`} className="w-full" role="img" aria-label={`Sensibilidad del saldo mínimo a una variación de ${d.pct} %`}>
+            <line x1={centro} x2={centro} y1={8} y2={alto - 24} className="stroke-ink-primary" />
+            {[-max, -max / 2, max / 2, max].map((v) => (
+              <text key={v} x={centro + v * escala} y={alto - 8} textAnchor="middle" className="fill-ink-secondary text-[11px]">{formatMontoCorto(v)}</text>
+            ))}
+            {d.filas.map((f, i) => {
+              const y = 12 + i * FILA;
+              const barra = (v: number, oscura: boolean, dy: number) => {
+                const w = Math.abs(v) * escala;
+                return (
+                  <g>
+                    <rect x={v < 0 ? centro - w : centro} y={y + dy} width={Math.max(w, 0.5)} height={12}
+                      className={v < 0 ? (oscura ? "fill-status-danger" : "fill-status-danger-bg") : (oscura ? "fill-finance" : "fill-finance-light")} />
+                  </g>
+                );
+              };
+              return (
+                <g key={f.etiqueta}>
+                  <title>{`${f.etiqueta}: si baja ${d.pct} %, ${signo(f.menos)}; si sube ${d.pct} %, ${signo(f.mas)}`}</title>
+                  <text x={IZQ - 10} y={y + 17} textAnchor="end" className="fill-ink-primary text-[12px]">{f.etiqueta}</text>
+                  {barra(f.menos, false, 2)}
+                  {barra(f.mas, true, 16)}
+                </g>
+              );
+            })}
+          </svg>
+          <table className="min-w-full text-sm">
+            <caption className="sr-only">Efecto en el saldo mínimo</caption>
+            <thead className="bg-surface-sunken">
+              <tr>
+                <th scope="col" className="border-b border-border px-3 py-2 text-left font-medium">Dato</th>
+                <th scope="col" className="border-b border-border px-3 py-2 text-right font-medium">Si baja {d.pct} %</th>
+                <th scope="col" className="border-b border-border px-3 py-2 text-right font-medium">Si sube {d.pct} %</th>
+              </tr>
+            </thead>
+            <tbody>
+              {d.filas.map((f) => (
+                <tr key={f.etiqueta} className="border-b border-border last:border-0">
+                  <th scope="row" className="px-3 py-1 text-left font-normal">{f.etiqueta}</th>
+                  <td className="px-3 py-1 text-right tabular-nums">{signo(f.menos)}</td>
+                  <td className="px-3 py-1 text-right tabular-nums">{signo(f.mas)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="text-xs text-ink-secondary">
+            Una mejora que llega después del peor momento de la caja no lo cambia: por eso algunos datos solo mueven el saldo mínimo hacia abajo.
+          </p>
+        </>
+      )}
+    </div>
+  );
+}

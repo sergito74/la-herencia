@@ -65,3 +65,6 @@ export const quitarEvento = (idEsc: number, id: number) => apiDelete(`${base}/es
 export const guardarPoliza = (idEsc: number, body: PolizaNueva, id?: number) =>
   id ? apiPut<{ id: number }>(`${base}/escenarios/${idEsc}/polizas/${id}`, body) : apiPost<{ id: number }>(`${base}/escenarios/${idEsc}/polizas`, body);
 export const quitarPoliza = (idEsc: number, id: number) => apiDelete(`${base}/escenarios/${idEsc}/polizas/${id}`);
+
+export interface Sensibilidad { pct: number; saldoMinimoUsd: number; filas: { etiqueta: string; menos: number; mas: number }[] }
+export const sensibilidadSimulacion = (idSim: number, pct = 10) => apiGet<Sensibilidad>(`${base}/simulaciones/${idSim}/sensibilidad`, { pct: String(pct) });
