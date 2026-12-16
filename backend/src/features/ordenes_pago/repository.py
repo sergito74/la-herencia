@@ -384,10 +384,10 @@ def _adelantos_canje():
 def pagos_en_camino():
     """Pagos hechos (transferencias y eCheqs de la carpeta) cuyo débito todavía no está en el extracto; primero los
     demorados (056 US3: más de 15 días y no aparecen en el banco)."""
-    from src.features.cuentas_corrientes import repository as cuentas
     from src.features.ordenes_pago import comprobantes_emitidos
 
-    nombres = {s['idContacto']: s.get('razonSocial') for s in cuentas.get_saldos_todos()}
+    # Solo hacen falta los nombres: el saldo de todas las cuentas tardaba 1-5 s en cada apertura (16/12/2026).
+    nombres = {f['id']: f['n'] for f in fetch_all("SELECT IdContacto AS id, [Razon Social] AS n FROM dbo.Contactos")}
     en_camino = [{**c, 'demorado': False} for v in comprobantes_emitidos.esperando_banco().values() for c in v]
     return [{**c, 'proveedor': nombres.get(c['idContacto']) or c['destinatario']}
             for c in comprobantes_emitidos.demorados() + en_camino]

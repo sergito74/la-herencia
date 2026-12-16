@@ -82,6 +82,37 @@ app = FastAPI(
 register_error_handlers(app)
 
 
+def _despues_del_inicio(nombre: str, fn) -> None:
+    """16/12/2026: las tareas de fondo arrancan cuando la pantalla de inicio ya está calculada (máx. 5 min). Todas a la vez
+    con el inicio lo llevaban de ~14 s a ~90 s (compiten por la base)."""
+    import threading
+    import time
+
+    def esperar() -> None:
+        from src.features.inicio import service as inicio
+
+        limite = time.time() + 300
+        while inicio._cache.get("datos") is None and time.time() < limite:
+            time.sleep(2)
+        try:
+            fn()
+        except Exception:
+            pass
+
+    threading.Thread(target=esperar, daemon=True, name=f"diferido-{nombre}").start()
+
+
+@app.on_event("startup")
+def _precalcular_inicio() -> None:
+    """La pantalla de inicio se calcula apenas arranca el sistema, antes que las tareas de fondo."""
+    try:
+        from src.features.inicio import service as inicio
+
+        inicio.resumen(forzar=True)
+    except Exception:
+        pass
+
+
 @app.on_event("startup")
 def _clave_apagado() -> None:
     from src.features.sistema.apagado import crear_clave
@@ -123,7 +154,7 @@ def _precalentar_ganaderia() -> None:
         except Exception:
             pass
 
-    threading.Thread(target=precalentar, daemon=True, name="precalentar-ganaderia").start()
+    _despues_del_inicio("ganaderia", precalentar)
 
 
 @app.on_event("startup")
@@ -134,7 +165,7 @@ def _arrancar_planificador_boveda() -> None:
     if os.environ.get("LA_HERENCIA_SIN_PLANIFICADOR") != "1":
         from src.features.boveda import planificador
 
-        planificador.arrancar()
+        _despues_del_inicio("planificador", planificador.arrancar)
 
 
 @app.on_event("startup")
@@ -145,7 +176,7 @@ def _arrancar_verificacion_externa() -> None:
     if os.environ.get("LA_HERENCIA_SIN_PLANIFICADOR") != "1":
         from src.features.imputacion import verificacion_externa
 
-        verificacion_externa.arrancar()
+        _despues_del_inicio("verificacion_externa", verificacion_externa.arrancar)
 
 
 @app.on_event("startup")
@@ -156,7 +187,7 @@ def _arrancar_conciliacion_ley_25413() -> None:
     if os.environ.get("LA_HERENCIA_SIN_PLANIFICADOR") != "1":
         from src.features.tesoreria import auto_conciliacion
 
-        auto_conciliacion.arrancar()
+        _despues_del_inicio("auto_conciliacion", auto_conciliacion.arrancar)
 
 
 @app.on_event("startup")
@@ -168,7 +199,7 @@ def _arrancar_informes_estudio() -> None:
     if os.environ.get("LA_HERENCIA_SIN_PLANIFICADOR") != "1":
         from src.features.tesoreria import informes_tarjetas
 
-        informes_tarjetas.arrancar()
+        _despues_del_inicio("informes_tarjetas", informes_tarjetas.arrancar)
 
 
 @app.on_event("startup")
@@ -179,7 +210,7 @@ def _arrancar_despachador_push_sanidad() -> None:
     if os.environ.get("LA_HERENCIA_SIN_PLANIFICADOR") != "1":
         from src.features.ganaderia import notificaciones
 
-        notificaciones.arrancar_despachador_push()
+        _despues_del_inicio("notificaciones", notificaciones.arrancar_despachador_push)
 
 # El frontend Next.js corre en un origen distinto (localhost:3000/3001) en
 # desarrollo. Sin esto, el navegador bloquea toda llamada a /api/* por
