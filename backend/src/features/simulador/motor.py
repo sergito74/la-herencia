@@ -10,7 +10,7 @@ from collections import defaultdict
 from datetime import date
 
 from .parametros import Valores
-from . import impuestos
+from . import impuestos, riesgo
 from .rodeo import simular as simular_rodeo
 from .tiempo import fecha_venta_grano, Periodo, campania_de, grilla, meses_entre, periodo_de
 
@@ -56,10 +56,13 @@ def _linea(fecha, actividad, rubro, capa, moneda, importe, s: Sendas, origen, fo
             'formula': formula, 'aCompletar': a_completar}
 
 
-def _plan_agricultura(v: Valores, s: Sendas, camps: list[str], patron: dict[int, float], hoy: date) -> list[dict]:
-    out = []
+def _plan_agricultura(v: Valores, s: Sendas, camps: list[str], patron: dict[int, float], hoy: date,
+                      eventos: list[dict] | None = None) -> list[dict]:
+    out, eventos = [], eventos or []
     for c in camps:
         ha_total = sum(v.get('agri.ha', a, c, 0) for a in v.ambitos('agri.ha'))
+        sin_costo = riesgo.ha_sin_costo(eventos, v, c)
+        ha_total -= sin_costo
         costo = v.get('agri.costo_ha', '', c)
         if costo and ha_total:
             pesos = patron or {m: 1 / 12 for m in range(1, 13)}
@@ -69,7 +72,8 @@ def _plan_agricultura(v: Valores, s: Sendas, camps: list[str], patron: dict[int,
                     continue
                 out.append(_linea(f, 'agricultura', 'Costos agrícolas', 'S', 'USD', -costo * ha_total * w, s,
                                   {'tipo': 'parametro', 'clave': 'agri.costo_ha', 'campania': c},
-                                  f'{_n(ha_total, 0)} ha × us$ {_n(costo, 0)}/ha × {_n(w * 100, 0)} % del año ({c})'))
+                                  f'{_n(ha_total, 0)} ha × us$ {_n(costo, 0)}/ha × {_n(w * 100, 0)} % del año ({c})'
+                                  + (f', sin {_n(sin_costo, 0)} ha inundadas' if sin_costo else '')))
         for amb in v.ambitos('agri.rinde'):
             cul = f"cultivo={amb.split('cultivo=')[-1]}"
             ha, rinde, precio, mes = (v.get('agri.ha', amb, c), v.get('agri.rinde', amb, c), v.get('agri.precio', cul, c),
@@ -81,11 +85,15 @@ def _plan_agricultura(v: Valores, s: Sendas, camps: list[str], patron: dict[int,
             f = fecha_venta_grano(nombre, c, int(mes))
             if f < hoy:
                 continue
-            t = ha * rinde / 10
+            factor, textos = riesgo.factor_venta(eventos, c, amb)
+            t = ha * rinde / 10 * factor
+            if not t:
+                continue
             lote = fila.get('ambitoTexto', amb).split(' · ')[0]
             out.append(_linea(f, 'agricultura', f"Venta {nombre}", 'S', 'USD', t * precio, s,
                               {'tipo': 'parametro', 'clave': 'agri.rinde', 'ambito': amb, 'campania': c},
-                              f'{lote}: {_n(ha, 1)} ha × {_n(rinde, 1)} qq/ha × us$ {_n(precio, 0)}/t = {_n(t, 0)} t ({c})',
+                              f'{lote}: {_n(ha, 1)} ha × {_n(rinde, 1)} qq/ha'
+                              + (f" menos {', '.join(textos)}" if textos else '') + f' × us$ {_n(precio, 0)}/t = {_n(t, 0)} t ({c})',
                               (v.fila('agri.rinde', amb, c) or {}).get('origen') == 'a_completar'
                               or (v.fila('agri.precio', cul, c) or {}).get('origen') == 'a_completar'))
     return out
@@ -186,7 +194,8 @@ def _descontar_comprometido(plan: list[dict], comprometido: list[dict]) -> None:
 
 
 def proyectar(v: Valores, hoy: date, saldo_ars: float, comprometido: list[dict], patron_agri: dict[int, float],
-              campanias: int = 5, rodeo: dict | None = None, palancas: list[dict] | None = None) -> dict:
+              campanias: int = 5, rodeo: dict | None = None, palancas: list[dict] | None = None,
+              eventos: list[dict] | None = None, polizas: list[dict] | None = None) -> dict:
     s = Sendas(v, hoy)
     periodos = grilla(hoy, campanias)
     camps = sorted({p.campania for p in periodos})
@@ -197,11 +206,23 @@ def proyectar(v: Valores, hoy: date, saldo_ars: float, comprometido: list[dict],
         ganaderia, tabla_rodeo = _plan_rodeo(v, s, rodeo, hoy, max(p.hasta for p in periodos))
     else:
         ganaderia = _plan_ganaderia(v, s, camps, hoy)
-    plan = _plan_agricultura(v, s, camps, patron_agri, hoy) + ganaderia + _plan_gastos(v, s, camps, hoy)
+    for l in ganaderia:
+        f = riesgo.factor_hacienda(eventos or [], campania_de(l['fecha'])) if l['usd'] > 0 else 1
+        if f != 1:
+            l['usd'], l['importe'] = round(l['usd'] * f, 2), round(l['importe'] * f, 2)
+            l['formula'] += f' × {_n(f * 100, 0)} % por la sequía (menos kilos)'
+
+    def _fecha_venta(cultivo, nombre, c):
+        mes = v.get('agri.mes_cosecha', f'cultivo={cultivo}', c)
+        return fecha_venta_grano(nombre, c, int(mes)) if mes else None
+
+    seguro = [_linea(x['fecha'], x['actividad'], x['rubro'], x['capa'], x['moneda'], x['importe'], s, x['origen'], x['formula'])
+              for x in riesgo.seguros(v, polizas or [], eventos or [], hoy, _fecha_venta)]
+    plan = _plan_agricultura(v, s, camps, patron_agri, hoy, eventos) + ganaderia + _plan_gastos(v, s, camps, hoy)
     _descontar_comprometido(plan, comp)
     credito = [_linea(c['fecha'], c['actividad'], c['rubro'], c['capa'], c['moneda'], c['importe'], s, c['origen'],
                       c['formula'], c['aCompletar']) for c in palancas or []]
-    lineas = [l for l in comp + plan + credito if abs(l['usd']) >= 0.005]
+    lineas = [l for l in comp + plan + seguro + credito if abs(l['usd']) >= 0.005]
     hasta = max(p.hasta for p in periodos)
     lineas += [_linea(c['fecha'], c['actividad'], c['rubro'], c['capa'], c['moneda'], c['importe'], s, c['origen'], c['formula'])
                for c in impuestos.plan(v, s.tc0, lineas, hoy, hasta) if abs(c['importe']) >= 0.005]

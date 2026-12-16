@@ -7,7 +7,7 @@ import time
 from collections import defaultdict
 from datetime import date, timedelta
 
-from . import fuentes, historico, motor, palancas as pal, parametros, repository
+from . import fuentes, historico, motor, palancas as pal, parametros, repository, riesgo
 from .tiempo import campania_de
 
 _cache: dict = {}
@@ -43,6 +43,8 @@ def _href(origen: dict) -> str | None:
         return origen['href']
     if origen.get('tipo') == 'palanca':
         return '/finanzas/simulador?tab=financiamiento'
+    if origen.get('tipo') == 'poliza':
+        return '/finanzas/simulador?tab=riesgo'
     if origen.get('tabla') in ('eCheq', 'Transferencia'):
         return '/finanzas/ordenes-pago'
     return None
@@ -120,10 +122,12 @@ def _cadena(esc: dict) -> list[int]:
 def _proyectar(esc: dict, datos: dict, comp: list[dict], capas: list[list[dict]], hoy: date,
                aplicadas: list[dict] | None = None) -> dict:
     valores = parametros.Valores(capas + [datos['precarga']])
+    cadena = _cadena(esc)
     if aplicadas is None:
-        aplicadas = repository.palancas(_cadena(esc))
+        aplicadas = repository.palancas(cadena)
     return motor.proyectar(valores, hoy, datos['saldo']['total'], [dict(c) for c in comp], datos['u12']['patronAgri'],
-                           esc['campanias'] or 5, rodeo=datos.get('rodeo'), palancas=pal.lineas_motor(aplicadas))
+                           esc['campanias'] or 5, rodeo=datos.get('rodeo'), palancas=pal.lineas_motor(aplicadas),
+                           eventos=repository.eventos_riesgo(cadena), polizas=repository.polizas(cadena))
 
 
 def recalcular(id_escenario: int, refrescar: bool = False) -> dict:
@@ -276,6 +280,56 @@ def aplicar_palanca(id_escenario: int, id_linea: int, fecha: date, monto_usd: fl
     return repository.aplicar_palanca(id_escenario, fecha, round(monto_usd, 2), {
         'idLinea': l['id'], 'tipo': l['tipo'], 'entidad': l['entidad'], 'moneda': l['moneda'], 'tasaAnual': l['tasaAnual'],
         'plazoDias': l['plazoDias'], 'montoMoneda': round(monto, 2)})
+
+
+def riesgo_de(id_escenario: int) -> dict:
+    """Eventos y pólizas del escenario (propios y heredados) y las opciones para cargarlos: campañas, cultivos y lotes."""
+    hoy = date.today()
+    esc = repository.escenario(id_escenario)
+    datos = _datos_del_dia(hoy)
+    cadena = _cadena(esc)
+    camps = sorted({f['campania'] for f in datos['precarga'] if f['clave'] == 'agri.ha'})
+    cultivos = {f['ambito'].split('=')[1]: f['ambitoTexto'] for f in datos['precarga'] if f['clave'] == 'agri.precio'}
+    lotes = {}
+    for f in datos['precarga']:
+        if f['clave'] == 'agri.ha':
+            l = riesgo.lote_de(f['ambito'])
+            lotes.setdefault(l, {'id': l, 'nombre': (f['ambitoTexto'] or '').split(' · ')[0], 'cultivos': {}})
+            lotes[l]['cultivos'][f['campania']] = riesgo.cultivo_de(f['ambito'])
+    marca = lambda x: {**x, 'propio': x['escenario'] == esc['id']}
+    return {'campanias': camps, 'cultivos': [{'id': k, 'nombre': v} for k, v in cultivos.items()], 'lotes': list(lotes.values()),
+            'eventos': [marca(e) for e in repository.eventos_riesgo(cadena)], 'polizas': [marca(p) for p in repository.polizas(cadena)]}
+
+
+def _no_base(id_escenario: int) -> None:
+    if repository.escenario(id_escenario)['esBase']:
+        raise repository.ErrorUsuario('El Base queda como está: para simular un riesgo, creá un escenario')
+
+
+def guardar_evento(id_escenario: int, d: dict, id_evento: int | None = None) -> int:
+    _no_base(id_escenario)
+    if d['tipo'] not in riesgo.TIPOS:
+        raise repository.ErrorUsuario('Tipo de evento desconocido')
+    for k in ('porcentaje', 'pasto', 'gastado'):
+        val = d['porcentaje'] if k == 'porcentaje' else (d.get('detalle') or {}).get(k, 0)
+        if val is None or not 0 <= val <= 100:
+            raise repository.ErrorUsuario('Los porcentajes van de 0 a 100')
+    if d['tipo'] == 'granizo' and not d.get('fecha'):
+        raise repository.ErrorUsuario('El granizo necesita la fecha, para saber cuándo se cobra el seguro')
+    if d['tipo'] == 'sequia':
+        d['ambito'] = ''
+    return repository.guardar_evento(id_escenario, d, id_evento)
+
+
+def guardar_poliza(id_escenario: int, d: dict, id_poliza: int | None = None) -> int:
+    _no_base(id_escenario)
+    if d['formaPago'] not in ('contado', 'cosecha', 'canje'):
+        raise repository.ErrorUsuario('Forma de pago desconocida')
+    if d['formaPago'] == 'contado' and not d.get('fechaPago'):
+        raise repository.ErrorUsuario('Al contado hace falta la fecha de pago')
+    if not 0 < d['tasaPct'] <= 100 or not 0 <= (d.get('franquiciaPct') or 0) <= 100 or (d.get('sumaHaUsd') or 0) < 0:
+        raise repository.ErrorUsuario('Revisá la tasa, la franquicia y la suma asegurada')
+    return repository.guardar_poliza(id_escenario, d, id_poliza)
 
 
 def caducar_cache() -> None:

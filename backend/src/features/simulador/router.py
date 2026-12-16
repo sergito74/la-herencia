@@ -227,3 +227,63 @@ def aplicar_palanca(id_: int, body: PalancaNueva):
 def quitar_palanca(id_: int, id_evento: int):
     _llamar(repository.quitar_palanca, id_, id_evento)
     return {'ok': True}
+
+
+# ---- Riesgo (T032) ----
+
+class EventoRiesgo(BaseModel):
+    tipo: str = Field(max_length=20)
+    campania: str = Field(min_length=9, max_length=9)
+    fecha: date | None = None
+    ambito: str = Field(default='', max_length=120)
+    porcentaje: float
+    detalle: dict = Field(default_factory=dict)
+
+
+class Poliza(BaseModel):
+    campania: str = Field(min_length=9, max_length=9)
+    cultivo: str = Field(max_length=50)
+    lotes: str = Field(default='', max_length=400)
+    sumaHaUsd: float | None = None
+    tasaPct: float
+    franquiciaPct: float = 0
+    formaPago: str = Field(max_length=20)
+    fechaPago: date | None = None
+    dias: int = 45
+
+
+@router.get('/escenarios/{id_}/riesgo')
+def riesgo(id_: int):
+    return _llamar(corrida.riesgo_de, id_)
+
+
+@router.post('/escenarios/{id_}/eventos', dependencies=[Depends(exigir_admin)])
+def crear_evento(id_: int, body: EventoRiesgo):
+    return {'id': _llamar(corrida.guardar_evento, id_, body.model_dump())}
+
+
+@router.put('/escenarios/{id_}/eventos/{id_evento}', dependencies=[Depends(exigir_admin)])
+def modificar_evento(id_: int, id_evento: int, body: EventoRiesgo):
+    return {'id': _llamar(corrida.guardar_evento, id_, body.model_dump(), id_evento)}
+
+
+@router.delete('/escenarios/{id_}/eventos/{id_evento}', dependencies=[Depends(exigir_admin)])
+def quitar_evento(id_: int, id_evento: int):
+    _llamar(repository.quitar_evento, id_, id_evento)
+    return {'ok': True}
+
+
+@router.post('/escenarios/{id_}/polizas', dependencies=[Depends(exigir_admin)])
+def crear_poliza(id_: int, body: Poliza):
+    return {'id': _llamar(corrida.guardar_poliza, id_, body.model_dump())}
+
+
+@router.put('/escenarios/{id_}/polizas/{id_poliza}', dependencies=[Depends(exigir_admin)])
+def modificar_poliza(id_: int, id_poliza: int, body: Poliza):
+    return {'id': _llamar(corrida.guardar_poliza, id_, body.model_dump(), id_poliza)}
+
+
+@router.delete('/escenarios/{id_}/polizas/{id_poliza}', dependencies=[Depends(exigir_admin)])
+def quitar_poliza(id_: int, id_poliza: int):
+    _llamar(repository.quitar_poliza, id_, id_poliza)
+    return {'ok': True}

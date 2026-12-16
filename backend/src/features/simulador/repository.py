@@ -244,3 +244,89 @@ def quitar_palanca(id_escenario: int, id_evento: int) -> None:
     with _cn() as cn:
         cn.execute('DELETE FROM dbo.SimEvento WHERE IdEvento=?', (id_evento,))
         cn.commit()
+
+
+# ---- Riesgo: eventos (granizo, sequía, inundación) y pólizas de granizo, por escenario (se heredan) ----
+
+def eventos_riesgo(ids_escenarios: list[int]) -> list[dict]:
+    if not ids_escenarios:
+        return []
+    marcas = ','.join('?' * len(ids_escenarios))
+    filas = fetch_all(f"SELECT IdEvento id, IdEscenario escenario, Tipo tipo, RTRIM(Campania) campania, Fecha fecha, Ambito ambito, "
+                      f"CAST(Porcentaje AS float) porcentaje, Detalle detalle FROM dbo.SimEvento "
+                      f"WHERE Tipo IN ('granizo','sequia','inundacion') AND IdEscenario IN ({marcas}) ORDER BY Campania, Fecha, IdEvento",
+                      tuple(ids_escenarios))
+    for f in filas:
+        f['detalle'] = json.loads(f['detalle'] or '{}')
+        if isinstance(f['fecha'], str):
+            f['fecha'] = date.fromisoformat(f['fecha'][:10])
+        elif isinstance(f['fecha'], datetime):
+            f['fecha'] = f['fecha'].date()
+    return filas
+
+
+def guardar_evento(id_escenario: int, d: dict, id_evento: int | None = None) -> int:
+    vals = (d['tipo'], d['campania'], d.get('fecha'), d.get('ambito') or '', d['porcentaje'],
+            json.dumps(d.get('detalle') or {}, ensure_ascii=False))
+    with _cn() as cn:
+        if id_evento:
+            n = cn.execute("UPDATE dbo.SimEvento SET Tipo=?, Campania=?, Fecha=?, Ambito=?, Porcentaje=?, Detalle=? "
+                           "WHERE IdEvento=? AND IdEscenario=? AND Tipo IN ('granizo','sequia','inundacion')",
+                           (*vals, id_evento, id_escenario)).rowcount
+            if not n:
+                raise ErrorUsuario('Ese evento no es de este escenario')
+        else:
+            id_evento = cn.execute('INSERT INTO dbo.SimEvento (Tipo, Campania, Fecha, Ambito, Porcentaje, Detalle, IdEscenario) '
+                                   'OUTPUT INSERTED.IdEvento VALUES (?,?,?,?,?,?,?)', (*vals, id_escenario)).fetchone()[0]
+        cn.commit()
+    return int(id_evento)
+
+
+def quitar_evento(id_escenario: int, id_evento: int) -> None:
+    with _cn() as cn:
+        n = cn.execute("DELETE FROM dbo.SimEvento WHERE IdEvento=? AND IdEscenario=? AND Tipo IN ('granizo','sequia','inundacion')",
+                       (id_evento, id_escenario)).rowcount
+        if not n:
+            raise ErrorUsuario('Ese evento no es de este escenario')
+        cn.commit()
+
+
+def polizas(ids_escenarios: list[int]) -> list[dict]:
+    if not ids_escenarios:
+        return []
+    marcas = ','.join('?' * len(ids_escenarios))
+    filas = fetch_all(f"SELECT IdPoliza id, IdEscenario escenario, RTRIM(Campania) campania, Cultivo cultivo, Lotes lotes, "
+                      f"CAST(SumaHaUSD AS float) sumaHaUsd, CAST(TasaPct AS float) tasaPct, CAST(FranquiciaPct AS float) franquiciaPct, "
+                      f"FormaPago formaPago, FechaPago fechaPago, DiasIndemnizacion dias FROM dbo.SimPoliza "
+                      f"WHERE IdEscenario IN ({marcas}) ORDER BY Campania, Cultivo", tuple(ids_escenarios))
+    for f in filas:
+        if isinstance(f['fechaPago'], str):
+            f['fechaPago'] = date.fromisoformat(f['fechaPago'][:10])
+        elif isinstance(f['fechaPago'], datetime):
+            f['fechaPago'] = f['fechaPago'].date()
+    return filas
+
+
+def guardar_poliza(id_escenario: int, d: dict, id_poliza: int | None = None) -> int:
+    vals = (d['campania'], d['cultivo'], d.get('lotes') or '', d.get('sumaHaUsd'), d['tasaPct'], d.get('franquiciaPct') or 0,
+            d['formaPago'], d.get('fechaPago'), d.get('dias') or 45)
+    with _cn() as cn:
+        if id_poliza:
+            n = cn.execute('UPDATE dbo.SimPoliza SET Campania=?, Cultivo=?, Lotes=?, SumaHaUSD=?, TasaPct=?, FranquiciaPct=?, FormaPago=?, '
+                           'FechaPago=?, DiasIndemnizacion=? WHERE IdPoliza=? AND IdEscenario=?', (*vals, id_poliza, id_escenario)).rowcount
+            if not n:
+                raise ErrorUsuario('Esa póliza no es de este escenario')
+        else:
+            id_poliza = cn.execute('INSERT INTO dbo.SimPoliza (Campania, Cultivo, Lotes, SumaHaUSD, TasaPct, FranquiciaPct, FormaPago, '
+                                   'FechaPago, DiasIndemnizacion, IdEscenario) OUTPUT INSERTED.IdPoliza VALUES (?,?,?,?,?,?,?,?,?,?)',
+                                   (*vals, id_escenario)).fetchone()[0]
+        cn.commit()
+    return int(id_poliza)
+
+
+def quitar_poliza(id_escenario: int, id_poliza: int) -> None:
+    with _cn() as cn:
+        n = cn.execute('DELETE FROM dbo.SimPoliza WHERE IdPoliza=? AND IdEscenario=?', (id_poliza, id_escenario)).rowcount
+        if not n:
+            raise ErrorUsuario('Esa póliza no es de este escenario')
+        cn.commit()

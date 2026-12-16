@@ -51,3 +51,17 @@ export const bajaLinea = (id: number) => apiDelete(`${base}/lineas/${id}`);
 export const financiamientoSimulacion = (idSim: number) => apiGet<Financiamiento>(`${base}/simulaciones/${idSim}/financiamiento`);
 export const aplicarPalanca = (idEsc: number, body: { idLinea: number; fecha: string; montoUsd: number }) => apiPost<{ id: number }>(`${base}/escenarios/${idEsc}/palancas`, body);
 export const quitarPalanca = (idEsc: number, idEvento: number) => apiDelete(`${base}/escenarios/${idEsc}/palancas/${idEvento}`);
+
+export type TipoEvento = "granizo" | "sequia" | "inundacion";
+export interface EventoRiesgo { id: number; escenario: number; propio: boolean; tipo: TipoEvento; campania: string; fecha: string | null; ambito: string; porcentaje: number; detalle: { pasto?: number; gastado?: number } }
+export type EventoRiesgoNuevo = Pick<EventoRiesgo, "tipo" | "campania" | "fecha" | "ambito" | "porcentaje" | "detalle">;
+export interface PolizaSim { id: number; escenario: number; propio: boolean; campania: string; cultivo: string; lotes: string; sumaHaUsd: number | null; tasaPct: number; franquiciaPct: number; formaPago: "contado" | "cosecha" | "canje"; fechaPago: string | null; dias: number }
+export type PolizaNueva = Omit<PolizaSim, "id" | "escenario" | "propio">;
+export interface RiesgoEscenario { campanias: string[]; cultivos: { id: string; nombre: string }[]; lotes: { id: string; nombre: string; cultivos: Record<string, string> }[]; eventos: EventoRiesgo[]; polizas: PolizaSim[] }
+export const riesgoEscenario = (idEsc: number) => apiGet<RiesgoEscenario>(`${base}/escenarios/${idEsc}/riesgo`);
+export const guardarEvento = (idEsc: number, body: EventoRiesgoNuevo, id?: number) =>
+  id ? apiPut<{ id: number }>(`${base}/escenarios/${idEsc}/eventos/${id}`, body) : apiPost<{ id: number }>(`${base}/escenarios/${idEsc}/eventos`, body);
+export const quitarEvento = (idEsc: number, id: number) => apiDelete(`${base}/escenarios/${idEsc}/eventos/${id}`);
+export const guardarPoliza = (idEsc: number, body: PolizaNueva, id?: number) =>
+  id ? apiPut<{ id: number }>(`${base}/escenarios/${idEsc}/polizas/${id}`, body) : apiPost<{ id: number }>(`${base}/escenarios/${idEsc}/polizas`, body);
+export const quitarPoliza = (idEsc: number, id: number) => apiDelete(`${base}/escenarios/${idEsc}/polizas/${id}`);
