@@ -680,12 +680,14 @@ def _costos_por_cultivo(campania: str, cultivos: set[str]) -> dict[str, float]:
 
 
 def _resultado(r: dict) -> dict[str, float]:
-    """Resultado por campaña antes de impuestos: Ganancias y sus anticipos corren el efecto de una campaña a otra."""
+    """Resultado por campaña antes de impuestos: Ganancias y sus anticipos corren el efecto de una campaña a otra.
+    Lo proyectado de un cultivo o del rodeo va a la campaña que lo produce aunque se cobre en la siguiente."""
     camp = {p['periodo']: p['campania'] for p in r['periodos']}
     res = defaultdict(float)
     for l in r['lineas']:
-        if l['rubro'] not in CAPITAL and (l.get('origen') or {}).get('tipo') != 'calculo':
-            res[camp.get(l['periodo'], '')] += l['usd']
+        o = l.get('origen') or {}
+        if l['rubro'] not in CAPITAL and o.get('tipo') != 'calculo':
+            res[(o.get('campania') if l.get('capa') == 'S' else None) or camp.get(l['periodo'], '')] += l['usd']
     return res
 
 
@@ -895,7 +897,9 @@ def plan_campanias(id_escenario: int) -> dict:
                 'porCultivo': {k: round(x, 1) for k, x in sorted(por_cultivo.items())},
                 'objetivos': {k: v.get(k, '', c) for k in OBJETIVOS}, 'receptividad': v.get('gan.receptividad', '', c)}
         if s:
-            lin = [l for l in s['lineas'] if camp_de.get(l['periodo']) == c and l['capa'] == 'S']
+            # Cada venta y costo en la campaña de su cultivo o parámetro (el maíz de 27/28 se cobra en 28/29); la caja va por fecha.
+            lin = [l for l in s['lineas'] if l['capa'] == 'S'
+                   and ((l.get('origen') or {}).get('campania') or camp_de.get(l['periodo'])) == c]
             agri_v = sum(l['usd'] for l in lin if l['actividad'] == 'agricultura' and l['rubro'].startswith('Venta'))
             agri_c = sum(l['usd'] for l in lin if l['actividad'] == 'agricultura' and not l['rubro'].startswith('Venta'))
             gan = [l for l in lin if l['actividad'] == 'ganaderia' and l['rubro'] not in CAPITAL]
