@@ -33,11 +33,11 @@ import {
 } from "@/services/simuladorApi";
 
 type Pestana = "resumen" | "parametros" | "produccion" | "ingresos" | "supuestos" | "escenarios" | "financiamiento" | "riesgo" | "sensibilidad";
-type Tema = "agricultura" | "hacienda" | "precios" | "gastos" | "impuestos";
+type Tema = "agricultura" | "hacienda" | "precios" | "gastos" | "impuestos" | "extremos";
 const TEMAS: { id: Tema; label: string }[] = [
   { id: "agricultura", label: "Agricultura" }, { id: "hacienda", label: "Hacienda" },
   { id: "precios", label: "Precios y tipo de cambio" }, { id: "gastos", label: "Gastos" },
-  { id: "impuestos", label: "Impuestos" },
+  { id: "impuestos", label: "Impuestos" }, { id: "extremos", label: "Pesimista y optimista" },
 ];
 
 export default function SimuladorPage() {
@@ -177,7 +177,8 @@ function Simulador() {
           <TiraIndicadores items={[
             { titulo: "Saldo hoy", valor: formatMoneda(usd ? s.saldoInicialUsd : s.saldoInicialArs, fmt), pie: s.fechaSaldoInicial ? `Último extracto: ${formatFecha(s.fechaSaldoInicial)}` : undefined },
             { titulo: "Saldo mínimo", valor: formatMoneda(usd ? s.saldoMinimoUsd : s.saldoMinimoArs, fmt), aviso: s.saldoMinimoUsd < 0,
-              pie: dif(usd ? s.saldoMinimoUsd : s.saldoMinimoArs, anterior ? (usd ? anterior.saldoMinimoUsd : anterior.saldoMinimoArs) : undefined) ?? undefined },
+              pie: dif(usd ? s.saldoMinimoUsd : s.saldoMinimoArs, anterior ? (usd ? anterior.saldoMinimoUsd : anterior.saldoMinimoArs) : undefined)
+                ?? (s.banda ? `Peor campaña: ${formatMoneda(s.banda.pesimista.saldoMinimoUsd, "Dolares")} · mejor: ${formatMoneda(s.banda.optimista.saldoMinimoUsd, "Dolares")}` : undefined) },
             { titulo: "Primer quiebre", aviso: !!s.fechaPrimerQuiebre,
               valor: s.fechaPrimerQuiebre ? formatMoneda((usd ? s.faltanteUsd : s.faltanteArs) ?? 0, fmt) : "Sin quiebre en 5 campañas",
               pie: s.fechaPrimerQuiebre ? `Quiebre el ${formatFecha(s.fechaPrimerQuiebre)}: faltan ${formatMoneda((usd ? s.faltanteUsd : s.faltanteArs) ?? 0, fmt)}` : undefined },

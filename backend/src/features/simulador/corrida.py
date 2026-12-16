@@ -138,6 +138,7 @@ def recalcular(id_escenario: int, refrescar: bool = False) -> dict:
     capas = _capas(esc, textos)
     comp = fuentes.comprometido(hoy)
     r = _proyectar(esc, datos, comp, capas, hoy)
+    r['banda'] = banda(esc, datos, comp, capas, hoy, r)
     for l in r['lineas']:
         l['origen']['href'] = _href(l['origen'])
     r['real'], r['saldosReales'] = _real(datos['real'], hoy)
@@ -153,6 +154,32 @@ def recalcular(id_escenario: int, refrescar: bool = False) -> dict:
     efectivos = [f for f in datos['precarga']] + [c for capa in capas for c in capa]
     id_ = repository.guardar_simulacion(id_escenario, hoy, r, efectivos, datos['saldo'], filas)
     return {'idSimulacion': id_}
+
+
+def _escalar(valores: parametros.Valores, reglas: list[tuple[str, str | None, float]]) -> list[dict]:
+    """Capa que multiplica los valores efectivos de esas claves (y ámbitos) por un factor."""
+    capa = []
+    for (k, amb, _), f in valores.idx.items():
+        for clave, ambito, factor in reglas:
+            if k == clave and (ambito is None or ambito == amb) and f.get('valor') is not None:
+                capa.append({**f, 'valor': float(f['valor']) * factor, 'escenario': -1})
+    return capa
+
+
+def banda(esc: dict, datos: dict, comp: list[dict], capas: list[list[dict]], hoy: date, r: dict) -> dict:
+    """T034: el mismo escenario con los precios, el rinde y la hacienda de la peor y la mejor campaña."""
+    valores = parametros.Valores(capas + [datos['precarga']])
+    out = {}
+    for lado, pre in (('pesimista', 'pes'), ('optimista', 'opt')):
+        reglas = [('agri.precio', amb, 1 + (valores.get(f'ext.{pre}_precio', amb, '', 0) or 0) / 100)
+                  for amb in valores.ambitos(f'ext.{pre}_precio')]
+        reglas.append(('agri.rinde', None, 1 + (valores.get(f'ext.{pre}_rinde', '', '', 0) or 0) / 100))
+        h = 1 + (valores.get(f'ext.{pre}_hacienda', '', '', 0) or 0) / 100
+        reglas += [('gan.precio_ternero', None, h), ('gan.precio_vaca', None, h)]
+        x = _proyectar(esc, datos, comp, [_escalar(valores, reglas)] + capas, hoy)
+        out[lado] = {'saldoMinimoUsd': x['minimo']['saldoUsd'], 'fechaPrimerQuiebre': x['quiebre']['hasta'] if x['quiebre'] else None,
+                     'saldos': {p['periodo']: p['saldoUsd'] for p in x['periodos']}}
+    return out
 
 
 def asegurar_base() -> dict:

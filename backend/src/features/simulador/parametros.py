@@ -10,7 +10,7 @@ from datetime import date
 from . import futuros, historico, rem
 from .tiempo import campania_de
 
-TEMAS = {'precios': 'Precios y tipo de cambio', 'agricultura': 'Agricultura', 'hacienda': 'Hacienda', 'gastos': 'Gastos', 'impuestos': 'Impuestos'}
+TEMAS = {'precios': 'Precios y tipo de cambio', 'agricultura': 'Agricultura', 'hacienda': 'Hacienda', 'gastos': 'Gastos', 'impuestos': 'Impuestos', 'extremos': 'Pesimista y optimista'}
 
 # clave → (tema, etiqueta, unidad, por campaña)
 CATALOGO = {
@@ -47,6 +47,12 @@ CATALOGO = {
     'imp.iibb': ('impuestos', 'Ingresos Brutos sobre las ventas', '%', False),
     'imp.ganancias_tasa': ('impuestos', 'Alícuota de Ganancias', '%', False),
     'imp.ganancias_mes': ('impuestos', 'Mes de pago de la declaración de Ganancias', 'mes', False),
+    'ext.pes_precio': ('extremos', 'Pesimista: precio', '%', False),
+    'ext.opt_precio': ('extremos', 'Optimista: precio', '%', False),
+    'ext.pes_rinde': ('extremos', 'Pesimista: rinde', '%', False),
+    'ext.opt_rinde': ('extremos', 'Optimista: rinde', '%', False),
+    'ext.pes_hacienda': ('extremos', 'Pesimista: precio de la hacienda', '%', False),
+    'ext.opt_hacienda': ('extremos', 'Optimista: precio de la hacienda', '%', False),
     'imp.ganancias_ultimo': ('impuestos', 'Último impuesto de Ganancias determinado', '$', False),
 }
 
@@ -99,6 +105,7 @@ def precarga(hoy: date) -> list[dict]:
     u12 = historico.ultimos_12_meses(hoy)
     imp = historico.impuestos_12m(hoy)
     filas += _impuestos(imp)
+    filas += _extremos(historico.extremos(), agri)
     ha_prev = sum(float(l['ha'] or 0) for l in historico.plan_agricola(campania_de(date(hoy.year - 1, hoy.month, 1)))
                   if not _es_pastura(agri, l['cultivo']))
     costo_ha = u12['centrosUsd'].get('Agricultura', 0) / ha_prev if ha_prev else None
@@ -177,6 +184,32 @@ def precarga(hoy: date) -> list[dict]:
             if v > 0:
                 filas.append(_fila('ingresos.mensual', f'rubro={rubro}', c, {'valor': round(v / 12, 2), 'origen': 'historico', 'casos': 12,
                                    'nota': 'Promedio de los últimos 12 meses, en pesos de hoy'}, rubro))
+    return filas
+
+
+def _extremos(ext: dict, agri: dict) -> list[dict]:
+    """Peor y mejor campaña desde 2020 contra la mediana (sin 2022/2023). El rinde no tiene historia confiable
+    (sale de lo vendido, no de lo cosechado): va estimado."""
+    filas = []
+    for cul, r in sorted(ext['cultivos'].items()):
+        nombre = (agri.get(int(cul)) or {}).get('nombre', cul)
+        rp = r.get('precio')
+        for clave, lado in (('ext.pes_precio', 'bajo'), ('ext.opt_precio', 'alto')):
+            filas.append(_fila(clave, f'cultivo={cul}', '', {
+                'valor': round((rp[lado] - 1) * 100, 1) if rp else (-15 if lado == 'bajo' else 15),
+                'origen': 'historico' if rp else 'a_completar', 'casos': rp['casos'] if rp else None,
+                'nota': ('Peor campaña desde 2020 contra la mediana' if lado == 'bajo' else 'Mejor campaña desde 2020 contra la mediana')
+                if rp else 'Estimado: no hay ventas suficientes'}, nombre))
+    filas += [
+        _fila('ext.pes_rinde', '', '', {'valor': -30, 'origen': 'a_completar', 'nota': 'Estimado (un año de sequía): lo vendido no mide el rinde'}),
+        _fila('ext.opt_rinde', '', '', {'valor': 15, 'origen': 'a_completar', 'nota': 'Estimado (un año muy bueno): lo vendido no mide el rinde'}),
+    ]
+    h = ext.get('hacienda')
+    for clave, lado in (('ext.pes_hacienda', 'bajo'), ('ext.opt_hacienda', 'alto')):
+        filas.append(_fila(clave, '', '', {'valor': round((h[lado] - 1) * 100, 1) if h else (-20 if lado == 'bajo' else 20),
+                                          'origen': 'historico' if h else 'a_completar', 'casos': h['casos'] if h else None,
+                                          'nota': 'Campaña de precio más bajo desde 2020 contra la mediana' if lado == 'bajo'
+                                          else 'Campaña de precio más alto desde 2020 contra la mediana'}))
     return filas
 
 

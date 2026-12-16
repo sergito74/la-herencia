@@ -25,8 +25,11 @@ export function GraficoSaldo({ sim, moneda, onPeriodo }: { sim: Simulacion; mone
     ...sim.periodos.map((p) => ({ valor: moneda === "USD" ? p.saldoUsd : p.saldoArs, titulo: tituloPeriodo(p), real: false, periodo: p, fecha: p.hasta })),
   ];
   const colchon = moneda === "USD" ? sim.colchonUsd : sim.colchonUsd * tc;
-  const min = Math.min(0, colchon, ...valores.map((v) => v.valor));
-  const max = Math.max(colchon, ...valores.map((v) => v.valor));
+  const enMoneda = (p: PeriodoSim, usd: number | undefined) => (usd === undefined ? undefined : moneda === "USD" ? usd : usd * p.tc);
+  const banda = sim.banda ? sim.periodos.map((p) => ({ pes: enMoneda(p, sim.banda!.pesimista.saldos[p.periodo]), opt: enMoneda(p, sim.banda!.optimista.saldos[p.periodo]) })) : [];
+  const extremosBanda = banda.flatMap((b) => [b.pes, b.opt]).filter((v): v is number => v !== undefined);
+  const min = Math.min(0, colchon, ...valores.map((v) => v.valor), ...extremosBanda);
+  const max = Math.max(colchon, ...valores.map((v) => v.valor), ...extremosBanda);
   const paso = pasoRedondo((max - min) / 5);
   const yMin = Math.floor(min / paso) * paso;
   const yMax = Math.ceil(max / paso) * paso;
@@ -63,6 +66,11 @@ export function GraficoSaldo({ sim, moneda, onPeriodo }: { sim: Simulacion; mone
         <text x={ANCHO - M.der} y={y(colchon) - 4} textAnchor="end" className="fill-status-warning text-[11px]">Colchón $ 5 M</text>
         <line x1={x(iHoy)} x2={x(iHoy)} y1={M.arr} y2={ALTO - M.aba} className="stroke-ink-secondary" strokeDasharray="3 3" />
         <text x={x(iHoy) + 4} y={M.arr + 10} className="fill-ink-secondary text-[11px]">Hoy</text>
+        {banda.length > 0 && (() => {
+          const arriba = banda.map((b, i) => `${i ? "L" : "M"}${x(iHoy + 1 + i).toFixed(1)},${y(b.opt ?? 0).toFixed(1)}`).join(" ");
+          const abajo = [...banda].reverse().map((b, i) => `L${x(iHoy + banda.length - i).toFixed(1)},${y(b.pes ?? 0).toFixed(1)}`).join(" ");
+          return <path d={`${arriba} ${abajo} Z`} className="fill-finance-light" opacity={0.7} />;
+        })()}
         <path d={linea(puntos.slice(0, iHoy + 1))} fill="none" className="stroke-ink-primary" strokeWidth={2} />
         <path d={linea(puntos.slice(iHoy))} fill="none" className="stroke-finance" strokeWidth={2} strokeDasharray="4 3" />
         {puntos.map((p, i) => i % cadaCuanto === 0 && (
@@ -91,11 +99,18 @@ export function GraficoSaldo({ sim, moneda, onPeriodo }: { sim: Simulacion; mone
           <div className="font-medium">{foco.titulo}</div>
           <div className="tabular-nums">{formatMoneda(foco.valor, fmt)}</div>
           <div className="text-ink-secondary">{foco.real ? "Real" : "Saldo proyectado"}</div>
+          {(() => {
+            const i = foco.periodo ? sim.periodos.indexOf(foco.periodo) : -1;
+            const b = i >= 0 ? banda[i] : undefined;
+            return b && b.pes !== undefined && b.opt !== undefined
+              ? <div className="tabular-nums text-ink-secondary">Entre {formatMoneda(b.pes, fmt)} y {formatMoneda(b.opt, fmt)}</div> : null;
+          })()}
         </div>
       )}
       <figcaption className="mt-1 flex flex-wrap gap-4 text-xs text-ink-secondary">
         <span className="flex items-center gap-1"><svg width="20" height="6" aria-hidden><line x1="0" x2="20" y1="3" y2="3" className="stroke-ink-primary" strokeWidth={2} /></svg>Real</span>
         <span className="flex items-center gap-1"><svg width="20" height="6" aria-hidden><line x1="0" x2="20" y1="3" y2="3" className="stroke-finance" strokeWidth={2} strokeDasharray="4 3" /></svg>Saldo proyectado</span>
+        {banda.length > 0 && <span className="flex items-center gap-1"><svg width="20" height="10" aria-hidden><rect width="20" height="10" className="fill-finance-light" /></svg>Entre la peor y la mejor campaña desde 2020</span>}
         <span className="flex items-center gap-1"><svg width="20" height="6" aria-hidden><line x1="0" x2="20" y1="3" y2="3" className="stroke-status-warning" strokeDasharray="6 4" /></svg>Colchón $ 5 M</span>
         <span className="flex items-center gap-1"><svg width="20" height="6" aria-hidden><line x1="0" x2="20" y1="3" y2="3" className="stroke-status-danger" /></svg>Sin caja</span>
       </figcaption>

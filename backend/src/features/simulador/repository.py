@@ -70,7 +70,7 @@ def _json(o):
 
 def guardar_simulacion(id_escenario: int, hoy: date, r: dict, parametros: list[dict], saldo: dict, resumen: list[dict]) -> int:
     detalle = gzip.compress(json.dumps({'lineas': r['lineas'], 'periodos': r['periodos'], 'real': r.get('real', []),
-                                        'rodeo': r.get('rodeo', [])},
+                                        'rodeo': r.get('rodeo', []), 'banda': r.get('banda')},
                                        default=_json).encode())
     q, m = r['quiebre'], r['minimo']
     with _cn() as cn:
