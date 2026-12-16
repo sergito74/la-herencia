@@ -92,3 +92,26 @@ def test_granizo_despues_de_la_cosecha_no_se_indemniza():
     ind = [l for l in riesgo.seguros(_v(), [POL], [_ev('granizo', 50, '1', date(2027, 6, 1))], HOY, lambda *a: date(2027, 5, 15))
            if l['rubro'] == 'Indemnización de seguro']
     assert not ind
+
+
+def _seg(pol, evs=()):
+    return riesgo.seguros(_v(), [pol], list(evs), HOY, lambda *a: date(2027, 5, 15))
+
+
+def test_franquicia_no_deducible_paga_todo_el_dano_si_la_supera():
+    ind = [l for l in _seg({**POL, 'tipoFranquicia': 'no_deducible'}, [_ev('granizo', 50, '1', date(2027, 2, 1))])
+           if l['rubro'] == 'Indemnización de seguro']
+    assert abs(ind[0]['importe'] - 400 * 100 * 0.50) < 0.01
+
+
+def test_granizo_antes_del_inicio_de_cobertura_no_se_indemniza():
+    ind = [l for l in _seg({**POL, 'inicioCobertura': date(2027, 2, 15)}, [_ev('granizo', 50, '1', date(2027, 2, 1))])
+           if l['rubro'] == 'Indemnización de seguro']
+    assert not ind
+
+
+def test_prima_a_cosecha_con_recargo_y_en_canje():
+    cos = [l for l in _seg({**POL, 'formaPago': 'cosecha', 'recargoPct': 10}) if l['rubro'] == 'Seguro de granizo']
+    assert abs(cos[0]['importe'] + 400 * 100 * 0.03 * 1.1) < 0.01
+    can = [l for l in _seg({**POL, 'formaPago': 'canje', 'canjeTHa': 0.05}) if l['rubro'] == 'Seguro de granizo']
+    assert abs(can[0]['importe'] + 0.05 * 100 * 300) < 0.01

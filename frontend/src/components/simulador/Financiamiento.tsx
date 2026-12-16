@@ -12,7 +12,7 @@ import { formatFecha, formatMoneda, formatNumero } from "@/lib/format";
 import { ApiError } from "@/services/apiClient";
 import {
   aplicarPalanca, bajaLinea, crearLinea, financiamientoSimulacion, listarLineas, modificarLinea, quitarPalanca,
-  type LineaCredito, type LineaCreditoNueva, type OpcionFinanciamiento, type TipoLinea,
+  type Amortizacion, type LineaCredito, type LineaCreditoNueva, type OpcionFinanciamiento, type TipoLinea,
 } from "@/services/simuladorApi";
 
 const inputCls = "w-full rounded-md border border-border bg-surface px-2 py-1 text-sm";
@@ -21,7 +21,7 @@ const thL = "whitespace-nowrap border-b border-border px-3 py-2 text-left font-m
 const td = "whitespace-nowrap px-3 py-1 text-right tabular-nums";
 const fmtMon = (m: "ARS" | "USD") => (m === "USD" ? "Dolares" : "Pesos");
 const mensaje = (e: unknown, def: string) => (e instanceof ApiError && e.status === 422 ? e.message : def);
-const VACIA: LineaCreditoNueva = { tipo: "prestamo", entidad: "", moneda: "ARS", tope: 0, usado: 0, tasaAnual: 0, plazoDias: 180, vigenciaHasta: null };
+const VACIA: LineaCreditoNueva = { tipo: "prestamo", entidad: "", moneda: "ARS", tope: 0, usado: 0, tasaAnual: 0, plazoDias: 180, vigenciaHasta: null, recargoPct: 0, comisionPct: 0, amortizacion: "vencimiento" };
 
 /** Cómo cubrir el quiebre: formas sugeridas dentro de las líneas reales, las ya aplicadas en el escenario y las líneas. */
 export function Financiamiento({ idSim, idEsc, esBase, puedeEditar, onCambio }: {
@@ -195,7 +195,7 @@ export function Financiamiento({ idSim, idEsc, esBase, puedeEditar, onCambio }: 
         {aplicando && (
           <form className="space-y-3 p-4" onSubmit={(e) => { e.preventDefault(); aplicar.mutate(aplicando); }}>
             <p className="text-sm text-ink-secondary">
-              Queda en este escenario: el crédito entra en la fecha elegida y se devuelve con intereses a los {aplicando.op.plazoDias} días.
+              Queda en este escenario: el crédito entra en la fecha elegida y se devuelve con intereses {aplicando.op.cuotas > 1 ? `en ${aplicando.op.cuotas} cuotas mensuales` : `a los ${aplicando.op.plazoDias} días`}.
               Disponible: {formatMoneda(aplicando.op.disponibleUsd, "Dolares")}.
             </p>
             <label className="block text-sm">
@@ -251,7 +251,7 @@ export function Financiamiento({ idSim, idEsc, esBase, puedeEditar, onCambio }: 
                     <MoneyInput moneda={fmtMon(linea.datos.moneda)} value={linea.datos.usado} className={inputCls} onChange={(v) => setLinea({ ...linea, datos: { ...linea.datos, usado: v } })} />
                   </label>
                   <label className="block text-sm">
-                    <span className="mb-1 block text-xs font-medium text-ink-secondary">Costo anual con cargos (%)</span>
+                    <span className="mb-1 block text-xs font-medium text-ink-secondary">Tasa anual (%)</span>
                     <NumberInput value={linea.datos.tasaAnual} maxDecimales={2} className={inputCls} onChange={(v) => setLinea({ ...linea, datos: { ...linea.datos, tasaAnual: v ?? 0 } })} />
                   </label>
                   <label className="block text-sm">
@@ -259,11 +259,29 @@ export function Financiamiento({ idSim, idEsc, esBase, puedeEditar, onCambio }: 
                     <NumberInput value={linea.datos.plazoDias} maxDecimales={0} className={inputCls} onChange={(v) => setLinea({ ...linea, datos: { ...linea.datos, plazoDias: v ?? 0 } })} />
                   </label>
                 </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <label className="block text-sm">
+                    <span className="mb-1 block text-xs font-medium text-ink-secondary">Recargo sobre contado (%)</span>
+                    <NumberInput value={linea.datos.recargoPct} maxDecimales={2} className={inputCls} onChange={(v) => setLinea({ ...linea, datos: { ...linea.datos, recargoPct: v ?? 0 } })} />
+                  </label>
+                  <label className="block text-sm">
+                    <span className="mb-1 block text-xs font-medium text-ink-secondary">Comisión al otorgarlo (%)</span>
+                    <NumberInput value={linea.datos.comisionPct} maxDecimales={2} className={inputCls} onChange={(v) => setLinea({ ...linea, datos: { ...linea.datos, comisionPct: v ?? 0 } })} />
+                  </label>
+                </div>
+                <label className="block text-sm">
+                  <span className="mb-1 block text-xs font-medium text-ink-secondary">Devolución</span>
+                  <select className={inputCls} value={linea.datos.amortizacion} onChange={(e) => setLinea({ ...linea, datos: { ...linea.datos, amortizacion: e.target.value as Amortizacion } })}>
+                    <option value="vencimiento">Todo al vencimiento</option>
+                    <option value="frances">Cuotas mensuales iguales (francés)</option>
+                    <option value="aleman">Capital igual cada mes (alemán)</option>
+                  </select>
+                </label>
                 <label className="block text-sm">
                   <span className="mb-1 block text-xs font-medium text-ink-secondary">Vigente hasta (opcional)</span>
                   <input type="date" className={inputCls} value={linea.datos.vigenciaHasta ?? ""} onChange={(e) => setLinea({ ...linea, datos: { ...linea.datos, vigenciaHasta: e.target.value || null } })} />
                 </label>
-                <p className="text-xs text-ink-secondary">En el canje y la tarjeta agro, el costo es lo que se paga de más contra el precio de contado, llevado a un año.</p>
+                <p className="text-xs text-ink-secondary">El costo en dólares de cada opción junta la tasa, el recargo sobre el precio de contado, la comisión y las cuotas, con el dólar del escenario.</p>
               </>
             )}
             {guardarLinea.isError && <p className="text-sm text-status-danger">{mensaje(guardarLinea.error, "No se pudo guardar.")}</p>}

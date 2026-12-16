@@ -171,7 +171,8 @@ TIPOS_LINEA = {'canje': 'Canje', 'tarjeta_agro': 'Tarjeta agro', 'echeq_descuent
 _SQL_LINEAS = """SELECT IdLinea id, Tipo tipo, Entidad entidad, Moneda moneda,
         CAST(CASE WHEN Moneda='USD' THEN TopeUSD ELSE TopeARS END AS float) tope,
         CAST(ISNULL(CASE WHEN Moneda='USD' THEN UsadoUSD ELSE UsadoARS END, 0) AS float) usado,
-        CAST(TasaAnual AS float) tasaAnual, PlazoDias plazoDias, VigenciaHasta vigenciaHasta
+        CAST(TasaAnual AS float) tasaAnual, PlazoDias plazoDias, VigenciaHasta vigenciaHasta,
+        CAST(RecargoContadoPct AS float) recargoPct, CAST(ComisionPct AS float) comisionPct, Amortizacion amortizacion
     FROM dbo.SimLineaCredito WHERE Vigente=1"""
 
 
@@ -191,20 +192,25 @@ def guardar_linea(d: dict, id_: int | None = None) -> int:
         raise ErrorUsuario('Tipo de línea desconocido')
     if d['moneda'] not in ('ARS', 'USD'):
         raise ErrorUsuario('La moneda tiene que ser pesos o dólares')
+    if (d.get('amortizacion') or 'vencimiento') not in ('vencimiento', 'frances', 'aleman'):
+        raise ErrorUsuario('Sistema de amortización desconocido')
+    if (d.get('recargoPct') or 0) < 0 or not 0 <= (d.get('comisionPct') or 0) < 100:
+        raise ErrorUsuario('El recargo y la comisión no pueden ser negativos, y la comisión tiene que ser menor que 100 %')
     if d['tope'] <= 0 or d['plazoDias'] <= 0 or d['tasaAnual'] < 0 or (d.get('usado') or 0) < 0:
         raise ErrorUsuario('El tope y el plazo tienen que ser mayores que cero, y la tasa y lo usado no pueden ser negativos')
     usd = d['moneda'] == 'USD'
     vals = (d['tipo'], d['entidad'].strip(), d['moneda'], None if usd else d['tope'], d['tope'] if usd else None,
             None if usd else (d.get('usado') or 0), (d.get('usado') or 0) if usd else None, d['tasaAnual'], d['plazoDias'],
-            d.get('vigenciaHasta'))
+            d.get('vigenciaHasta'), d.get('recargoPct') or 0, d.get('comisionPct') or 0, d.get('amortizacion') or 'vencimiento')
     with _cn() as cn:
         if id_:
             linea(id_)
             cn.execute('UPDATE dbo.SimLineaCredito SET Tipo=?, Entidad=?, Moneda=?, TopeARS=?, TopeUSD=?, UsadoARS=?, UsadoUSD=?, '
-                       'TasaAnual=?, PlazoDias=?, VigenciaHasta=? WHERE IdLinea=?', (*vals, id_))
+                       'TasaAnual=?, PlazoDias=?, VigenciaHasta=?, RecargoContadoPct=?, ComisionPct=?, Amortizacion=? WHERE IdLinea=?', (*vals, id_))
         else:
             id_ = cn.execute('INSERT INTO dbo.SimLineaCredito (Tipo, Entidad, Moneda, TopeARS, TopeUSD, UsadoARS, UsadoUSD, TasaAnual, '
-                             'PlazoDias, VigenciaHasta) OUTPUT INSERTED.IdLinea VALUES (?,?,?,?,?,?,?,?,?,?)', vals).fetchone()[0]
+                             'PlazoDias, VigenciaHasta, RecargoContadoPct, ComisionPct, Amortizacion) OUTPUT INSERTED.IdLinea '
+                             'VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)', vals).fetchone()[0]
         cn.commit()
     return int(id_)
 
@@ -302,28 +308,37 @@ def polizas(ids_escenarios: list[int]) -> list[dict]:
     marcas = ','.join('?' * len(ids_escenarios))
     filas = fetch_all(f"SELECT IdPoliza id, IdEscenario escenario, RTRIM(Campania) campania, Cultivo cultivo, Lotes lotes, "
                       f"CAST(SumaHaUSD AS float) sumaHaUsd, CAST(TasaPct AS float) tasaPct, CAST(FranquiciaPct AS float) franquiciaPct, "
-                      f"FormaPago formaPago, FechaPago fechaPago, DiasIndemnizacion dias FROM dbo.SimPoliza "
+                      f"FormaPago formaPago, FechaPago fechaPago, DiasIndemnizacion dias, TipoFranquicia tipoFranquicia, "
+                      f"InicioCobertura inicioCobertura, CAST(RecargoPct AS float) recargoPct, CAST(CanjeTHa AS float) canjeTHa FROM dbo.SimPoliza "
                       f"WHERE IdEscenario IN ({marcas}) ORDER BY Campania, Cultivo", tuple(ids_escenarios))
     for f in filas:
-        if isinstance(f['fechaPago'], str):
-            f['fechaPago'] = date.fromisoformat(f['fechaPago'][:10])
-        elif isinstance(f['fechaPago'], datetime):
-            f['fechaPago'] = f['fechaPago'].date()
+        for k in ('fechaPago', 'inicioCobertura'):
+            if isinstance(f[k], str):
+                f[k] = date.fromisoformat(f[k][:10])
+            elif isinstance(f[k], datetime):
+                f[k] = f[k].date()
     return filas
 
 
 def guardar_poliza(id_escenario: int, d: dict, id_poliza: int | None = None) -> int:
     vals = (d['campania'], d['cultivo'], d.get('lotes') or '', d.get('sumaHaUsd'), d['tasaPct'], d.get('franquiciaPct') or 0,
-            d['formaPago'], d.get('fechaPago'), d.get('dias') or 45)
+            d['formaPago'], d.get('fechaPago'), d.get('dias') or 45, d.get('tipoFranquicia') or 'deducible', d.get('inicioCobertura'),
+            d.get('recargoPct') or 0, d.get('canjeTHa'))
+    if vals[9] not in ('deducible', 'no_deducible'):
+        raise ErrorUsuario('Tipo de franquicia desconocido')
+    if vals[11] < 0 or (vals[12] is not None and vals[12] < 0):
+        raise ErrorUsuario('El recargo y las toneladas del canje no pueden ser negativos')
     with _cn() as cn:
         if id_poliza:
             n = cn.execute('UPDATE dbo.SimPoliza SET Campania=?, Cultivo=?, Lotes=?, SumaHaUSD=?, TasaPct=?, FranquiciaPct=?, FormaPago=?, '
-                           'FechaPago=?, DiasIndemnizacion=? WHERE IdPoliza=? AND IdEscenario=?', (*vals, id_poliza, id_escenario)).rowcount
+                           'FechaPago=?, DiasIndemnizacion=?, TipoFranquicia=?, InicioCobertura=?, RecargoPct=?, CanjeTHa=? '
+                           'WHERE IdPoliza=? AND IdEscenario=?', (*vals, id_poliza, id_escenario)).rowcount
             if not n:
                 raise ErrorUsuario('Esa póliza no es de este escenario')
         else:
             id_poliza = cn.execute('INSERT INTO dbo.SimPoliza (Campania, Cultivo, Lotes, SumaHaUSD, TasaPct, FranquiciaPct, FormaPago, '
-                                   'FechaPago, DiasIndemnizacion, IdEscenario) OUTPUT INSERTED.IdPoliza VALUES (?,?,?,?,?,?,?,?,?,?)',
+                                   'FechaPago, DiasIndemnizacion, TipoFranquicia, InicioCobertura, RecargoPct, CanjeTHa, IdEscenario) '
+                                   'OUTPUT INSERTED.IdPoliza VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
                                    (*vals, id_escenario)).fetchone()[0]
         cn.commit()
     return int(id_poliza)

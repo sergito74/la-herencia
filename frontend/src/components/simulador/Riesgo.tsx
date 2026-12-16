@@ -48,7 +48,7 @@ export function Riesgo({ idEsc, esBase, puedeEditar, onCambio }: { idEsc: number
   const lotesTexto = (csv: string) => (csv ? csv.split(",").map((id) => r.lotes.find((l) => l.id === id)?.nombre ?? id).join(", ") : "Todos los lotes");
   const editable = puedeEditar && !esBase;
   const nuevoEv = (): EventoRiesgoNuevo => ({ tipo: "granizo", campania: r.campanias[0], fecha: null, ambito: r.lotes[0] ? `lote=${r.lotes[0].id}` : "", porcentaje: 30, detalle: {} });
-  const nuevaPol = (): PolizaNueva => ({ campania: r.campanias[0], cultivo: r.cultivos[0]?.id ?? "", lotes: "", sumaHaUsd: null, tasaPct: 0, franquiciaPct: 0, formaPago: "cosecha", fechaPago: null, dias: 45 });
+  const nuevaPol = (): PolizaNueva => ({ campania: r.campanias[0], cultivo: r.cultivos[0]?.id ?? "", lotes: "", sumaHaUsd: null, tasaPct: 0, franquiciaPct: 0, formaPago: "cosecha", fechaPago: null, dias: 45, tipoFranquicia: "deducible", inicioCobertura: null, recargoPct: 0, canjeTHa: null });
   const lotesDe = (camp: string, cultivo?: string) => r.lotes.filter((l) => l.cultivos[camp] && (!cultivo || l.cultivos[camp] === cultivo));
 
   return (
@@ -116,12 +116,12 @@ export function Riesgo({ idEsc, esBase, puedeEditar, onCambio }: { idEsc: number
                     <td className="px-3 py-1">{lotesTexto(p.lotes)}</td>
                     <td className={td}>{p.sumaHaUsd ? formatMoneda(p.sumaHaUsd, "Dolares") : "Costo del cultivo"}</td>
                     <td className={td}>{pct(p.tasaPct)}</td>
-                    <td className={td}>{pct(p.franquiciaPct)}</td>
+                    <td className={td}>{pct(p.franquiciaPct)}{p.tipoFranquicia === "no_deducible" ? " no deducible" : ""}</td>
                     <td className={td}>{PAGOS[p.formaPago]}{p.formaPago === "contado" && p.fechaPago ? ` el ${formatFecha(p.fechaPago)}` : ""}</td>
                     <td className={td}>{p.dias} días después del granizo</td>
                     {editable && (
                       <td className="space-x-2 px-3 py-1 text-right">{p.propio && <>
-                        <Button size="sm" variant="ghost" onClick={() => setPol({ id: p.id, d: { campania: p.campania, cultivo: p.cultivo, lotes: p.lotes, sumaHaUsd: p.sumaHaUsd, tasaPct: p.tasaPct, franquiciaPct: p.franquiciaPct, formaPago: p.formaPago, fechaPago: p.fechaPago?.slice(0, 10) ?? null, dias: p.dias } })}>Editar</Button>
+                        <Button size="sm" variant="ghost" onClick={() => setPol({ id: p.id, d: { campania: p.campania, cultivo: p.cultivo, lotes: p.lotes, sumaHaUsd: p.sumaHaUsd, tasaPct: p.tasaPct, franquiciaPct: p.franquiciaPct, formaPago: p.formaPago, fechaPago: p.fechaPago?.slice(0, 10) ?? null, dias: p.dias, tipoFranquicia: p.tipoFranquicia, inicioCobertura: p.inicioCobertura?.slice(0, 10) ?? null, recargoPct: p.recargoPct, canjeTHa: p.canjeTHa } })}>Editar</Button>
                         <Button size="sm" variant="danger" disabled={qPol.isPending} onClick={() => qPol.mutate(p.id)}>Quitar</Button>
                       </>}</td>
                     )}
@@ -228,6 +228,15 @@ export function Riesgo({ idEsc, esBase, puedeEditar, onCambio }: { idEsc: number
               <Campo label="Franquicia (%)">
                 <NumberInput value={pol.d.franquiciaPct} maxDecimales={1} className={inputCls} onChange={(v) => setPol({ ...pol, d: { ...pol.d, franquiciaPct: v ?? 0 } })} />
               </Campo>
+              <Campo label="Tipo de franquicia">
+                <select className={inputCls} value={pol.d.tipoFranquicia} onChange={(e) => setPol({ ...pol, d: { ...pol.d, tipoFranquicia: e.target.value as PolizaNueva["tipoFranquicia"] } })}>
+                  <option value="deducible">Deducible (se descuenta del daño)</option>
+                  <option value="no_deducible">No deducible (superada, paga todo)</option>
+                </select>
+              </Campo>
+              <Campo label="Cubre desde (opcional)">
+                <input type="date" className={inputCls} value={pol.d.inicioCobertura ?? ""} onChange={(e) => setPol({ ...pol, d: { ...pol.d, inicioCobertura: e.target.value || null } })} />
+              </Campo>
               <Campo label="Días hasta el cobro">
                 <NumberInput value={pol.d.dias} maxDecimales={0} className={inputCls} onChange={(v) => setPol({ ...pol, d: { ...pol.d, dias: v ?? 45 } })} />
               </Campo>
@@ -241,8 +250,18 @@ export function Riesgo({ idEsc, esBase, puedeEditar, onCambio }: { idEsc: number
                   <input type="date" className={inputCls} required value={pol.d.fechaPago ?? ""} onChange={(e) => setPol({ ...pol, d: { ...pol.d, fechaPago: e.target.value || null } })} />
                 </Campo>
               )}
+              {pol.d.formaPago === "cosecha" && (
+                <Campo label="Recargo por pagar a cosecha (%)">
+                  <NumberInput value={pol.d.recargoPct} maxDecimales={2} className={inputCls} onChange={(v) => setPol({ ...pol, d: { ...pol.d, recargoPct: v ?? 0 } })} />
+                </Campo>
+              )}
+              {pol.d.formaPago === "canje" && (
+                <Campo label="Canje (t por ha)">
+                  <NumberInput value={pol.d.canjeTHa} maxDecimales={3} className={inputCls} onChange={(v) => setPol({ ...pol, d: { ...pol.d, canjeTHa: v ?? null } })} />
+                </Campo>
+              )}
             </div>
-            <p className="text-xs text-ink-secondary">A cosecha y en canje, la prima se paga en el mes de venta del cultivo.</p>
+            <p className="text-xs text-ink-secondary">A cosecha y en canje, la prima se paga en el mes de venta del cultivo; en canje, son las toneladas por ha al precio del cultivo.</p>
             {gPol.isError && <p className="text-sm text-status-danger">{mensaje(gPol.error, "No se pudo guardar.")}</p>}
             <div className="flex justify-end gap-2">
               <Button type="button" variant="secondary" onClick={() => setPol(null)}>Cancelar</Button>

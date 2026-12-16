@@ -40,9 +40,10 @@ export const diferenciasEscenario = (id: number) => apiGet<Diferencia[]>(`${base
 export const compararSimulaciones = (ids: number[]) => apiGet<Comparacion[]>(`${base}/comparar`, { simulaciones: ids.join(",") });
 
 export type TipoLinea = "canje" | "tarjeta_agro" | "echeq_descuento" | "prestamo";
-export interface LineaCredito { id: number; tipo: TipoLinea; entidad: string; moneda: "ARS" | "USD"; tope: number; usado: number; tasaAnual: number; plazoDias: number; vigenciaHasta: string | null }
+export interface LineaCredito { id: number; tipo: TipoLinea; entidad: string; moneda: "ARS" | "USD"; tope: number; usado: number; tasaAnual: number; plazoDias: number; vigenciaHasta: string | null; recargoPct: number; comisionPct: number; amortizacion: Amortizacion }
+export type Amortizacion = "vencimiento" | "frances" | "aleman";
 export type LineaCreditoNueva = Omit<LineaCredito, "id">;
-export interface OpcionFinanciamiento { idLinea: number; tipo: TipoLinea; tipoTexto: string; entidad: string; moneda: "ARS" | "USD"; tasaAnual: number; plazoDias: number; costoAnualUsd: number; disponible: number; disponibleUsd: number; montoUsd: number; monto: number; fecha: string; vencimiento: string; devolucion: number; costoUsd: number; venceAntes: boolean; revisar: boolean }
+export interface OpcionFinanciamiento { idLinea: number; tipo: TipoLinea; tipoTexto: string; entidad: string; moneda: "ARS" | "USD"; tasaAnual: number; plazoDias: number; costoAnualUsd: number; disponible: number; disponibleUsd: number; montoUsd: number; monto: number; fecha: string; vencimiento: string; devolucion: number; costoUsd: number; venceAntes: boolean; revisar: boolean; amortizacion: Amortizacion; cuotas: number }
 export interface PalancaAplicada { id: number; escenario: number; propia: boolean; idLinea: number; tipo: TipoLinea; tipoTexto: string; entidad: string; moneda: "ARS" | "USD"; tasaAnual: number; plazoDias: number; montoUsd: number; montoMoneda: number; fecha: string; vencimiento: string }
 export interface Financiamiento { necesidadUsd: number; fecha: string | null; recupera: string | null; opciones: OpcionFinanciamiento[]; aplicadas: PalancaAplicada[] }
 export const listarLineas = () => apiGet<{ tipos: Record<TipoLinea, string>; lineas: LineaCredito[] }>(`${base}/lineas`);
@@ -56,7 +57,7 @@ export const quitarPalanca = (idEsc: number, idEvento: number) => apiDelete(`${b
 export type TipoEvento = "granizo" | "sequia" | "inundacion";
 export interface EventoRiesgo { id: number; escenario: number; propio: boolean; tipo: TipoEvento; campania: string; fecha: string | null; ambito: string; porcentaje: number; detalle: { pasto?: number; gastado?: number } }
 export type EventoRiesgoNuevo = Pick<EventoRiesgo, "tipo" | "campania" | "fecha" | "ambito" | "porcentaje" | "detalle">;
-export interface PolizaSim { id: number; escenario: number; propio: boolean; campania: string; cultivo: string; lotes: string; sumaHaUsd: number | null; tasaPct: number; franquiciaPct: number; formaPago: "contado" | "cosecha" | "canje"; fechaPago: string | null; dias: number }
+export interface PolizaSim { id: number; escenario: number; propio: boolean; campania: string; cultivo: string; lotes: string; sumaHaUsd: number | null; tasaPct: number; franquiciaPct: number; formaPago: "contado" | "cosecha" | "canje"; fechaPago: string | null; dias: number; tipoFranquicia: "deducible" | "no_deducible"; inicioCobertura: string | null; recargoPct: number; canjeTHa: number | null }
 export type PolizaNueva = Omit<PolizaSim, "id" | "escenario" | "propio">;
 export interface RiesgoEscenario { campanias: string[]; cultivos: { id: string; nombre: string }[]; lotes: { id: string; nombre: string; cultivos: Record<string, string> }[]; eventos: EventoRiesgo[]; polizas: PolizaSim[] }
 export const riesgoEscenario = (idEsc: number) => apiGet<RiesgoEscenario>(`${base}/escenarios/${idEsc}/riesgo`);

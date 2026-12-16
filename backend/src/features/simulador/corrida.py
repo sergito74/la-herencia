@@ -377,7 +377,8 @@ def aplicar_palanca(id_escenario: int, id_linea: int, fecha: date, monto_usd: fl
         raise repository.ErrorUsuario('El monto supera lo que queda disponible en la línea')
     return repository.aplicar_palanca(id_escenario, fecha, round(monto_usd, 2), {
         'idLinea': l['id'], 'tipo': l['tipo'], 'entidad': l['entidad'], 'moneda': l['moneda'], 'tasaAnual': l['tasaAnual'],
-        'plazoDias': l['plazoDias'], 'montoMoneda': round(monto, 2)})
+        'plazoDias': l['plazoDias'], 'montoMoneda': round(monto, 2), 'recargoPct': l.get('recargoPct') or 0,
+        'comisionPct': l.get('comisionPct') or 0, 'amortizacion': l.get('amortizacion') or 'vencimiento'})
 
 
 def riesgo_de(id_escenario: int) -> dict:

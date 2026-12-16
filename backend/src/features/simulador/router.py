@@ -197,6 +197,9 @@ class LineaCredito(BaseModel):
     tasaAnual: float
     plazoDias: int
     vigenciaHasta: date | None = None
+    recargoPct: float = 0
+    comisionPct: float = 0
+    amortizacion: str = Field(default='vencimiento', max_length=10)
 
 
 @router.get('/lineas')
@@ -264,6 +267,10 @@ class Poliza(BaseModel):
     formaPago: str = Field(max_length=20)
     fechaPago: date | None = None
     dias: int = 45
+    tipoFranquicia: str = Field(default='deducible', max_length=15)
+    inicioCobertura: date | None = None
+    recargoPct: float = 0
+    canjeTHa: float | None = None
 
 
 @router.get('/escenarios/{id_}/riesgo')

@@ -85,6 +85,14 @@ def seguros(v, polizas: list[dict], eventos: list[dict], hoy: date, fecha_venta)
             continue
         ha_tot = sum(h for _, h in asegurados)
         prima = suma_ha * ha_tot * float(p['tasaPct']) / 100
+        detalle = f'{_n(ha_tot, 1)} ha × us$ {_n(suma_ha)}/ha × {_n(float(p["tasaPct"]), 2)} % de prima'
+        if p['formaPago'] == 'canje' and p.get('canjeTHa'):
+            precio = v.get('agri.precio', f"cultivo={p['cultivo']}", c, 0) or 0
+            prima = float(p['canjeTHa']) * ha_tot * precio
+            detalle = f'{_n(ha_tot, 1)} ha × {_n(float(p["canjeTHa"]), 3)} t/ha × us$ {_n(precio)}/t de canje'
+        elif p['formaPago'] == 'cosecha' and p.get('recargoPct'):
+            prima *= 1 + float(p['recargoPct']) / 100
+            detalle += f' + {_n(float(p["recargoPct"]), 2)} % de recargo por pagar a cosecha'
         incluida = (v.get('agri.seguro_ha', '', c, 0) or 0) * ha_tot  # el costo por ha ya trae el seguro de siempre
         nombre = (v.fila('agri.precio', f"cultivo={p['cultivo']}", c) or {}).get('ambitoTexto', 'cultivo')
         if p['formaPago'] == 'contado' and p.get('fechaPago'):
@@ -96,17 +104,20 @@ def seguros(v, polizas: list[dict], eventos: list[dict], hoy: date, fecha_venta)
             out.append({'fecha': f_prima, 'actividad': 'agricultura', 'rubro': 'Seguro de granizo', 'capa': 'S', 'moneda': 'USD',
                         'importe': -(prima - incluida), 'origen': origen,
                         'aCompletar': bool(p.get('tasaACompletar') or not suma_ha),
-                        'formula': f'{nombre} {c}: {_n(ha_tot, 1)} ha × us$ {_n(suma_ha)}/ha × {_n(float(p["tasaPct"]), 2)} % de prima'
+                        'formula': f'{nombre} {c}: {detalle}'
                                    + (f', menos us$ {_n(incluida)} que el costo por ha ya trae' if incluida else '')})
         franq = float(p['franquiciaPct'] or 0)
+        deducible = (p.get('tipoFranquicia') or 'deducible') == 'deducible'
+        inicio = p.get('inicioCobertura')
         cosecha = fecha_venta(str(p['cultivo']), nombre, c)
         for amb, ha in asegurados:
             cobrado = 0.0  # % de la suma ya pagado en el lote: entre todos los granizos no pasa del 100 %
             for e in sorted(_del(eventos, 'granizo', c, lote_de(amb)), key=lambda e: e.get('fecha') or date.max):
                 dano = e['porcentaje'] or 0
-                pct = min(max(dano - franq, 0), 100 - cobrado)
-                if not pct or not e.get('fecha') or (cosecha and e['fecha'] > cosecha):
-                    continue  # sin daño indemnizable, o el granizo cae después de la cosecha
+                # deducible: se cobra el daño menos la franquicia; no deducible: si la supera, se cobra todo el daño
+                pct = min(max(dano - franq, 0) if deducible else (dano if dano > franq else 0), 100 - cobrado)
+                if not pct or not e.get('fecha') or (cosecha and e['fecha'] > cosecha) or (inicio and e['fecha'] < inicio):
+                    continue  # sin daño indemnizable, o el granizo cae fuera de la cobertura
                 cobrado += pct
                 indem = suma_ha * ha * pct / 100
                 f = e['fecha'] + timedelta(days=int(p['dias'] or 45))
@@ -114,5 +125,5 @@ def seguros(v, polizas: list[dict], eventos: list[dict], hoy: date, fecha_venta)
                     texto = (v.fila('agri.ha', amb, c) or {}).get('ambitoTexto', '').split(' · ')[0] or 'Lote'
                     out.append({'fecha': f, 'actividad': 'agricultura', 'rubro': 'Indemnización de seguro', 'capa': 'S', 'moneda': 'USD',
                                 'importe': indem, 'origen': origen, 'aCompletar': False,
-                                'formula': f'{texto}: {_n(ha, 1)} ha × us$ {_n(suma_ha)}/ha × ({_n(dano, 0)} % de daño − {_n(franq, 0)} % de franquicia)'})
+                                'formula': f'{texto}: {_n(ha, 1)} ha × us$ {_n(suma_ha)}/ha × ({_n(dano, 0)} % de daño' + (f' − {_n(franq, 0)} % de franquicia)' if deducible else ', franquicia no deducible superada)')})
     return out
