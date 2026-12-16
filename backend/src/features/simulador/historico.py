@@ -366,3 +366,69 @@ def pastaje(hoy: date) -> dict | None:
         return None
     p = liq['p'] if isinstance(liq['p'], date) else date.fromisoformat(str(liq['p'])[:10])
     return {'periodo': f'{p.month:02d}/{p.year}', 'arsCabMes': liq['neto'] / t['cm'], 'kgCabMes': (t['kg'] or 0) / t['cm']}
+
+
+# Lo que la liquidación descuenta y no es gasto: percepciones y retenciones (crédito fiscal), IIBB (se calcula aparte)
+# y anticipos de calidad que se ajustan en la final.
+_NO_GASTO = ('Percepcion IVA', 'Per Iva Rg3337 Gral', 'Ingresos brutos', 'A cuenta de calidad', 'A cobrar en Final (RCC)')
+_GRUPO_GRANO = {'maiz diferido': 'maiz', 'soja segunda': 'soja primera'}
+
+
+def gastos_comercializacion(hasta: date | None = None) -> dict:
+    """% de gastos de comercialización sobre las ventas en dólares, por cultivo, como el resultado por cultivo:
+    deducciones de las liquidaciones (fletes, comisión, sellado, laboratorio, calidad) más las compras clasificadas
+    como comercialización e imputadas al cultivo. Todas las campañas desde 2019/2020 cerradas antes de `hasta`;
+    maíz diferido va con maíz y soja de segunda con la de primera. Sin historia, el de todos los granos.
+    Hacienda: gastos de las liquidaciones de los consignatarios ÷ ventas brutas (A + B), desde el 1/07/2020."""
+    from concurrent.futures import ThreadPoolExecutor
+    from src.features.resultado_cultivo import costos
+    tope = campania_de_fecha(hasta or date(2100, 1, 1))
+    camps = {r['n']: r['id'] for r in fetch_all('SELECT [Campaña] n, [IdCampaña] id FROM dbo.[Campañas]')}
+    ventas = [r for r in fetch_all('SELECT IdCultivo c, [Campaña] camp, SUM(VentaDolares) d FROM dbo.vw_ResultadosCultivo_Ventas '
+                                   "WHERE [Campaña]>='2019/2020' AND [Campaña]<? GROUP BY IdCultivo, [Campaña]", (tope,))
+              if r['d'] and float(r['d']) > 0 and r['camp'] in camps]
+    marcas = ','.join('?' * len(_NO_GASTO))
+    ded = {(r['c'], r['camp']): float(r['d'] or 0) for r in fetch_all(
+        f'SELECT IdCultivo c, [Campaña] camp, SUM(Dolares) d FROM dbo.vw_ResultadosCultivo_Deducciones '
+        f'WHERE Detalle NOT IN ({marcas}) GROUP BY IdCultivo, [Campaña]', _NO_GASTO)}
+
+    def compras(r):
+        try:
+            return sum(float(l.get('montoDolares') or 0) for l in costos.lineas_clasificadas(r['c'], camps[r['camp']])
+                       if l.get('clasif') == 4)
+        except Exception:  # campaña sin costos armados: solo cuentan las deducciones
+            return 0.0
+    with ThreadPoolExecutor(max_workers=4) as ex:
+        gastos = list(ex.map(compras, ventas))
+    nombres = {c['id']: c['nombre'] for c in cultivos()}
+    grupo = lambda i: _GRUPO_GRANO.get(str(nombres.get(i, '')).lower().replace('í', 'i').strip(),  # noqa: E731
+                                       str(nombres.get(i, '')).lower().replace('í', 'i').strip())
+    acum = defaultdict(lambda: [0.0, 0.0, set()])
+    for r, g in zip(ventas, gastos):
+        a = acum[grupo(r['c'])]
+        a[0] += float(r['d'])
+        a[1] += ded.get((r['c'], r['camp']), 0) + g
+        a[2].add(r['camp'])
+    tot_v, tot_g = sum(a[0] for a in acum.values()), sum(a[1] for a in acum.values())
+    general = _p(round(tot_g / tot_v * 100, 2) if tot_v else None, '%', 'historico' if tot_v else 'a_completar', len(ventas),
+                 'Todos los granos: el cultivo no tiene ventas propias')
+    granos = {}
+    for i in nombres:
+        a = acum.get(grupo(i))
+        granos[i] = (_p(round(a[1] / a[0] * 100, 2), '%', 'historico', len(a[2]),
+                        f'Fletes, comisión y deducciones de las liquidaciones, más compras de comercialización, ÷ ventas '
+                        f'({len(a[2])} campañas)') if a and a[0] else general)
+    from src.features.ganaderia import resultado as gan
+    renglones, liq = gan.ventas('2020-07-01', (hasta - timedelta(days=1)).isoformat() if hasta else '2100-01-01')
+    bruto = sum(gan._f(x['importeA']) + gan._f(x['importeB']) for x in renglones
+                if x['esHacienda'] and not (x.get('tipoDoc') or '').startswith('Nota de'))
+    bruto += sum(gan._f(x['complemento']) for x in liq)
+    hac = _p(round(sum(gan._f(x['gastos']) for x in liq) / bruto * 100, 2) if bruto else None, '%',
+             'historico' if bruto else 'a_completar', len(liq),
+             'Comisión, fletes, sellos y gastos de las liquidaciones de los consignatarios ÷ ventas brutas, desde 07/2020')
+    return {'granos': granos, 'hacienda': hac}
+
+
+def campania_de_fecha(f: date) -> str:
+    a = f.year if f.month >= 7 else f.year - 1
+    return f'{a}/{a + 1}'

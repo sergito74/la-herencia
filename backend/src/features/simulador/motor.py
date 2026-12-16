@@ -90,7 +90,7 @@ def _plan_agricultura(v: Valores, s: Sendas, camps: list[str], patron: dict[int,
             if not t:
                 continue
             lote = fila.get('ambitoTexto', amb).split(' · ')[0]
-            gv = (v.get('agri.gastos_venta', '', c, 0) or 0) / 100
+            gv = (v.get('agri.gastos_venta', cul, c, 0) or 0) / 100
             out.append(_linea(f, 'agricultura', f"Venta {nombre}", 'S', 'USD', t * precio * (1 - gv), s,
                               {'tipo': 'parametro', 'clave': 'agri.rinde', 'ambito': amb, 'campania': c},
                               f'{lote}: {_n(ha, 1)} ha × {_n(rinde, 1)} qq/ha'

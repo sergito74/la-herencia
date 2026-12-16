@@ -83,6 +83,10 @@ def campanias(hoy: date, n: int = 5) -> list[str]:
     return [f'{c + i}/{c + i + 1}' for i in range(n)]
 
 
+def _p_vacio() -> dict:
+    return {'valor': None, 'origen': 'a_completar', 'nota': 'Sin ventas registradas'}
+
+
 def _fila(clave, ambito, campania, p, etiqueta_ambito=None):
     tema, etiqueta, unidad, _ = CATALOGO[clave]
     return {'clave': clave, 'ambito': ambito, 'ambitoTexto': etiqueta_ambito or '', 'campania': campania or '',
@@ -127,6 +131,7 @@ def precarga(hoy: date, con_mercado: bool = True, real: dict | None = None) -> l
                                                       'nota': 'No se pudo leer la expectativa del BCRA: se usa la suba del dólar'}))
     # Agricultura por lote del plan (rinde de cada lote = mediana de su cultivo); años 2 a 5 copian la primera campaña.
     agri = historico.agricultura(hoy)  # solo lo vendido antes de la fecha de la corrida (prueba contra el pasado)
+    gcom = historico.gastos_comercializacion(hoy)
     fut = futuros.leer(hoy) if con_mercado else None
     rel_fut = futuros.relacion_propia(fut) if fut else {}
     plan = sorted(historico.plan_agricola(camps[0]), key=lambda l: (_orden_lote(l['numero']), l['cultivo']))
@@ -142,8 +147,6 @@ def precarga(hoy: date, con_mercado: bool = True, real: dict | None = None) -> l
         filas.append(_fila('agri.costo_ha', '', c, {'valor': round(costo_ha, 2) if costo_ha else None,
                                                     'origen': 'historico' if costo_ha else 'a_completar', 'casos': 12,
                                                     'nota': f'Egresos de Agricultura de los últimos 12 meses ÷ {ha_prev:.0f} ha'}))
-        filas.append(_fila('agri.gastos_venta', '', c, {'valor': 12, 'origen': 'a_completar',
-                                                        'nota': 'Flete, comisión y gastos que descuenta el acopio: la planificación 26/27 usa 17 % en La Herencia y 8 a 9 % en los otros campos'}))
         seg = u12.get('seguroAgriUsd', 0) / ha_prev if ha_prev else 0
         filas.append(_fila('agri.seguro_ha', '', c, {'valor': round(seg, 2), 'origen': 'historico', 'casos': 12,
                                                      'nota': 'Primas de seguros agrícolas de los últimos 12 meses ÷ ha: con una póliza cargada se cuenta solo la diferencia'}))
@@ -174,6 +177,8 @@ def precarga(hoy: date, con_mercado: bool = True, real: dict | None = None) -> l
                     if p_fut:
                         valor = {**valor, **p_fut, 'origen': 'a_completar' if p_fut.get('estimado') else 'historico'}
                 filas.append(_fila(k, amb, c, valor, txt))
+            filas.append(_fila('agri.gastos_venta', amb, c, gcom['granos'].get(cul) or gcom['granos'].get(int(cul))
+                               or _p_vacio(), txt))
     # Hacienda desde el último recuento y las ventas.
     st = historico.stock_hacienda()
     hv = historico.hacienda_ventas(hoy)
@@ -201,7 +206,7 @@ def precarga(hoy: date, con_mercado: bool = True, real: dict | None = None) -> l
             _fila('gan.prenez', '', c, {'valor': 95, 'origen': 'usuario', 'nota': 'Definido por Sergio'}),
             _fila('gan.prenez_vaquillona', '', c, {'valor': 82, 'origen': 'a_completar',
                                                    'nota': 'Estimado con los tactos de 2020 (81,8 %): completar con el último tacto'}),
-            _fila('gan.gastos_venta', '', c, {'valor': 4, 'origen': 'a_completar', 'nota': 'Las planificaciones usan 4 % de comisión de venta'}),
+            _fila('gan.gastos_venta', '', c, gcom['hacienda']),
             _fila('gan.destete', '', c, {'valor': 90, 'origen': 'usuario', 'nota': 'Definido por Sergio'}),
             _fila('gan.mortandad', '', c, {'valor': round(mort * 100, 2) if mort else 2, 'origen': 'historico' if mort else 'a_completar',
                                            'casos': rod.get('casosMortandad'),

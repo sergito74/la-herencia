@@ -121,7 +121,7 @@ def test_gastos_de_venta_bajan_el_ingreso_de_granos():
     v = _v()
     base = _ventas(motor.proyectar(v, HOY, 0, [], {}, 1))
     f = lambda clave, amb, val, txt='': {'clave': clave, 'ambito': amb, 'campania': C, 'valor': val, 'ambitoTexto': txt, 'origen': 'usuario'}
-    filas = [f('tc.hoy', '', 1000), f('agri.costo_ha', '', 400), f('agri.gastos_venta', '', 10),
+    filas = [f('tc.hoy', '', 1000), f('agri.costo_ha', '', 400), f('agri.gastos_venta', 'cultivo=3', 10),
              f('agri.ha', 'lote=1;cultivo=3', 100, 'Lote 1 · Soja'), f('agri.rinde', 'lote=1;cultivo=3', 30, 'Lote 1 · Soja'),
              f('agri.ha', 'lote=2;cultivo=3', 50, 'Lote 2 · Soja'), f('agri.rinde', 'lote=2;cultivo=3', 30, 'Lote 2 · Soja'),
              f('agri.precio', 'cultivo=3', 300, 'Soja primera'), f('agri.mes_cosecha', 'cultivo=3', 5, 'Soja primera')]
