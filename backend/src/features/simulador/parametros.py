@@ -172,6 +172,10 @@ def filas_plan(plan: dict, planificado: dict, lluviosos: set | frozenset = froze
     return filas
 
 
+def _miles(x: float) -> str:
+    return f'{x:,.0f}'.replace(',', '.')
+
+
 def _p_vacio() -> dict:
     return {'valor': None, 'origen': 'a_completar', 'nota': 'Sin ventas registradas'}
 
@@ -276,8 +280,8 @@ def precarga(hoy: date, con_mercado: bool = True, real: dict | None = None) -> l
         m = hacienda_mercado.por_cabeza(mercado, 'Vaquillonas C/ gtia de pre')
         if m:
             vaq_mercado = {'valor': round(m[0] / tc[0], 0), 'origen': 'historico', 'casos': 1,
-                           'nota': f"Mercado: vaquillonas con garantía de preñez, $ {m[0]:,.0f} ÷ dólar {tc[0]:,.0f} "
-                                   f"(semana {mercado['semana']})".replace(',', '.')}
+                           'nota': f"Mercado: vaquillonas con garantía de preñez, $ {_miles(m[0])} ÷ dólar {_miles(tc[0])} "
+                                   f"(semana {mercado['semana']})"}
     for c in camps:
         filas += [
             _fila('gan.meta_vientres', '', c, {'valor': round(vientres), 'origen': 'historico' if vientres else 'a_completar', 'casos': 1,
@@ -323,7 +327,7 @@ def precarga(hoy: date, con_mercado: bool = True, real: dict | None = None) -> l
                 peso = ((hv.get(g) or {}).get('peso') or {}).get('valor') or (180 if g == 'terneros' else 170)
                 m = hacienda_mercado.por_kg(mercado, g.capitalize(), peso)
                 if m:
-                    nota = f"Mercado: {m[1].lower()}, $ {m[0]:,.0f}/kg ÷ dólar {tc[0]:,.0f} (semana {mercado['semana']})".replace(',', '.')
+                    nota = f"Mercado: {m[1].lower()}, $ {_miles(m[0])}/kg ÷ dólar {_miles(tc[0])} (semana {mercado['semana']})"
                     if propio.get('valor'):
                         nota += f"; lo cobrado por Giamigli: {propio['valor']:.2f} US$/kg".replace('.', ',', 1)
                     propio = {'valor': round(m[0] / tc[0], 3), 'origen': 'historico', 'casos': 1, 'nota': nota}
