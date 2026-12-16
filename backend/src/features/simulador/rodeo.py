@@ -21,6 +21,7 @@ ENTORADAS = 'Vaquillonas 2 dientes'          # vaquillonas en servicio: paren en
 RECRIA_HEMBRAS = ('Terneras 15 meses', 'Vaquillonas 1-2')
 COMPRA_VAQUILLONAS = 'Compra de vaquillonas preñadas'  # inversión en vientres: fuera del resultado
 EV_AL_PIE = 0.25
+EV_VAQ_GORDA = 0.6
 
 
 def _norm(nombre: str) -> str:
@@ -59,6 +60,15 @@ def simular(v, rodeo: dict, hoy: date, hasta: date) -> tuple[list[dict], list[di
     al_pie = {'M': 0.0, 'H': 0.0}  # nacidos que todavía no se destetaron
     tactadas = False  # vacías del tacto ya vendidas: en la parición paren todas las que quedan
     eventos, tabla = [], []
+    # Ciclo completo: cada tanda de destete engorda hasta el peso de venta (machos como novillos, hembras que sobran como
+    # vaquillonas gordas). Los machos que ya están en el campo arrancan con el peso de su categoría.
+    tandas: list[dict] = []
+    c0 = campania_de(hoy)
+    if int(v.get('gan.ciclo', '', c0, 0) or 0):
+        for n in MACHOS_VENTA:
+            i = idn(n)
+            if i and stock[i] >= 0.5:
+                tandas.append({'sexo': 'M', 'cab': stock[i], 'kg': float(cats[i].get('peso') or v.get('gan.peso_ternero', '', c0, 185) or 185)})
     for m in _meses(hoy, hasta):
         c = campania_de(m)
         g = lambda k, d=0: v.get(k, '', c, d) or d  # noqa: E731
@@ -69,6 +79,9 @@ def simular(v, rodeo: dict, hoy: date, hasta: date) -> tuple[list[dict], list[di
         edad = g('gan.edad_servicio', 27)
         for i in stock:
             stock[i] *= 1 - mort / 12
+        for t in tandas:
+            t['cab'] *= 1 - mort / 12
+            t['kg'] += g('gan.kg_dia_recria', 0.65) * 30.4 if t['sexo'] == 'M' else g('gan.kg_dia_vaq', 0.6) * 30.4
         # La pérdida de terneros hasta el destete ya está en el % de destete: la mortandad no los toca.
         if m.month == int(g('gan.mes_paricion', 8)):
             vacas = sum(stock[i] for i in vacas_ids)
@@ -108,6 +121,8 @@ def simular(v, rodeo: dict, hoy: date, hasta: date) -> tuple[list[dict], list[di
                 stock[i_ro] += al_pie['M']
             if i_ta:
                 stock[i_ta] += al_pie['H']
+            if ciclo and al_pie['M'] >= 0.5:
+                tandas.append({'sexo': 'M', 'cab': al_pie['M'], 'kg': kt})
             al_pie = {'M': 0.0, 'H': 0.0}
             if not ciclo:  # cría: los machos se venden al destete
                 for n in MACHOS_VENTA:
@@ -130,7 +145,9 @@ def simular(v, rodeo: dict, hoy: date, hasta: date) -> tuple[list[dict], list[di
                 faltan = meta + vientres * perdida * anios - vientres
                 retener = max(0.0, min(stock[i_ta], faltan / (p_vaq or 1) - recria))
                 sobran = stock[i_ta] - retener
-                if sobran >= 0.5:
+                if sobran >= 0.5 and ciclo:
+                    tandas.append({'sexo': 'H', 'cab': sobran, 'kg': g('gan.peso_ternera', kt)})
+                elif sobran >= 0.5:
                     pa, ka = g('gan.precio_ternera', pt), g('gan.peso_ternera', kt)
                     eventos.append({'fecha': m.replace(day=15), 'tipo': 'venta', 'rubro': 'Venta de terneras', 'cabezas': sobran,
                                     'kg': ka, 'usdKg': pa, 'campania': c, 'clave': 'gan.meta_vientres',
@@ -138,20 +155,27 @@ def simular(v, rodeo: dict, hoy: date, hasta: date) -> tuple[list[dict], list[di
                                                f'para la meta de {_n(meta)} vientres (hoy {_n(vientres)} y {_n(recria)} hembras en recría; '
                                                f'se reponen {_n(perdida * 100, 1)} % por año entre refugo, vacías y mortandad)'})
                 stock[i_ta] = retener
-        meses_r = int(g('opo.recria_meses', 5))
-        if ciclo and m.month == (mes_t - 1 + meses_r) % 12 + 1 and venta:  # recría: machos vendidos como novillitos
-            pt, kt = g('gan.precio_ternero'), g('gan.peso_ternero')
-            kg = kt + g('opo.recria_kg_dia', 0.5) * 30.4 * meses_r
-            pn = pt * g('opo.recria_precio', 90) / 100
-            cab = sum(stock[idn(n)] for n in MACHOS_VENTA if idn(n))
-            if cab >= 0.5:
-                eventos.append({'fecha': m.replace(day=15), 'tipo': 'venta', 'rubro': 'Venta de novillitos', 'cabezas': cab,
-                                'kg': kg, 'usdKg': pn, 'campania': c, 'clave': 'gan.ciclo', 'aCompletar': ac('opo.recria_kg_dia'),
-                                'formula': f'{_n(cab)} novillitos recriados {meses_r} meses × {_n(kg)} kg '
-                                           f'({_n(kt)} kg + {_n(g("opo.recria_kg_dia", 0.5), 2)} kg/día) × us$ {_n(pn, 2)}/kg'})
-                for n in MACHOS_VENTA:
-                    if idn(n):
-                        stock[idn(n)] = 0
+        if venta:  # tandas que llegaron al peso de venta
+            for t in [t for t in tandas if t['kg'] >= (g('gan.peso_novillo', 430) if t['sexo'] == 'M' else g('gan.peso_vaq_gorda', 335))]:
+                tandas.remove(t)
+                if t['cab'] < 0.5:
+                    continue
+                if t['sexo'] == 'M':
+                    precio, rubro, clave, nombre = g('gan.precio_novillo') or g('gan.precio_ternero'), 'Venta de novillos', 'gan.precio_novillo', 'novillos'
+                    quedan = t['cab']
+                    for n in ('Novillos', 'Novillitos', 'Terneros'):
+                        i = idn(n)
+                        if i and quedan > 0:
+                            baja = min(stock[i], quedan)
+                            stock[i] -= baja
+                            quedan -= baja
+                else:
+                    precio, rubro, clave, nombre = g('gan.precio_vaq_gorda') or g('gan.precio_vaca'), 'Venta de vaquillonas gordas', 'gan.precio_vaq_gorda', 'vaquillonas gordas'
+                dias = 'gan.kg_dia_recria' if t['sexo'] == 'M' else 'gan.kg_dia_vaq'
+                eventos.append({'fecha': m.replace(day=15), 'tipo': 'venta', 'rubro': rubro, 'cabezas': t['cab'], 'kg': t['kg'],
+                                'usdKg': precio, 'campania': c, 'clave': clave, 'aCompletar': ac(dias),
+                                'formula': f"{_n(t['cab'])} {nombre} × {_n(t['kg'])} kg (engorde a {_n(g(dias, 0.6), 2)} kg/día) "
+                                           f"× us$ {_n(precio, 2)}/kg"})
         if m.month == int(g('gan.mes_compra_vaq', 4)) and venta and g('gan.compra_vaquillonas') and i_vqp:
             cab, pv_q = g('gan.compra_vaquillonas'), g('gan.precio_vaquillona')
             stock[i_vqp] += cab
@@ -201,8 +225,10 @@ def simular(v, rodeo: dict, hoy: date, hasta: date) -> tuple[list[dict], list[di
                     destino = cats[i]['sig'] if cats[i]['sig'] in nuevo else i
                 nuevo[destino] += cab
             stock = nuevo
-        total = sum(stock.values()) + al_pie['M'] + al_pie['H']
-        ev = sum(stock[i] * float(cats[i].get('ev') or 1) for i in stock) + (al_pie['M'] + al_pie['H']) * EV_AL_PIE
+        total = sum(stock.values()) + al_pie['M'] + al_pie['H'] + sum(t['cab'] for t in tandas if t['sexo'] == 'H')
+        gordas = sum(t['cab'] for t in tandas if t['sexo'] == 'H')
+        ev = (sum(stock[i] * float(cats[i].get('ev') or 1) for i in stock) + (al_pie['M'] + al_pie['H']) * EV_AL_PIE
+              + gordas * EV_VAQ_GORDA)
         eventos.append({'fecha': m.replace(day=15), 'tipo': 'costo', 'cabezas': total, 'campania': c})
         tabla.append({'mes': f'{m.year}-{m.month:02d}', 'campania': c, 'total': round(total, 1), 'ev': round(ev, 1),
                       'vientres': round(sum(stock[i] for i in vientres_ids), 1),

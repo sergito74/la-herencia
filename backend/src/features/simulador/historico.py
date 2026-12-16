@@ -21,6 +21,13 @@ CENTROS_FUERA = {'Socios'}  # socios y Condominio quedan afuera (decisión de Se
 INGRESOS_EXCLUIDOS = ('Cuenta de socios', 'Resultados financieros', 'Sin rubro asignado')
 # Compras grandes que no se repiten (Q39): fuera del promedio; cada escenario las carga una por una (T035).
 RUBROS_INVERSION = ('Bienes de uso', 'Hacienda')
+# En los centros de estructura no se proyecta lo que no es estructura: el financiamiento (va aparte), los insumos de
+# producción mal imputados a Adm. General y el mantenimiento de instalaciones (tiene su propio presupuesto).
+RUBROS_FUERA_ESTRUCTURA = {'Financiamiento', 'Fertilizantes', 'Fumigacion', 'Fungicidas', 'Herbicidas', 'Semillas',
+                           'Coadyuvantes', 'Insecticidas', 'Inoculantes', 'Flete insumos', 'Productos Veterinarios',
+                           'Analisis laboratorio', 'Seguros Agricolas', 'Gastos Comercializacion',
+                           'Insumos productivos', 'Siembra', 'Fertilizacion', 'Confeccion Silo',
+                           'Mantenimiento Instalaciones', 'Mantenimiento Construcciones'}
 
 
 def _p(valor, unidad, origen='historico', casos=None, nota=None):
@@ -122,6 +129,9 @@ def ultimos_12_meses(hoy: date) -> dict:
         if p['seccion'] == 'egresos' and p.get('rubro') in RUBROS_INVERSION:
             inversiones.append({'fecha': f, 'rubro': p['rubro'], 'centro': p.get('centroCosto'), 'contacto': p.get('contacto'),
                                 'ars': -imp, 'usd': round(-imp / tc, 2)})
+        elif (p['seccion'] == 'egresos' and p.get('centroCosto') in CENTROS_ESTRUCTURA
+              and p.get('rubro') in RUBROS_FUERA_ESTRUCTURA):
+            continue
         elif p['seccion'] == 'egresos' and p.get('centroCosto') not in CENTROS_FUERA:
             centros_ars[p['centroCosto']] += -imp
             centros_usd[p['centroCosto']] += -imp / tc

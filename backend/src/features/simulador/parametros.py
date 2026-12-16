@@ -56,7 +56,22 @@ CATALOGO = {
     'gan.mes_paricion': ('hacienda', 'Mes de parición', 'mes', True),
     'gan.mes_cambio': ('hacienda', 'Mes de cambio de categoría', 'mes', True),
     'gan.costo_cab': ('hacienda', 'Costo ganadero por cabeza por año', 'US$/cab', True),
-    'gan.ha_campo': ('hacienda', 'Superficie total del campo', 'ha', False),
+    'gan.ha_campo': ('hacienda', 'Superficie productiva del campo', 'ha', False),
+    'gan.precio_novillo': ('hacienda', 'Precio del novillo gordo', 'US$/kg', True),
+    'gan.peso_novillo': ('hacienda', 'Peso de venta del novillo', 'kg', True),
+    'gan.kg_dia_recria': ('hacienda', 'Aumento diario de los machos en recría y engorde', 'kg/día', True),
+    'gan.precio_vaq_gorda': ('hacienda', 'Precio de la vaquillona gorda', 'US$/kg', True),
+    'gan.peso_vaq_gorda': ('hacienda', 'Peso de venta de la vaquillona gorda', 'kg', True),
+    'gan.kg_dia_vaq': ('hacienda', 'Aumento diario de las vaquillonas en engorde', 'kg/día', True),
+    'gan.pastura_ha': ('hacienda', 'Hectáreas de pastura', 'ha', True),
+    'gan.pastura_nueva_ha': ('hacienda', 'Pastura que se implanta en el otoño de la campaña', 'ha', True),
+    'gan.costo_pastura': ('hacienda', 'Implantación de pastura', 'US$/ha', True),
+    'gan.costo_pastura_anual': ('hacienda', 'Mantenimiento y renovación anual de las pasturas', 'US$/ha', True),
+    'gan.vida_pastura': ('hacienda', 'Años de vida de una pastura', 'años', True),
+    'gastos.mantenimiento': ('gastos', 'Mantenimiento de instalaciones', 'US$/año', True),
+    'cap.tierra_ha': ('gastos', 'Valor de la tierra', 'US$/ha', False),
+    'cap.instalaciones': ('gastos', 'Valor de las instalaciones y mejoras', 'US$', False),
+    'cap.tasa_referencia': ('gastos', 'Rendimiento de referencia: plazo fijo en dólares', '% anual', False),
     'gan.receptividad': ('hacienda', 'Receptividad del campo natural en invierno', 'EV/ha', True),
     'gan.oferta_invierno': ('hacienda', 'Carga que sostiene cada forraje en invierno', 'EV/ha', True),
     'gastos.mensual': ('gastos', 'Gasto mensual', '$', True),
@@ -129,6 +144,14 @@ def ha_encharcada(numero: str, ha: float) -> float:
     return 0.0
 
 
+PESO_DESTETE = 185
+# Paquete tecnológico por cultivo (US$/ha, labores contratadas). Lo que no está acá usa el costo agrícola general.
+PAQUETES = {
+    'maiz': (522, 'Costo de la campaña 2026/27 en el sistema'),
+    'maiz diferido': (384, 'Costo de la campaña 2026/27 en el sistema (para picarlo como silo se suman unos 150 a 180)'),
+    'sorgo': (421, 'Costo de la campaña 2026/27 en el sistema'),
+    'avena': (205, 'Estimado: verdeo de avena o raigrás (180 a 230)'),
+}
 # EV por ha que sostiene cada forraje en julio y agosto (lo consumido de mayo a septiembre, unos 1,5 t de materia seca por EV).
 OFERTA_INVIERNO = {
     'avena': (2.0, 'Estimado: avena, unas 3 t de materia seca en otoño-invierno'),
@@ -138,7 +161,9 @@ OFERTA_INVIERNO = {
 }
 
 
-ORIGEN_PLAN = {'plan': 'Plan agrícola cargado', 'rotacion': 'Rotación del lote', 'usuario': 'Cambiado en el escenario'}
+ORIGEN_PLAN = {'plan': 'Plan agrícola cargado', 'rotacion': 'Rotación del lote', 'transicion': 'Transición a campo ganadero',
+               'usuario': 'Cambiado en el escenario'}
+HA_PRODUCTIVAS = 400
 
 
 def filas_plan(plan: dict, planificado: dict, lluviosos: set | frozenset = frozenset()) -> list[dict]:
@@ -169,6 +194,19 @@ def filas_plan(plan: dict, planificado: dict, lluviosos: set | frozenset = froze
                 filas.append(_fila('agri.rinde', amb, c, {**r, 'nota': f"Mediana de {nombre} en las campañas base"
                                                                + (f" ({r['casos']} campañas)" if r.get('casos') else '')
                                                                + (f"; {r['nota']}" if r.get('nota') else '')}, txt))
+    # Pastura: la de los lotes del plan más la que está fuera del plan (pasturas viejas: 1A, 4, 7B2, 9B...).
+    fuera = max(HA_PRODUCTIVAS - sum(l['ha'] for l in plan['lotes']), 0)
+    camps = list(planificado)
+    es_past = lambda p: any(cul in plan['pasturas'] for cul in p['cultivos'])  # noqa: E731
+    for k, c in enumerate(camps):
+        ha_p = fuera + sum(lotes[lt]['ha'] for lt, p in planificado[c].items() if es_past(p))
+        filas.append(_fila('gan.pastura_ha', '', c, {'valor': round(ha_p, 1), 'origen': 'historico', 'casos': 1,
+                                                     'nota': f'{fuera:.0f} ha de pasturas fuera del plan agrícola más los lotes con pastura'}))
+        sig = planificado[camps[k + 1]] if k + 1 < len(camps) else {}
+        nuevos = [lotes[lt] for lt, p in sig.items() if es_past(p) and not es_past(planificado[c][lt])]
+        filas.append(_fila('gan.pastura_nueva_ha', '', c, {'valor': round(sum(l['ha'] for l in nuevos), 1), 'origen': 'historico', 'casos': 1,
+                                                           'nota': 'Lotes que pasan a pastura en la campaña siguiente: '
+                                                                   + (', '.join(str(l['numero']) for l in nuevos) or 'ninguno')}))
     return filas
 
 
@@ -230,8 +268,14 @@ def precarga(hoy: date, con_mercado: bool = True, real: dict | None = None) -> l
     u12 = historico.ultimos_12_meses(hoy)
     imp = historico.impuestos_12m(hoy)
     filas += _impuestos(imp)
-    filas.append(_fila('gan.ha_campo', '', '', {'valor': 434.6, 'origen': 'usuario',
-                                               'nota': 'Perímetro del campo (plano de lotes)'}))
+    filas.append(_fila('gan.ha_campo', '', '', {'valor': 400, 'origen': 'usuario',
+                                               'nota': 'Definido por Sergio: 400 ha realmente productivas de las 434,6 ha del perímetro'}))
+    filas += [_fila('cap.tierra_ha', '', '', {'valor': 4500, 'origen': 'a_completar',
+                                              'nota': 'Estimado: campo mixto bonaerense US$ 4.000 a 5.000/ha (conviene una tasación)'}),
+              _fila('cap.instalaciones', '', '', {'valor': 0, 'origen': 'a_completar',
+                                                  'nota': 'Sin relevar: alambrados, aguadas, corrales, manga y galpones a valor residual'}),
+              _fila('cap.tasa_referencia', '', '', {'valor': 3.5, 'origen': 'a_completar',
+                                                    'nota': 'Plazo fijo en dólares: 2 % a 30 días y hasta 5 % a un año en 2026'})]
     filas += _extremos(historico.extremos(hoy), agri)
     filas += _oportunidades(historico.pastaje(hoy), tc[0] if tc else None)
     ha_prev = sum(float(l['ha'] or 0) for l in historico.plan_agricola(campania_de(date(hoy.year - 1, hoy.month, 1)))
@@ -275,9 +319,9 @@ def precarga(hoy: date, con_mercado: bool = True, real: dict | None = None) -> l
     costo_cab = u12['centrosUsd'].get('Ganaderia', 0) / cabezas if cabezas else None
     nota_rec = f"Recuento del {date.fromisoformat(str(st['fecha'])[:10]):%d/%m/%Y} con los movimientos posteriores" if st['fecha'] else None
     mercado = hacienda_mercado.leer() if con_mercado else None
-    pesos = {'terneros': ((hv.get('terneros') or {}).get('peso') or {}).get('valor') or 180,
-             'terneras': ((hv.get('terneras') or {}).get('peso') or {}).get('valor') or 170,
-             'vaca': ((hv.get('vacas') or {}).get('peso') or {}).get('valor') or 400, 'toro': 800}
+    pesos = {'terneros': PESO_DESTETE, 'terneras': PESO_DESTETE,
+             'vaca': ((hv.get('vacas') or {}).get('peso') or {}).get('valor') or 400, 'toro': 800,
+             'novillo': 430, 'vaq_gorda': 335}
     pesos = {k: round(x) for k, x in pesos.items()}
     sistema = hacienda_mercado.precios_sistema(hoy, pesos) if con_mercado and tc else {}
     toro_mercado = None
@@ -295,16 +339,29 @@ def precarga(hoy: date, con_mercado: bool = True, real: dict | None = None) -> l
                                    f"(semana {mercado['semana']})"}
     for c in camps:
         filas += [
-            _fila('gan.meta_vientres', '', c, {'valor': round(vientres), 'origen': 'historico' if vientres else 'a_completar', 'casos': 1,
-                                               'nota': f'{nota_rec}: {vientres:.0f} vientres (mantener el rodeo); '
-                                                       f'hay {recria:.0f} hembras en recría'}),
+            _fila('gan.meta_vientres', '', c, {'valor': 560, 'origen': 'usuario',
+                                               'nota': 'Techo de 2,3 a 2,5 EV/ha sobre 400 ha en ciclo completo (unos 170 EV cada 100 vientres): '
+                                                       f'se retienen todas las hembras hasta llegar. {nota_rec}: {vientres:.0f} vientres '
+                                                       f'y {recria:.0f} hembras en recría'}),
             _fila('gan.edad_servicio', '', c, {'valor': 15, 'origen': 'usuario', 'nota': 'Definido por Sergio: entore a los 15 meses'}),
             _fila('gan.toros_reposicion', '', c, {'valor': 20, 'origen': 'a_completar', 'nota': 'Estimado: un toro dura 4 a 5 servicios'}),
             _fila('gan.compra_vaquillonas', '', c, {'valor': 0, 'origen': 'usuario', 'nota': 'Para crecer más rápido que con la retención propia'}),
             _fila('gan.precio_vaquillona', '', c, vaq_mercado or {'valor': 1200, 'origen': 'a_completar',
                                                                    'nota': 'Estimado: no se pudo leer el precio de mercado'}),
             _fila('gan.mes_compra_vaq', '', c, {'valor': 4, 'origen': 'usuario', 'nota': 'Antes del invierno'}),
-            _fila('gan.ciclo', '', c, {'valor': 0, 'origen': 'usuario', 'nota': 'Hoy se venden al destete'}),
+            _fila('gan.ciclo', '', c, {'valor': 1, 'origen': 'usuario', 'nota': 'Definido por Sergio: ciclo completo, se venden novillos gordos'}),
+            _fila('gan.peso_novillo', '', c, {'valor': 430, 'origen': 'usuario', 'nota': 'Novillo de 420 a 440 kg a los 18-22 meses'}),
+            _fila('gan.kg_dia_recria', '', c, {'valor': 0.65, 'origen': 'a_completar',
+                                               'nota': 'Estimado: verdeo en invierno, pastura en primavera y silo para terminar'}),
+            _fila('gan.peso_vaq_gorda', '', c, {'valor': 335, 'origen': 'usuario', 'nota': 'Vaquillona gorda de 320 a 350 kg'}),
+            _fila('gan.kg_dia_vaq', '', c, {'valor': 0.6, 'origen': 'a_completar', 'nota': 'Estimado: verdeo y silo'}),
+            _fila('gan.costo_pastura', '', c, {'valor': 410, 'origen': 'a_completar',
+                                               'nota': 'Estimado: semilla, fósforo, herbicidas y labores contratadas (390 a 430)'}),
+            _fila('gan.costo_pastura_anual', '', c, {'valor': 90, 'origen': 'a_completar',
+                                                     'nota': 'Estimado: fósforo y control de malezas (70 a 110); la renovación sale de la vida útil'}),
+            _fila('gan.vida_pastura', '', c, {'valor': 5, 'origen': 'a_completar', 'nota': 'Estimado: 4 a 5 años'}),
+            _fila('gastos.mantenimiento', '', c, {'valor': 11000, 'origen': 'a_completar',
+                                                  'nota': 'Estimado: el gasto de 2022/23 repartido; en los últimos años casi no se hizo'}),
             _fila('gan.receptividad', '', c, {'valor': 0.6, 'origen': 'a_completar',
                                               'nota': 'Estimado: campo natural en invierno 0,5 a 0,7; los verdeos, el diferido, '
                                                       'el silo y las pasturas suman su propia oferta'}),
@@ -313,28 +370,31 @@ def precarga(hoy: date, con_mercado: bool = True, real: dict | None = None) -> l
             _fila('gan.mes_cambio', '', c, {'valor': rod.get('mesCambio') or 10, 'origen': 'historico' if rod.get('mesCambio') else 'a_completar',
                                             'nota': 'Mes con más cambios de categoría registrados desde jul/2022'}),
             _fila('gan.prenez', '', c, {'valor': 95, 'origen': 'usuario', 'nota': 'Definido por Sergio'}),
-            _fila('gan.prenez_vaquillona', '', c, {'valor': 82, 'origen': 'a_completar',
-                                                   'nota': 'Estimado con los tactos de 2020 (81,8 %): completar con el último tacto'}),
+            _fila('gan.prenez_vaquillona', '', c, {'valor': 88, 'origen': 'a_completar',
+                                                   'nota': 'Estimado: vaquillonas de 15 meses dan 85 a 90 %'}),
             _fila('gan.gastos_venta', '', c, gcom['hacienda']),
             _fila('gan.destete', '', c, {'valor': 90, 'origen': 'usuario', 'nota': 'Definido por Sergio'}),
-            _fila('gan.mortandad', '', c, {'valor': round(mort * 100, 2) if mort else 2, 'origen': 'historico' if mort else 'a_completar',
-                                           'casos': rod.get('casosMortandad'),
-                                           'nota': (f"{rod.get('casosMortandad')} muertes registradas desde jul/2022 sobre el rodeo promedio de los recuentos"
-                                                    if mort else 'Estimado: no hay muertes registradas')}),
+            _fila('gan.mortandad', '', c, {'valor': 2, 'origen': 'usuario',
+                                           'nota': 'Objetivo definido por Sergio' + (f"; la registrada desde jul/2022 es {mort * 100:.2f} %".replace('.', ',')
+                                                                                     if mort else '')}),
             _fila('gan.toros_pct', '', c, {'valor': 3.5, 'origen': 'a_completar',
                                            'nota': 'Estimado: toros cada 100 vientres; los que sobran se venden con el refugo y los que faltan se compran'}),
             _fila('gan.precio_toro', '', c, toro_mercado or {'valor': 3000, 'origen': 'a_completar',
                                                              'nota': 'Estimado: no se pudo leer el precio de los toros'}),
-            _fila('gan.refugo', '', c, {'valor': 7, 'origen': 'a_completar',
-                                         'nota': 'Estimado (5 a 8 %): vacas viejas; las vacías del tacto salen de la preñez y se venden aparte'}),
-            _fila('gan.costo_cab', '', c, {'valor': round(costo_cab, 2) if costo_cab else None, 'origen': 'historico' if costo_cab else 'a_completar',
-                                           'casos': 12, 'nota': f'Egresos de Ganadería de los últimos 12 meses ÷ {cabezas:.0f} cabezas'}),
+            _fila('gan.refugo', '', c, {'valor': 10, 'origen': 'usuario',
+                                         'nota': 'Definido por Sergio; las vacías del tacto salen de la preñez y se venden aparte'}),
+            _fila('gan.costo_cab', '', c, {'valor': 15, 'origen': 'a_completar',
+                                           'nota': 'Sanidad y reproducción: US$ 15 a 18 por EV en 2020-2026; verdeos, silo y pasturas van aparte'
+                                                   + (f'; todo Ganadería de los últimos 12 meses dio US$ {costo_cab:.0f}/cab' if costo_cab else '')}),
         ]
         for k, g, campo in (('gan.precio_ternero', 'terneros', 'precio'), ('gan.peso_ternero', 'terneros', 'peso'),
                             ('gan.mes_ternero', 'terneros', 'mes'), ('gan.precio_ternera', 'terneras', 'precio'),
                             ('gan.peso_ternera', 'terneras', 'peso'), ('gan.precio_vaca', 'vacas', 'precio'),
                             ('gan.peso_vaca', 'vacas', 'peso'), ('gan.mes_vaca', 'vacas', 'mes')):
             propio = (hv.get(g) or {}).get(campo) or {'valor': None, 'origen': 'a_completar'}
+            if campo == 'peso' and g in ('terneros', 'terneras'):
+                propio = {'valor': PESO_DESTETE, 'origen': 'usuario', 'nota': 'Objetivo definido por Sergio: destete de 180 a 190 kg'
+                          + (f"; el vendido desde 2020 pesó {propio['valor']:.0f} kg" if propio.get('valor') else '')}
             clave_m = {'terneros': 'terneros', 'terneras': 'terneras', 'vacas': 'vaca'}.get(g)
             m = sistema.get(clave_m) if campo == 'precio' else None
             if m and tc:
@@ -343,7 +403,17 @@ def precarga(hoy: date, con_mercado: bool = True, real: dict | None = None) -> l
                     nota += f"; lo cobrado por Giamigli desde 2020: {propio['valor']:.2f} US$/kg".replace('.', ',')
                 propio = {'valor': round(m['precioKg'] / tc[0], 3), 'origen': 'historico', 'casos': 1, 'nota': nota}
             filas.append(_fila(k, '', c, propio))
+        for k, clave_m in (('gan.precio_novillo', 'novillo'), ('gan.precio_vaq_gorda', 'vaq_gorda')):
+            m = sistema.get(clave_m)
+            filas.append(_fila(k, '', c, {'valor': round(m['precioKg'] / tc[0], 3), 'origen': 'historico', 'casos': 1,
+                                          'nota': f"{m['fuenteTexto']}, {m['mes']}: {m['detalle']}, $ {_miles(m['precioKg'])}/kg ÷ dólar {_miles(tc[0])}"}
+                               if m and tc else {'valor': None, 'origen': 'a_completar', 'nota': 'No se pudo leer el precio de mercado'}))
         for cul, a in agri.items():
+            nombre = (a.get('nombre') or '').lower()
+            paquete = next((x for k, x in PAQUETES.items() if k == nombre), None)
+            if paquete:
+                filas.append(_fila('agri.costo_ha', f'cultivo={cul}', c, {'valor': paquete[0], 'origen': 'a_completar', 'nota': paquete[1]},
+                                   a['nombre']))
             ev, nota_f = next((x for k, x in OFERTA_INVIERNO.items() if k in (a.get('nombre') or '').lower()), (None, None))
             if ev:
                 filas.append(_fila('gan.oferta_invierno', f'cultivo={cul}', c, {'valor': ev, 'origen': 'a_completar', 'nota': nota_f},

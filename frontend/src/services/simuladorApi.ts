@@ -104,6 +104,8 @@ export interface ResumenCampania {
   margenAgricolaUsd?: number; margenAgricolaHa?: number | null; margenGanaderoUsd?: number; margenGanaderoHa?: number | null;
   resultadoUsd?: number; inversionVientresUsd?: number; saldoMinimoUsd?: number | null; fechaSaldoMinimo?: string | null;
   vientresCierre?: number | null; cabezasCierre?: number | null; evInvierno?: number | null; cargaEvHa?: number | null; valorHaciendaUsd?: number | null;
+  variacionProduccionUsd?: number; variacionPrecioUsd?: number; implantacionUsd?: number; resultadoEconomicoUsd?: number;
+  capitalUsd?: number; rentabilidadPct?: number | null; tasaReferenciaPct?: number; flujoCajaUsd?: number; necesidadFinanciamientoUsd?: number | null;
 }
 export interface PlanCampanias {
   campanias: string[];

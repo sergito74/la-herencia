@@ -62,13 +62,16 @@ def test_refugo_por_edad_mas_vacias():
     assert round(refugo['cabezas'], 1) == 15
 
 
-def test_recria_vende_novillitos_mas_pesados_y_mas_tarde():
+def test_ciclo_completo_engorda_novillos_y_vaquillonas_hasta_el_peso_de_venta():
     rodeo = {'stock': {11: 100}, 'categorias': CATS}
-    ev, _ = simular(_v(**{'gan.ciclo': 1, 'opo.recria_meses': 5, 'opo.recria_kg_dia': 0.5, 'opo.recria_precio': 90}),
-                    rodeo, HOY, date(2028, 12, 1))
-    assert not [e for e in ev if e.get('rubro') == 'Venta de terneros']
-    nov = next(e for e in ev if e.get('rubro') == 'Venta de novillitos')
-    assert nov['fecha'] == date(2028, 9, 15) and round(nov['kg']) == 236 and round(nov['usdKg'], 2) == 1.8
+    ev, _ = simular(_v(**{'gan.ciclo': 1, 'gan.kg_dia_recria': 0.65, 'gan.peso_novillo': 430, 'gan.precio_novillo': 2.5,
+                          'gan.kg_dia_vaq': 0.6, 'gan.peso_vaq_gorda': 335, 'gan.precio_vaq_gorda': 2.4}),
+                    rodeo, HOY, date(2029, 12, 1))
+    assert not [e for e in ev if e.get('rubro') in ('Venta de terneros', 'Venta de terneras')]
+    nov = next(e for e in ev if e.get('rubro') == 'Venta de novillos')
+    assert nov['fecha'] == date(2029, 6, 15) and round(nov['cabezas']) == 50 and nov['kg'] >= 430 and nov['usdKg'] == 2.5
+    vaq = next(e for e in ev if e.get('rubro') == 'Venta de vaquillonas gordas')  # con la meta cubierta sobran las 50
+    assert vaq['fecha'] == date(2029, 2, 15) and round(vaq['cabezas']) == 50 and vaq['kg'] >= 335
 
 
 def test_compra_de_vaquillonas_suma_vientres():

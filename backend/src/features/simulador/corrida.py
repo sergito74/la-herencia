@@ -360,7 +360,7 @@ def diferencias(id_escenario: int) -> list[dict]:
     return sorted(out, key=lambda d: -abs(d['efectoUsd']))
 
 
-CAPITAL = ('Crédito tomado', 'Devolución de crédito', 'Compra de vaquillonas preñadas')
+CAPITAL = ('Crédito tomado', 'Devolución de crédito', 'Compra de vaquillonas preñadas', 'Implantación de pasturas')
 
 
 def _etiqueta_plan(c: dict, datos: dict) -> dict:
@@ -899,6 +899,12 @@ def plan_campanias(id_escenario: int) -> dict:
     s = repository.simulacion(sim['id']) if sim else None
     camp_de = {p['periodo']: p['campania'] for p in (s or {}).get('periodos', [])}
     resumen = []
+    valor_inicio = None  # hacienda al cierre de la campaña anterior (o al arranque)
+    rod_todo = (s or {}).get('rodeo') or []
+    tierra = (v.get('gan.ha_campo', '', '', 0) or 0) * (v.get('cap.tierra_ha', '', '', 0) or 0)
+    instalaciones = v.get('cap.instalaciones', '', '', 0) or 0
+    tasa_ref = v.get('cap.tasa_referencia', '', '', 0) or 0
+    previa = None
     for c in camps:
         por_cultivo: dict = defaultdict(float)
         ha_agri = ha_lotes_agri = ha_forraje = capacidad = 0.0
@@ -940,6 +946,16 @@ def plan_campanias(id_escenario: int) -> dict:
             invierno = [r for r in rod if r['mes'][5:] in ('07', '08')]
             ev = max((r.get('ev') or 0 for r in invierno), default=None)
             cierre = rod[-1] if rod else None
+            inicio = (rod_todo[rod_todo.index(rod[0]) - 1] if rod and rod_todo.index(rod[0]) > 0 else (rod[0] if rod else None))
+            v_ini_c = _valor_hacienda(inicio, v, c, datos['rodeo']) if inicio else 0  # al precio de esta campaña
+            v_ini_p = _valor_hacienda(inicio, v, previa or c, datos['rodeo']) if inicio else 0  # al de la anterior
+            v_cie = _valor_hacienda(cierre, v, c, datos['rodeo']) if cierre else 0
+            var_prod, var_precio = v_cie - v_ini_c, v_ini_c - v_ini_p
+            res_caja = _resultado(s).get(c, 0)
+            implant = -sum(l['usd'] for l in lin if l['rubro'] == motor.IMPLANTACION)
+            economico = res_caja + var_prod + var_precio
+            capital = tierra + v_ini_p + instalaciones
+            neto_caja = sum(p['netoUsd'] for p in pers)
             fila.update({
                 'margenAgricolaUsd': round(agri_v + agri_c, 0), 'margenAgricolaHa': round((agri_v + agri_c) / ha_agri, 1) if ha_agri else None,
                 'margenGanaderoUsd': round(gan_m, 0), 'margenGanaderoHa': round(gan_m / ha_gan, 1) if ha_gan else None,
@@ -947,11 +963,17 @@ def plan_campanias(id_escenario: int) -> dict:
                 'saldoMinimoUsd': round(minimo['saldoUsd'], 0) if minimo else None, 'fechaSaldoMinimo': minimo['hasta'] if minimo else None,
                 'vientresCierre': round(cierre['vientres']) if cierre else None, 'cabezasCierre': round(cierre['total']) if cierre else None,
                 'evInvierno': round(ev, 1) if ev else None, 'cargaEvHa': round(ev / ha_gan, 2) if ev and ha_gan else None,
-                'valorHaciendaUsd': round(_valor_hacienda(cierre, v, c, datos['rodeo']), 0) if cierre else None})
+                'valorHaciendaUsd': round(v_cie, 0) if cierre else None,
+                'variacionProduccionUsd': round(var_prod, 0), 'variacionPrecioUsd': round(var_precio, 0),
+                'implantacionUsd': round(implant, 0), 'resultadoEconomicoUsd': round(economico, 0),
+                'capitalUsd': round(capital, 0), 'rentabilidadPct': round(economico / capital * 100, 2) if capital else None,
+                'tasaReferenciaPct': tasa_ref, 'flujoCajaUsd': round(neto_caja, 0),
+                'necesidadFinanciamientoUsd': round(max(-minimo['saldoUsd'], 0), 0) if minimo else None})
             if ev and capacidad and ev > capacidad:
                 avisos.append({'campania': c, 'lote': '', 'texto': f"En invierno hay {ev:.0f} EV y el campo con sus verdeos, diferidos "
                                f"y silo sostiene {capacidad:.0f}: faltan {ev - capacidad:.0f} EV de comida".replace('.', ',')})
         resumen.append(fila)
+        previa = c
     return {'campanias': camps, 'lotes': lotes, 'opciones': opciones, 'resumen': resumen, 'avisos': avisos,
             'simulacion': {'id': s['id'], 'ejecutada': s['ejecutada']} if s else None,
             'esBase': bool(esc.get('esBase'))}

@@ -21,6 +21,15 @@ ANEGABLE = {'maiz': 'soja1', 'maiz diferido': 'soja1', 'sorgo': 'soja1', 'soja1'
 ETAPA_CULTIVOS = {'maiz': ('maiz',), 'soja1': ('soja primera',), 'trigo+soja2': ('trigo', 'soja segunda'),
                   'girasol': ('girasol',)}
 FORRAJE_FIJO = ('sorgo', 'maiz diferido')  # en un lote que solo tuvo estos y verdeos, son silo / diferido para la hacienda
+# Transición a campo ganadero (Sergio y agente agrónomo, 16/12/2026): desde la segunda campaña del plan, lo que va en
+# cada lote; la última etapa se repite. La pastura se implanta en el otoño tras un antecesor con poco rastrojo.
+TRANSICION = {
+    **{n: [('pastura',)] for n in ('6', '6A', '8A', '5', '7A', '6B', '6C')},
+    **{n: [('avena',)] for n in ('1B1', '3C')},
+    **{n: [('maiz diferido',)] for n in ('3AL', '3AB')},
+    **{n: [('trigo',), ('pastura',)] for n in ('2A', '2B')},
+    '3B': [('maiz',), ('soja primera',), ('pastura',)],
+}
 TOPE_GIRASOL = 25  # % de la superficie agrícola
 AÑOS_GIRASOL = 4
 
@@ -66,8 +75,13 @@ def planificar(plan: dict, cambios: dict, anegables: set) -> tuple[dict, list[di
     for k, c in enumerate(camps):
         for l in plan['lotes']:
             lote, prev = l['lote'], ant[l['lote']]
+            etapas = TRANSICION.get(str(l['numero']).upper())
             if (lote, c) in cambios:
                 cult, origen = list(cambios[(lote, c)]), 'usuario'
+            elif k >= 1 and etapas:
+                por_nombre = {norm(n): i for i, n in nombres.items()}
+                ids = [por_nombre.get(n) for n in etapas[min(k, len(etapas)) - 1]]
+                cult, origen = ([i for i in ids if i] or list(prev)), 'transicion'
             elif k == 0:
                 cult, origen = list(l['cultivos']), 'plan'
             elif fijo[lote] or all(i in forraje for i in prev):
@@ -91,7 +105,7 @@ def planificar(plan: dict, cambios: dict, anegables: set) -> tuple[dict, list[di
             cult = p['cultivos']
             p['uso'] = 'ganadero' if cult and all(i in forraje for i in cult) else ('agricola' if cult else 'sin uso')
             # Controles agronómicos de lo que se cambió o del plan cargado (la rotación ya los respeta).
-            if p['origen'] != 'rotacion':
+            if p['origen'] not in ('rotacion', 'transicion'):
                 ns = [norm(nombres.get(i)) for i in cult]
                 previo = [hist[lote][x] for x in sorted(hist[lote]) if x < c]
                 if 'girasol' in ns and any(es_girasol(cs) for cs in previo[-(AÑOS_GIRASOL - 1):]):

@@ -9,7 +9,7 @@ import { SideDrawer } from "@/components/ui/SideDrawer";
 import { ErrorState, LoadingState } from "@/components/ui/States";
 import { formatFecha, formatMoneda, formatNumero } from "@/lib/format";
 import { ApiError } from "@/services/apiClient";
-import { cambiarLotePlan, guardarParametros, marcarAnegable, marcarLluvioso, planCampanias, type CeldaPlan, type PlanCampanias as Plan } from "@/services/simuladorApi";
+import { cambiarLotePlan, guardarParametros, marcarLluvioso, planCampanias, type CeldaPlan, type PlanCampanias as Plan } from "@/services/simuladorApi";
 
 const th = "whitespace-nowrap border-b border-border px-3 py-2 text-right font-medium";
 const thL = "whitespace-nowrap border-b border-border px-3 py-2 text-left font-medium";
@@ -35,7 +35,6 @@ export function PlanCampanias({ idEsc, esBase, puedeEditar, onCambio }: { idEsc:
     mutationFn: (x: { lote: number; campania: string; cultivos: number[] | null }) => cambiarLotePlan(idEsc, x.lote, x.campania, x.cultivos),
     onSuccess: () => { setCelda(null); listo(); },
   });
-  const anegable = useMutation({ mutationFn: (x: { lote: number; anegable: boolean }) => marcarAnegable(idEsc, x.lote, x.anegable), onSuccess: listo });
   const lluvioso = useMutation({ mutationFn: (x: { campania: string; lluvioso: boolean }) => marcarLluvioso(idEsc, x.campania, x.lluvioso), onSuccess: listo });
   const objetivo = useMutation({
     mutationFn: (x: { clave: string; campania: string; valor: number }) => guardarParametros(idEsc, [{ clave: x.clave, ambito: "", campania: x.campania, valor: x.valor }]),
@@ -61,14 +60,14 @@ export function PlanCampanias({ idEsc, esBase, puedeEditar, onCambio }: { idEsc:
       <section>
         <h2 className="mb-1 text-sm font-semibold">Lotes por campaña</h2>
         <p className="mb-2 text-xs text-ink-secondary">
-          La campaña en curso es el plan agrícola cargado. Después rota: Maíz → Soja 1ª → Trigo + Soja 2ª → Girasol → Maíz; en lotes que se anegan, Soja 1ª ↔ Maíz.
+          La campaña en curso es el plan agrícola cargado. Después sigue la transición a campo ganadero: los lotes agrícolas pasan a pastura en los otoños de 2027 a 2029 y quedan verdeos y maíz para silo; lo que no tiene calendario rota.
           El girasol no vuelve al mismo lote antes de 4 años ni pasa el 25 % de la superficie agrícola. Los lotes de verdeos y pasturas repiten su forraje.
           {editable && " Tocá una celda para cambiarla: las campañas siguientes rotan desde ese cambio."}
         </p>
         <div className="overflow-auto rounded border border-border">
           <table className="min-w-full text-sm">
             <thead className="bg-surface-sunken"><tr>
-              <th scope="col" className={thL}>Lote</th><th scope="col" className={th}>ha</th><th scope="col" className={thL}>Se anega</th>
+              <th scope="col" className={thL}>Lote</th><th scope="col" className={th}>ha</th>
               {p.campanias.map((c) => <th key={c} scope="col" className={thL}>{c}</th>)}
             </tr></thead>
             <tbody>
@@ -78,12 +77,6 @@ export function PlanCampanias({ idEsc, esBase, puedeEditar, onCambio }: { idEsc:
                   <td className={td}>
                     {num(l.ha, 1)}
                     {l.haEncharcada > 0 && <div className="text-xs text-ink-secondary" title="Superficie que se encharca en años lluviosos (imágenes satelitales 2017-2026)">{num(l.haEncharcada, 1)} se encharcan</div>}
-                  </td>
-                  <td className={tdL}>
-                    {editable
-                      ? <input type="checkbox" aria-label={`Lote ${l.numero} se anega`} checked={l.anegable} disabled={anegable.isPending}
-                          onChange={(e) => anegable.mutate({ lote: l.lote, anegable: e.target.checked })} />
-                      : (l.anegable ? "Sí" : "")}
                   </td>
                   {p.campanias.map((c) => {
                     const x = l.celdas[c];
@@ -185,10 +178,18 @@ export function PlanCampanias({ idEsc, esBase, puedeEditar, onCambio }: { idEsc:
                   <Fila titulo="Margen ganadero" p={p} valor={(r) => usd(r.margenGanaderoUsd)} />
                   <Fila titulo="por ha ganadera" p={p} valor={(r) => usd(r.margenGanaderoHa)} sub />
                   <Fila titulo="Resultado antes de impuestos" p={p} valor={(r) => usd(r.resultadoUsd)} fuerte />
-                  <Fila titulo="Compra de vientres (inversión)" p={p} valor={(r) => (r.inversionVientresUsd ? usd(r.inversionVientresUsd) : "—")} />
+                  <Fila titulo="Implantación de pasturas (inversión)" p={p} valor={(r) => (r.implantacionUsd ? usd(r.implantacionUsd) : "—")} />
+                  <Fila titulo="Más: hacienda producida" p={p} valor={(r) => usd(r.variacionProduccionUsd)} />
+                  <Fila titulo="Más: cambio de precio de la hacienda" p={p} valor={(r) => usd(r.variacionPrecioUsd)} />
+                  <Fila titulo="Resultado económico" p={p} valor={(r) => usd(r.resultadoEconomicoUsd)} fuerte />
+                  <Fila titulo="Capital: tierra y hacienda" p={p} valor={(r) => usd(r.capitalUsd)} />
+                  <Fila titulo="Rentabilidad sobre el capital" p={p} valor={(r) => (r.rentabilidadPct === null || r.rentabilidadPct === undefined ? "—"
+                    : <span className={r.rentabilidadPct < (r.tasaReferenciaPct ?? 0) ? "text-status-warning" : ""}>{num(r.rentabilidadPct, 2)} % (plazo fijo {num(r.tasaReferenciaPct, 1)} %)</span>)} fuerte />
+                  <Fila titulo="Caja que genera la campaña (antes de retiros)" p={p} valor={(r) => usd(r.flujoCajaUsd)} />
                   <Fila titulo="Caja mínima" p={p} valor={(r) => (r.saldoMinimoUsd === null || r.saldoMinimoUsd === undefined ? "—"
                     : <span className={r.saldoMinimoUsd < 0 ? "text-status-danger" : ""}>{usd(r.saldoMinimoUsd)}</span>)} fuerte />
                   <Fila titulo="en la semana del" p={p} valor={(r) => (r.fechaSaldoMinimo ? formatFecha(r.fechaSaldoMinimo) : "—")} sub />
+                  <Fila titulo="Financiamiento que haría falta" p={p} valor={(r) => (r.necesidadFinanciamientoUsd ? usd(r.necesidadFinanciamientoUsd) : "—")} />
                   <Fila titulo="Vientres al cierre" p={p} valor={(r) => num(r.vientresCierre)} />
                   <Fila titulo="Cabezas al cierre" p={p} valor={(r) => num(r.cabezasCierre)} />
                   <Fila titulo="Hacienda en invierno (EV)" p={p} valor={(r) => (r.evInvierno === null || r.evInvierno === undefined ? "—"
