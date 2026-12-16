@@ -167,12 +167,15 @@ def _unidad_factura_a_remito(vinculos, unidad_remito, cantidad_remito, costo, es
     return costo / ratio, "completo", cantidad_remito
 
 
+FUENTE_PROPIA = "Produccion propia (pizarra Rosario)"
+
+
 def calcular_stock(id_producto: int | None = None, excluir_remito: int | None = None) -> dict[int, dict]:
     """Stock FIFO por producto: `{idProducto: {existencia, valor, capas, consumos, ...}}`."""
     bases, equiv = unidades_base(), equivalencias()
     vinculos = costos_de_renglones(id_producto)
-    precios_proveedor = {int(f["id"]): {"precio": float(f["p"]), "tc": float(f["tc"])} for f in fetch_all(
-        "SELECT IdDetalleRemito AS id, PrecioUSD AS p, TipoCambio AS tc FROM dbo.RemitoValorProveedor")}
+    precios_proveedor = {int(f["id"]): {"precio": float(f["p"]), "tc": float(f["tc"]), "fuente": f["fuente"]} for f in fetch_all(
+        "SELECT IdDetalleRemito AS id, PrecioUSD AS p, TipoCambio AS tc, Fuente AS fuente FROM dbo.RemitoValorProveedor")}
     filtro, params = _filtro("rd.IdFormulado", id_producto)
     if excluir_remito is not None:
         filtro += " AND rd.IdRemito <> ?"
@@ -207,7 +210,10 @@ def calcular_stock(id_producto: int | None = None, excluir_remito: int | None = 
             # 17/11/2026: remito todavía sin factura: se valoriza con el precio del pedido que muestra el portal del
             # proveedor (US$ firme, confirmado con el pedido; Sergio 18/11). Al llegar la factura solo cambia el TC a pesos.
             pv = precios_proveedor[e["idDetalle"]]
-            costo_remito, estado, vinculada = pv["precio"] * pv["tc"], "pedido", cantidad
+            # 16/12/2026 (Sergio): semilla de cosecha propia (remito de Giamigli, sin factura) valorizada a la pizarra
+            # Rosario del día de entrada: es su costo definitivo, no espera factura.
+            estado_pv = "completo" if pv["fuente"] == FUENTE_PROPIA else "pedido"
+            costo_remito, estado, vinculada = pv["precio"] * pv["tc"], estado_pv, cantidad
         capa_id = f"R{e['idDetalle']}"
         capas[prod].append(
             Capa(
