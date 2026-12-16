@@ -80,7 +80,7 @@ def por_cabeza(datos: dict, inicio: str) -> tuple[float, str] | None:
 
 # Mismas fuentes que los precios de cierre de la hacienda (GanPrecioFuenteMapa): Cañuelas para la hacienda de faena,
 # Entre Surcos y Corrales para terneros, terneras y toros.
-CATEGORIAS = {'terneros': 'Terneros', 'terneras': 'Terneras', 'vaca': 'Vacas conserva', 'toro': 'Toritos'}
+CATEGORIAS = {'terneros': 'Terneros', 'terneras': 'Terneras', 'vaca': 'Vacas', 'toro': 'Toritos'}
 _memo_sis: dict = {}
 
 
