@@ -8,6 +8,7 @@ import {
   crearBaja,
   fetchBajas,
   fetchOpcionesBajas,
+  fetchRemitosDeProducto,
   fetchUnidades,
   urlExportarBajas,
   type Baja,
@@ -34,8 +35,30 @@ interface Renglon {
   unidadBase: string | null;
   cantidad: number | null;
   unidad: string;
+  idDetalleRemito: number | null;
 }
-const nuevoRenglon = (): Renglon => ({ clave: ++n, producto: null, unidadBase: null, cantidad: null, unidad: "LTS" });
+const nuevoRenglon = (): Renglon => ({ clave: ++n, producto: null, unidadBase: null, cantidad: null, unidad: "LTS", idDetalleRemito: null });
+
+/** Remito del que sale la baja; sin elegir, sale del más antiguo que tenga stock. */
+function RemitoSelect({ idProducto, value, onChange }: { idProducto: number | null; value: number | null; onChange: (v: number | null) => void }) {
+  const { data } = useQuery({
+    queryKey: ["remitos-producto", idProducto],
+    queryFn: () => fetchRemitosDeProducto(idProducto!),
+    enabled: idProducto != null,
+    staleTime: 60_000,
+  });
+  return (
+    <select className={campo} value={value ?? ""} disabled={idProducto == null} onChange={(e) => onChange(e.target.value ? Number(e.target.value) : null)}>
+      <option value="">El más antiguo con stock</option>
+      {data?.map((r) => (
+        <option key={r.idDetalleRemito} value={r.idDetalleRemito}>
+          {formatFecha(r.fecha)} · {r.proveedor ?? "—"} · {r.nroRemito ?? "—"} · {formatCantidad(r.cantidad)}
+          {r.restante >= 0.005 ? ` (quedan ${formatCantidad(r.restante)})` : ""}
+        </option>
+      ))}
+    </select>
+  );
+}
 
 function BajaForm({ abierto, onClose, onCreada }: { abierto: boolean; onClose: () => void; onCreada: () => void }) {
   const { showToast } = useToast();
@@ -76,7 +99,7 @@ function BajaForm({ abierto, onClose, onCreada }: { abierto: boolean; onClose: (
     try {
       await crearBaja({
         fecha, motivo, detalle: detalle.trim() || null, idRubro, idCentro, confirmar,
-        renglones: validos.map((r) => ({ idProducto: r.producto!.idProducto, cantidad: r.cantidad!, unidad: r.unidad })),
+        renglones: validos.map((r) => ({ idProducto: r.producto!.idProducto, cantidad: r.cantidad!, unidad: r.unidad, idDetalleRemito: r.idDetalleRemito })),
       });
       showToast("Baja registrada: salió del stock y queda como gasto de la empresa.", "success");
       setRenglones([nuevoRenglon()]);
@@ -95,7 +118,7 @@ function BajaForm({ abierto, onClose, onCreada }: { abierto: boolean; onClose: (
   return (
     <SideDrawer open={abierto} onClose={onClose} title="Nueva baja de stock" maxWidthClass="max-w-3xl">
       <p className="text-xs text-ink-secondary">
-        Para insumos que salen del stock sin usarse en una orden de trabajo. No se vinculan a ningún cultivo ni campaña: se valorizan por FIFO y quedan como gasto de la empresa.
+        Para insumos que salen del stock sin usarse en una orden de trabajo. No se vinculan a ningún cultivo ni campaña: quedan como gasto de la empresa, al costo del remito elegido (si no se elige, del más antiguo con stock).
       </p>
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
         <label className="text-xs text-ink-secondary">
@@ -146,6 +169,7 @@ function BajaForm({ abierto, onClose, onCreada }: { abierto: boolean; onClose: (
             <th className="py-1 pr-2">Producto</th>
             <th className="w-24 pr-2">Cantidad</th>
             <th className="w-24 pr-2">Unidad</th>
+            <th className="w-64 pr-2">Remito</th>
             <th className="w-6" />
           </tr>
         </thead>
@@ -155,7 +179,7 @@ function BajaForm({ abierto, onClose, onCreada }: { abierto: boolean; onClose: (
               <td className="py-1 pr-2">
                 <ProductoSelect
                   value={r.producto}
-                  onChange={(p) => setRenglones((prev) => prev.map((x) => (x.clave === r.clave ? { ...x, producto: { idProducto: p.idProducto, producto: p.producto }, unidadBase: p.unidadBase, unidad: p.unidadBase ?? x.unidad } : x)))}
+                  onChange={(p) => setRenglones((prev) => prev.map((x) => (x.clave === r.clave ? { ...x, producto: { idProducto: p.idProducto, producto: p.producto }, unidadBase: p.unidadBase, unidad: p.unidadBase ?? x.unidad, idDetalleRemito: null } : x)))}
                 />
                 {r.producto && !r.unidadBase && <span className="text-[11px] text-status-warning">Este producto todavía no tiene unidad base (se define al cargar su primer remito).</span>}
               </td>
@@ -170,6 +194,13 @@ function BajaForm({ abierto, onClose, onCreada }: { abierto: boolean; onClose: (
                     </option>
                   ))}
                 </select>
+              </td>
+              <td className="py-1 pr-2">
+                <RemitoSelect
+                  idProducto={r.producto?.idProducto ?? null}
+                  value={r.idDetalleRemito}
+                  onChange={(v) => setRenglones((prev) => prev.map((x) => (x.clave === r.clave ? { ...x, idDetalleRemito: v } : x)))}
+                />
               </td>
               <td className="py-1">
                 {renglones.length > 1 && (
@@ -266,13 +297,15 @@ export function BajasListado() {
       header: "Productos",
       render: (b) => (
         <span className="text-xs">
-          {b.renglones.map((r) => `${r.producto} (${formatCantidad(r.cantidad)} ${r.unidadBase ?? ""})`).join(", ")}
+          {b.renglones
+            .map((r) => `${r.producto} (${formatCantidad(r.cantidad)} ${r.unidadBase ?? ""})${r.nroRemito ? ` · remito ${r.nroRemito} del ${formatFecha(r.fechaRemito)}` : ""}`)
+            .join(", ")}
         </span>
       ),
     },
     {
       key: "gasto",
-      header: "Gasto (FIFO)",
+      header: "Gasto",
       numeric: true,
       align: "right",
       render: (b) => (
@@ -309,7 +342,7 @@ export function BajasListado() {
       {data && (
         <div className="grid gap-3 sm:grid-cols-3">
           <KpiCard label="Bajas (con estos filtros)" value={formatCantidad(data.total)} />
-          <KpiCard label="Gasto de la página (FIFO)" value={formatMoneda(data.gastoTotal)} tone="danger" />
+          <KpiCard label="Gasto de la página" value={formatMoneda(data.gastoTotal)} tone="danger" />
         </div>
       )}
       <div className="flex justify-end gap-2">

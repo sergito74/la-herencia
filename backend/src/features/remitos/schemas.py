@@ -72,6 +72,7 @@ class BajaRenglonIn(BaseModel):
     idProducto: int
     cantidad: float
     unidad: str | None = None
+    idDetalleRemito: int | None = None  # 16/12/2026: remito del que sale (sin elegir: el más antiguo, FIFO)
 
 
 class BajaIn(BaseModel):

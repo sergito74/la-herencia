@@ -220,6 +220,11 @@ async def opciones_bajas() -> dict:
     return await _ejecutar(stock_repo.opciones_bajas)
 
 
+@router.get("/bajas/remitos/{id_producto}")
+async def remitos_de_producto(id_producto: int) -> list[dict]:
+    return await _ejecutar(stock_repo.remitos_de_producto, id_producto)
+
+
 @router.get("/bajas")
 async def listar_bajas(
     fechaDesde: date | None = None, fechaHasta: date | None = None, motivo: str | None = None, producto: str | None = None,

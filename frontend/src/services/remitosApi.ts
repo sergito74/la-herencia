@@ -294,7 +294,10 @@ export interface Baja {
   centro: string | null;
   anulada: boolean;
   motivoAnulacion: string | null;
-  renglones: { idProducto: number; producto: string | null; cantidad: number; unidadBase: string | null; costo: number | null; costoPendiente: boolean }[];
+  renglones: {
+    idProducto: number; producto: string | null; cantidad: number; unidadBase: string | null; costo: number | null; costoPendiente: boolean;
+    idDetalleRemito: number | null; nroRemito: string | null; fechaRemito: string | null;
+  }[];
   gasto: number;
   costoPendiente: boolean;
 }
@@ -305,13 +308,24 @@ export interface BajaInput {
   detalle?: string | null;
   idRubro: number;
   idCentro: number;
-  renglones: { idProducto: number; cantidad: number; unidad?: string | null }[];
+  renglones: { idProducto: number; cantidad: number; unidad?: string | null; idDetalleRemito?: number | null }[];
   confirmar?: boolean;
+}
+
+export interface RemitoDeProducto {
+  idDetalleRemito: number;
+  fecha: string | null;
+  nroRemito: string | null;
+  proveedor: string | null;
+  cantidad: number;
+  restante: number;
+  costoUnitario: number | null;
 }
 
 export const fetchOpcionesBajas = () => apiGet<OpcionesBajas>("/api/stock/bajas/opciones");
 export const fetchBajas = (f: { fechaDesde?: string; fechaHasta?: string; motivo?: string; producto?: string; incluirAnuladas?: boolean }, page: number, pageSize = 25) =>
   apiGet<Paginado<Baja> & { gastoTotal: number }>("/api/stock/bajas", { ...f, incluirAnuladas: f.incluirAnuladas ? "true" : undefined, page, pageSize });
+export const fetchRemitosDeProducto = (idProducto: number) => apiGet<RemitoDeProducto[]>(`/api/stock/bajas/remitos/${idProducto}`);
 export const crearBaja = (input: BajaInput) => apiPost<{ idBaja: number }>("/api/stock/bajas", input);
 export const anularBaja = (id: number, motivo: string) => apiPost<void>(`/api/stock/bajas/${id}/anular`, { motivo });
 

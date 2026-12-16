@@ -201,6 +201,23 @@ def opciones_bajas() -> dict:
     }
 
 
+def remitos_de_producto(id_producto: int) -> list[dict]:
+    """Remitos de entrada de un producto, del más nuevo al más viejo, para elegir de cuál sale una baja (16/12/2026)."""
+    capas = {c["id"]: c for c in calcular_stock(id_producto).get(id_producto, {}).get("capas", [])}
+    filas = fetch_all(
+        "SELECT rd.IdDetalleRemito AS idDetalleRemito, r.Fecha AS fecha, r.NroRemito AS nroRemito, co.[Razon Social] AS proveedor "
+        "FROM dbo.Remitos_Detalles rd JOIN dbo.Remitos r ON r.IdRemito = rd.IdRemito "
+        "LEFT JOIN dbo.Contactos co ON co.IdContacto = r.IdContacto LEFT JOIN dbo.Remitos_Extra e ON e.IdRemito = r.IdRemito "
+        "WHERE rd.IdFormulado = ? AND ISNULL(e.Anulado, 0) = 0 AND rd.Cantidad > 0 ORDER BY r.Fecha DESC, rd.IdDetalleRemito DESC",
+        (id_producto,))
+    out = []
+    for f in filas:
+        c = capas.get(f"R{f['idDetalleRemito']}") or {}
+        out.append({**f, "cantidad": _f(c.get("cantidad")), "restante": round(_f(c.get("restante")), 4),
+                    "costoUnitario": c.get("costoUnitario")})
+    return out
+
+
 def crear_baja(datos: dict, confirmar: bool = False, *, sanitario: bool = False) -> int:
     """Baja de stock. Con `sanitario=True` (052 T067) acepta el motivo «Aplicación sanitaria» y confía en el
     rubro/centro resueltos por Ganadería (no por el usuario), sin tocar las validaciones de las bajas ordinarias.
@@ -231,10 +248,11 @@ def crear_baja(datos: dict, confirmar: bool = False, *, sanitario: bool = False)
                 (as_sql_datetime(datos["fecha"]), datos["motivo"], (datos.get("detalle") or None), datos["idRubro"], datos["idCentro"]),
             )
 
-        def linea(pid: int, base: float):
-            return lambda res: ("INSERT INTO dbo.Stock_Bajas_Detalle (IdBaja, IdProducto, Cantidad) VALUES (?, ?, ?)", (res[0], pid, base))
+        def linea(pid: int, base: float, id_detalle: int | None):
+            return lambda res: ("INSERT INTO dbo.Stock_Bajas_Detalle (IdBaja, IdProducto, Cantidad, IdDetalleRemito) VALUES (?, ?, ?, ?)",
+                                (res[0], pid, base, id_detalle))
 
-        return execute_write_transaction([cab, *[linea(p, b) for p, b in items]])[0]
+        return execute_write_transaction([cab, *[linea(p, b, d) for p, b, d in items]])[0]
 
 
 def _validar_baja(datos: dict, sanitario: bool) -> tuple[list, dict[int, float]]:
@@ -266,7 +284,11 @@ def _validar_baja(datos: dict, sanitario: bool) -> tuple[list, dict[int, float]]
             raise ValueError([f"Renglón {i}: el producto {r['idProducto']} no existe."])
         base = _convertir_a_base(r["idProducto"], r["cantidad"], r.get("unidad"))
         acumulado[r["idProducto"]] = acumulado.get(r["idProducto"], 0.0) + base
-        items.append((r["idProducto"], base))
+        id_detalle = r.get("idDetalleRemito")
+        if id_detalle and not fetch_one("SELECT 1 AS x FROM dbo.Remitos_Detalles WHERE IdDetalleRemito = ? AND IdFormulado = ?",
+                                        (id_detalle, r["idProducto"])):
+            raise ValueError([f"Renglón {i}: el remito elegido no es de ese producto."])
+        items.append((r["idProducto"], base, id_detalle or None))
     return items, acumulado
 
 
@@ -302,7 +324,10 @@ def listar_bajas(desde=None, hasta=None, motivo: str | None = None, producto: st
     ids = [b["idBaja"] for b in pagina]
     marcas = ",".join("?" for _ in ids)
     lineas = fetch_all(
-        f"SELECT d.IdBajaDetalle AS id, d.IdBaja AS idBaja, CAST(d.IdProducto AS int) AS idProducto, d.Cantidad AS cantidad FROM dbo.Stock_Bajas_Detalle d WHERE d.IdBaja IN ({marcas})",
+        f"SELECT d.IdBajaDetalle AS id, d.IdBaja AS idBaja, CAST(d.IdProducto AS int) AS idProducto, d.Cantidad AS cantidad, "
+        f"d.IdDetalleRemito AS idDetalleRemito, r.Fecha AS fechaRemito, r.NroRemito AS nroRemito FROM dbo.Stock_Bajas_Detalle d "
+        f"LEFT JOIN dbo.Remitos_Detalles rd ON rd.IdDetalleRemito = d.IdDetalleRemito LEFT JOIN dbo.Remitos r ON r.IdRemito = rd.IdRemito "
+        f"WHERE d.IdBaja IN ({marcas})",
         tuple(ids),
     )
     stock = calcular_stock()
@@ -314,6 +339,7 @@ def listar_bajas(desde=None, hasta=None, motivo: str | None = None, producto: st
             "idProducto": l["idProducto"], "producto": prods.get(l["idProducto"], {}).get("producto"), "cantidad": _f(l["cantidad"]),
             "unidadBase": stock.get(l["idProducto"], {}).get("unidadBase"),
             "costo": cons["costo"] if cons else None, "costoPendiente": bool(cons and cons["provisoria"]),
+            "idDetalleRemito": l["idDetalleRemito"], "nroRemito": l["nroRemito"], "fechaRemito": l["fechaRemito"],
         })
     items = []
     for b in pagina:
