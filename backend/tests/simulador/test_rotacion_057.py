@@ -47,3 +47,17 @@ def test_cambio_del_escenario_arrastra_la_rotacion_y_se_controla():
 def test_lote_ganadero_repite_su_forraje():
     out, _ = rotacion.planificar(_plan([(1, 10, [8]), (2, 10, [6])], {2: {'2024/2025': [6], '2025/2026': [6]}}), {}, set())
     assert _seq(out, 1) == ['Pastura'] * 5 and _seq(out, 2) == ['Maiz diferido'] * 5
+
+
+def test_anio_lluvioso_descuenta_lo_encharcado():
+    from src.features.simulador import parametros
+    assert parametros.ha_encharcada('7B1', 15.63) == round(2.7 * 15.63 / 35.9, 2)
+    assert parametros.ha_encharcada('1A', 21.3) == 2.6
+    assert parametros.ha_encharcada('10A', 22.5) == 0.7
+    assert parametros.ha_encharcada('1B1', 20.3) > 0 and parametros.ha_encharcada('2A', 17.6) == 0
+    assert parametros.ha_encharcada('10B', 11) == 0
+    plan = {'lotes': [{'lote': 1, 'numero': '7B1', 'ha': 15.63}], 'pasturas': [], 'forraje': [], 'nombres': {5: 'Soja'}, 'rindes': {}}
+    planif = {'26/27': {1: {'cultivos': [5], 'origen': 'plan', 'uso': 'agricola'}},
+              '27/28': {1: {'cultivos': [5], 'origen': 'rotacion', 'uso': 'agricola'}}}
+    ha = {f['campania']: f['valor'] for f in parametros.filas_plan(plan, planif, frozenset({'27/28'})) if f['clave'] == 'agri.ha'}
+    assert ha['26/27'] == 15.63 and ha['27/28'] == round(15.63 - parametros.ha_encharcada('7B1', 15.63), 2)

@@ -9,7 +9,7 @@ import { SideDrawer } from "@/components/ui/SideDrawer";
 import { ErrorState, LoadingState } from "@/components/ui/States";
 import { formatFecha, formatMoneda, formatNumero } from "@/lib/format";
 import { ApiError } from "@/services/apiClient";
-import { cambiarLotePlan, guardarParametros, marcarAnegable, planCampanias, type CeldaPlan, type PlanCampanias as Plan } from "@/services/simuladorApi";
+import { cambiarLotePlan, guardarParametros, marcarAnegable, marcarLluvioso, planCampanias, type CeldaPlan, type PlanCampanias as Plan } from "@/services/simuladorApi";
 
 const th = "whitespace-nowrap border-b border-border px-3 py-2 text-right font-medium";
 const thL = "whitespace-nowrap border-b border-border px-3 py-2 text-left font-medium";
@@ -36,6 +36,7 @@ export function PlanCampanias({ idEsc, esBase, puedeEditar, onCambio }: { idEsc:
     onSuccess: () => { setCelda(null); listo(); },
   });
   const anegable = useMutation({ mutationFn: (x: { lote: number; anegable: boolean }) => marcarAnegable(idEsc, x.lote, x.anegable), onSuccess: listo });
+  const lluvioso = useMutation({ mutationFn: (x: { campania: string; lluvioso: boolean }) => marcarLluvioso(idEsc, x.campania, x.lluvioso), onSuccess: listo });
   const objetivo = useMutation({
     mutationFn: (x: { clave: string; campania: string; valor: number }) => guardarParametros(idEsc, [{ clave: x.clave, ambito: "", campania: x.campania, valor: x.valor }]),
     onSuccess: listo,
@@ -74,7 +75,10 @@ export function PlanCampanias({ idEsc, esBase, puedeEditar, onCambio }: { idEsc:
               {p.lotes.map((l) => (
                 <tr key={l.lote} className="border-b border-border last:border-0">
                   <td className={`${tdL} font-medium`}>{l.numero}</td>
-                  <td className={td}>{num(l.ha, 1)}</td>
+                  <td className={td}>
+                    {num(l.ha, 1)}
+                    {l.haEncharcada > 0 && <div className="text-xs text-ink-secondary" title="Superficie que se encharca en años lluviosos (imágenes satelitales 2017-2026)">{num(l.haEncharcada, 1)} se encharcan</div>}
+                  </td>
                   <td className={tdL}>
                     {editable
                       ? <input type="checkbox" aria-label={`Lote ${l.numero} se anega`} checked={l.anegable} disabled={anegable.isPending}
@@ -111,6 +115,17 @@ export function PlanCampanias({ idEsc, esBase, puedeEditar, onCambio }: { idEsc:
               {p.campanias.map((c) => <th key={c} scope="col" className={th}>{c}</th>)}
             </tr></thead>
             <tbody>
+              <tr className="border-b border-border">
+                <td className={tdL} title="En los años lluviosos cada lote pierde la superficie que se encharca">Año lluvioso</td>
+                {p.campanias.map((c) => (
+                  <td key={c} className={td}>
+                    {editable
+                      ? <input type="checkbox" aria-label={`Campaña ${c} lluviosa`} checked={res(c).lluvioso} disabled={lluvioso.isPending}
+                          onChange={(e) => lluvioso.mutate({ campania: c, lluvioso: e.target.checked })} />
+                      : (res(c).lluvioso ? "Sí" : "")}
+                  </td>
+                ))}
+              </tr>
               {cultivosRes.map((n) => (
                 <tr key={n} className="border-b border-border">
                   <td className={tdL}>{n} (ha)</td>

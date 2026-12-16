@@ -115,11 +115,25 @@ def plan_base(hoy: date) -> dict:
             'rindes': {cid: a['rinde'] for cid, a in agri.items() if not a.get('ganaderia') and a.get('rinde')}}
 
 
+# Superficie que se encharca en años lluviosos (imágenes Sentinel-2 2017-2026, segunda fecha más mojada del año) y la
+# superficie del lote en el plano de lotes. Un lote del plan que es parte de uno del plano (1B1, 3AB, 7B1) lleva su parte.
+ENCHARCADA = {'1A': (2.6, 21.3), '1B': (0.9, 27.4), '3A': (1.4, 30.9), '7B': (2.7, 35.9), '9B': (0.8, 26.7), '10A': (0.7, 20.9)}
+
+
+def ha_encharcada(numero: str, ha: float) -> float:
+    n = str(numero).upper()
+    for k, (agua, total) in ENCHARCADA.items():
+        if n.startswith(k):
+            return round(agua * min(ha / total, 1), 2)
+    return 0.0
+
+
 ORIGEN_PLAN = {'plan': 'Plan agrícola cargado', 'rotacion': 'Rotación del lote', 'usuario': 'Cambiado en el escenario'}
 
 
-def filas_plan(plan: dict, planificado: dict) -> list[dict]:
-    """Hectáreas y rinde de cada lote y cultivo en cada campaña del plan (las pasturas van con la hacienda)."""
+def filas_plan(plan: dict, planificado: dict, lluviosos: set | frozenset = frozenset()) -> list[dict]:
+    """Hectáreas y rinde de cada lote y cultivo en cada campaña del plan (las pasturas van con la hacienda). En los años
+    lluviosos se descuenta lo que se encharca de cada lote."""
     filas = []
     lotes = {l['lote']: l for l in plan['lotes']}
     for c, por_lote in planificado.items():
@@ -133,8 +147,12 @@ def filas_plan(plan: dict, planificado: dict) -> list[dict]:
                 amb = f'lote={lote};cultivo={cul}'
                 txt = f"Lote {l['numero']} · {nombre}" + (' (forraje)' if forraje else '')
                 origen = 'usuario' if p['origen'] == 'usuario' else 'historico'
-                filas.append(_fila('agri.ha', amb, c, {'valor': round(l['ha'], 2), 'origen': origen, 'casos': 1,
-                                                       'nota': f"Superficie del lote; {ORIGEN_PLAN[p['origen']].lower()}"}, txt))
+                agua = ha_encharcada(l['numero'], l['ha']) if c in lluviosos else 0
+                nota = f"Superficie del lote; {ORIGEN_PLAN[p['origen']].lower()}"
+                if agua:
+                    nota += f"; año lluvioso: {agua:.1f} ha encharcadas".replace('.', ',')
+                filas.append(_fila('agri.ha', amb, c, {'valor': round(l['ha'] - agua, 2), 'origen': origen, 'casos': 1,
+                                                       'nota': nota}, txt))
                 r = plan['rindes'].get(cul)
                 if forraje or not r:
                     continue  # forraje para la hacienda: sin venta, el costo queda en el costo por hectárea

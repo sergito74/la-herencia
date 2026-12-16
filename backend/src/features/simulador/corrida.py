@@ -144,6 +144,16 @@ def cambios_plan(capas: list[list[dict]]) -> tuple[dict, set]:
     return cambios, {l for l, a in aneg.items() if a}
 
 
+def lluviosos(capas: list[list[dict]]) -> frozenset:
+    """Campañas marcadas como año lluvioso en el escenario (gana la capa más cercana)."""
+    marcas: dict = {}
+    for capa in capas:
+        for f in capa:
+            if f['clave'] == 'plan.lluvioso':
+                marcas.setdefault(f['campania'], bool(f['valor']))
+    return frozenset(c for c, m in marcas.items() if m)
+
+
 def plan_de(datos: dict, capas: list[list[dict]]) -> tuple[dict, list[dict]]:
     cambios, aneg = cambios_plan(capas)
     clave = (datos.get('t'), frozenset((k, tuple(v)) for k, v in cambios.items()), frozenset(aneg))
@@ -158,10 +168,12 @@ def _base(esc: dict, datos: dict, capas: list[list[dict]] | None = None) -> list
     """Lo histórico del día más las hectáreas y rindes del plan de campañas de este escenario (o de estas capas)."""
     if 'plan' not in datos:
         return datos['precarga']
-    plan, _ = plan_de(datos, _capas(esc, {}) if capas is None else capas)
-    clave = ('filas', datos.get('t'), id(plan))
+    capas = _capas(esc, {}) if capas is None else capas
+    plan, _ = plan_de(datos, capas)
+    lluv = lluviosos(capas)
+    clave = ('filas', datos.get('t'), id(plan), lluv)
     if clave not in _planes:
-        _planes[clave] = (plan, datos['precarga'] + parametros.filas_plan(datos['plan'], plan))
+        _planes[clave] = (plan, datos['precarga'] + parametros.filas_plan(datos['plan'], plan, lluv))
     return _planes[clave][1]
 
 
@@ -338,7 +350,7 @@ def diferencias(id_escenario: int) -> list[dict]:
             sin = [[x for x in cp if (x['clave'], x['ambito'], x['campania']) != k] for cp in capas]
             otro = _proyectar(esc, datos, comp, sin, hoy)['minimo']['saldoUsd']
             h = hist.get(k) or hist.get((c['clave'], c['ambito'], next((x[2] for x in hist if x[:2] == k[:2]), '')))
-            if c['clave'] in ('plan.lote', 'plan.anegable'):
+            if c['clave'] in ('plan.lote', 'plan.anegable', 'plan.lluvioso'):
                 h = _etiqueta_plan(c, datos)
             out.append({'clave': c['clave'], 'ambito': c['ambito'], 'campania': c['campania'],
                         'etiqueta': (h or {}).get('etiqueta', c['clave']), 'ambitoTexto': c.get('ambitoTexto') or '',
@@ -353,6 +365,9 @@ CAPITAL = ('Crédito tomado', 'Devolución de crédito', 'Compra de vaquillonas 
 
 def _etiqueta_plan(c: dict, datos: dict) -> dict:
     plan = datos.get('plan') or {'lotes': [], 'nombres': {}}
+    if c['clave'] == 'plan.lluvioso':
+        return {'etiqueta': f"Campaña {c['campania']} lluviosa", 'unidad': '', 'valorTexto': 'Sí' if c['valor'] else 'No',
+                'valorBaseTexto': 'No'}
     lote = int(c['ambito'].split('=')[1])
     numero = next((l['numero'] for l in plan['lotes'] if l['lote'] == lote), lote)
     if c['clave'] == 'plan.anegable':
@@ -869,10 +884,12 @@ def plan_campanias(id_escenario: int) -> dict:
     planificado, avisos = plan_de(datos, capas)
     avisos = list(avisos)
     _, aneg = cambios_plan(capas)
+    lluv = lluviosos(capas)
     v = parametros.Valores(capas + [_base(esc, datos, capas)])
     camps = plan['campanias']
     nombres = plan['nombres']
     lotes = [{'lote': l['lote'], 'numero': l['numero'], 'ha': round(l['ha'], 1), 'anegable': l['lote'] in aneg,
+              'haEncharcada': parametros.ha_encharcada(l['numero'], l['ha']),
               'celdas': {c: {'cultivos': [{'id': i, 'nombre': nombres.get(i, str(i))} for i in planificado[c][l['lote']]['cultivos']],
                              'origen': planificado[c][l['lote']]['origen'], 'uso': planificado[c][l['lote']]['uso']}
                          for c in camps}} for l in plan['lotes']]
@@ -884,16 +901,20 @@ def plan_campanias(id_escenario: int) -> dict:
     resumen = []
     for c in camps:
         por_cultivo: dict = defaultdict(float)
-        ha_agri = 0.0
+        ha_agri = ha_lotes_agri = 0.0
+        agua_total = sum(a for a, _ in parametros.ENCHARCADA.values()) if c in lluv else 0
         for l in plan['lotes']:
             p = planificado[c][l['lote']]
+            agua = parametros.ha_encharcada(l['numero'], l['ha']) if c in lluv else 0
             if p['uso'] == 'agricola':
-                ha_agri += l['ha']
+                ha_agri += l['ha'] - agua
+                ha_lotes_agri += l['ha']
+                agua_total -= agua
             for i in p['cultivos']:
-                por_cultivo[nombres.get(i, str(i))] += l['ha']
+                por_cultivo[nombres.get(i, str(i))] += l['ha'] - agua
         ha_campo = v.get('gan.ha_campo', '', c, 0) or 0
-        ha_gan = max(ha_campo - ha_agri, 0)
-        fila = {'campania': c, 'haAgricola': round(ha_agri, 1), 'haGanadera': round(ha_gan, 1),
+        ha_gan = max(ha_campo - ha_lotes_agri - agua_total, 0)  # lo encharcado en lotes ganaderos tampoco se pastorea
+        fila = {'campania': c, 'lluvioso': c in lluv, 'haAgricola': round(ha_agri, 1), 'haGanadera': round(ha_gan, 1),
                 'porCultivo': {k: round(x, 1) for k, x in sorted(por_cultivo.items())},
                 'objetivos': {k: v.get(k, '', c) for k in OBJETIVOS}, 'receptividad': v.get('gan.receptividad', '', c)}
         if s:
@@ -963,3 +984,12 @@ def marcar_anegable(id_escenario: int, lote: int, anegable: bool) -> None:
         raise repository.ErrorUsuario('Ese lote no está en el plan')
     repository.guardar_cambios(esc['id'], [{'clave': 'plan.anegable', 'ambito': f'lote={lote}', 'campania': '',
                                             'valor': 1 if anegable else 0, 'unidad': 'si/no', 'restaurar': not anegable}])
+
+
+def marcar_lluvioso(id_escenario: int, campania: str, lluvioso: bool) -> None:
+    """Año lluvioso: a cada lote se le descuenta la superficie que se encharca."""
+    esc = repository.escenario(id_escenario)
+    if campania not in _datos_del_dia(date.today())['plan']['campanias']:
+        raise repository.ErrorUsuario('Esa campaña no está en el plan')
+    repository.guardar_cambios(esc['id'], [{'clave': 'plan.lluvioso', 'ambito': '', 'campania': campania,
+                                            'valor': 1 if lluvioso else 0, 'unidad': 'si/no', 'restaurar': not lluvioso}])

@@ -164,6 +164,17 @@ class LoteAnegable(BaseModel):
     anegable: bool
 
 
+class CampaniaLluviosa(BaseModel):
+    campania: str = Field(min_length=9, max_length=9)
+    lluvioso: bool
+
+
+@router.put('/escenarios/{id_}/plan/lluviosos', dependencies=[Depends(exigir_admin)])
+def marcar_lluvioso(id_: int, body: CampaniaLluviosa):
+    _llamar(corrida.marcar_lluvioso, id_, body.campania, body.lluvioso)
+    return {'ok': True}
+
+
 @router.get('/escenarios/{id_}/plan')
 def plan(id_: int):
     return _llamar(corrida.plan_campanias, id_)

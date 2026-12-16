@@ -99,7 +99,7 @@ export const correrBacktest = () => apiPost<Backtest>(`${base}/backtest`, {});
 
 export interface CeldaPlan { cultivos: { id: number; nombre: string }[]; origen: "plan" | "rotacion" | "usuario"; uso: "agricola" | "ganadero" | "sin uso" }
 export interface ResumenCampania {
-  campania: string; haAgricola: number; haGanadera: number; porCultivo: Record<string, number>;
+  campania: string; lluvioso: boolean; haAgricola: number; haGanadera: number; porCultivo: Record<string, number>;
   objetivos: Record<string, number | null>; receptividad: number | null;
   margenAgricolaUsd?: number; margenAgricolaHa?: number | null; margenGanaderoUsd?: number; margenGanaderoHa?: number | null;
   resultadoUsd?: number; inversionVientresUsd?: number; saldoMinimoUsd?: number | null; fechaSaldoMinimo?: string | null;
@@ -107,7 +107,7 @@ export interface ResumenCampania {
 }
 export interface PlanCampanias {
   campanias: string[];
-  lotes: { lote: number; numero: string; ha: number; anegable: boolean; celdas: Record<string, CeldaPlan> }[];
+  lotes: { lote: number; numero: string; ha: number; haEncharcada: number; anegable: boolean; celdas: Record<string, CeldaPlan> }[];
   opciones: { id: number; nombre: string; forraje: boolean }[];
   resumen: ResumenCampania[];
   avisos: { campania: string; lote: string; texto: string }[];
@@ -117,5 +117,7 @@ export interface PlanCampanias {
 export const planCampanias = (idEsc: number) => apiGet<PlanCampanias>(`${base}/escenarios/${idEsc}/plan`);
 export const cambiarLotePlan = (idEsc: number, lote: number, campania: string, cultivos: number[] | null) =>
   apiPut<{ ok: boolean }>(`${base}/escenarios/${idEsc}/plan/lotes`, { lote, campania, cultivos });
+export const marcarLluvioso = (idEsc: number, campania: string, lluvioso: boolean) =>
+  apiPut<{ ok: boolean }>(`${base}/escenarios/${idEsc}/plan/lluviosos`, { campania, lluvioso });
 export const marcarAnegable = (idEsc: number, lote: number, anegable: boolean) =>
   apiPut<{ ok: boolean }>(`${base}/escenarios/${idEsc}/plan/anegables`, { lote, anegable });
