@@ -7,7 +7,7 @@ import time
 from collections import defaultdict
 from datetime import date, timedelta
 
-from . import fuentes, historico, motor, palancas as pal, parametros, repository, riesgo
+from . import fuentes, historico, inversiones as inv, motor, palancas as pal, parametros, repository, riesgo
 from .tiempo import campania_de
 
 _cache: dict = {}
@@ -43,6 +43,8 @@ def _href(origen: dict) -> str | None:
         return origen['href']
     if origen.get('tipo') == 'palanca':
         return '/finanzas/simulador?tab=financiamiento'
+    if origen.get('tipo') == 'inversion':
+        return '/finanzas/simulador?tab=inversiones'
     if origen.get('tipo') == 'poliza':
         return '/finanzas/simulador?tab=riesgo'
     if origen.get('tabla') in ('eCheq', 'Transferencia'):
@@ -127,7 +129,8 @@ def _proyectar(esc: dict, datos: dict, comp: list[dict], capas: list[list[dict]]
         aplicadas = repository.palancas(cadena)
     return motor.proyectar(valores, hoy, datos['saldo']['total'], [dict(c) for c in comp], datos['u12']['patronAgri'],
                            esc['campanias'] or 5, rodeo=datos.get('rodeo'), palancas=pal.lineas_motor(aplicadas),
-                           eventos=repository.eventos_riesgo(cadena), polizas=repository.polizas(cadena))
+                           eventos=repository.eventos_riesgo(cadena), polizas=repository.polizas(cadena),
+                           inversiones=inv.lineas(repository.eventos_riesgo(cadena, ('inversion',)), hoy))
 
 
 def recalcular(id_escenario: int, refrescar: bool = False) -> dict:
@@ -404,6 +407,34 @@ def _sensibilidad(id_simulacion: int, pct: float) -> dict:
         filas.append({'etiqueta': etiqueta, 'menos': efecto[-1], 'mas': efecto[1]})
     filas.sort(key=lambda f: -max(abs(f['menos']), abs(f['mas'])))
     return {'pct': pct, 'saldoMinimoUsd': base, 'filas': filas}
+
+
+def inversiones_de(id_escenario: int) -> dict:
+    """Compras grandes del escenario (propias y heredadas) y las de los últimos 12 meses que se sacaron del promedio."""
+    hoy = date.today()
+    esc = repository.escenario(id_escenario)
+    datos = _datos_del_dia(hoy)
+    evs = repository.eventos_riesgo(_cadena(esc), ('inversion',))
+    return {'actividades': inv.ACTIVIDADES, 'formas': inv.FORMAS,
+            'inversiones': [{'id': e['id'], 'propio': e['escenario'] == esc['id'], 'fecha': e['fecha'], **e['detalle'],
+                             'pagos': [{'fecha': f, 'importe': round(i, 2), 'texto': t} for f, i, t in inv.pagos(e)]} for e in evs],
+            'excluidas': sorted(datos['u12'].get('inversiones', []), key=lambda x: x['fecha'])}
+
+
+def guardar_inversion(id_escenario: int, d: dict, id_evento: int | None = None) -> int:
+    if repository.escenario(id_escenario)['esBase']:
+        raise repository.ErrorUsuario('El Base queda como está: para cargar una inversión, creá un escenario')
+    if d['actividad'] not in inv.ACTIVIDADES or d['forma'] not in inv.FORMAS or d['moneda'] not in ('ARS', 'USD'):
+        raise repository.ErrorUsuario('Revisá la actividad, la forma de pago y la moneda')
+    if d['importe'] <= 0:
+        raise repository.ErrorUsuario('El importe tiene que ser mayor que cero')
+    if d['forma'] != 'contado' and not 1 <= (d.get('cuotas') or 0) <= 120:
+        raise repository.ErrorUsuario('Las cuotas van de 1 a 120')
+    if d['forma'] == 'anticipo' and not 0 < (d.get('anticipoPct') or 0) < 100:
+        raise repository.ErrorUsuario('El anticipo va entre 0 y 100 %')
+    fecha = d.pop('fecha')
+    return repository.guardar_evento(id_escenario, {'tipo': 'inversion', 'campania': campania_de(fecha), 'fecha': fecha, 'ambito': '',
+                                                    'porcentaje': None, 'detalle': d}, id_evento, ('inversion',))
 
 
 def caducar_cache() -> None:

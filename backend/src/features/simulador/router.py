@@ -293,3 +293,37 @@ def quitar_poliza(id_: int, id_poliza: int):
 def sensibilidad(id_: int, pct: float = Query(default=10, gt=0, le=50)):
     """Qué dato mueve más la caja: cada parámetro principal ±pct %, sobre el saldo mínimo."""
     return _llamar(corrida.sensibilidad, id_, pct)
+
+
+# ---- Inversiones y compras grandes (T035) ----
+
+class Inversion(BaseModel):
+    descripcion: str = Field(min_length=1, max_length=120)
+    actividad: str = Field(max_length=20)
+    fecha: date
+    moneda: str = Field(max_length=3)
+    importe: float
+    forma: str = Field(max_length=20)
+    cuotas: int | None = None
+    anticipoPct: float | None = None
+
+
+@router.get('/escenarios/{id_}/inversiones')
+def inversiones(id_: int):
+    return _llamar(corrida.inversiones_de, id_)
+
+
+@router.post('/escenarios/{id_}/inversiones', dependencies=[Depends(exigir_admin)])
+def crear_inversion(id_: int, body: Inversion):
+    return {'id': _llamar(corrida.guardar_inversion, id_, body.model_dump())}
+
+
+@router.put('/escenarios/{id_}/inversiones/{id_evento}', dependencies=[Depends(exigir_admin)])
+def modificar_inversion(id_: int, id_evento: int, body: Inversion):
+    return {'id': _llamar(corrida.guardar_inversion, id_, body.model_dump(), id_evento)}
+
+
+@router.delete('/escenarios/{id_}/inversiones/{id_evento}', dependencies=[Depends(exigir_admin)])
+def quitar_inversion(id_: int, id_evento: int):
+    _llamar(repository.quitar_evento, id_, id_evento, ('inversion',))
+    return {'ok': True}

@@ -246,16 +246,19 @@ def quitar_palanca(id_escenario: int, id_evento: int) -> None:
         cn.commit()
 
 
+RIESGO = ('granizo', 'sequia', 'inundacion')
+
+
 # ---- Riesgo: eventos (granizo, sequía, inundación) y pólizas de granizo, por escenario (se heredan) ----
 
-def eventos_riesgo(ids_escenarios: list[int]) -> list[dict]:
+def eventos_riesgo(ids_escenarios: list[int], tipos: tuple = RIESGO) -> list[dict]:
     if not ids_escenarios:
         return []
     marcas = ','.join('?' * len(ids_escenarios))
     filas = fetch_all(f"SELECT IdEvento id, IdEscenario escenario, Tipo tipo, RTRIM(Campania) campania, Fecha fecha, Ambito ambito, "
                       f"CAST(Porcentaje AS float) porcentaje, Detalle detalle FROM dbo.SimEvento "
-                      f"WHERE Tipo IN ('granizo','sequia','inundacion') AND IdEscenario IN ({marcas}) ORDER BY Campania, Fecha, IdEvento",
-                      tuple(ids_escenarios))
+                      f"WHERE Tipo IN ({','.join('?' * len(tipos))}) AND IdEscenario IN ({marcas}) ORDER BY Campania, Fecha, IdEvento",
+                      (*tipos, *ids_escenarios))
     for f in filas:
         f['detalle'] = json.loads(f['detalle'] or '{}')
         if isinstance(f['fecha'], str):
@@ -265,14 +268,14 @@ def eventos_riesgo(ids_escenarios: list[int]) -> list[dict]:
     return filas
 
 
-def guardar_evento(id_escenario: int, d: dict, id_evento: int | None = None) -> int:
+def guardar_evento(id_escenario: int, d: dict, id_evento: int | None = None, tipos: tuple = RIESGO) -> int:
     vals = (d['tipo'], d['campania'], d.get('fecha'), d.get('ambito') or '', d['porcentaje'],
             json.dumps(d.get('detalle') or {}, ensure_ascii=False))
     with _cn() as cn:
         if id_evento:
             n = cn.execute("UPDATE dbo.SimEvento SET Tipo=?, Campania=?, Fecha=?, Ambito=?, Porcentaje=?, Detalle=? "
-                           "WHERE IdEvento=? AND IdEscenario=? AND Tipo IN ('granizo','sequia','inundacion')",
-                           (*vals, id_evento, id_escenario)).rowcount
+                           f"WHERE IdEvento=? AND IdEscenario=? AND Tipo IN ({','.join('?' * len(tipos))})",
+                           (*vals, id_evento, id_escenario, *tipos)).rowcount
             if not n:
                 raise ErrorUsuario('Ese evento no es de este escenario')
         else:
@@ -282,10 +285,10 @@ def guardar_evento(id_escenario: int, d: dict, id_evento: int | None = None) -> 
     return int(id_evento)
 
 
-def quitar_evento(id_escenario: int, id_evento: int) -> None:
+def quitar_evento(id_escenario: int, id_evento: int, tipos: tuple = RIESGO) -> None:
     with _cn() as cn:
-        n = cn.execute("DELETE FROM dbo.SimEvento WHERE IdEvento=? AND IdEscenario=? AND Tipo IN ('granizo','sequia','inundacion')",
-                       (id_evento, id_escenario)).rowcount
+        n = cn.execute(f"DELETE FROM dbo.SimEvento WHERE IdEvento=? AND IdEscenario=? AND Tipo IN ({','.join('?' * len(tipos))})",
+                       (id_evento, id_escenario, *tipos)).rowcount
         if not n:
             raise ErrorUsuario('Ese evento no es de este escenario')
         cn.commit()

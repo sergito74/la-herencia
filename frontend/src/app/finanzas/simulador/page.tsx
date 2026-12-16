@@ -8,6 +8,7 @@ import { useAuth } from "@/components/auth/AuthContext";
 import { Financiamiento } from "@/components/simulador/Financiamiento";
 import { Riesgo } from "@/components/simulador/Riesgo";
 import { Sensibilidad } from "@/components/simulador/Sensibilidad";
+import { Inversiones } from "@/components/simulador/Inversiones";
 import { Escenarios } from "@/components/simulador/Escenarios";
 import { DetalleCelda } from "@/components/simulador/DetalleCelda";
 import { GraficoSaldo } from "@/components/simulador/GraficoSaldo";
@@ -32,7 +33,7 @@ import {
   type CambioParametro, type Simulacion,
 } from "@/services/simuladorApi";
 
-type Pestana = "resumen" | "parametros" | "produccion" | "ingresos" | "supuestos" | "escenarios" | "financiamiento" | "riesgo" | "sensibilidad";
+type Pestana = "resumen" | "parametros" | "produccion" | "ingresos" | "supuestos" | "escenarios" | "financiamiento" | "riesgo" | "inversiones" | "sensibilidad";
 type Tema = "agricultura" | "hacienda" | "precios" | "gastos" | "impuestos" | "extremos";
 const TEMAS: { id: Tema; label: string }[] = [
   { id: "agricultura", label: "Agricultura" }, { id: "hacienda", label: "Hacienda" },
@@ -189,7 +190,7 @@ function Simulador() {
             <Tabs idBase="simulador" activa={pestana} onChange={(t) => setParam({ tab: t })} tabs={[
               { id: "resumen", label: "Resumen" }, { id: "parametros", label: "Parámetros" },
               { id: "produccion", label: "Producción" }, { id: "ingresos", label: "Ingresos y egresos" }, { id: "supuestos", label: "Supuestos a completar", aviso: cantSupuestos || undefined },
-              { id: "financiamiento", label: "Financiamiento" }, { id: "riesgo", label: "Riesgo" }, { id: "sensibilidad", label: "Sensibilidad" }, { id: "escenarios", label: "Escenarios" },
+              { id: "financiamiento", label: "Financiamiento" }, { id: "riesgo", label: "Riesgo" }, { id: "inversiones", label: "Inversiones" }, { id: "sensibilidad", label: "Sensibilidad" }, { id: "escenarios", label: "Escenarios" },
             ]}>
               {pestana === "resumen" && (
                 <div className="space-y-4 pt-3">
@@ -254,6 +255,12 @@ function Simulador() {
               {pestana === "riesgo" && idEsc && (
                 <div className="pt-3">
                   <Riesgo idEsc={idEsc} esBase={esBase} puedeEditar={puedeEditar} onCambio={() => marcarPendientes(pendientes + 1)} />
+                </div>
+              )}
+
+              {pestana === "inversiones" && idEsc && (
+                <div className="pt-3">
+                  <Inversiones idEsc={idEsc} esBase={esBase} puedeEditar={puedeEditar} onCambio={() => marcarPendientes(pendientes + 1)} />
                 </div>
               )}
 

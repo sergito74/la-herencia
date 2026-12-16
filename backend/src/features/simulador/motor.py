@@ -195,7 +195,7 @@ def _descontar_comprometido(plan: list[dict], comprometido: list[dict]) -> None:
 
 def proyectar(v: Valores, hoy: date, saldo_ars: float, comprometido: list[dict], patron_agri: dict[int, float],
               campanias: int = 5, rodeo: dict | None = None, palancas: list[dict] | None = None,
-              eventos: list[dict] | None = None, polizas: list[dict] | None = None) -> dict:
+              eventos: list[dict] | None = None, polizas: list[dict] | None = None, inversiones: list[dict] | None = None) -> dict:
     s = Sendas(v, hoy)
     periodos = grilla(hoy, campanias)
     camps = sorted({p.campania for p in periodos})
@@ -217,7 +217,7 @@ def proyectar(v: Valores, hoy: date, saldo_ars: float, comprometido: list[dict],
         return fecha_venta_grano(nombre, c, int(mes)) if mes else None
 
     seguro = [_linea(x['fecha'], x['actividad'], x['rubro'], x['capa'], x['moneda'], x['importe'], s, x['origen'], x['formula'])
-              for x in riesgo.seguros(v, polizas or [], eventos or [], hoy, _fecha_venta)]
+              for x in riesgo.seguros(v, polizas or [], eventos or [], hoy, _fecha_venta) + (inversiones or [])]
     plan = _plan_agricultura(v, s, camps, patron_agri, hoy, eventos) + ganaderia + _plan_gastos(v, s, camps, hoy)
     _descontar_comprometido(plan, comp)
     credito = [_linea(c['fecha'], c['actividad'], c['rubro'], c['capa'], c['moneda'], c['importe'], s, c['origen'],

@@ -69,3 +69,12 @@ export const quitarPoliza = (idEsc: number, id: number) => apiDelete(`${base}/es
 
 export interface Sensibilidad { pct: number; saldoMinimoUsd: number; filas: { etiqueta: string; menos: number; mas: number }[] }
 export const sensibilidadSimulacion = (idSim: number, pct = 10) => apiGet<Sensibilidad>(`${base}/simulaciones/${idSim}/sensibilidad`, { pct: String(pct) });
+
+export type FormaPagoInversion = "contado" | "cuotas" | "anticipo";
+export interface InversionNueva { descripcion: string; actividad: "agricultura" | "ganaderia" | "estructura"; fecha: string; moneda: "ARS" | "USD"; importe: number; forma: FormaPagoInversion; cuotas: number | null; anticipoPct: number | null }
+export interface InversionSim extends InversionNueva { id: number; propio: boolean; pagos: { fecha: string; importe: number; texto: string }[] }
+export interface InversionesEscenario { actividades: Record<string, string>; formas: Record<FormaPagoInversion, string>; inversiones: InversionSim[]; excluidas: { fecha: string; rubro: string; centro: string; contacto: string | null; ars: number; usd: number }[] }
+export const inversionesEscenario = (idEsc: number) => apiGet<InversionesEscenario>(`${base}/escenarios/${idEsc}/inversiones`);
+export const guardarInversion = (idEsc: number, body: InversionNueva, id?: number) =>
+  id ? apiPut<{ id: number }>(`${base}/escenarios/${idEsc}/inversiones/${id}`, body) : apiPost<{ id: number }>(`${base}/escenarios/${idEsc}/inversiones`, body);
+export const quitarInversion = (idEsc: number, id: number) => apiDelete(`${base}/escenarios/${idEsc}/inversiones/${id}`);

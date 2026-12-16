@@ -19,6 +19,8 @@ CENTROS_FUERA = {'Socios'}  # socios y Condominio quedan afuera (decisión de Se
 # Ingresos que no salen de la producción: se proyectan como "otros ingresos". Las ventas (granos y hacienda) las
 # calcula el motor; socios quedan afuera; los rendimientos del FIMA y lo sin rubro no se proyectan.
 INGRESOS_EXCLUIDOS = ('Cuenta de socios', 'Resultados financieros', 'Sin rubro asignado')
+# Compras grandes que no se repiten (Q39): fuera del promedio; cada escenario las carga una por una (T035).
+RUBROS_INVERSION = ('Bienes de uso', 'Hacienda')
 
 
 def _p(valor, unidad, origen='historico', casos=None, nota=None):
@@ -95,11 +97,15 @@ def ultimos_12_meses(hoy: date) -> dict:
     serie = cotizacion.cargar_serie(desde, hasta)
     centros_ars, centros_usd, patron_agri = defaultdict(float), defaultdict(float), defaultdict(float)
     ingresos_ars, rubros_ingreso = defaultdict(float), defaultdict(float)
+    inversiones = []
     for p in datos['_partes']:
         imp = float(p.get('importeArs') or 0)
         f = date.fromisoformat(str(p['fecha'])[:10])
         tc = _tc_medio(serie, f) or 1
-        if p['seccion'] == 'egresos' and p.get('centroCosto') not in CENTROS_FUERA:
+        if p['seccion'] == 'egresos' and p.get('rubro') in RUBROS_INVERSION:
+            inversiones.append({'fecha': f, 'rubro': p['rubro'], 'centro': p.get('centroCosto'), 'contacto': p.get('contacto'),
+                                'ars': -imp, 'usd': round(-imp / tc, 2)})
+        elif p['seccion'] == 'egresos' and p.get('centroCosto') not in CENTROS_FUERA:
             centros_ars[p['centroCosto']] += -imp
             centros_usd[p['centroCosto']] += -imp / tc
             if p['centroCosto'] == 'Agricultura':
@@ -112,7 +118,7 @@ def ultimos_12_meses(hoy: date) -> dict:
     total_agri = sum(patron_agri.values()) or 1
     return {'desde': desde, 'hasta': hasta, 'centrosArs': dict(centros_ars), 'centrosUsd': dict(centros_usd),
             'patronAgri': {m: v / total_agri for m, v in patron_agri.items()}, 'otrosIngresosArs': dict(ingresos_ars),
-            'rubrosIngreso': dict(rubros_ingreso)}
+            'rubrosIngreso': dict(rubros_ingreso), 'inversiones': inversiones}
 
 
 def tc_hoy(hoy: date) -> tuple[float, date] | None:
