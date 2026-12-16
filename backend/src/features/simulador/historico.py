@@ -10,7 +10,7 @@ import statistics
 from collections import defaultdict
 from datetime import date, timedelta
 
-from src.db.connection import fetch_all
+from src.db.connection import fetch_all, fetch_one
 from src.features.flujo_caja import cotizacion
 
 CAMPANIAS_BASE = ['2020/2021', '2021/2022', '2023/2024', '2024/2025', '2025/2026']  # sin 2022/2023
@@ -305,3 +305,17 @@ def rodeo_al(fecha: date) -> dict:
             stock[m['dest']] = max(stock.get(m['dest'], 0) - n, 0)
             stock[m['cat']] = stock.get(m['cat'], 0) + n
     return {**r, 'fecha': fecha, 'stock': stock}
+
+
+def pastaje(hoy: date) -> dict | None:
+    """Lo cobrado por cabeza por mes en la última liquidación mensual confirmada de pastaje (en pesos)."""
+    liq = fetch_one("SELECT TOP 1 IdLiquidacion id, Periodo p, CAST(Neto AS float) neto FROM dbo.PastajeLiquidaciones "
+                    "WHERE Estado='confirmada' AND Tipo='mensual' AND Periodo<=? ORDER BY Periodo DESC", (hoy,))
+    if not liq:
+        return None
+    t = fetch_one("SELECT SUM(CAST(Cabezas AS float) * Dias / 30.0) cm, SUM(CAST(Kg AS float)) kg "
+                  "FROM dbo.PastajeLiquidacionTramos WHERE IdLiquidacion=?", (liq['id'],))
+    if not t or not t['cm']:
+        return None
+    p = liq['p'] if isinstance(liq['p'], date) else date.fromisoformat(str(liq['p'])[:10])
+    return {'periodo': f'{p.month:02d}/{p.year}', 'arsCabMes': liq['neto'] / t['cm'], 'kgCabMes': (t['kg'] or 0) / t['cm']}

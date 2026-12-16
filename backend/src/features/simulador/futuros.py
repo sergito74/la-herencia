@@ -101,11 +101,16 @@ def _posicion(simbolo: str) -> date:
 
 def precio(datos: dict, rel: dict, cultivo: str, campania: str, mes_cosecha: int) -> dict | None:
     """Precio en US$/t para el mes de cosecha de la campaña, con la nota de dónde sale. None si no hay futuro del grano."""
+    return precio_en(datos, rel, cultivo, fecha_venta_grano(cultivo, campania, int(mes_cosecha)))
+
+
+def precio_en(datos: dict, rel: dict, cultivo: str, fecha: date) -> dict | None:
+    """Precio en US$/t para vender en el mes de esa fecha."""
     cod = codigo(cultivo)
     posiciones = {s: p for s, p in (datos.get('futuros', {}).get(cod) or {}).items() if s[:3] in MESES and s[3:].isdigit()}
     if not posiciones or cod not in rel:
         return None
-    buscado = fecha_venta_grano(cultivo, campania, int(mes_cosecha)).replace(day=1)
+    buscado = fecha.replace(day=1)
     ordenadas = sorted(posiciones, key=_posicion)
     exacta = next((s for s in ordenadas if _posicion(s) == buscado), None)
     if exacta:
@@ -123,6 +128,6 @@ def precio(datos: dict, rel: dict, cultivo: str, campania: str, mes_cosecha: int
     mes = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre',
            'noviembre', 'diciembre'][pos.month - 1]
     coma = lambda x, d: f'{x:.{d}f}'.replace('.', ',')
-    return {'valor': round(posiciones[sim] * factor, 2), 'casos': casos,
+    return {'valor': round(posiciones[sim] * factor, 2), 'casos': casos, 'exacta': sim == exacta, 'posicion': f'{mes} {pos.year}',
             'nota': f'Futuro de {nombre} en Rosario, {mes} {pos.year}, al {fecha}: us$ {coma(posiciones[sim], 1)}/t '
                     f'× {coma(factor, 3)} (lo cobrado contra el disponible, {casos} ventas){aclaracion}'}

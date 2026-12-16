@@ -7,6 +7,7 @@ import { Suspense, useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/components/auth/AuthContext";
 import { Financiamiento } from "@/components/simulador/Financiamiento";
 import { Riesgo } from "@/components/simulador/Riesgo";
+import { Oportunidades } from "@/components/simulador/Oportunidades";
 import { Sensibilidad } from "@/components/simulador/Sensibilidad";
 import { Inversiones } from "@/components/simulador/Inversiones";
 import { PlanReal } from "@/components/simulador/PlanReal";
@@ -35,12 +36,13 @@ import {
   type CambioParametro, type Simulacion,
 } from "@/services/simuladorApi";
 
-type Pestana = "resumen" | "parametros" | "produccion" | "ingresos" | "supuestos" | "escenarios" | "financiamiento" | "riesgo" | "inversiones" | "sensibilidad" | "planreal" | "pasado";
-type Tema = "agricultura" | "hacienda" | "precios" | "gastos" | "impuestos" | "extremos";
+type Pestana = "resumen" | "parametros" | "produccion" | "ingresos" | "supuestos" | "escenarios" | "financiamiento" | "riesgo" | "inversiones" | "sensibilidad" | "planreal" | "pasado" | "oportunidades";
+type Tema = "agricultura" | "hacienda" | "precios" | "gastos" | "impuestos" | "extremos" | "oportunidades";
 const TEMAS: { id: Tema; label: string }[] = [
   { id: "agricultura", label: "Agricultura" }, { id: "hacienda", label: "Hacienda" },
   { id: "precios", label: "Precios y tipo de cambio" }, { id: "gastos", label: "Gastos" },
   { id: "impuestos", label: "Impuestos" }, { id: "extremos", label: "Pesimista y optimista" },
+  { id: "oportunidades", label: "Oportunidades" },
 ];
 
 export default function SimuladorPage() {
@@ -193,7 +195,7 @@ function Simulador() {
             <Tabs idBase="simulador" activa={pestana} onChange={(t) => setParam({ tab: t })} tabs={[
               { id: "resumen", label: "Resumen" }, { id: "parametros", label: "Parámetros" },
               { id: "produccion", label: "Producción" }, { id: "ingresos", label: "Ingresos y egresos" }, { id: "supuestos", label: "Supuestos a completar", aviso: cantSupuestos || undefined },
-              { id: "financiamiento", label: "Financiamiento" }, { id: "riesgo", label: "Riesgo" }, { id: "inversiones", label: "Inversiones" }, { id: "sensibilidad", label: "Sensibilidad" }, { id: "planreal", label: "Plan vs. real" }, { id: "pasado", label: "Prueba contra el pasado" }, { id: "escenarios", label: "Escenarios" },
+              { id: "financiamiento", label: "Financiamiento" }, { id: "riesgo", label: "Riesgo" }, { id: "inversiones", label: "Inversiones" }, { id: "sensibilidad", label: "Sensibilidad" }, { id: "oportunidades", label: "Oportunidades" }, { id: "planreal", label: "Plan vs. real" }, { id: "pasado", label: "Prueba contra el pasado" }, { id: "escenarios", label: "Escenarios" },
             ]}>
               {pestana === "resumen" && (
                 <div className="space-y-4 pt-3">
@@ -272,6 +274,7 @@ function Simulador() {
               {pestana === "planreal" && idEsc && <div className="pt-3"><PlanReal idEsc={idEsc} /></div>}
 
               {pestana === "sensibilidad" && idSim !== null && <div className="pt-3"><Sensibilidad idSim={idSim} /></div>}
+              {pestana === "oportunidades" && idSim !== null && <div className="pt-3"><Oportunidades idSim={idSim} onIrASupuestos={() => setParam({ tab: "parametros", tema: "oportunidades" })} /></div>}
 
               {pestana === "escenarios" && (
                 <div className="pt-3">

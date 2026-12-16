@@ -68,6 +68,13 @@ export const guardarPoliza = (idEsc: number, body: PolizaNueva, id?: number) =>
 export const quitarPoliza = (idEsc: number, id: number) => apiDelete(`${base}/escenarios/${idEsc}/polizas/${id}`);
 
 export interface Sensibilidad { pct: number; saldoMinimoUsd: number; filas: { etiqueta: string; menos: number; mas: number }[] }
+export interface AlternativaOportunidad { nombre: string; detalle: string; resultadoUsd: Record<string, number>; totalUsd: number; saldoMinimoUsd: number; primerQuiebre: string | null }
+export interface MargenCultivo { cultivo: string; nombre: string; ha: number; rinde: number; precio: number; ingresoHa: number; costoHa: number; margenHa: number; fechaVenta: string }
+export interface Oportunidad {
+  id: "mezcla" | "silo" | "recria" | "pastaje" | "seguro"; titulo: string; pregunta: string; campania?: string; nota: string;
+  alternativas: AlternativaOportunidad[]; supuestos: { clave: string; texto: string; aCompletar: boolean }[]; tabla?: MargenCultivo[];
+}
+export const oportunidadesSimulacion = (idSim: number) => apiGet<{ simulacion: number; oportunidades: Oportunidad[] }>(`${base}/simulaciones/${idSim}/oportunidades`);
 export const sensibilidadSimulacion = (idSim: number, pct = 10) => apiGet<Sensibilidad>(`${base}/simulaciones/${idSim}/sensibilidad`, { pct: String(pct) });
 
 export type FormaPagoInversion = "contado" | "cuotas" | "anticipo";

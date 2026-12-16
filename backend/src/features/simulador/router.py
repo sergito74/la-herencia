@@ -295,6 +295,12 @@ def sensibilidad(id_: int, pct: float = Query(default=10, gt=0, le=50)):
     return _llamar(corrida.sensibilidad, id_, pct)
 
 
+@router.get('/simulaciones/{id_}/oportunidades')
+def oportunidades(id_: int):
+    """Comparaciones explícitas (mezcla, silo, recría, pastaje, seguro) contra el escenario de esa simulación."""
+    return _llamar(corrida.oportunidades, id_)
+
+
 # ---- Inversiones y compras grandes (T035) ----
 
 class Inversion(BaseModel):

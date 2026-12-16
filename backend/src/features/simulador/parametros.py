@@ -10,7 +10,7 @@ from datetime import date
 from . import futuros, historico, rem
 from .tiempo import campania_de
 
-TEMAS = {'precios': 'Precios y tipo de cambio', 'agricultura': 'Agricultura', 'hacienda': 'Hacienda', 'gastos': 'Gastos', 'impuestos': 'Impuestos', 'extremos': 'Pesimista y optimista'}
+TEMAS = {'precios': 'Precios y tipo de cambio', 'agricultura': 'Agricultura', 'hacienda': 'Hacienda', 'gastos': 'Gastos', 'impuestos': 'Impuestos', 'extremos': 'Pesimista y optimista', 'oportunidades': 'Oportunidades'}
 
 # clave → (tema, etiqueta, unidad, por campaña)
 CATALOGO = {
@@ -54,6 +54,14 @@ CATALOGO = {
     'ext.pes_hacienda': ('extremos', 'Pesimista: precio de la hacienda', '%', False),
     'ext.opt_hacienda': ('extremos', 'Optimista: precio de la hacienda', '%', False),
     'imp.ganancias_ultimo': ('impuestos', 'Último impuesto de Ganancias determinado', '$', False),
+    'opo.silo_meses': ('oportunidades', 'Meses de guardado en silo bolsa', 'meses', False),
+    'opo.silo_costo': ('oportunidades', 'Costo del silo bolsa (embolsado, bolsa y extracción)', 'US$/t', False),
+    'opo.recria_meses': ('oportunidades', 'Meses de recría de los machos', 'meses', False),
+    'opo.recria_kg': ('oportunidades', 'Peso de venta del novillito', 'kg', False),
+    'opo.recria_precio': ('oportunidades', 'Precio del novillito contra el del ternero', '%', False),
+    'opo.pastaje': ('oportunidades', 'Pastaje cobrado por cabeza por mes', 'US$/cab', False),
+    'opo.seguro_tasa': ('oportunidades', 'Tasa del seguro de granizo', '%', False),
+    'opo.granizo': ('oportunidades', 'Daño de granizo a comparar', '%', False),
 }
 
 
@@ -106,6 +114,7 @@ def precarga(hoy: date, con_mercado: bool = True) -> list[dict]:
     imp = historico.impuestos_12m(hoy)
     filas += _impuestos(imp)
     filas += _extremos(historico.extremos(), agri)
+    filas += _oportunidades(historico.pastaje(hoy), tc[0] if tc else None)
     ha_prev = sum(float(l['ha'] or 0) for l in historico.plan_agricola(campania_de(date(hoy.year - 1, hoy.month, 1)))
                   if not _es_pastura(agri, l['cultivo']))
     costo_ha = u12['centrosUsd'].get('Agricultura', 0) / ha_prev if ha_prev else None
@@ -211,6 +220,26 @@ def _extremos(ext: dict, agri: dict) -> list[dict]:
                                           'nota': 'Campaña de precio más bajo desde 2020 contra la mediana' if lado == 'bajo'
                                           else 'Campaña de precio más alto desde 2020 contra la mediana'}))
     return filas
+
+
+def _oportunidades(pastaje: dict | None, tc: float | None) -> list[dict]:
+    """Supuestos de las comparaciones de la pestaña Oportunidades."""
+    usd = pastaje['arsCabMes'] / tc if pastaje and tc else None
+    return [
+        _fila('opo.silo_meses', '', '', {'valor': 3, 'origen': 'a_completar', 'nota': 'Estimado: cuánto se guarda antes de vender'}),
+        _fila('opo.silo_costo', '', '', {'valor': 6, 'origen': 'a_completar',
+                                         'nota': 'Estimado: completar con lo que cobran el embolsado, la bolsa y la extracción'}),
+        _fila('opo.recria_meses', '', '', {'valor': 7, 'origen': 'a_completar', 'nota': 'Estimado: del destete a la venta como novillito'}),
+        _fila('opo.recria_kg', '', '', {'valor': 300, 'origen': 'a_completar', 'nota': 'Estimado: peso de venta del novillito'}),
+        _fila('opo.recria_precio', '', '', {'valor': 90, 'origen': 'a_completar',
+                                            'nota': 'Estimado: el kilo de novillito vale menos que el de ternero'}),
+        _fila('opo.pastaje', '', '', {'valor': round(usd, 2) if usd else None, 'origen': 'historico' if usd else 'a_completar',
+                                      'casos': 1 if usd else None,
+                                      'nota': f"Última liquidación de pastaje ({pastaje['periodo']}): {pastaje['kgCabMes']:.1f} kg por cabeza por mes"
+                                              .replace('.', ',') if usd else 'Completar con lo que se cobra por cabeza'}),
+        _fila('opo.seguro_tasa', '', '', {'valor': 3, 'origen': 'a_completar', 'nota': 'Estimado: completar con la tasa de la aseguradora'}),
+        _fila('opo.granizo', '', '', {'valor': 50, 'origen': 'usuario', 'nota': 'Daño con el que se compara asegurar o no'}),
+    ]
 
 
 def _impuestos(imp: dict) -> list[dict]:
