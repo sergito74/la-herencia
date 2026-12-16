@@ -27,6 +27,7 @@ CATALOGO = {
     'agri.rinde': ('agricultura', 'Rinde', 'qq/ha', True),
     'agri.precio': ('agricultura', 'Precio', 'US$/t', True),
     'agri.mes_cosecha': ('agricultura', 'Mes de cosecha y venta', 'mes', True),
+    'agri.gastos_venta': ('agricultura', 'Gastos de comercialización de granos', '% del bruto', True),
     'gan.vientres': ('hacienda', 'Vientres entorados', 'cab', True),
     'gan.prenez': ('hacienda', 'Preñez', '%', True),
     'gan.prenez_vaquillona': ('hacienda', 'Preñez de vaquillonas', '%', True),
@@ -41,6 +42,7 @@ CATALOGO = {
     'gan.precio_vaca': ('hacienda', 'Precio de vacas de refugo', 'US$/kg', True),
     'gan.peso_vaca': ('hacienda', 'Peso de vacas de refugo', 'kg', True),
     'gan.mes_vaca': ('hacienda', 'Mes de venta del refugo', 'mes', True),
+    'gan.gastos_venta': ('hacienda', 'Comisión y gastos de venta de hacienda', '% del bruto', True),
     'gan.cabezas': ('hacienda', 'Cabezas totales', 'cab', True),
     'gan.meta_vientres': ('hacienda', 'Meta de vientres', 'cab', True),
     'gan.mes_paricion': ('hacienda', 'Mes de parición', 'mes', True),
@@ -140,6 +142,8 @@ def precarga(hoy: date, con_mercado: bool = True, real: dict | None = None) -> l
         filas.append(_fila('agri.costo_ha', '', c, {'valor': round(costo_ha, 2) if costo_ha else None,
                                                     'origen': 'historico' if costo_ha else 'a_completar', 'casos': 12,
                                                     'nota': f'Egresos de Agricultura de los últimos 12 meses ÷ {ha_prev:.0f} ha'}))
+        filas.append(_fila('agri.gastos_venta', '', c, {'valor': 12, 'origen': 'a_completar',
+                                                        'nota': 'Flete, comisión y gastos que descuenta el acopio: la planificación 26/27 usa 17 % en La Herencia y 8 a 9 % en los otros campos'}))
         seg = u12.get('seguroAgriUsd', 0) / ha_prev if ha_prev else 0
         filas.append(_fila('agri.seguro_ha', '', c, {'valor': round(seg, 2), 'origen': 'historico', 'casos': 12,
                                                      'nota': 'Primas de seguros agrícolas de los últimos 12 meses ÷ ha: con una póliza cargada se cuenta solo la diferencia'}))
@@ -197,6 +201,7 @@ def precarga(hoy: date, con_mercado: bool = True, real: dict | None = None) -> l
             _fila('gan.prenez', '', c, {'valor': 95, 'origen': 'usuario', 'nota': 'Definido por Sergio'}),
             _fila('gan.prenez_vaquillona', '', c, {'valor': 82, 'origen': 'a_completar',
                                                    'nota': 'Estimado con los tactos de 2020 (81,8 %): completar con el último tacto'}),
+            _fila('gan.gastos_venta', '', c, {'valor': 4, 'origen': 'a_completar', 'nota': 'Las planificaciones usan 4 % de comisión de venta'}),
             _fila('gan.destete', '', c, {'valor': 90, 'origen': 'usuario', 'nota': 'Definido por Sergio'}),
             _fila('gan.mortandad', '', c, {'valor': round(mort * 100, 2) if mort else 2, 'origen': 'historico' if mort else 'a_completar',
                                            'casos': rod.get('casosMortandad'),

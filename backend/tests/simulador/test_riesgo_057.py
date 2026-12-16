@@ -115,3 +115,14 @@ def test_prima_a_cosecha_con_recargo_y_en_canje():
     assert abs(cos[0]['importe'] + 400 * 100 * 0.03 * 1.1) < 0.01
     can = [l for l in _seg({**POL, 'formaPago': 'canje', 'canjeTHa': 0.05}) if l['rubro'] == 'Seguro de granizo']
     assert abs(can[0]['importe'] + 0.05 * 100 * 300) < 0.01
+
+
+def test_gastos_de_venta_bajan_el_ingreso_de_granos():
+    v = _v()
+    base = _ventas(motor.proyectar(v, HOY, 0, [], {}, 1))
+    f = lambda clave, amb, val, txt='': {'clave': clave, 'ambito': amb, 'campania': C, 'valor': val, 'ambitoTexto': txt, 'origen': 'usuario'}
+    filas = [f('tc.hoy', '', 1000), f('agri.costo_ha', '', 400), f('agri.gastos_venta', '', 10),
+             f('agri.ha', 'lote=1;cultivo=3', 100, 'Lote 1 · Soja'), f('agri.rinde', 'lote=1;cultivo=3', 30, 'Lote 1 · Soja'),
+             f('agri.ha', 'lote=2;cultivo=3', 50, 'Lote 2 · Soja'), f('agri.rinde', 'lote=2;cultivo=3', 30, 'Lote 2 · Soja'),
+             f('agri.precio', 'cultivo=3', 300, 'Soja primera'), f('agri.mes_cosecha', 'cultivo=3', 5, 'Soja primera')]
+    assert abs(_ventas(motor.proyectar(Valores([filas]), HOY, 0, [], {}, 1)) - base * 0.9) < 1

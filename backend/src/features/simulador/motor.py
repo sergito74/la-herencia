@@ -90,10 +90,11 @@ def _plan_agricultura(v: Valores, s: Sendas, camps: list[str], patron: dict[int,
             if not t:
                 continue
             lote = fila.get('ambitoTexto', amb).split(' · ')[0]
-            out.append(_linea(f, 'agricultura', f"Venta {nombre}", 'S', 'USD', t * precio, s,
+            gv = (v.get('agri.gastos_venta', '', c, 0) or 0) / 100
+            out.append(_linea(f, 'agricultura', f"Venta {nombre}", 'S', 'USD', t * precio * (1 - gv), s,
                               {'tipo': 'parametro', 'clave': 'agri.rinde', 'ambito': amb, 'campania': c},
                               f'{lote}: {_n(ha, 1)} ha × {_n(rinde, 1)} qq/ha'
-                              + (f" menos {', '.join(textos)}" if textos else '') + f' × us$ {_n(precio, 0)}/t = {_n(t, 0)} t ({c})',
+                              + (f" menos {', '.join(textos)}" if textos else '') + f' × us$ {_n(precio, 0)}/t = {_n(t, 0)} t' + (f', menos {_n(gv * 100, 1)} % de gastos de venta' if gv else '') + f' ({c})',
                               (v.fila('agri.rinde', amb, c) or {}).get('origen') == 'a_completar'
                               or (v.fila('agri.precio', cul, c) or {}).get('origen') == 'a_completar'))
     return out
@@ -108,8 +109,10 @@ def _plan_rodeo(v: Valores, s: Sendas, rodeo: dict, hoy: date, hasta: date) -> t
         if f < hoy:
             continue
         if e['tipo'] == 'venta':
-            out.append(_linea(f, 'ganaderia', e['rubro'], 'S', 'USD', e['cabezas'] * e['kg'] * e['usdKg'], s,
-                              {'tipo': 'parametro', 'clave': e['clave'], 'campania': c}, f"{e['formula']} ({c})",
+            gv = (v.get('gan.gastos_venta', '', c, 0) or 0) / 100
+            out.append(_linea(f, 'ganaderia', e['rubro'], 'S', 'USD', e['cabezas'] * e['kg'] * e['usdKg'] * (1 - gv), s,
+                              {'tipo': 'parametro', 'clave': e['clave'], 'campania': c},
+                              f"{e['formula']}" + (f', menos {_n(gv * 100, 1)} % de comisión' if gv else '') + f" ({c})",
                               e.get('aCompletar', False)))
         elif e['tipo'] == 'compra':
             out.append(_linea(f, 'ganaderia', e['rubro'], 'S', 'USD', -e['cabezas'] * e['usdCab'], s,
@@ -133,17 +136,18 @@ def _plan_ganaderia(v: Valores, s: Sendas, camps: list[str], hoy: date) -> list[
         prenez, destete = v.get('gan.prenez', '', c, 0) / 100, v.get('gan.destete', '', c, 0) / 100
         mort, refugo = v.get('gan.mortandad', '', c, 0) / 100, v.get('gan.refugo', '', c, 0) / 100
         terneros = vi * prenez * destete
+        gv = (v.get('gan.gastos_venta', '', c, 0) or 0) / 100
         reposicion = min(vi * (refugo + mort), terneros / 2)
         venta = terneros - reposicion
         pt, kt, mt = v.get('gan.precio_ternero', '', c), v.get('gan.peso_ternero', '', c), v.get('gan.mes_ternero', '', c)
         if venta > 0 and pt and kt and mt and _fecha_mes(c, int(mt)) >= hoy:
-            out.append(_linea(_fecha_mes(c, int(mt)), 'ganaderia', 'Venta de terneros', 'S', 'USD', venta * kt * pt, s,
+            out.append(_linea(_fecha_mes(c, int(mt)), 'ganaderia', 'Venta de terneros', 'S', 'USD', venta * kt * pt * (1 - gv), s,
                               {'tipo': 'parametro', 'clave': 'gan.prenez', 'campania': c},
                               f'{_n(vi, 0)} vientres × {_n(prenez * 100, 0)} % preñez × {_n(destete * 100, 0)} % destete = {_n(terneros, 0)} terneros; '
                               f'se retienen {_n(reposicion, 0)} y se venden {_n(venta, 0)} × {_n(kt, 0)} kg × us$ {_n(pt, 2)}/kg ({c})'))
         pv, kv, mv = v.get('gan.precio_vaca', '', c), v.get('gan.peso_vaca', '', c), v.get('gan.mes_vaca', '', c)
         if vi and refugo and pv and kv and mv and _fecha_mes(c, int(mv)) >= hoy:
-            out.append(_linea(_fecha_mes(c, int(mv)), 'ganaderia', 'Venta de refugo', 'S', 'USD', vi * refugo * kv * pv, s,
+            out.append(_linea(_fecha_mes(c, int(mv)), 'ganaderia', 'Venta de refugo', 'S', 'USD', vi * refugo * kv * pv * (1 - gv), s,
                               {'tipo': 'parametro', 'clave': 'gan.refugo', 'campania': c},
                               f'{_n(vi, 0)} vientres × {_n(refugo * 100, 0)} % refugo × {_n(kv, 0)} kg × us$ {_n(pv, 2)}/kg ({c})',
                               (v.fila('gan.refugo', '', c) or {}).get('origen') == 'a_completar'))
