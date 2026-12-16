@@ -38,7 +38,7 @@ def _pedir(producto: str, desde: date, hasta: date) -> list[dict]:
     while True:
         d = requests.get(API, params={'product': producto, 'from': desde.isoformat(), 'to': hasta.isoformat(),
                                       'pageSize': 1000, 'page': pagina},
-                         headers={'User-Agent': 'Mozilla/5.0'}, timeout=15).json()
+                         headers={'User-Agent': 'Mozilla/5.0'}, timeout=60).json()
         filas += d.get('data') or []
         if pagina * 1000 >= (d.get('totalEntries') or 0):
             return filas
@@ -48,13 +48,16 @@ def _pedir(producto: str, desde: date, hasta: date) -> list[dict]:
 def _bajar(hoy: date) -> dict:
     out = {'fecha': None, 'futuros': {}, 'disponible': {}}
     for cod in sorted({c for _, c in CODIGOS}):
-        fut = [x for x in _pedir(f'{cod} Dolar MATba', hoy - timedelta(days=10), hoy) if x.get('settlement')]
+        # El sitio a veces devuelve otros productos: solo las posiciones de este grano (p. ej. GIR.ROS/ABR27).
+        fut = [x for x in _pedir(f'{cod} Dolar MATba', hoy - timedelta(days=10), hoy)
+               if x.get('settlement') and str(x.get('symbol', '')).startswith(cod + '.ROS/')]
         if fut:
             ultimo = max(x['dateTime'][:10] for x in fut)
             out['fecha'] = max(out['fecha'] or ultimo, ultimo)
             out['futuros'][cod] = {x['symbol'].split('/')[-1]: x['settlement'] for x in fut if x['dateTime'][:10] == ultimo}
         out['disponible'][cod] = {x['dateTime'][:10]: x['settlement']
-                                  for x in _pedir(f'{cod} Disponible', date(2022, 7, 1), hoy) if x.get('settlement')}
+                                  for x in _pedir(f'{cod} Disponible', date(2022, 7, 1), hoy)
+                                  if x.get('settlement') and str(x.get('symbol', '')).startswith(cod + '.ROS')}
     return out
 
 
