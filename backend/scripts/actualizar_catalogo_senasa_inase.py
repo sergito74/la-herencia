@@ -177,10 +177,16 @@ def main(aplicar: bool) -> None:
 
     nuevos_s = []
     hoy = date.today()
+    # 16/12/2026: un cultivar ya cargado con otro número (p. ej. DON MARIO 40R21 propio, 200000000, unificado con el
+    # INASE 19094) no se vuelve a agregar: misma especie y nombre = mismo producto.
+    ya_cargados = {(" ".join((r["e"] or "").upper().split()), " ".join((r["c"] or "").upper().split()))
+                   for r in fetch_all("SELECT Especie AS e, Cultivar AS c FROM dbo.Semillas")}
     for c in descargar_inase():
         nro = OFFSET_SEMILLAS + int(c["numero_registro"])
-        if nro in ids:
+        clave = (" ".join((c["especie"] or "").upper().split()), " ".join((c["nombre_definitivo"] or "").upper().split()))
+        if nro in ids or clave in ya_cargados:
             continue
+        ya_cargados.add(clave)
         ids.add(nro)
         validez = _fecha(c["validez_rnpc"])
         nuevos_s.append((c["nombre_definitivo"], c["especie"]))
