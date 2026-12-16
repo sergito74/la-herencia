@@ -327,3 +327,15 @@ def modificar_inversion(id_: int, id_evento: int, body: Inversion):
 def quitar_inversion(id_: int, id_evento: int):
     _llamar(repository.quitar_evento, id_, id_evento, ('inversion',))
     return {'ok': True}
+
+
+# ---- Plan contra real (T036) ----
+
+@router.get('/escenarios/{id_}/simulaciones')
+def simulaciones(id_: int):
+    return _llamar(repository.simulaciones, id_)
+
+
+@router.get('/simulaciones/{id_}/plan-vs-real')
+def plan_vs_real(id_: int):
+    return _llamar(corrida.plan_vs_real, id_)

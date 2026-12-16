@@ -7,7 +7,7 @@ import time
 from collections import defaultdict
 from datetime import date, timedelta
 
-from . import fuentes, historico, inversiones as inv, motor, palancas as pal, parametros, repository, riesgo
+from . import fuentes, historico, inversiones as inv, plan_real, motor, palancas as pal, parametros, repository, riesgo
 from .tiempo import campania_de
 
 _cache: dict = {}
@@ -435,6 +435,16 @@ def guardar_inversion(id_escenario: int, d: dict, id_evento: int | None = None) 
     fecha = d.pop('fecha')
     return repository.guardar_evento(id_escenario, {'tipo': 'inversion', 'campania': campania_de(fecha), 'fecha': fecha, 'ambito': '',
                                                     'porcentaje': None, 'detalle': d}, id_evento, ('inversion',))
+
+
+def plan_vs_real(id_simulacion: int) -> dict:
+    """Lo que proyectó esa simulación contra lo real de la simulación más nueva del mismo escenario."""
+    plan = repository.simulacion(id_simulacion)
+    ult = repository.ultima_simulacion(plan['idEscenario'])
+    actual = repository.simulacion(ult['id']) if ult and ult['id'] != id_simulacion else plan
+    real = actual['real']['lineas'] if isinstance(actual.get('real'), dict) else actual.get('real') or []
+    return {**plan_real.comparar(plan, real, date.today()), 'simulacion': {'id': plan['id'], 'ejecutada': plan['ejecutada']},
+            'realHasta': actual.get('fechaSaldoInicial')}
 
 
 def caducar_cache() -> None:

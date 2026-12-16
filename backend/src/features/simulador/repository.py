@@ -333,3 +333,8 @@ def quitar_poliza(id_escenario: int, id_poliza: int) -> None:
         if not n:
             raise ErrorUsuario('Esa póliza no es de este escenario')
         cn.commit()
+
+
+def simulaciones(id_escenario: int) -> list[dict]:
+    return fetch_all('SELECT IdCorrida id, Ejecutada ejecutada, FechaCorte fechaCorte, CAST(SaldoMinimoUSD AS float) saldoMinimoUsd '
+                     'FROM dbo.SimCorrida WHERE IdEscenario=? AND EsBacktest=0 ORDER BY Ejecutada DESC, IdCorrida DESC', (id_escenario,))
