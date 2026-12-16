@@ -9,17 +9,38 @@ falla queda marcada sin tumbar el resto (FR-001, edge cases).
 
 from __future__ import annotations
 
+import json
 import logging
 import threading
 import time
 from datetime import date, timedelta
+from pathlib import Path
 
 from src.db.connection import fetch_all, fetch_one
 
 _log = logging.getLogger(__name__)
 _VIGENCIA = 10 * 60
-_cache: dict = {"t": 0.0, "datos": None, "calculando": False}
+_cache: dict = {"t": 0.0, "datos": None, "calculando": False, "fresco": False}
 _lock = threading.Lock()
+# 16/12/2026: el último resumen queda en disco; al abrir el sistema se muestra ese al instante mientras se recalcula.
+_ARCHIVO = Path(__file__).resolve().parents[4] / "launcher" / ".run" / "inicio.json"
+
+
+def _leer_guardado() -> dict | None:
+    try:
+        return json.loads(_ARCHIVO.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+
+
+def _guardar(datos: dict) -> None:
+    try:
+        _ARCHIVO.parent.mkdir(parents=True, exist_ok=True)
+        tmp = _ARCHIVO.with_suffix(".tmp")
+        tmp.write_text(json.dumps(datos, ensure_ascii=False, default=str), encoding="utf-8")
+        tmp.replace(_ARCHIVO)
+    except OSError:
+        pass
 
 
 def _f(v) -> float:
@@ -223,7 +244,8 @@ def _refrescar() -> None:
     try:
         datos = calcular()
         with _lock:
-            _cache.update(t=time.time(), datos=datos)
+            _cache.update(t=time.time(), datos=datos, fresco=True)
+        _guardar(datos)
     finally:
         _cache["calculando"] = False
 
@@ -231,7 +253,9 @@ def _refrescar() -> None:
 def resumen(forzar: bool = False) -> dict:
     """Devuelve el último resumen al instante; si está viejo (o se fuerza), lo recalcula en segundo plano."""
     with _lock:
-        viejo = forzar or time.time() - _cache["t"] > _VIGENCIA
+        if _cache["datos"] is None:
+            _cache["datos"] = _leer_guardado()
+        viejo = forzar or not _cache["fresco"] or time.time() - _cache["t"] > _VIGENCIA
         if viejo and not _cache["calculando"]:
             _cache["calculando"] = True
             threading.Thread(target=_refrescar, name="inicio-resumen", daemon=True).start()

@@ -92,7 +92,7 @@ def _despues_del_inicio(nombre: str, fn) -> None:
         from src.features.inicio import service as inicio
 
         limite = time.time() + 300
-        while inicio._cache.get("datos") is None and time.time() < limite:
+        while not inicio._cache.get("fresco") and time.time() < limite:
             time.sleep(2)
         try:
             fn()
