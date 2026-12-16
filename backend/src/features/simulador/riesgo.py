@@ -71,8 +71,7 @@ def seguros(v, polizas: list[dict], eventos: list[dict], hoy: date, fecha_venta)
     for p in polizas:
         c = p['campania']
         lotes = {x.strip() for x in (p['lotes'] or '').split(',') if x.strip()}
-        costo = v.get('agri.costo_ha', '', c, 0) or 0
-        suma_ha = float(p['sumaHaUsd']) if p.get('sumaHaUsd') else suma_asegurada_ha(costo)
+        suma_ha = float(p['sumaHaUsd'] or 0) if p.get('sumaHaUsd') else suma_asegurada_ha(p.get('costoCultivoHa'))
         asegurados = []
         for amb in v.ambitos('agri.ha'):
             if cultivo_de(amb) != str(p['cultivo']) or (lotes and lote_de(amb) not in lotes):
@@ -86,6 +85,7 @@ def seguros(v, polizas: list[dict], eventos: list[dict], hoy: date, fecha_venta)
             continue
         ha_tot = sum(h for _, h in asegurados)
         prima = suma_ha * ha_tot * float(p['tasaPct']) / 100
+        incluida = (v.get('agri.seguro_ha', '', c, 0) or 0) * ha_tot  # el costo por ha ya trae el seguro de siempre
         nombre = (v.fila('agri.precio', f"cultivo={p['cultivo']}", c) or {}).get('ambitoTexto', 'cultivo')
         if p['formaPago'] == 'contado' and p.get('fechaPago'):
             f_prima = p['fechaPago']
@@ -94,8 +94,10 @@ def seguros(v, polizas: list[dict], eventos: list[dict], hoy: date, fecha_venta)
         origen = {'tipo': 'poliza', 'id': p['id']}
         if f_prima and f_prima >= hoy:
             out.append({'fecha': f_prima, 'actividad': 'agricultura', 'rubro': 'Seguro de granizo', 'capa': 'S', 'moneda': 'USD',
-                        'importe': -prima, 'origen': origen, 'aCompletar': False,
-                        'formula': f'{nombre} {c}: {_n(ha_tot, 1)} ha × us$ {_n(suma_ha)}/ha × {_n(float(p["tasaPct"]), 2)} % de prima'})
+                        'importe': -(prima - incluida), 'origen': origen,
+                        'aCompletar': bool(p.get('tasaACompletar') or not suma_ha),
+                        'formula': f'{nombre} {c}: {_n(ha_tot, 1)} ha × us$ {_n(suma_ha)}/ha × {_n(float(p["tasaPct"]), 2)} % de prima'
+                                   + (f', menos us$ {_n(incluida)} que el costo por ha ya trae' if incluida else '')})
         franq = float(p['franquiciaPct'] or 0)
         for amb, ha in asegurados:
             for e in _del(eventos, 'granizo', c, lote_de(amb)):

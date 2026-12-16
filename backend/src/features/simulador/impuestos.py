@@ -81,6 +81,7 @@ def plan(v, tc0: float, lineas: list[dict], hoy: date, hasta: date) -> list[dict
         if l['rubro'] not in FUERA_DEL_RESULTADO and l['actividad'] != 'socios' and not l['rubro'].startswith('IVA'):
             resultado[campania_de(l['fecha'])] += l['usd'] if 'usd' in l else l['importe']
     actual = campania_de(hoy)
+    resultado[actual] += v.get('imp.resultado_acumulado', '', '', 0) or 0  # lo ya transcurrido de la campaña
     base = (v.get('imp.ganancias_ultimo', '', '', 0) or 0) / tc0 if tc0 else 0
     camps = sorted(c for c in resultado if c >= actual)
     for c in camps:

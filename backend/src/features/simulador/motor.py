@@ -229,16 +229,25 @@ def proyectar(v: Valores, hoy: date, saldo_ars: float, comprometido: list[dict],
     for l in lineas:
         l['periodo'] = periodo_de(periodos, l['fecha']).clave
     colchon = v.get('fin.colchon', '', '', 0)
-    por_periodo = defaultdict(float)
+    por_periodo, por_periodo_ars = defaultdict(float), defaultdict(float)
     for l in lineas:
         por_periodo[l['periodo']] += l['usd']
-    saldo_usd = saldo_ars / s.tc0 if s.tc0 else 0
+        por_periodo_ars[l['periodo']] += l['importe'] if l['moneda'] == 'ARS' else l['usd'] * l['tc']
+    # La caja está en pesos: cada movimiento entra o sale al dólar de su fecha y los pesos no siguen al dólar,
+    # solo rinden lo que diga el supuesto (FIMA). El saldo en us$ es el de pesos al dólar del cierre del período.
+    rinde = (v.get('fin.rinde_pesos', '', '', 0) or 0) / 100
+    saldo = saldo_ars
+    anterior = hoy
     filas, minimo, quiebre = [], None, None
     for p in periodos:
-        saldo_usd += por_periodo[p.clave]
+        if saldo > 0 and rinde:
+            saldo *= (1 + rinde) ** (max((p.hasta - anterior).days, 0) / 30)
+        anterior = p.hasta
+        saldo += por_periodo_ars[p.clave]
         tc = s.tc(p.hasta)
+        saldo_usd = saldo / tc if tc else 0
         fila = {'periodo': p.clave, 'desde': p.desde, 'hasta': p.hasta, 'tipo': p.tipo, 'campania': p.campania,
-                'netoUsd': round(por_periodo[p.clave], 2), 'saldoUsd': round(saldo_usd, 2), 'saldoArs': round(saldo_usd * tc, 2),
+                'netoUsd': round(por_periodo[p.clave], 2), 'saldoUsd': round(saldo_usd, 2), 'saldoArs': round(saldo, 2),
                 'tc': round(tc, 4), 'estado': 'cero' if saldo_usd < 0 else 'colchon' if saldo_usd < colchon else 'ok'}
         filas.append(fila)
         if minimo is None or saldo_usd < minimo['saldoUsd']:

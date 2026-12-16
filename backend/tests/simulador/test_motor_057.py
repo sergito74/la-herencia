@@ -90,3 +90,12 @@ def test_venta_por_lote_con_precio_y_mes_del_cultivo():
     assert sorted(round(l['usd']) for l in ventas) == [3000, 9000]  # 5 ha × 2 t × 300 y 10 ha × 3 t × 300
     assert all(l['fecha'] == date(2027, 5, 15) for l in ventas) and ventas[0]['formula'].startswith('Lote')
     assert sorted(['10A', '2A', '3B'], key=_orden_lote) == ['2A', '3B', '10A']
+
+
+def test_los_pesos_en_caja_pierden_contra_el_dolar_salvo_lo_que_rinden():
+    filas = [_p('tc.hoy', 1000), _p('fin.colchon', 0), _p('tc.devaluacion', 2), _p('inf.mensual', 0)]
+    r = motor.proyectar(Valores([filas]), HOY, 10_000_000, [], {}, 1)
+    ult = r['periodos'][-1]
+    assert ult['saldoArs'] == 10_000_000 and ult['saldoUsd'] < 10_000 * 0.95  # los pesos quedan, el dólar sube
+    con_rinde = motor.proyectar(Valores([filas + [_p('fin.rinde_pesos', 2)]]), HOY, 10_000_000, [], {}, 1)
+    assert abs(con_rinde['periodos'][-1]['saldoUsd'] - 10_000) < 10_000 * 0.02  # rinde igual que la suba: se sostiene

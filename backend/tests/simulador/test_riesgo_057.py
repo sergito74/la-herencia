@@ -64,3 +64,18 @@ def test_inundacion_saca_venta_y_parte_del_costo_y_la_prima_solo_por_lo_sembrado
     assert not [l for l in r['lineas'] if l['rubro'].startswith('Venta') and 'Lote 2' in l['formula']]
     prima = [l for l in r['lineas'] if l['rubro'] == 'Seguro de granizo'][0]
     assert abs(prima['usd'] + 400 * 50 * 0.03) < 0.01
+
+
+def test_prima_cuenta_solo_lo_que_supera_al_seguro_del_costo_por_ha():
+    pol, vta = {**POL, 'lotes': ''}, lambda *a: date(2027, 5, 15)
+    sin = [l for l in riesgo.seguros(_v(), [pol], [], HOY, vta) if l['rubro'] == 'Seguro de granizo']
+    assert abs(sin[0]['importe'] + 150 * 400 * 0.03) < 0.01
+    v2 = _v()
+    v2.idx[('agri.seguro_ha', '', C)] = {'clave': 'agri.seguro_ha', 'ambito': '', 'campania': C, 'valor': 5}
+    con = [l for l in riesgo.seguros(v2, [pol], [], HOY, vta) if l['rubro'] == 'Seguro de granizo']
+    assert abs(con[0]['importe'] + (150 * 400 * 0.03 - 150 * 5)) < 0.01
+
+
+def test_sin_suma_ni_costo_del_cultivo_la_prima_queda_para_completar():
+    l = riesgo.seguros(_v(), [{**POL, 'sumaHaUsd': None}], [], HOY, lambda *a: date(2027, 5, 15))
+    assert l[0]['aCompletar']

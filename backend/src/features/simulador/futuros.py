@@ -38,7 +38,7 @@ def _pedir(producto: str, desde: date, hasta: date) -> list[dict]:
     while True:
         d = requests.get(API, params={'product': producto, 'from': desde.isoformat(), 'to': hasta.isoformat(),
                                       'pageSize': 1000, 'page': pagina},
-                         headers={'User-Agent': 'Mozilla/5.0'}, timeout=60).json()
+                         headers={'User-Agent': 'Mozilla/5.0'}, timeout=15).json()
         filas += d.get('data') or []
         if pagina * 1000 >= (d.get('totalEntries') or 0):
             return filas
@@ -108,7 +108,7 @@ def precio_en(datos: dict, rel: dict, cultivo: str, fecha: date) -> dict | None:
     """Precio en US$/t para vender en el mes de esa fecha."""
     cod = codigo(cultivo)
     posiciones = {s: p for s, p in (datos.get('futuros', {}).get(cod) or {}).items() if s[:3] in MESES and s[3:].isdigit()}
-    if not posiciones or cod not in rel:
+    if not posiciones or not rel:
         return None
     buscado = fecha.replace(day=1)
     ordenadas = sorted(posiciones, key=_posicion)
@@ -120,7 +120,10 @@ def precio_en(datos: dict, rel: dict, cultivo: str, fecha: date) -> dict | None:
     else:
         sim = min(ordenadas, key=lambda s: abs((_posicion(s) - buscado).days))
         aclaracion = '; posición más cercana al mes de cosecha'
-    factor, casos = rel[cod]
+    propia = cod in rel
+    # Sin ventas propias contra el disponible (girasol no tiene disponible; sorgo y maíz diferido no se vendieron):
+    # se usa la relación de los otros granos y el precio queda para completar.
+    factor, casos = rel[cod] if propia else (statistics.median(x for x, _ in rel.values()), 0)
     f = datos['fecha']
     fecha = f'{f[8:10]}/{f[5:7]}/{f[:4]}' if f else ''
     pos = _posicion(sim)
@@ -128,6 +131,9 @@ def precio_en(datos: dict, rel: dict, cultivo: str, fecha: date) -> dict | None:
     mes = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre',
            'noviembre', 'diciembre'][pos.month - 1]
     coma = lambda x, d: f'{x:.{d}f}'.replace('.', ',')
+    rel_txt = f'lo cobrado contra el disponible, {casos} ventas' if propia else \
+        'sin ventas propias para comparar: la relación de los otros granos'
     return {'valor': round(posiciones[sim] * factor, 2), 'casos': casos, 'exacta': sim == exacta, 'posicion': f'{mes} {pos.year}',
+            'estimado': not propia,
             'nota': f'Futuro de {nombre} en Rosario, {mes} {pos.year}, al {fecha}: us$ {coma(posiciones[sim], 1)}/t '
-                    f'× {coma(factor, 3)} (lo cobrado contra el disponible, {casos} ventas){aclaracion}'}
+                    f'× {coma(factor, 3)} ({rel_txt}){aclaracion}'}

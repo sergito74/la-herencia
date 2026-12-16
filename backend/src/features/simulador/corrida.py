@@ -38,7 +38,7 @@ def _datos_del_dia(hoy: date, refrescar: bool = False) -> dict:
         ultimo = {cta: vals[max(vals)] for cta, vals in real['saldoFinalPorCuenta'].items() if vals}
         if ultimo:
             saldo = {**saldo, 'cuentas': ultimo, 'total': round(sum(ultimo.values()), 2)}
-        c = {'t': time.time(), 'precarga': parametros.precarga(hoy), 'saldo': saldo,
+        c = {'t': time.time(), 'precarga': parametros.precarga(hoy, real=real), 'saldo': saldo,
              'u12': historico.ultimos_12_meses(hoy), 'real': real, 'rodeo': historico.rodeo_inicial()}
         _cache.clear()
         _cache[hoy] = c
@@ -159,8 +159,21 @@ def _proyectar(esc: dict, datos: dict, comp: list[dict], capas: list[list[dict]]
     return motor.proyectar(valores, hoy, datos['saldo']['total'], [dict(c) for c in comp], datos['u12']['patronAgri'],
                            esc['campanias'] or 5, rodeo=datos.get('rodeo'), palancas=pal.lineas_motor(aplicadas),
                            eventos=repository.eventos_riesgo(cadena) + extra.get('eventos', []),
-                           polizas=repository.polizas(cadena) + extra.get('polizas', []),
+                           polizas=_con_costo(repository.polizas(cadena) + extra.get('polizas', []), hoy),
                            inversiones=inv.lineas(repository.eventos_riesgo(cadena, ('inversion',)), hoy) + extra.get('lineas', []))
+
+
+def _con_costo(polizas: list[dict], hoy: date) -> list[dict]:
+    """Sin suma cargada, la suma por ha es el costo del cultivo del estimador (como el informe a la aseguradora):
+    el de la campaña de la póliza o, si todavía no tiene órdenes, el de la campaña en curso."""
+    out = []
+    for p in polizas:
+        if not p.get('sumaHaUsd'):
+            cul = str(p['cultivo'])
+            costo = _costos_por_cultivo(p['campania'], {cul}).get(cul) or _costos_por_cultivo(campania_de(hoy), {cul}).get(cul)
+            p = {**p, 'costoCultivoHa': costo}
+        out.append(p)
+    return out
 
 
 def recalcular(id_escenario: int, refrescar: bool = False) -> dict:
@@ -557,22 +570,23 @@ def _costos_por_cultivo(campania: str, cultivos: set[str]) -> dict[str, float]:
     """Costo por ha de cada cultivo según el estimador de costos (campaña en curso). Lento: se guarda por día."""
     from src.features.estimador_costos import foto
     from src.db.connection import fetch_one
-    clave = (campania, date.today())
-    if clave not in _costos:
-        out = {}
+    hoy = date.today()
+    if any(k[2] != hoy for k in _costos):
+        _costos.clear()
+    faltan = sorted(cul for cul in cultivos if (campania, cul, hoy) not in _costos)
+    if faltan:
         c = fetch_one('SELECT [IdCampaña] id FROM dbo.[Campañas] WHERE [Campaña]=?', (campania,))
         def uno(cul):
             try:
-                return cul, foto.calcular(int(cul), c['id']).get('totalHa')
+                ha = foto.calcular(int(cul), c['id']).get('totalHa') if c else None
+                return cul, float(ha) if ha else None
             except Exception:  # cultivo ya cosechado o sin órdenes: queda afuera de la comparación
                 return cul, None
-        if c:
-            from concurrent.futures import ThreadPoolExecutor
-            with ThreadPoolExecutor(max_workers=4) as ex:
-                out = {cul: float(ha) for cul, ha in ex.map(uno, sorted(cultivos)) if ha}
-        _costos.clear()
-        _costos[clave] = out
-    return _costos[clave]
+        from concurrent.futures import ThreadPoolExecutor
+        with ThreadPoolExecutor(max_workers=4) as ex:
+            for cul, ha in ex.map(uno, faltan):
+                _costos[(campania, cul, hoy)] = ha
+    return {cul: _costos[(campania, cul, hoy)] for cul in cultivos if _costos.get((campania, cul, hoy))}
 
 
 def _resultado(r: dict) -> dict[str, float]:
@@ -711,7 +725,7 @@ def _oportunidades(id_simulacion: int) -> dict:
         for cul in sorted({opo._cultivo(l['origen']['ambito']) for l in ventas_grano if l['origen']['campania'] == c1} - ya):
             nombre = textos.get(('agri.precio', f'cultivo={cul}'), cul)
             ev = opo.granizo(v, c1, cul, dano, hoy)
-            pol = opo.poliza(c1, cul, tasa)
+            pol = {**opo.poliza(c1, cul, tasa), 'tasaACompletar': (v.fila('opo.seguro_tasa', '', '') or {}).get('origen') == 'a_completar'}
             con_granizo = _proyectar(esc, datos, comp, capas, hoy, aplicadas, {'eventos': ev})
             sin = medir(f'Asegurar {nombre.lower()}: año sin granizo', 'Se paga la prima y no se cobra nada', {'polizas': [pol]})
             con = medir(f'Asegurar {nombre.lower()}: granizo del {opo._n(dano)} %',
@@ -721,7 +735,8 @@ def _oportunidades(id_simulacion: int) -> dict:
             out.append({'id': 'seguro', 'titulo': 'Suma asegurada', 'campania': c1,
                         'pregunta': f'¿Cuánto cuesta asegurar cada cultivo de {c1} contra granizo y cuánto devuelve si graniza?',
                         'alternativas': alts, 'supuestos': sup('opo.seguro_tasa', 'opo.granizo'),
-                        'nota': 'La suma por ha es el costo por ha de la campaña, como en el informe a la aseguradora; la prima se paga a cosecha. '
+                        'nota': 'La suma por ha es el costo por ha de cada cultivo, como en el informe a la aseguradora; la prima se paga a cosecha '
+                                'y se cuenta solo lo que supera al seguro que ya trae el costo por ha. '
                                 'Los cultivos que ya tienen póliza en el escenario no se comparan.'})
 
     orden = ['mezcla', 'silo', 'recria', 'pastaje', 'seguro']

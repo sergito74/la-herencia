@@ -130,6 +130,7 @@ function Simulador() {
   const s = sim.data;
   const fmt: MonedaFormato = moneda === "USD" ? "Dolares" : "Pesos";
   const usd = moneda === "USD";
+  const tcHoy = s && s.saldoInicialUsd ? s.saldoInicialArs / s.saldoInicialUsd : 0;
   const dif = (nuevo: number, viejo: number | undefined) => {
     if (viejo === undefined || Math.abs(nuevo - viejo) < 0.5) return null;
     return `${nuevo > viejo ? "+ " : "- "}${formatMoneda(Math.abs(nuevo - viejo), fmt)} contra la anterior`;
@@ -184,11 +185,11 @@ function Simulador() {
             { titulo: "Saldo hoy", valor: formatMoneda(usd ? s.saldoInicialUsd : s.saldoInicialArs, fmt), pie: s.fechaSaldoInicial ? `Último extracto: ${formatFecha(s.fechaSaldoInicial)}` : undefined },
             { titulo: "Saldo mínimo", valor: formatMoneda(usd ? s.saldoMinimoUsd : s.saldoMinimoArs, fmt), aviso: s.saldoMinimoUsd < 0,
               pie: dif(usd ? s.saldoMinimoUsd : s.saldoMinimoArs, anterior ? (usd ? anterior.saldoMinimoUsd : anterior.saldoMinimoArs) : undefined)
-                ?? (s.banda ? `Peor campaña: ${formatMoneda(s.banda.pesimista.saldoMinimoUsd, "Dolares")} · mejor: ${formatMoneda(s.banda.optimista.saldoMinimoUsd, "Dolares")}` : undefined) },
+                ?? (s.banda ? `Peor campaña: ${formatMoneda(usd ? s.banda.pesimista.saldoMinimoUsd : s.banda.pesimista.saldoMinimoUsd * tcHoy, fmt)} · mejor: ${formatMoneda(usd ? s.banda.optimista.saldoMinimoUsd : s.banda.optimista.saldoMinimoUsd * tcHoy, fmt)}` : undefined) },
             { titulo: "Primer quiebre", aviso: !!s.fechaPrimerQuiebre,
               valor: s.fechaPrimerQuiebre ? formatMoneda((usd ? s.faltanteUsd : s.faltanteArs) ?? 0, fmt) : "Sin quiebre en 5 campañas",
               pie: s.fechaPrimerQuiebre ? `Quiebre el ${formatFecha(s.fechaPrimerQuiebre)}: faltan ${formatMoneda((usd ? s.faltanteUsd : s.faltanteArs) ?? 0, fmt)}` : undefined },
-            { titulo: "Colchón", valor: "$ 5.000.000", pie: `≈ ${formatMoneda(s.colchonUsd, "Dolares")} al TC de hoy` },
+            { titulo: "Colchón", valor: formatMoneda(usd ? s.colchonUsd : s.colchonUsd * tcHoy, fmt), pie: usd ? undefined : `${formatMoneda(s.colchonUsd, "Dolares")} al dólar de hoy` },
           ]} />
 
           <div className="mt-4">

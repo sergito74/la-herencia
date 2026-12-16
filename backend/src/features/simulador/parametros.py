@@ -17,8 +17,10 @@ CATALOGO = {
     'tc.hoy': ('precios', 'Dólar BNA de partida', '$/US$', False),
     'tc.devaluacion': ('precios', 'Suba mensual del dólar', '%', True),
     'inf.mensual': ('precios', 'Inflación mensual', '%', True),
+    'fin.rinde_pesos': ('precios', 'Rinde mensual de los pesos en caja', '%', False),
     'fin.colchon': ('precios', 'Colchón mínimo de caja', 'US$', False),
     'agri.costo_ha': ('agricultura', 'Costo agrícola por hectárea', 'US$/ha', True),
+    'agri.seguro_ha': ('agricultura', 'Seguro agrícola que ya trae el costo por ha', 'US$/ha', True),
     'agri.ha': ('agricultura', 'Hectáreas', 'ha', True),
     'agri.rinde': ('agricultura', 'Rinde', 'qq/ha', True),
     'agri.precio': ('agricultura', 'Precio', 'US$/t', True),
@@ -53,6 +55,7 @@ CATALOGO = {
     'ext.opt_rinde': ('extremos', 'Optimista: rinde', '%', False),
     'ext.pes_hacienda': ('extremos', 'Pesimista: precio de la hacienda', '%', False),
     'ext.opt_hacienda': ('extremos', 'Optimista: precio de la hacienda', '%', False),
+    'imp.resultado_acumulado': ('impuestos', 'Resultado de la campaña en curso hasta hoy', 'US$', False),
     'imp.ganancias_ultimo': ('impuestos', 'Último impuesto de Ganancias determinado', '$', False),
     'opo.silo_meses': ('oportunidades', 'Meses de guardado en silo bolsa', 'meses', False),
     'opo.silo_costo': ('oportunidades', 'Costo del silo bolsa (embolsado, bolsa y extracción)', 'US$/t', False),
@@ -77,16 +80,23 @@ def _fila(clave, ambito, campania, p, etiqueta_ambito=None):
             'casos': p.get('casos'), 'nota': p.get('nota'), 'tema': tema, 'etiqueta': etiqueta}
 
 
-def precarga(hoy: date, con_mercado: bool = True) -> list[dict]:
-    """Valores de partida del Base. Lo que no tiene fuente va 'a_completar' con su estimación rotulada."""
+def precarga(hoy: date, con_mercado: bool = True, real: dict | None = None) -> list[dict]:
+    """Valores de partida del Base. Lo que no tiene fuente va 'a_completar' con su estimación rotulada.
+    real: el flujo real desde el 1/07 (para el resultado de la campaña que va de hoy hacia atrás)."""
     camps = campanias(hoy)
     filas = []
+    if real is not None:
+        res = historico.resultado_real_usd(real['_partes'])
+        filas.append(_fila('imp.resultado_acumulado', '', '', {'valor': round(res, 2), 'origen': 'historico', 'casos': 1,
+                                                               'nota': f'Ingresos menos egresos reales desde el 01/07/{camps[0][:4]} (sin socios, IVA ni créditos)'}))
     tc = historico.tc_hoy(hoy)
     dev, casos_tc = historico.devaluacion_mensual(hoy)
     filas.append(_fila('tc.hoy', '', '', {'valor': tc[0] if tc else None, 'origen': 'historico' if tc else 'a_completar',
                                           'casos': 1, 'nota': f'BNA vendedor del {tc[1]:%d/%m/%Y}' if tc else None}))
     filas.append(_fila('fin.colchon', '', '', {'valor': round(5_000_000 / tc[0], 2) if tc else None, 'origen': 'usuario',
                                                'nota': '$ 5.000.000 al TC de hoy, fijo en us$'}))
+    filas.append(_fila('fin.rinde_pesos', '', '', {'valor': 0, 'origen': 'a_completar',
+                                                   'nota': 'Lo que rinden los pesos que quedan en caja (FIMA): sin completar, los pesos no rinden y pierden contra el dólar'}))
     senda_inf = rem.senda_inflacion(hoy)
     senda_tc = rem.senda_devaluacion(hoy)
     pub = (rem.leer() or {}).get('publicacion', '')
@@ -122,6 +132,9 @@ def precarga(hoy: date, con_mercado: bool = True) -> list[dict]:
         filas.append(_fila('agri.costo_ha', '', c, {'valor': round(costo_ha, 2) if costo_ha else None,
                                                     'origen': 'historico' if costo_ha else 'a_completar', 'casos': 12,
                                                     'nota': f'Egresos de Agricultura de los últimos 12 meses ÷ {ha_prev:.0f} ha'}))
+        seg = u12.get('seguroAgriUsd', 0) / ha_prev if ha_prev else 0
+        filas.append(_fila('agri.seguro_ha', '', c, {'valor': round(seg, 2), 'origen': 'historico', 'casos': 12,
+                                                     'nota': 'Primas de seguros agrícolas de los últimos 12 meses ÷ ha: con una póliza cargada se cuenta solo la diferencia'}))
         cultivos_vendidos = set()
         for l in plan:
             a = agri.get(l['cultivo']) or {}
@@ -147,7 +160,7 @@ def precarga(hoy: date, con_mercado: bool = True) -> list[dict]:
                 if k == 'agri.precio' and fut and a['mesCosecha'].get('valor'):
                     p_fut = futuros.precio(fut, rel_fut, txt, c, a['mesCosecha']['valor'])
                     if p_fut:
-                        valor = {**valor, **p_fut, 'origen': 'historico'}
+                        valor = {**valor, **p_fut, 'origen': 'a_completar' if p_fut.get('estimado') else 'historico'}
                 filas.append(_fila(k, amb, c, valor, txt))
     # Hacienda desde el último recuento y las ventas.
     st = historico.stock_hacienda()
@@ -261,7 +274,9 @@ def _impuestos(imp: dict) -> list[dict]:
         _fila('imp.ganancias_mes', '', '', {'valor': g['fecha'].month if g else 5, 'origen': 'historico' if g else 'a_completar', 'casos': 1,
                                             'nota': f"Mes del último pago ({g['fecha']:%d/%m/%Y})" if g else None}),
         _fila('imp.ganancias_ultimo', '', '', {'valor': round(g['importe'], 2) if g else 0, 'origen': 'historico' if g else 'a_completar',
-                                               'casos': 1, 'nota': 'Base de los anticipos de la campaña en curso'}),
+                                               'casos': 1, 'nota': (f"Saldo de la declaración del {g['fecha']:%d/%m/%Y} ($ {g['saldo']:,.0f}) más los anticipos "
+                                                                    f"del ejercicio ($ {g['anticipos']:,.0f}): base de los anticipos de la campaña en curso").replace(',', '.')
+                                               if g else 'Impuesto determinado de la última declaración'}),
     ]
     return filas
 

@@ -63,7 +63,7 @@ export function GraficoSaldo({ sim, moneda, onPeriodo }: { sim: Simulacion; mone
         <line x1={M.izq} x2={ANCHO - M.der} y1={y(0)} y2={y(0)} className="stroke-status-danger" strokeWidth={1} />
         <text x={ANCHO - M.der} y={y(0) - 4} textAnchor="end" className="fill-status-danger text-[11px]">Sin caja</text>
         <line x1={M.izq} x2={ANCHO - M.der} y1={y(colchon)} y2={y(colchon)} className="stroke-status-warning" strokeWidth={1} strokeDasharray="6 4" />
-        <text x={ANCHO - M.der} y={y(colchon) - 4} textAnchor="end" className="fill-status-warning text-[11px]">Colchón $ 5 M</text>
+        <text x={ANCHO - M.der} y={y(colchon) - 4} textAnchor="end" className="fill-status-warning text-[11px]">Colchón {formatMontoCorto(colchon, fmt)}</text>
         <line x1={x(iHoy)} x2={x(iHoy)} y1={M.arr} y2={ALTO - M.aba} className="stroke-ink-secondary" strokeDasharray="3 3" />
         <text x={x(iHoy) + 4} y={M.arr + 10} className="fill-ink-secondary text-[11px]">Hoy</text>
         {banda.length > 0 && (() => {
@@ -111,7 +111,7 @@ export function GraficoSaldo({ sim, moneda, onPeriodo }: { sim: Simulacion; mone
         <span className="flex items-center gap-1"><svg width="20" height="6" aria-hidden><line x1="0" x2="20" y1="3" y2="3" className="stroke-ink-primary" strokeWidth={2} /></svg>Real</span>
         <span className="flex items-center gap-1"><svg width="20" height="6" aria-hidden><line x1="0" x2="20" y1="3" y2="3" className="stroke-finance" strokeWidth={2} strokeDasharray="4 3" /></svg>Saldo proyectado</span>
         {banda.length > 0 && <span className="flex items-center gap-1"><svg width="20" height="10" aria-hidden><rect width="20" height="10" className="fill-finance-light" /></svg>Entre la peor y la mejor campaña desde 2020</span>}
-        <span className="flex items-center gap-1"><svg width="20" height="6" aria-hidden><line x1="0" x2="20" y1="3" y2="3" className="stroke-status-warning" strokeDasharray="6 4" /></svg>Colchón $ 5 M</span>
+        <span className="flex items-center gap-1"><svg width="20" height="6" aria-hidden><line x1="0" x2="20" y1="3" y2="3" className="stroke-status-warning" strokeDasharray="6 4" /></svg>Colchón {formatMontoCorto(colchon, fmt)}</span>
         <span className="flex items-center gap-1"><svg width="20" height="6" aria-hidden><line x1="0" x2="20" y1="3" y2="3" className="stroke-status-danger" /></svg>Sin caja</span>
       </figcaption>
     </figure>

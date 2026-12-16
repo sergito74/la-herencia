@@ -48,7 +48,7 @@ export function Riesgo({ idEsc, esBase, puedeEditar, onCambio }: { idEsc: number
   const lotesTexto = (csv: string) => (csv ? csv.split(",").map((id) => r.lotes.find((l) => l.id === id)?.nombre ?? id).join(", ") : "Todos los lotes");
   const editable = puedeEditar && !esBase;
   const nuevoEv = (): EventoRiesgoNuevo => ({ tipo: "granizo", campania: r.campanias[0], fecha: null, ambito: r.lotes[0] ? `lote=${r.lotes[0].id}` : "", porcentaje: 30, detalle: {} });
-  const nuevaPol = (): PolizaNueva => ({ campania: r.campanias[0], cultivo: r.cultivos[0]?.id ?? "", lotes: "", sumaHaUsd: null, tasaPct: 3, franquiciaPct: 0, formaPago: "cosecha", fechaPago: null, dias: 45 });
+  const nuevaPol = (): PolizaNueva => ({ campania: r.campanias[0], cultivo: r.cultivos[0]?.id ?? "", lotes: "", sumaHaUsd: null, tasaPct: 0, franquiciaPct: 0, formaPago: "cosecha", fechaPago: null, dias: 45 });
   const lotesDe = (camp: string, cultivo?: string) => r.lotes.filter((l) => l.cultivos[camp] && (!cultivo || l.cultivos[camp] === cultivo));
 
   return (
@@ -114,7 +114,7 @@ export function Riesgo({ idEsc, esBase, puedeEditar, onCambio }: { idEsc: number
                   <tr key={p.id} className="border-b border-border last:border-0">
                     <th scope="row" className="px-3 py-1 text-left font-normal">{nombreCultivo(p.cultivo)} {p.campania}{!p.propio && <span className="ml-2 text-xs text-ink-secondary">(viene del escenario del que sale)</span>}</th>
                     <td className="px-3 py-1">{lotesTexto(p.lotes)}</td>
-                    <td className={td}>{p.sumaHaUsd ? formatMoneda(p.sumaHaUsd, "Dolares") : "Costo por ha"}</td>
+                    <td className={td}>{p.sumaHaUsd ? formatMoneda(p.sumaHaUsd, "Dolares") : "Costo del cultivo"}</td>
                     <td className={td}>{pct(p.tasaPct)}</td>
                     <td className={td}>{pct(p.franquiciaPct)}</td>
                     <td className={td}>{PAGOS[p.formaPago]}{p.formaPago === "contado" && p.fechaPago ? ` el ${formatFecha(p.fechaPago)}` : ""}</td>
@@ -132,7 +132,7 @@ export function Riesgo({ idEsc, esBase, puedeEditar, onCambio }: { idEsc: number
           </div>
         )}
         <p className="mt-1 text-xs text-ink-secondary">
-          La indemnización es la suma por ha × las ha del lote × (daño − franquicia) y repone el costo, no la cosecha perdida. Sin suma cargada se usa el costo por ha de la campaña, como en el informe a la aseguradora. La sequía y la inundación no tienen seguro.
+          La indemnización es la suma por ha × las ha del lote × (daño − franquicia) y repone el costo, no la cosecha perdida. Sin suma cargada se usa el costo por ha del cultivo, como en el informe a la aseguradora. De la prima se cuenta solo lo que supera al seguro que ya trae el costo por ha. La tasa es la que cotice la aseguradora. La sequía y la inundación no tienen seguro.
         </p>
       </section>
 

@@ -63,3 +63,10 @@ def test_sin_resultado_no_hay_ganancias():
     v = _v(ganancias_tasa=30, ganancias_mes=8, ganancias_ultimo=0)
     ls = impuestos.plan(v, 1000, [_costo(date(2027, 5, 15), 100_000)], HOY, HASTA)
     assert not [l for l in ls if 'Ganancias' in l['rubro']]
+
+
+def test_ganancias_suma_lo_transcurrido_de_la_campania():
+    v = _v(ganancias_tasa=30, ganancias_mes=8, ganancias_ultimo=0, resultado_acumulado=-40_000)
+    ls = impuestos.plan(v, 1000, [_venta(date(2027, 5, 15), 100_000)], HOY, HASTA)
+    saldo = [l for l in ls if l['rubro'].startswith('Ganancias (saldo')][0]
+    assert abs(saldo['importe'] + 0.30 * 60_000) < 0.01  # 100.000 proyectado menos 40.000 ya perdidos desde el 1/07

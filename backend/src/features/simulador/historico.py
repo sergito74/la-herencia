@@ -63,22 +63,38 @@ def agricultura() -> dict[int, dict]:
         if v['p'] and v['tc']:
             precios[v['cul']].append(float(v['p']) / float(v['tc']))
         f = v['f'] if isinstance(v['f'], date) else date.fromisoformat(str(v['f'])[:10])
-        meses[v['cul']].append(f.month)
+        # Meses desde el 1/07 de la campaña del grano: dic y ene quedan juntos y el maíz guardado no se va a julio.
+        inicio = int(str(v['camp'])[:4]) if str(v['camp'] or '')[:4].isdigit() else (f.year if f.month >= 7 else f.year - 1)
+        meses[v['cul']].append((f.year - inicio) * 12 + f.month - 7)
     out = {}
-    for c in cultivos():
+    todos = cultivos()
+    maiz = next((c['id'] for c in todos if c['nombre'].lower().replace('í', 'i').strip() == 'maiz'), None)
+    for c in todos:
         rindes = [kg[(camp, c['id'])] / ha[(camp, c['id'])] / 100 for camp in CAMPANIAS_BASE
                   if ha.get((camp, c['id'])) and kg.get((camp, c['id']))]
         if c['ganaderia'] or c['grano'] is None:
             out[c['id']] = {'nombre': c['nombre'], 'ganaderia': True}
             continue
         mes = _mediana(meses[c['id']])
+        mes = (round(mes) + 6) % 12 + 1 if mes is not None else None
         out[c['id']] = {
             'nombre': c['nombre'], 'ganaderia': False,
             'rinde': _p(_mediana(rindes), 'qq/ha', 'historico' if rindes else 'a_completar', len(rindes),
                         'Sale de lo vendido: no incluye grano guardado ni consumido'),
             'precio': _p(_mediana(precios[c['id']]), 'US$/t', 'historico' if precios[c['id']] else 'a_completar', len(precios[c['id']])),
-            'mesCosecha': _p(round(mes) if mes else None, 'mes', 'historico' if mes else 'a_completar', len(meses[c['id']])),
+            'mesCosecha': _p(mes, 'mes', 'historico' if mes else 'a_completar', len(meses[c['id']])),
         }
+    # Granos sin ventas propias (sorgo, maíz diferido): rinde y precio del maíz y el mes de cosecha de siempre, para completar.
+    ref = out.get(maiz) or {}
+    for cid, a in out.items():
+        if a.get('ganaderia') or a['precio'].get('valor') or not ref.get('rinde'):
+            continue
+        n = a['nombre'].lower()
+        mes_def = 5 if 'sorgo' in n else 7 if 'diferido' in n or 'tard' in n else ref['mesCosecha'].get('valor')
+        nota = 'Sin ventas propias: se toma el del maíz'
+        a['rinde'] = {**ref['rinde'], 'origen': 'a_completar', 'casos': 0, 'nota': nota}
+        a['precio'] = {**ref['precio'], 'origen': 'a_completar', 'casos': 0, 'nota': nota}
+        a['mesCosecha'] = _p(mes_def, 'mes', 'a_completar', 0, 'Sin ventas propias: mes de cosecha habitual del cultivo')
     return out
 
 
@@ -96,6 +112,7 @@ def ultimos_12_meses(hoy: date) -> dict:
     datos = flujo.flujo_por_rubro(desde, hasta, 'mes', 'ARS')
     serie = cotizacion.cargar_serie(desde, hasta)
     centros_ars, centros_usd, patron_agri = defaultdict(float), defaultdict(float), defaultdict(float)
+    seguro_agri = 0.0
     ingresos_ars, rubros_ingreso = defaultdict(float), defaultdict(float)
     inversiones = []
     for p in datos['_partes']:
@@ -110,6 +127,8 @@ def ultimos_12_meses(hoy: date) -> dict:
             centros_usd[p['centroCosto']] += -imp / tc
             if p['centroCosto'] == 'Agricultura':
                 patron_agri[f.month] += -imp / tc
+                if p.get('rubro') == 'Seguros Agricolas':
+                    seguro_agri += -imp / tc
         elif p['seccion'] == 'ingresos':
             rubro = (p.get('rubro') or 'Otros ingresos')
             if not rubro.startswith('Venta') and rubro not in INGRESOS_EXCLUIDOS:
@@ -118,7 +137,7 @@ def ultimos_12_meses(hoy: date) -> dict:
     total_agri = sum(patron_agri.values()) or 1
     return {'desde': desde, 'hasta': hasta, 'centrosArs': dict(centros_ars), 'centrosUsd': dict(centros_usd),
             'patronAgri': {m: v / total_agri for m, v in patron_agri.items()}, 'otrosIngresosArs': dict(ingresos_ars),
-            'rubrosIngreso': dict(rubros_ingreso), 'inversiones': inversiones}
+            'rubrosIngreso': dict(rubros_ingreso), 'inversiones': inversiones, 'seguroAgriUsd': seguro_agri}
 
 
 def tc_hoy(hoy: date) -> tuple[float, date] | None:
@@ -216,6 +235,20 @@ def rodeo_inicial() -> dict:
 TIPOS_CALCULADOS = (1, 3, 7, 22)  # IVA, Ganancias, Ingresos Brutos y anticipos: los calcula el motor (FR-031)
 
 
+def resultado_real_usd(partes: list[dict]) -> float:
+    """Resultado en us$ de los movimientos reales (para Ganancias): sin socios, IVA, créditos ni el propio impuesto."""
+    serie = cotizacion.cargar_serie(*(lambda fs: (min(fs), max(fs)))([date.fromisoformat(str(p['fecha'])[:10]) for p in partes])) if partes else {}
+    total = 0.0
+    for p in partes:
+        rubro = p.get('rubro') or ''
+        if (p['seccion'] not in ('ingresos', 'egresos') or p.get('centroCosto') in CENTROS_FUERA or rubro in INGRESOS_EXCLUIDOS
+                or rubro.startswith('IVA') or 'Ganancias' in rubro or rubro in ('Crédito tomado', 'Devolución de crédito')):
+            continue
+        f = date.fromisoformat(str(p['fecha'])[:10])
+        total += float(p.get('importeArs') or 0) / (_tc_medio(serie, f) or 1)
+    return total
+
+
 def impuestos_12m(hoy: date) -> dict:
     """Lo que hace falta para calcular IVA, Ganancias e Ingresos Brutos desde las ventas y compras proyectadas."""
     desde, hasta = date(hoy.year - 1, hoy.month, 1), date(hoy.year, hoy.month, 1) - timedelta(days=1)
@@ -234,12 +267,18 @@ def impuestos_12m(hoy: date) -> dict:
                        "WHERE Fecha BETWEEN ? AND ?", (desde, hasta))[0]['s'] or 0
     en12 = [p for p in pagos if desde <= p['f'].date() <= hasta]
     gan = [p for p in pagos if p['t'] == 3]
+    ganancias = None
+    if gan:
+        # Impuesto determinado = saldo de la declaración + anticipos del ejercicio (los pagados en los 12 meses anteriores).
+        ddjj = gan[-1]['f'].date()
+        anticipos = sum(p['i'] for p in pagos if p['t'] == 22 and date(ddjj.year - 1, ddjj.month, ddjj.day) < p['f'].date() < ddjj)
+        ganancias = {'importe': gan[-1]['i'] + anticipos, 'saldo': gan[-1]['i'], 'anticipos': anticipos, 'fecha': ddjj}
     iibb = sum(p['i'] for p in en12 if p['t'] == 7)
     return {
         'ivaVenta': float(iva_venta[0]['a']) if iva_venta else None, 'casosIvaVenta': sum(r['n'] for r in iva_venta),
         'ivaCompras': {r['centro']: (float(r['iva']) / (float(r['neto']) + float(r['iva'])) * 100, r['n'])
                        for r in compras if r['neto'] and r['iva']},
-        'ganancias': {'importe': gan[-1]['i'], 'fecha': gan[-1]['f'].date()} if gan else None,
+        'ganancias': ganancias,
         'iibbPct': iibb / ventas * 100 if ventas else None, 'iibbPagado': iibb,
         'calculadosArs': sum(p['i'] for p in en12),
     }
