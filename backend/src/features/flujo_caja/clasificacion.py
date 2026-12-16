@@ -30,6 +30,10 @@ def _es_interno_bna(concepto: str | None) -> bool:
         return False
     if "CRED BE O BCO-M" in concepto.upper():
         return True
+    # "DEB.TRAN.INTERB-LINK TIT": transferencia por Link a una cuenta del mismo titular (sin CUIT en el concepto).
+    # 05/09/2023 $5.000.000 BNA → Galicia "Transferencia de cuenta propia" figuraba como gasto general.
+    if "INTERB-LINK TIT" in concepto.upper():
+        return True
     if not _PATRON_TITULAR_PROPIO_BNA.search(concepto):
         return False
     return CUIT_EMPRESA in concepto.replace("-", "").replace(" ", "")
