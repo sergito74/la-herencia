@@ -326,7 +326,8 @@ def _pendientes():
                           'enCamino': sum((c['importe'] for c in en_camino.get(s['idContacto'], [])), Decimal(0)),
                           'ajustado': False})
 
-    for s in cuentas.get_saldos_todos():
+    saldos = cuentas.get_saldos_todos()
+    for s in saldos:
         idc = s['idContacto']
         pagado = sum((c['importe'] for c in en_camino.get(idc, [])), Decimal(0))
         if (s.get('razonSocial') or '').lower().startswith('banco '):
@@ -341,7 +342,7 @@ def _pendientes():
     nombres = None
     for a in _adelantos_canje():
         if nombres is None:
-            nombres = {x['idContacto']: x for x in cuentas.get_saldos_todos()}
+            nombres = {x['idContacto']: x for x in saldos}
         s = nombres.get(a['idContacto']) or {'idContacto': a['idContacto'], 'razonSocial': None, 'saldoParcial': 0}
         usd = _usd_adelanto(a)
         agregar({'numero': 'Adelanto financiero', 'fecha': a['fecha'], 'fechaVto': a['vence'],

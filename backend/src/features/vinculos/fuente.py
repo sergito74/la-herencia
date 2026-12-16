@@ -19,14 +19,19 @@ def _filtro_docs(columna_tipo: str | None, columna_id: str, docs: list[tuple] | 
     if docs is None:
         return "", ()
     condiciones, params = [], []
+    por_tipo: dict = defaultdict(list)
     for tipo, id_doc in docs:
-        valor_tipo = (tipos_sql or {}).get(tipo, tipo)
+        if columna_tipo or tipo == "CompraDeuda":
+            por_tipo[(tipos_sql or {}).get(tipo, tipo) if columna_tipo else tipo].append(id_doc)
+    for valor_tipo, ids in por_tipo.items():
+        ids = list(dict.fromkeys(ids))
+        marcas = ",".join("?" * len(ids))
         if columna_tipo:
-            condiciones.append(f"({columna_tipo} = ? AND {columna_id} = ?)")
-            params += [valor_tipo, id_doc]
-        elif tipo == "CompraDeuda":
-            condiciones.append(f"{columna_id} = ?")
-            params.append(id_doc)
+            condiciones.append(f"({columna_tipo} = ? AND {columna_id} IN ({marcas}))")
+            params += [valor_tipo, *ids]
+        else:
+            condiciones.append(f"{columna_id} IN ({marcas})")
+            params += ids
     if not condiciones:
         return " AND 1 = 0", ()
     return " AND (" + " OR ".join(condiciones) + ")", tuple(params)
