@@ -141,6 +141,14 @@ def main(aplicar: bool) -> None:
     if not fetch_all("SELECT 1 AS x FROM dbo.[Tipo formulado] WHERE IdTipo = ?", (SIN_CLASIFICAR,)):
         stmts.append(("INSERT INTO dbo.[Tipo formulado] (IdTipo, Tipo) VALUES (?, ?)", (SIN_CLASIFICAR, "Sin clasificar")))
 
+    # 17/12/2026: un formulado identico a uno ya cargado con otro numero (misma marca, firma,
+    # activos, concentracion y clase) no se agrega: se unificaron 4 pares asi y no deben volver.
+    def _clave(m, e, ia, ct, c):
+        return tuple((x or "").strip().upper() for x in (m, e, ia, ct, c))
+    existentes = {_clave(r["m"], r["e"], r["ia"], r["ct"], r["c"]) for r in fetch_all(
+        "SELECT [MARCA COMERCIAL] AS m, EMPRESA AS e, [INGREDIENTE ACTIVO] AS ia, CAST(CT AS nvarchar(50)) AS ct,"
+        " CAST(CONCENTRACION AS nvarchar(200)) AS c FROM dbo.Formulados")}
+
     votos = _votos_aptitud()
     nuevos_f, choques, aptitudes = [], [], Counter()
     for p in sorted(descargar_senasa(), key=lambda x: x["numeroInscripcion"]):
@@ -155,6 +163,11 @@ def main(aplicar: bool) -> None:
             continue
         ids.add(nro)
         activos = _activos(p["sustanciasActivas"])
+        clave = _clave(p["marca"], p["nombreFirma"], " + ".join(n for n, _ in activos),
+                       p["claseToxicologica"], " + ".join(c for _, c in activos))
+        if clave in existentes:
+            continue
+        existentes.add(clave)
         ap = _aptitud(activos, votos, p["marca"])
         aptitudes[ap] += 1
         nuevos_f.append((p["marca"].strip(), nro, ap))
