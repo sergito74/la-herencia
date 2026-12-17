@@ -196,8 +196,9 @@ export function VentaHaciendaGrid({
                       placeholder={porCabeza(row.unidadMedida) ? "kg totales" : "cabezas"}
                     />
                   </td>
-                  <td className="w-28">
+                  <td className="w-32">
                     <CeldaNumerica
+                      moneda="Pesos"
                       className={`${inputClass} font-data text-right`}
                       value={row.precioUnitarioA}
                       onChange={(v) => actualizarFila(rowIndex, { precioUnitarioA: v })}
@@ -206,8 +207,9 @@ export function VentaHaciendaGrid({
                       maxDecimales={4}
                     />
                   </td>
-                  <td className="w-28">
+                  <td className="w-32">
                     <CeldaNumerica
+                      moneda="Pesos"
                       className={`${inputClass} font-data text-right`}
                       value={row.precioUnitarioB}
                       onChange={(v) => actualizarFila(rowIndex, { precioUnitarioB: v })}

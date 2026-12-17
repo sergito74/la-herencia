@@ -18,6 +18,7 @@ export function CeldaNumerica({
   minDecimales = 0,
   maxDecimales = 3,
   placeholder,
+  moneda,
 }: {
   value: string;
   onChange: (value: string) => void;
@@ -26,11 +27,17 @@ export function CeldaNumerica({
   minDecimales?: number;
   maxDecimales?: number;
   placeholder?: string;
+  /** 17/12/2026: celdas de precio/importe muestran el símbolo de la moneda (también al tipear). */
+  moneda?: "Pesos" | "Dolares";
 }) {
   const [focused, setFocused] = useState(false);
   const ref = useRef<HTMLInputElement>(null);
-  const mostrar =
-    focused || value.trim() === "" ? value : formatNumero(parseNumeroLocal(value), { min: minDecimales, max: maxDecimales });
+  const prefijo = moneda === "Dolares" ? "us$ " : moneda ? "$ " : "";
+  const mostrar = focused
+    ? `${prefijo}${value}`
+    : value.trim() === ""
+      ? ""
+      : `${prefijo}${formatNumero(parseNumeroLocal(value), { min: minDecimales, max: maxDecimales })}`;
   return (
     <input
       className={className}
@@ -41,9 +48,10 @@ export function CeldaNumerica({
       ref={ref}
       onChange={(e) => {
         // 17/12/2026 (Sergio): puntos de miles mientras se escribe; el cursor queda en su lugar.
-        const crudo = e.target.value;
+        const crudo = e.target.value.replace(/^\s*(us)?\$\s?/i, "");
+        const corrido = e.target.value.length - crudo.length;
         const nuevo = formatearImporteTipeado(normalizarNumeroPegado(crudo), maxDecimales);
-        const pos = cursorTrasFormatear(crudo, e.target.selectionStart ?? crudo.length, nuevo);
+        const pos = prefijo.length + cursorTrasFormatear(crudo, Math.max(0, (e.target.selectionStart ?? e.target.value.length) - corrido), nuevo);
         onChange(nuevo);
         requestAnimationFrame(() => ref.current?.setSelectionRange(pos, pos));
       }}
