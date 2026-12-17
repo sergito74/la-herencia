@@ -80,7 +80,7 @@ function BadgeEstado({ estado }: { estado: EstadoCuenta }) {
   );
 }
 
-export function EncabezadoCuenta({ titulo, acento, ayuda, saldos = [], accionPrincipal, acciones = [], estados = [], aviso, filtros, filtrosDerecha }: {
+export function EncabezadoCuenta({ titulo, acento, ayuda, saldos = [], accionPrincipal, acciones = [], estados = [], aviso, filtros, filtrosDerecha, pestanas, extras }: {
   /** Solo para lectores de pantalla: el título visible es la pestaña activa. */
   titulo: string;
   acento: Acento;
@@ -93,6 +93,10 @@ export function EncabezadoCuenta({ titulo, acento, ayuda, saldos = [], accionPri
   aviso?: React.ReactNode;
   filtros?: React.ReactNode;
   filtrosDerecha?: React.ReactNode;
+  /** Pestañas propias en lugar de la navegación de Cajas y socios (ej. medios de Tesorería). */
+  pestanas?: React.ReactNode;
+  /** Controles propios junto a las acciones (ej. botón que abre su propio panel). */
+  extras?: React.ReactNode;
 }) {
   const path = usePathname();
   const { usuario } = useAuth();
@@ -101,7 +105,8 @@ export function EncabezadoCuenta({ titulo, acento, ayuda, saldos = [], accionPri
   return (
     <header className="mb-2 space-y-2">
       <h1 className="sr-only">{titulo}</h1>
-      <nav aria-label="Cajas y cuentas de socios" className="flex h-9 items-center gap-1 overflow-hidden border-b border-border text-sm">
+      <nav aria-label={pestanas ? titulo : "Cajas y cuentas de socios"} className="flex h-9 items-center gap-1 overflow-hidden border-b border-border text-sm">
+        {pestanas ?? <>
         <Link href="/finanzas/cajas" aria-current={path === "/finanzas/cajas" ? "page" : undefined}
           className={`-mb-px mr-2 whitespace-nowrap border-b-2 px-2.5 py-1.5 ${path === "/finanzas/cajas" ? "border-current font-semibold text-ink-primary" : "border-transparent text-ink-secondary hover:text-ink-primary"}`}>Resumen</Link>
         {NAV.map((g, i) => (
@@ -118,13 +123,14 @@ export function EncabezadoCuenta({ titulo, acento, ayuda, saldos = [], accionPri
             })}
           </div>
         ))}
+        </>}
         {ayuda && (
           <span tabIndex={0} title={ayuda} aria-label={ayuda}
             className="ml-auto flex h-5 w-5 shrink-0 cursor-help items-center justify-center rounded-full border border-border text-[11px] text-ink-secondary">?</span>
         )}
       </nav>
 
-      {(saldos.length > 0 || accionPrincipal || acciones.length > 0 || estados.length > 0) && <section className={`flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md border border-border border-l-4 ${a.borde} ${a.fondo} px-3 py-2`}>
+      {(saldos.length > 0 || accionPrincipal || acciones.length > 0 || estados.length > 0 || extras) && <section className={`flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md border border-border border-l-4 ${a.borde} ${a.fondo} px-3 py-2`}>
         <div className="flex flex-wrap items-stretch gap-2">
           {saldos.map((s) => (
             <div key={s.etiqueta} title={s.nota}
@@ -141,6 +147,7 @@ export function EncabezadoCuenta({ titulo, acento, ayuda, saldos = [], accionPri
         </div>
         <div className="ml-auto flex flex-wrap items-center gap-2">
           {estados.map((e) => <BadgeEstado key={e.texto} estado={e} />)}
+          {extras}
           {!lectura && accionPrincipal && (
             <button type="button" onClick={accionPrincipal.onClick}
               className="h-8 rounded-md bg-finance px-4 text-sm font-medium text-white shadow-sm hover:bg-finance/90">
@@ -160,5 +167,15 @@ export function EncabezadoCuenta({ titulo, acento, ayuda, saldos = [], accionPri
         </div>
       )}
     </header>
+  );
+}
+
+/** Pestaña con el mismo estilo que la navegación de Cajas y socios, para pestañas manejadas por estado. */
+export function Pestana({ activa, acento = "caja", onClick, children }: { activa: boolean; acento?: Acento; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button type="button" onClick={onClick} aria-current={activa ? "page" : undefined}
+      className={`-mb-px whitespace-nowrap border-b-2 px-2.5 py-1.5 ${activa ? `${ACENTO[acento].texto} border-current font-semibold` : "border-transparent text-ink-secondary hover:text-ink-primary"}`}>
+      {children}
+    </button>
   );
 }

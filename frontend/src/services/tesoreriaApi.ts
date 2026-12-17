@@ -152,6 +152,8 @@ export interface MovimientosParams {
   fechaHasta?: string;
   page?: number;
   pageSize?: number;
+  /** 17/12/2026: orden por fecha de todos los movimientos; por defecto, más recientes primero. */
+  orden?: "asc" | "desc";
 }
 
 export interface CompraCandidata {

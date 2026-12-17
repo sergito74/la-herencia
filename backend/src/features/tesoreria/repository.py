@@ -235,8 +235,11 @@ def get_movimientos(
     page: int,
     page_size: int,
     q: str | None = None,
+    orden: str = "desc",
 ) -> tuple[list[dict], int]:
+    """17/12/2026: ``orden`` ordena por fecha todos los movimientos (no solo la pagina); por defecto, mas recientes primero."""
     config = MEDIOS_CONFIG[medio]
+    direccion = "ASC" if orden == "asc" else "DESC"
 
     where_clauses, params = _filtro_busqueda(config, q)
     if fecha_desde:
@@ -258,7 +261,7 @@ def get_movimientos(
         FROM {config.table}
         {join_sql}
         {where_sql}
-        ORDER BY {config.date_column} DESC, {config.id_column} DESC
+        ORDER BY {config.date_column} {direccion}, {config.id_column} {direccion}
         OFFSET ? ROWS FETCH NEXT ? ROWS ONLY
     """
     rows = fetch_all(list_sql, tuple(params) + (offset, page_size))

@@ -4,7 +4,6 @@ import { useQuery } from "@tanstack/react-query";
 import { CasoParaDecidir } from "@/components/tesoreria/CasoParaDecidir";
 import { listarParaDecidir } from "@/services/integracionPagosApi";
 import { RangoFechas } from "@/components/ui/RangoFechas";
-import { TiraIndicadores } from "@/components/ui/TiraIndicadores";
 import { SideDrawer } from "@/components/ui/SideDrawer";
 import { useEffect, useState } from "react";
 
@@ -18,7 +17,8 @@ import {
 import { ConciliarMovimiento } from "@/components/tesoreria/ConciliarMovimiento";
 import { ReferenciaOrigen } from "@/components/tesoreria/ReferenciaOrigen";
 import { VincularTraspasoInterno } from "@/components/tesoreria/VincularTraspasoInterno";
-import { DataTable, type DataTableColumn } from "@/components/ui/DataTable";
+import { DataTable, type DataTableColumn, type SortState } from "@/components/ui/DataTable";
+import { EncabezadoCuenta } from "@/components/cajas-efectivo/EncabezadoCuenta";
 import { ErrorState, LoadingState } from "@/components/ui/States";
 import { formatCantidad, formatFecha, formatMoneda } from "@/lib/format";
 import { urlDocumentoLocal } from "@/services/comprasApi";
@@ -52,22 +52,21 @@ function urlResumenMercadoLibre(fecha: string | null | undefined): string | null
 }
 
 // Debe y Haber en el color de texto normal (18/11/2026: el rojo queda solo para alertas).
+// 17/12/2026: mismo formato que Cajas y socios (vacío en blanco, Haber en el color de acento, saldo en negrita).
 function celdaDebe(importe: number | null | undefined) {
-  return importe != null && importe < 0 ? (
-    <span>{formatMoneda(Math.abs(importe))}</span>
-  ) : (
-    "—"
-  );
+  return importe != null && importe < 0 ? <span className="text-ink-primary">{formatMoneda(Math.abs(importe))}</span> : "";
 }
 function celdaHaber(importe: number | null | undefined) {
-  return importe != null && importe > 0 ? (
-    <span>{formatMoneda(importe)}</span>
-  ) : (
-    "—"
-  );
+  return importe != null && importe > 0 ? <span className="text-finance">{formatMoneda(importe)}</span> : "";
 }
 function celdaMoneda(importe: number | null | undefined) {
-  return importe != null ? formatMoneda(importe) : "—";
+  return importe != null ? formatMoneda(importe) : "";
+}
+function celdaSaldo(importe: number | null | undefined) {
+  return importe != null ? <span className="font-semibold text-ink-primary">{formatMoneda(importe)}</span> : "";
+}
+function texto(v: string | null | undefined) {
+  return <span className="block truncate" title={v ?? ""}>{v ?? ""}</span>;
 }
 
 const MEDIO_LABELS: Record<Medio, string> = {
@@ -85,6 +84,7 @@ interface ColumnDef {
   header: string;
   numeric?: boolean;
   wrap?: boolean;
+  width?: string;
   render: (item: any) => React.ReactNode;
 }
 
@@ -92,41 +92,41 @@ function columnsFor(medio: Medio): ColumnDef[] {
   switch (medio) {
     case "bna":
       return [
-        { key: "fechaHora", header: "Fecha", numeric: true, render: (m: any) => formatFecha(m.fechaHora) },
-        { key: "concepto", header: "Concepto", render: (m: any) => m.concepto ?? "—" },
-        { key: "debe", header: "Debe", numeric: true, render: (m: any) => celdaDebe(m.importe) },
-        { key: "haber", header: "Haber", numeric: true, render: (m: any) => celdaHaber(m.importe) },
-        { key: "saldo", header: "Saldo", numeric: true, render: (m: any) => celdaMoneda(m.saldo) },
-        { key: "contacto", header: "Contacto", render: (m: any) => m.contacto ?? "—" },
+        { key: "fechaHora", header: "Fecha", numeric: true, width: "w-[6rem]", render: (m: any) => formatFecha(m.fechaHora) },
+        { key: "concepto", header: "Concepto", render: (m: any) => texto(m.concepto) },
+        { key: "contacto", header: "Contacto", width: "w-[16%]", render: (m: any) => texto(m.contacto) },
+        { key: "debe", header: "Debe", numeric: true, width: "w-[8.5rem]", render: (m: any) => celdaDebe(m.importe) },
+        { key: "haber", header: "Haber", numeric: true, width: "w-[8.5rem]", render: (m: any) => celdaHaber(m.importe) },
+        { key: "saldo", header: "Saldo", numeric: true, width: "w-[9.5rem]", render: (m: any) => celdaSaldo(m.saldo) },
       ];
     case "galicia":
       return [
-        { key: "fecha", header: "Fecha", numeric: true, render: (m: any) => formatFecha(m.fecha) },
-        { key: "descripcion", header: "Descripción", render: (m: any) => m.descripcion ?? "—" },
-        { key: "debitos", header: "Débitos", numeric: true, render: (m: any) => celdaMoneda(m.debitos) },
-        { key: "creditos", header: "Créditos", numeric: true, render: (m: any) => celdaMoneda(m.creditos) },
-        { key: "saldo", header: "Saldo", numeric: true, render: (m: any) => celdaMoneda(m.saldo) },
-        { key: "contacto", header: "Contacto", render: (m: any) => m.contacto ?? "—" },
+        { key: "fecha", header: "Fecha", numeric: true, width: "w-[6rem]", render: (m: any) => formatFecha(m.fecha) },
+        { key: "descripcion", header: "Concepto", render: (m: any) => texto(m.descripcion) },
+        { key: "contacto", header: "Contacto", width: "w-[16%]", render: (m: any) => texto(m.contacto) },
+        { key: "debitos", header: "Debe", numeric: true, width: "w-[8.5rem]", render: (m: any) => (m.debitos ? <span className="text-ink-primary">{formatMoneda(m.debitos)}</span> : "") },
+        { key: "creditos", header: "Haber", numeric: true, width: "w-[8.5rem]", render: (m: any) => (m.creditos ? <span className="text-finance">{formatMoneda(m.creditos)}</span> : "") },
+        { key: "saldo", header: "Saldo", numeric: true, width: "w-[9.5rem]", render: (m: any) => celdaSaldo(m.saldo) },
       ];
     case "mercado-libre":
       return [
-        { key: "fecha", header: "Fecha", numeric: true, render: (m: any) => formatFecha(m.fecha) },
+        { key: "fecha", header: "Fecha", numeric: true, width: "w-[6rem]", render: (m: any) => formatFecha(m.fecha) },
         {
-          key: "descripcion", header: "Descripción",
+          key: "descripcion", header: "Concepto",
           render: (m: any) => (
-            <span>
-              {m.descripcion ?? "—"}
+            <span className="flex min-w-0 items-center" title={m.descripcion ?? ""}>
+              <span className="truncate">{m.descripcion ?? ""}</span>
               {m.esConducto && (
                 <span title="La billetera solo hizo de puente entre un banco propio y el pago: no es un pago propio de Mercado Pago"
-                  className="ml-2 rounded border border-line px-1 text-xs text-ink-secondary">Conducto</span>
+                  className="ml-2 shrink-0 rounded border border-border px-1 text-xs text-ink-secondary">Conducto</span>
               )}
             </span>
           ),
         },
-        { key: "debe", header: "Debe", numeric: true, render: (m: any) => celdaDebe(m.importe) },
-        { key: "haber", header: "Haber", numeric: true, render: (m: any) => celdaHaber(m.importe) },
-        { key: "saldo", header: "Saldo", numeric: true, render: (m: any) => celdaMoneda(m.saldo) },
-        { key: "contacto", header: "Contacto", render: (m: any) => m.contacto ?? "—" },
+        { key: "contacto", header: "Contacto", width: "w-[16%]", render: (m: any) => texto(m.contacto) },
+        { key: "debe", header: "Debe", numeric: true, width: "w-[8.5rem]", render: (m: any) => celdaDebe(m.importe) },
+        { key: "haber", header: "Haber", numeric: true, width: "w-[8.5rem]", render: (m: any) => celdaHaber(m.importe) },
+        { key: "saldo", header: "Saldo", numeric: true, width: "w-[9.5rem]", render: (m: any) => celdaSaldo(m.saldo) },
       ];
     case "efectivo":
       return [
@@ -188,10 +188,17 @@ function idFieldFor(medio: Medio): string {
 export function MovimientosPorMedio({
   medio,
   highlightKey,
+  pestanas,
+  extras,
+  ayuda,
 }: {
   medio: Medio;
   highlightKey?: number;
+  pestanas?: React.ReactNode;
+  extras?: React.ReactNode;
+  ayuda?: string;
 }) {
+  const [orden, setOrden] = useState<SortState>({ key: "fecha", direction: "desc" });
   const [fechaDesde, setFechaDesde] = useState("");
   const [fechaHasta, setFechaHasta] = useState("");
   const [page, setPage] = useState(1);
@@ -207,7 +214,7 @@ export function MovimientosPorMedio({
   const pageSize = 50;
 
   const { data, isLoading, isError, refetch } = useQuery({
-    queryKey: ["tesoreria-movimientos", medio, fechaDesde, fechaHasta, page, pageSize, soloPendientes, q],
+    queryKey: ["tesoreria-movimientos", medio, fechaDesde, fechaHasta, page, pageSize, soloPendientes, q, orden?.direction],
     queryFn: () =>
       fetchMovimientos(medio, {
         fechaDesde: fechaDesde || undefined,
@@ -216,6 +223,7 @@ export function MovimientosPorMedio({
         pageSize,
         estado: soloPendientes ? "pendientes" : undefined,
         q: q || undefined,
+        orden: orden?.direction ?? "desc",
       }),
   });
 
@@ -232,6 +240,9 @@ export function MovimientosPorMedio({
       numeric: col.numeric,
       align: (col.numeric && !/fecha/i.test(col.key) ? "right" : undefined) as "right" | undefined,
       wrap: col.wrap,
+      width: col.width,
+      // Fecha: ordena el servidor todos los movimientos (no solo la página).
+      sortValue: /^fecha/i.test(col.key) && (medio === "bna" || medio === "galicia" || medio === "mercado-libre") ? (() => 0) : undefined,
       render: col.render,
     })),
     // Tarjetas se concilia exclusivamente desde su propio flujo (008/009,
@@ -242,6 +253,7 @@ export function MovimientosPorMedio({
           {
             key: "conciliacion",
             header: "Conciliación",
+            width: "w-[11rem]",
             render: (item: any) => (
               <>
                 <ConciliarMovimiento medio={medio} idMovimiento={item[idField] as number} estadoExterno={item.estadoConciliacion}
@@ -255,30 +267,36 @@ export function MovimientosPorMedio({
   ];
 
   const r = resumen.data;
+  const bancario = medio === "bna" || medio === "galicia" || medio === "mercado-libre";
   return (
-    <div className="space-y-2">
-      <div className="flex flex-wrap items-center gap-2">
-        {r && (
-          <TiraIndicadores compacta items={[
-            { titulo: "Saldo", valor: r.saldo != null ? formatMoneda(r.saldo) : "—", pie: r.ultimoMovimiento ? `al ${formatFecha(String(r.ultimoMovimiento))}` : undefined },
-            ...(conciliable && r.pendientes != null ? [{
-              titulo: "Sin conciliar", valor: formatCantidad(r.pendientes), aviso: !!r.pendientes, activo: soloPendientes,
-              pie: `${r.pendientes ? `${formatMoneda(r.importePendiente ?? 0)}${r.pendienteMasViejo ? ` · desde ${formatFecha(String(r.pendienteMasViejo))}` : ""} · ` : ""}clic para ${soloPendientes ? "ver todos" : "ver solo los pendientes"}`,
-              onClick: () => { setPage(1); setSoloPendientes(!soloPendientes); },
-            }] : []),
-            ...(r.ultimaCarga !== undefined ? [{ titulo: "Último extracto", valor: r.ultimaCarga ? formatFecha(String(r.ultimaCarga)) : "—" }] : []),
-          ]} />
-        )}
-        <RangoFechas etiqueta="" valor={{ desde: fechaDesde, hasta: fechaHasta }} onChange={(x) => { setPage(1); setFechaDesde(x.desde); setFechaHasta(x.hasta); }} />
-        <input value={buscar} onChange={(e) => setBuscar(e.target.value)} placeholder="Buscar concepto, contacto o importe"
-          className="h-8 w-72 rounded-md border border-border bg-surface px-3 text-sm" aria-label="Buscar movimientos" />
-        {soloPendientes && <button type="button" onClick={() => { setPage(1); setSoloPendientes(false); }}
-          className="h-7 rounded-full bg-finance-light px-2.5 text-xs font-medium text-finance">Solo pendientes ✕</button>}
-        {medio === "valores-propios" && (
+    <div>
+      <EncabezadoCuenta
+        titulo={`Tesorería — ${MEDIO_LABELS[medio]}`}
+        acento="caja"
+        ayuda={ayuda}
+        pestanas={pestanas}
+        extras={extras}
+        saldos={r ? [
+          { etiqueta: "Saldo", valor: r.saldo != null ? formatMoneda(r.saldo) : "—", principal: true, nota: r.ultimoMovimiento ? `Al ${formatFecha(String(r.ultimoMovimiento))}` : undefined },
+          ...(r.ultimaCarga !== undefined ? [{ etiqueta: "Último extracto", valor: r.ultimaCarga ? formatFecha(String(r.ultimaCarga)) : "—" }] : []),
+        ] : [{ etiqueta: "Saldo", valor: "…", principal: true }]}
+        estados={conciliable && r && r.pendientes != null ? [r.pendientes
+          ? { tono: "pendiente" as const, texto: soloPendientes ? "Ver todos los movimientos" : `${formatCantidad(r.pendientes)} sin conciliar · ${formatMoneda(r.importePendiente ?? 0)}`,
+              detalle: r.pendienteMasViejo ? <p>El más viejo es del {formatFecha(String(r.pendienteMasViejo))}. Clic para {soloPendientes ? "ver todos" : "ver solo los pendientes"}.</p> : undefined,
+              onClick: () => { setPage(1); setSoloPendientes(!soloPendientes); } }
+          : { tono: "ok" as const, texto: "Todo conciliado" }] : []}
+        filtros={<>
+          <RangoFechas etiqueta="" valor={{ desde: fechaDesde, hasta: fechaHasta }} onChange={(x) => { setPage(1); setFechaDesde(x.desde); setFechaHasta(x.hasta); }} />
+          <input value={buscar} onChange={(e) => setBuscar(e.target.value)} placeholder="Buscar concepto, contacto o importe"
+            className="h-8 w-72 rounded-sm border border-border bg-surface px-2 text-sm text-ink-primary" aria-label="Buscar movimientos" />
+          {soloPendientes && <button type="button" onClick={() => { setPage(1); setSoloPendientes(false); }}
+            className="h-7 rounded-full bg-finance-light px-2.5 text-xs font-medium text-finance">Solo pendientes ✕</button>}
+        </>}
+        filtrosDerecha={medio === "valores-propios" && (
           <a href={urlExportarValoresPropios({ fechaDesde: fechaDesde || undefined, fechaHasta: fechaHasta || undefined })}
-            className="ml-auto h-8 rounded-md border border-border px-3 py-1.5 text-sm hover:bg-surface-sunken">Exportar a Excel</a>
+            className="text-finance underline">Exportar a Excel</a>
         )}
-      </div>
+      />
 
       {isLoading && <LoadingState />}
       {isError && (
@@ -317,6 +335,11 @@ export function MovimientosPorMedio({
           columns={columns}
           rows={data.items}
           keyField={(item: any) => item[idField]}
+          layout={bancario ? "fixed" : "auto"}
+          stickyHeader
+          acento="caja"
+          sort={bancario && orden ? { key: medio === "bna" ? "fechaHora" : "fecha", direction: orden.direction } : undefined}
+          onSortChange={bancario ? (x) => { setOrden(x ?? { key: "fecha", direction: orden?.direction === "desc" ? "asc" : "desc" }); setPage(1); } : undefined}
           emptyMessage={soloPendientes ? `No queda nada por conciliar en ${MEDIO_LABELS[medio]} en este rango.` : `Sin movimientos para ${MEDIO_LABELS[medio]} en este rango.`}
           page={data.page}
           pageSize={data.pageSize}
