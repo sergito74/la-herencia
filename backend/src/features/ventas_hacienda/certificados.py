@@ -34,7 +34,7 @@ def _importe(v: str) -> float:
 
 
 def _fecha(v: str) -> str | None:
-    for fmt in ("%d/%m/%Y", "%d-%m-%Y"):
+    for fmt in ("%d/%m/%Y", "%d-%m-%Y", "%d.%m.%Y"):
         try:
             return datetime.strptime(v.strip(), fmt).date().isoformat()
         except ValueError:
@@ -57,21 +57,25 @@ def _buscar(patrones: list[str], texto: str) -> str | None:
 
 def interpretar(texto: str) -> dict:
     """Reconoce los formatos de certificado en uso (SICORE del cliente, Cargill/RETIVA, RG 738)."""
-    numero = _buscar([r"Certificado N[°ºo]?\s*:?\s*([\d-]+)", r"Certificado Nro\.?\s*([\d-]+)", r"^\s*Nro:\s*([\d-]+)"], texto)
+    numero = _buscar([r"Certificado N[°ºo]?\s*:?\s*([\d-]+)", r"Certificado Nro\.?\s*([\d-]+)", r"^\s*Nro:\s*(\d[\d -]*\d)",
+                      r"N.\s*de certificado:\s*\n.*?(\d{4}-\d{8})"], texto)
+    numero = re.sub(r"\s+", "", numero) if numero else None
     fecha = _buscar([r"^\s*Fecha\s*:\s*(\d{1,2}/\d{1,2}/\d{4})", r"Fecha del Comprobante:\s*(\d{1,2}/\d{1,2}/\d{4})",
-                     r"(\d{1,2} de \w+ de \d{4})"], texto)
+                     r"(\d{1,2} de \w+ de \d{4})", r",\s*(\d{2}\.\d{2}\.\d{4})\s*$"], texto)
     importe = _buscar([r"Monto de la Retenci.n\s*:?\s*\$?\s*([\d.,]+)", r"Importe Retenido:?\s*\$?\s*([\d.,]+)",
-                       r"Neto imponible[^\n]*\n\s*\$\s*([\d.,]+)"], texto)
+                       r"Neto imponible[^\n]*\n\s*\$\s*([\d.,]+)", r"^TOTAL\s+[\d.,]+\s+[\d.,]+\s+([\d.,]+)"], texto)
     base = _buscar([r"Monto del Comprobante que origina la Retenci.n\s*:?\s*\$?\s*([\d.,]+)", r"Base Imponible:?\s*\$?\s*([\d.,]+)",
-                    r"Neto imponible\s*\$?\s*([\d.,]+)"], texto)
+                    r"Neto imponible\s*\$?\s*([\d.,]+)", r"^TOTAL\s+[\d.,]+\s+([\d.,]+)\s+[\d.,]+"], texto)
     origen = _buscar([r"origina la Retenci.n\s*:.*?Nro\.?\s*\n?\s*([\d-]+)", r"Nro de comprobante origen:\s*(\d+)",
-                      r"Orden de Pago\s*(\d+)"], texto.replace("\r", ""))
+                      r"Orden de Pago\s*(\d+)", r"^[A-Z]-(\d{4}-\d{8})\s"], texto.replace("\r", ""))
     if origen is None:
         m = re.search(r"origina la Retenci.n\s*:[^\n]*\n\s*([\d]{4,5}-\d{8})", texto, re.I)
         origen = m.group(1) if m else None
-    cuits = [c.replace("-", "") for c in re.findall(r"\b(\d{2}-?\d{8}-?\d)\b", texto)]
+    cuits = [re.sub(r"[- ]", "", c) for c in re.findall(r"\b(\d{2}-?\d{8}-? ?\d)\b", texto)]
     agente = next((c for c in cuits if c != CUIT_GIAMIGLI), None)
-    if re.search(r"ganancias|SICORE|Ret\.? Gan|R\.?G\.? ?(830|738)", texto, re.I) and not re.search(r"RET\s*IVA|RETIVA|Impuesto al Valor", texto, re.I):
+    if re.search(r"RETENCI.N (DE |IMPUESTO SOBRE )?(LOS )?INGRESOS BRUTOS", texto, re.I):
+        documento = "Cert. Retencion IIBB"
+    elif re.search(r"ganancias|SICORE|Ret\.? Gan|R\.?G\.? ?(830|738)", texto, re.I) and not re.search(r"RET\s*IVA|RETIVA|Impuesto al Valor", texto, re.I):
         documento = "Cert. Retencion Ganancias"
     elif re.search(r"IVA|SISA", texto):
         documento = "Cert. Retencion IVA"
