@@ -144,7 +144,7 @@ def main(aplicar: bool) -> None:
     # 17/12/2026: un formulado identico a uno ya cargado con otro numero (misma marca, firma,
     # activos, concentracion y clase) no se agrega: se unificaron 4 pares asi y no deben volver.
     def _clave(m, e, ia, ct, c):
-        return tuple((x or "").strip().upper() for x in (m, e, ia, ct, c))
+        return tuple(re.sub(r"[\s.]", "", (x or "").upper()) for x in (m, e, ia, ct, c))
     existentes = {_clave(r["m"], r["e"], r["ia"], r["ct"], r["c"]) for r in fetch_all(
         "SELECT [MARCA COMERCIAL] AS m, EMPRESA AS e, [INGREDIENTE ACTIVO] AS ia, CAST(CT AS nvarchar(50)) AS ct,"
         " CAST(CONCENTRACION AS nvarchar(200)) AS c FROM dbo.Formulados")}
