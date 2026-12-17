@@ -1,5 +1,8 @@
 "use client";
 
+import { EncabezadoCuenta } from "@/components/cajas-efectivo/EncabezadoCuenta";
+import { PestanasCuentas } from "@/components/cuentas-corrientes/CuentaCorriente";
+
 import { useQuery } from "@tanstack/react-query";
 import { Saldo } from "@/components/ui/Saldo";
 import { SOCIO_DE_CONTACTO } from "@/components/ui/AvisoCuentaContacto";
@@ -113,23 +116,16 @@ export function SaldosListado() {
     : [];
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <label className="flex items-center gap-2 text-sm">
-          <input
-            type="checkbox"
-            checked={soloNoSaldadas}
-            onChange={(e) => setSoloNoSaldadas(e.target.checked)}
-          />
-          Solo cuentas no saldadas
-        </label>
-        <a
-          href={urlExportarSaldos("razonSocial")}
-          className="rounded border border-border px-3 py-1.5 text-sm hover:bg-surface-sunken"
-        >
-          Exportar a Excel
-        </a>
-      </div>
+    <div>
+      <EncabezadoCuenta titulo="Saldos de cuentas corrientes" acento="caja" pestanas={<PestanasCuentas activa="saldos" />}
+        ayuda="Saldo actual de todos los proveedores con movimientos, incluidos los saldados en $0 (solo lectura)."
+        saldos={data ? [
+          { etiqueta: "Cuentas no saldadas", valor: data.items.filter((x) => !estaSaldada(x)).length, principal: true },
+          { etiqueta: "Con movimientos", valor: data.items.length },
+        ] : []}
+        extras={<a href={urlExportarSaldos("razonSocial")} className="flex h-8 items-center rounded-md border border-border bg-surface px-3 text-sm hover:bg-surface-sunken">Exportar a Excel</a>}
+        filtros={<label className="flex h-8 items-center gap-1"><input type="checkbox" checked={soloNoSaldadas} onChange={(e) => setSoloNoSaldadas(e.target.checked)} /> Solo cuentas no saldadas</label>}
+      />
 
       {isLoading && <LoadingState />}
       {isError && <ErrorState message="Ocurrió un error al obtener los saldos." onRetry={() => refetch()} />}
@@ -139,6 +135,8 @@ export function SaldosListado() {
           columns={COLUMNS}
           rows={filas}
           keyField={(s) => s.idContacto}
+          stickyHeader
+          acento="caja"
           emptyMessage={
             soloNoSaldadas
               ? "No hay cuentas pendientes — todas están saldadas."

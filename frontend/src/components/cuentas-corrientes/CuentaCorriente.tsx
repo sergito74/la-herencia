@@ -19,7 +19,8 @@ import { ArcaSubcuentas } from "@/components/cuentas-corrientes/ArcaSubcuentas";
 import { ReasignarMovimientoButton } from "@/components/cuentas-corrientes/ReasignarMovimientoButton";
 import { DataTable, type DataTableColumn, type SortState } from "@/components/ui/DataTable";
 import { FilterBar, FilterField, FilterSubmitButton, filterInputClass } from "@/components/ui/FilterBar";
-import { KpiCard } from "@/components/ui/KpiCard";
+import { EncabezadoCuenta } from "@/components/cajas-efectivo/EncabezadoCuenta";
+import Link from "next/link";
 import { AvisoCuentaContacto, SOCIO_DE_CONTACTO } from "@/components/ui/AvisoCuentaContacto";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/States";
 import { ButtonLink } from "@/components/ui/Button";
@@ -39,42 +40,43 @@ const TIPOS_CONTACTO = [
 
 function buildColumns(onReasignado: () => void): DataTableColumn<MovimientoCuentaCorriente>[] {
   return [
-  { key: "fecha", header: "Fecha", numeric: true, sortValue: (m) => m.fecha, render: (m) => formatFecha(m.fecha) },
-  { key: "documento", header: "Documento", sortValue: (m) => m.documento ?? "", render: (m) => m.documento ?? "—" },
+  { key: "fecha", header: "Fecha", numeric: true, width: "w-[6rem]", sortValue: (m) => m.fecha, render: (m) => formatFecha(m.fecha) },
+  { key: "documento", header: "Documento", width: "w-[14%]", sortValue: (m) => m.documento ?? "", render: (m) => <span className="block truncate" title={m.documento ?? ""}>{m.documento ?? ""}</span> },
   {
     key: "numeroDocumento",
     header: "Nro. documento",
+    width: "w-[9rem]",
+    numeric: true,
     sortValue: (m) => m.numeroDocumento ?? "",
-    render: (m) => m.numeroDocumento ?? "—",
+    render: (m) => <span className="block truncate" title={m.numeroDocumento ?? ""}>{m.numeroDocumento ?? ""}</span>,
   },
   {
     key: "deuda",
-    header: "Deuda (débito)",
+    header: "Debe",
     align: "right",
     numeric: true,
+    width: "w-[8.5rem]",
     sortValue: (m) => m.deuda,
-    render: (m) => (
-      <span>{m.deuda ? formatMoneda(m.deuda) : "—"}</span>
-    ),
+    render: (m) => (m.deuda ? <span className="text-ink-primary">{formatMoneda(m.deuda)}</span> : ""),
   },
   {
     key: "credito",
-    header: "Crédito (haber)",
+    header: "Haber",
     align: "right",
     numeric: true,
+    width: "w-[8.5rem]",
     sortValue: (m) => m.credito,
-    render: (m) => (
-      <span>{m.credito ? formatMoneda(m.credito) : "—"}</span>
-    ),
+    render: (m) => (m.credito ? <span className="text-finance">{formatMoneda(m.credito)}</span> : ""),
   },
   {
     key: "saldoParcial",
     header: "Saldo",
     align: "right",
     numeric: true,
+    width: "w-[13rem]",
     sortValue: (m) => m.saldoParcial,
     render: (m) => (
-      <Saldo valor={m.saldoParcial} negativo="Debemos" positivo="A favor nuestro" />
+      <Saldo className="font-semibold" valor={m.saldoParcial} negativo="Debemos" positivo="A favor nuestro" />
     ),
   },
   {
@@ -82,6 +84,7 @@ function buildColumns(onReasignado: () => void): DataTableColumn<MovimientoCuent
     header: "US$",
     align: "right",
     numeric: true,
+    width: "w-[11rem]",
     render: (m) =>
       m.moneda === "Dolares" && m.importeOriginal != null ? (
         <span className="text-xs text-ink-secondary" title={m.tipoCambio ? `TC ${formatMonto(m.tipoCambio)}` : undefined}>
@@ -97,6 +100,7 @@ function buildColumns(onReasignado: () => void): DataTableColumn<MovimientoCuent
     header: "Saldo US$",
     align: "right",
     numeric: true,
+    width: "w-[12rem]",
     render: (m) =>
       m.saldoDolares != null ? (
         <Saldo valor={m.saldoDolares} moneda="Dolares" negativo="Debemos" positivo="A favor nuestro" />
@@ -104,10 +108,11 @@ function buildColumns(onReasignado: () => void): DataTableColumn<MovimientoCuent
         ""
       ),
   },
-  { key: "origen", header: "Origen", render: (m) => <OrigenMovimiento origen={m.origen} /> },
+  { key: "origen", header: "Origen", render: (m) => <span className="block truncate"><OrigenMovimiento origen={m.origen} /></span> },
   {
     key: "reasignar",
     header: "",
+    width: "w-[6rem]",
     render: (m) => (
       <ReasignarMovimientoButton origenTipo={m.origenTipo} idOrigen={m.idOrigen} onReasignado={onReasignado} />
     ),
@@ -121,7 +126,23 @@ function buildColumns(onReasignado: () => void): DataTableColumn<MovimientoCuent
  * no hay affordance de crear/editar/eliminar (FR-010). Migrado al design
  * system "Tierra & Cultivo" (design/agroux-frontend-redesign.md §5.3).
  */
+/** 17/12/2026: pestañas del módulo con el mismo estilo que Cajas y Tesorería. */
+export function PestanasCuentas({ activa }: { activa: "cuenta" | "saldos" | "historico" }) {
+  const items = [
+    { id: "cuenta", href: "/finanzas/cuentas-corrientes", label: "Cuenta de un contacto" },
+    { id: "saldos", href: "/finanzas/cuentas-corrientes/saldos", label: "Saldos de todos los proveedores" },
+    { id: "historico", href: "/finanzas/conciliacion-historico", label: "Conciliación histórica" },
+  ];
+  return <>{items.map((x) => (
+    <Link key={x.id} href={x.href} aria-current={activa === x.id ? "page" : undefined}
+      className={`-mb-px whitespace-nowrap border-b-2 px-2.5 py-1.5 ${activa === x.id ? "border-current font-semibold text-finance" : "border-transparent text-ink-secondary hover:text-ink-primary"}`}>
+      {x.label}
+    </Link>
+  ))}</>;
+}
+
 export function CuentaCorriente() {
+  const pestanas = <PestanasCuentas activa="cuenta" />;
   const searchParams = useSearchParams();
   const queryClient = useQueryClient();
   const [q, setQ] = useState("");
@@ -161,7 +182,8 @@ export function CuentaCorriente() {
   // antes DataTable ordenaba solo las filas de la página cargada — con
   // `sort`+`onSortChange` controlados, el pedido de orden viaja al backend
   // y cubre TODOS los movimientos del contacto, no solo los 50 visibles.
-  const [sort, setSort] = useState<SortState>(null);
+  // 17/12/2026: por defecto, de los más recientes a los más viejos.
+  const [sort, setSort] = useState<SortState>({ key: "fecha", direction: "desc" });
 
   const {
     data: contactosData,
@@ -217,7 +239,7 @@ export function CuentaCorriente() {
   function handleSelectContacto(contacto: Contacto) {
     setSelected(contacto);
     setPage(1);
-    setSort(null);
+    setSort({ key: "fecha", direction: "desc" });
     setAppliedDates({ fechaDesde: "", fechaHasta: "" });
     setFechaDesde("");
     setFechaHasta("");
@@ -231,6 +253,8 @@ export function CuentaCorriente() {
 
   return (
     <div className="space-y-2">
+      {!selected && <EncabezadoCuenta titulo="Cuentas corrientes" acento="caja" pestanas={pestanas}
+        ayuda="Buscar un contacto y ver su saldo y movimientos (solo lectura)." />}
       {/* 19/11/2026 (anatomía de hoja): con un contacto elegido, la búsqueda se oculta y todo va en una fila. */}
       {!selected && <FilterBar onSubmit={(e) => e.preventDefault()}>
         <FilterField label="Contacto">
@@ -298,54 +322,33 @@ export function CuentaCorriente() {
 
       {selected && (
         <div className="space-y-2">
-          <AvisoCuentaContacto idContacto={selected.idContacto} />
-          <div className="flex flex-wrap items-center gap-2 rounded-md border border-border bg-surface px-3 py-1.5">
-            <div className="mr-2 flex items-baseline gap-2">
-              <h2 className="text-base font-semibold text-ink-primary">
-                {selected.razonSocial ?? "—"}
-              </h2>
-              <span className="text-xs text-ink-secondary">{selected.tipoContacto ?? "sin tipo"}</span>
-            </div>
-            <KpiCard
-              label={selected.idContacto === 119 ? "Saldo contable total histórico" : SOCIO_DE_CONTACTO[selected.idContacto] ? "Saldo nominal (no es deuda del socio)" : "Saldo"}
-              value={
-                loadingSaldo
-                  ? "…"
-                  : saldo?.saldoParcial != null
-                    ? formatMoneda(saldo.saldoParcial)
-                    : "—"
-              }
-              tone={
-                saldo?.saldoParcial == null || SOCIO_DE_CONTACTO[selected.idContacto] ? "neutral" : saldo.saldoParcial < 0 ? "danger" : "success"
-              }
-            />
-            {saldo?.saldoDolares != null && (
-              <KpiCard
-                label={saldo.moneda === "Pesos" ? "Saldo US$" : "Saldo US$ (gobierna)"}
-                value={formatMoneda(saldo.saldoDolares, "Dolares")}
-                tone={saldo.saldoDolares < 0 ? "danger" : saldo.saldoDolares > 0 ? "success" : "neutral"}
-              />
-            )}
-            <RangoFechas etiqueta="" valor={{ desde: fechaDesde, hasta: fechaHasta }}
-              onChange={(r) => { setFechaDesde(r.desde); setFechaHasta(r.hasta); setPage(1); setAppliedDates({ fechaDesde: r.desde, fechaHasta: r.hasta }); }} />
-            <a
-              href={urlExportarCuenta(selected.idContacto, {
-                fechaDesde: appliedDates.fechaDesde || undefined,
-                fechaHasta: appliedDates.fechaHasta || undefined,
-              })}
-              className="ml-auto h-8 rounded border border-border px-3 py-1.5 text-sm hover:bg-surface-sunken"
-            >
-              {selected.idContacto === 119 ? "Exportar cuenta completa a Excel" : "Exportar a Excel"}
-            </a>
-            <button
-              type="button"
-              className="text-sm text-finance underline"
-              onClick={() => setSelected(null)}
-            >
-              Cambiar contacto
-            </button>
-          </div>
-
+          <EncabezadoCuenta
+            titulo={`Cuenta corriente — ${selected.razonSocial ?? ""}`}
+            acento="caja"
+            ayuda="Saldo y movimientos del contacto (solo lectura). El saldo dice si le debemos o si está a favor nuestro."
+            pestanas={pestanas}
+            saldos={[
+              { etiqueta: selected.tipoContacto ?? "Contacto", valor: <span className="block max-w-[22rem] truncate" title={selected.razonSocial ?? ""}>{selected.razonSocial ?? "—"}</span> },
+              {
+                etiqueta: selected.idContacto === 119 ? "Saldo contable histórico" : SOCIO_DE_CONTACTO[selected.idContacto] ? "Saldo nominal" : "Saldo",
+                valor: saldo?.saldoParcial != null ? <Saldo valor={saldo.saldoParcial} negativo="Debemos" positivo="A favor nuestro" /> : "—",
+                principal: true, cargando: loadingSaldo,
+                nota: SOCIO_DE_CONTACTO[selected.idContacto] ? "No es deuda del socio: el contacto solo marca sus movimientos de banco." : undefined,
+              },
+              ...(saldo?.saldoDolares != null ? [{ etiqueta: saldo.moneda === "Pesos" ? "Saldo US$" : "Saldo US$ (gobierna)", valor: <Saldo valor={saldo.saldoDolares} moneda="Dolares" negativo="Debemos" positivo="A favor nuestro" /> }] : []),
+            ]}
+            extras={<>
+              <a href={urlExportarCuenta(selected.idContacto, { fechaDesde: appliedDates.fechaDesde || undefined, fechaHasta: appliedDates.fechaHasta || undefined })}
+                className="flex h-8 items-center rounded-md border border-border bg-surface px-3 text-sm hover:bg-surface-sunken">
+                {selected.idContacto === 119 ? "Exportar cuenta completa" : "Exportar a Excel"}
+              </a>
+              <button type="button" onClick={() => setSelected(null)}
+                className="h-8 rounded-md bg-finance px-4 text-sm font-medium text-white shadow-sm hover:bg-finance/90">Cambiar contacto</button>
+            </>}
+            aviso={<AvisoCuentaContacto idContacto={selected.idContacto} />}
+            filtros={<RangoFechas etiqueta="" valor={{ desde: fechaDesde, hasta: fechaHasta }}
+              onChange={(r) => { setFechaDesde(r.desde); setFechaHasta(r.hasta); setPage(1); setAppliedDates({ fechaDesde: r.desde, fechaHasta: r.hasta }); }} />}
+          />
 
           {selected.idContacto === 119 && <ArcaSubcuentas key={`${selected.idContacto}-${appliedDates.fechaDesde}-${appliedDates.fechaHasta}`} fechaDesde={appliedDates.fechaDesde} fechaHasta={appliedDates.fechaHasta} />}
           {selected.idContacto !== 119 && loadingMovimientos && <LoadingState />}
@@ -356,6 +359,9 @@ export function CuentaCorriente() {
               columns={columns}
               rows={movimientos.items}
               keyField={(m) => `${m.fecha}-${m.numeroDocumento}-${m.documento}`}
+              layout="fixed"
+              stickyHeader
+              acento="caja"
               emptyMessage="Sin movimientos para el período seleccionado."
               page={movimientos.page}
               pageSize={movimientos.pageSize}
