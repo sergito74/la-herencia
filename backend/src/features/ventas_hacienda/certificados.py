@@ -132,6 +132,11 @@ def leer(ruta: str) -> dict:
         raise DatoInvalido("Elegí un PDF existente del certificado.")
     datos = interpretar(texto_pdf(archivo.read_bytes()))
     contacto = _contacto_por_cuit(datos["cuitAgente"])
+    if contacto is None:
+        # Cliente sin CUIT en Contactos: si el certificado ya se cargó, se toma el cliente de esa carga.
+        previo = fetch_one("SELECT TOP 1 r.IdContacto idContacto, c.[Razon Social] razonSocial FROM dbo.[Retenciones Ventas Hacienda] r "
+                           "JOIN dbo.Contactos c ON c.IdContacto = r.IdContacto WHERE r.[Nro Documento] = ?", (datos["numero"],))
+        contacto = dict(previo) if previo else None
     docs = pendientes(contacto["idContacto"]) if contacto else []
     duplicado = None
     if contacto:
