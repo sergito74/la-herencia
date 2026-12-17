@@ -7,6 +7,7 @@ import { createQueryClient } from "@/services/apiClient";
 import { AuthGuard } from "@/components/auth/AuthGuard";
 import { AuthProvider } from "@/components/auth/AuthContext";
 import { ActualizacionAutomatica } from "@/components/layout/ActualizacionAutomatica";
+import { PuntoDecimal } from "@/components/layout/PuntoDecimal";
 import { SesionHeartbeat } from "@/components/layout/SesionHeartbeat";
 import { ToastProvider } from "@/components/ui/Toast";
 
@@ -20,6 +21,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
           <AuthGuard>
             <SesionHeartbeat />
             <ActualizacionAutomatica />
+            <PuntoDecimal />
             {children}
           </AuthGuard>
         </AuthProvider>

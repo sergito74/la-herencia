@@ -474,6 +474,7 @@ export function ComprasGrid({
                   <td className="w-32">
                     <input
                       aria-label={`Precio unitario ${rowIndex + 1}`}
+                      inputMode="decimal"
                       className={`${inputClass} font-data text-right`}
                       value={
                         filaPrecioEnFoco === rowIndex
@@ -500,6 +501,8 @@ export function ComprasGrid({
                   <td className="w-20">
                     <input
                       className={`${inputClass} font-data text-right`}
+                      aria-label={`IVA % ${rowIndex + 1}`}
+                      inputMode="decimal"
                       value={row.iva}
                       onChange={(e) => actualizarCelda(rowIndex, "iva", e.target.value)}
                       onPaste={(e) => handlePaste(rowIndex, 8, e)}

@@ -1,5 +1,6 @@
 "use client";
 
+import { MoneyInput } from "@/components/ui/MoneyInput";
 import { useEffect, useState } from "react";
 
 import { SoloLectura } from "@/components/auth/SoloLectura";
@@ -97,11 +98,13 @@ export function AplicarPagoPanel({
                 {f.tipoDocumento} #{f.idDocumento}
               </td>
               <td className="px-2 py-1.5 text-right">
-                <input
-                  className="w-32 rounded-sm border border-border px-2 py-1 text-right"
-                  value={f.importeAplicado}
-                  onChange={(e) =>
-                    setFilas((prev) => prev.map((row, idx) => (idx === i ? { ...row, importeAplicado: e.target.value } : row)))
+                <MoneyInput
+                  moneda="Pesos"
+                  aria-label={`Importe aplicado a ${f.tipoDocumento} ${f.idDocumento}`}
+                  className="w-36 rounded-sm border border-border px-2 py-1 text-right"
+                  value={Number(f.importeAplicado) || 0}
+                  onChange={(n) =>
+                    setFilas((prev) => prev.map((row, idx) => (idx === i ? { ...row, importeAplicado: String(n) } : row)))
                   }
                 />
               </td>
