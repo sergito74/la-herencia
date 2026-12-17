@@ -58,8 +58,13 @@ def consultar_movimientos(
     contacto=None,
     socio=None,
     incluir_anuladas=False,
+    orden="desc",
 ):
-    """Window on the entire box BEFORE filtering rows or paginating."""
+    """Window on the entire box BEFORE filtering rows or paginating.
+
+    ``orden`` ordena por fecha todos los movimientos (no solo la pagina): "desc" = mas recientes primero.
+    """
+    direccion = "ASC" if orden == "asc" else "DESC"
     from src.features.cajas_efectivo import operaciones as db
 
     where = ["1=1"]
@@ -101,7 +106,7 @@ def consultar_movimientos(
         CONVERT(varchar(40),CAST(saldoReal AS decimal(19,2))) saldoCorridoDecimal
         FROM base WHERE """
         + filter_sql
-        + " ORDER BY Fecha ASC, IdMovimiento ASC "
+        + f" ORDER BY Fecha {direccion}, IdMovimiento {direccion} "
         "OFFSET ? ROWS FETCH NEXT ? ROWS ONLY",
         (*params, offset_for(page, page_size), page_size),
     )

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Literal
+
 from fastapi import (
     APIRouter,
     HTTPException,
@@ -244,34 +246,18 @@ async def movimientos_caja(
     idSocio: int | None = Query(None, gt=0),
     incluirAnuladas: bool = False,
     detalleSaldo: bool = False,
+    orden: Literal["asc", "desc"] = "desc",
 ) -> MovimientosCajaResponse:
     caja_real = _resolver_caja(caja)
     norm_page, norm_page_size = normalize_pagination(page, pageSize)
     if desde and hasta and desde > hasta:
         raise HTTPException(422, "El inicio supera el fin del período.")
-    if detalleSaldo or any((desde, hasta, tipo, idContacto, idSocio, incluirAnuladas)):
-        result = await _ejecutar(
-            repository.consultar_movimientos,
-            caja_real,
-            norm_page,
-            norm_page_size,
-            desde,
-            hasta,
-            tipo,
-            idContacto,
-            idSocio,
-            incluirAnuladas,
-        )
-        return MovimientosCajaResponse(**result)
-    items, total = await run_in_threadpool(
-        repository.listar_movimientos, caja_real, norm_page, norm_page_size
+    # 17/12/2026: siempre con saldo corrido; el orden por fecha abarca todos los movimientos, no solo la pagina.
+    result = await _ejecutar(
+        repository.consultar_movimientos, caja_real, norm_page, norm_page_size,
+        desde, hasta, tipo, idContacto, idSocio, incluirAnuladas, orden,
     )
-    return MovimientosCajaResponse(
-        items=[MovimientoCajaEfectivo(**item) for item in items],
-        page=norm_page,
-        pageSize=norm_page_size,
-        total=total,
-    )
+    return MovimientosCajaResponse(**result)
 
 
 @router.post("/operaciones/{id_operacion}/conciliar-banco")

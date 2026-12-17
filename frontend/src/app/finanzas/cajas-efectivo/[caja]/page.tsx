@@ -8,6 +8,13 @@ import { Suspense } from "react";
 
 const CAJAS_VALIDAS: CajaSlug[] = ["giamigli-sa", "campo-chica", "condominio-lsc", "giamigli-dolares"];
 
+const TITULOS: Record<CajaSlug, string> = {
+  "giamigli-sa": "Caja Giamigli SA",
+  "giamigli-dolares": "Caja Giamigli US$",
+  "campo-chica": "Caja chica del campo",
+  "condominio-lsc": "Condominio LSC — Movimientos vinculados",
+};
+
 export const metadata = {
   title: "Caja de efectivo",
 };
@@ -20,10 +27,10 @@ export default function CajaEfectivoPage({ params }: { params: { caja: string } 
 
   return (
     <main className="mx-auto max-w-none px-6 py-3">
-      <PageHeader titulo={caja === "condominio-lsc" ? "Condominio LSC — Movimientos vinculados" : "Caja de efectivo"} volver="/finanzas/cajas"
-        ayuda={caja === "condominio-lsc" ? "Relaciones documentadas con Giamigli; la administración del Condominio sigue en su propio sistema." : "Movimientos, pagos, aportes, traspasos, arqueos y comparación con la planilla."} />
+      <PageHeader titulo={TITULOS[caja as CajaSlug]} volver="/finanzas/cajas"
+        ayuda={caja === "condominio-lsc" ? "Relaciones documentadas con Giamigli; la administración del Condominio sigue en su propio sistema." : "Pagos, cobros, aportes y retiros de socios, traspasos y arqueos. Un movimiento mal cargado se anula y se vuelve a cargar con «Corregir»."} />
       <CajasNav />
-      <div className="mt-3">
+      <div className="mt-2">
         <Suspense><CajaEfectivo key={caja} caja={caja as CajaSlug} /></Suspense>
       </div>
     </main>

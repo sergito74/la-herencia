@@ -41,7 +41,7 @@ export function fetchSaldoCaja(caja: CajaSlug): Promise<SaldoCaja> {
 
 export function fetchMovimientosCaja(
   caja: CajaSlug,
-  params: { page: number; pageSize: number; desde?: string; hasta?: string; tipo?: string; idContacto?: number; idSocio?: number; incluirAnuladas?: boolean }
+  params: { page: number; pageSize: number; desde?: string; hasta?: string; tipo?: string; idContacto?: number; idSocio?: number; incluirAnuladas?: boolean; orden?: "asc" | "desc" }
 ): Promise<MovimientosCajaResponse> {
   return apiGet<MovimientosCajaResponse>(`/api/cajas-efectivo/${caja}/movimientos`, {
     ...params,

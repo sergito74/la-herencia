@@ -41,8 +41,17 @@ def test_caja_invalida_404():
 
 
 def test_movimientos_paginado(monkeypatch):
-    monkeypatch.setattr(repository, "listar_movimientos", lambda caja, page, pageSize: ([], 0))
+    recibido = {}
+
+    def falso(caja, page, size, *args):
+        recibido["orden"] = args[-1]
+        return {"items": [], "page": page, "pageSize": size, "total": 0}
+
+    monkeypatch.setattr(repository, "consultar_movimientos", falso)
     response = client.get("/api/cajas-efectivo/giamigli-sa/movimientos?page=1&pageSize=20")
+    assert recibido["orden"] == "desc"  # por defecto, mas recientes primero
+    assert client.get("/api/cajas-efectivo/giamigli-sa/movimientos?orden=asc").status_code == 200
+    assert recibido["orden"] == "asc"
     assert response.status_code == 200
     body = response.json()
     assert body["page"] == 1
