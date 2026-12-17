@@ -12,7 +12,7 @@ import {
   type LineaInput,
 } from "@/services/comprasApi";
 import { campaniasParaDestino } from "./campanias";
-import { formatMonto, formatMoneda, normalizarNumeroPegado, numeroAEdicionLocal, parseNumeroLocal, type MonedaFormato } from "@/lib/format";
+import { cursorTrasFormatear, formatMoneda, formatMonto, formatearImporteTipeado, normalizarNumeroPegado, numeroAEdicionLocal, parseNumeroLocal, type MonedaFormato } from "@/lib/format";
 import { useToast } from "@/components/ui/Toast";
 import { CeldaNumerica } from "@/components/ui/CeldaNumerica";
 
@@ -160,6 +160,7 @@ export function ComprasGrid({
   // Precio unitario: crudo mientras se edita (no pelear con el tipeo),
   // formateado con separador de miles apenas se pierde el foco.
   const [filaPrecioEnFoco, setFilaPrecioEnFoco] = useState<number | null>(null);
+  const prefijoMoneda = moneda === "Dolares" ? "us$ " : "$ ";
 
   function actualizarCelda(rowIndex: number, key: ColumnaEditable, value: string) {
     const next = rows.map((r, i) => (i === rowIndex ? { ...r, [key]: value } : r));
@@ -472,14 +473,26 @@ export function ComprasGrid({
                   </td>
                   <td className="w-32">
                     <input
+                      aria-label={`Precio unitario ${rowIndex + 1}`}
                       className={`${inputClass} font-data text-right`}
                       value={
-                        filaPrecioEnFoco === rowIndex || !row.precioUnitario
-                          ? row.precioUnitario
-                          : formatMoneda(parseNumeroLocal(row.precioUnitario), moneda)
+                        filaPrecioEnFoco === rowIndex
+                          ? `${prefijoMoneda}${formatearImporteTipeado(row.precioUnitario, 4)}`
+                          : row.precioUnitario
+                            ? formatMoneda(parseNumeroLocal(row.precioUnitario), moneda)
+                            : ""
                       }
                       onFocus={() => setFilaPrecioEnFoco(rowIndex)}
-                      onChange={(e) => actualizarCelda(rowIndex, "precioUnitario", e.target.value)}
+                      onChange={(e) => {
+                        // 17/12/2026: símbolo de moneda y puntos de miles mientras se escribe; el cursor queda en su lugar.
+                        const el = e.target;
+                        const crudo = el.value.replace(/^\s*(us)?\$\s?/i, "");
+                        const corrido = el.value.length - crudo.length;
+                        const nuevo = formatearImporteTipeado(normalizarNumeroPegado(crudo), 4);
+                        const pos = prefijoMoneda.length + cursorTrasFormatear(crudo, Math.max(0, (el.selectionStart ?? el.value.length) - corrido), nuevo);
+                        actualizarCelda(rowIndex, "precioUnitario", nuevo);
+                        requestAnimationFrame(() => el.setSelectionRange(pos, pos));
+                      }}
                       onBlur={() => setFilaPrecioEnFoco(null)}
                       onPaste={(e) => handlePaste(rowIndex, 7, e)}
                     />

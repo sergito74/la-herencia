@@ -129,12 +129,12 @@ export function esMontoNegativo(valor: unknown): boolean {
 
 /** 17/12/2026 (Sergio): los campos de importe van poniendo los puntos de miles mientras se escribe.
  * Recibe lo tipeado ("1234567,5") y devuelve "1.234.567,5"; conserva el signo, una sola coma y hasta 2 decimales. */
-export function formatearImporteTipeado(texto: string): string {
+export function formatearImporteTipeado(texto: string, maxDecimales = 2): string {
   const negativo = /^\s*[-−]/.test(texto);
   const limpio = texto.replace(/\./g, "").replace(/[^\d,]/g, "");
   const coma = limpio.indexOf(",");
   const entero = (coma >= 0 ? limpio.slice(0, coma) : limpio).replace(/^0+(?=\d)/, "");
-  const decimales = coma >= 0 ? limpio.slice(coma + 1).replace(/,/g, "").slice(0, 2) : null;
+  const decimales = coma >= 0 ? limpio.slice(coma + 1).replace(/,/g, "").slice(0, maxDecimales) : null;
   const conPuntos = entero.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
   return `${negativo ? "-" : ""}${conPuntos || (decimales != null ? "0" : "")}${decimales != null ? `,${decimales}` : ""}`;
 }

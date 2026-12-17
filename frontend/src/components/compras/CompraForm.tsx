@@ -760,7 +760,7 @@ export function CompraForm({
               <label key={key} className="flex items-center gap-1 whitespace-nowrap text-ink-secondary">
                 {label}
                 <MoneyInput
-                  className={`${filterInputClass} ${alturaCompacta} w-24 text-right font-data`}
+                  className={`${filterInputClass} ${alturaCompacta} w-32 text-right font-data`}
                   value={conceptos[key]}
                   moneda={moneda}
                   onChange={(v) => setConceptos({ ...conceptos, [key]: v })}

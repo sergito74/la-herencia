@@ -24,7 +24,12 @@ export function MoneyInput({
   onChange,
   moneda,
   className,
+  ...rest
 }: {
+  "aria-label"?: string;
+  disabled?: boolean;
+  required?: boolean;
+  id?: string;
   value: number;
   onChange: (value: number) => void;
   moneda: MonedaFormato;
@@ -42,6 +47,7 @@ export function MoneyInput({
 
   return (
     <input
+      {...rest}
       type="text"
       inputMode="decimal"
       className={className}
@@ -54,7 +60,7 @@ export function MoneyInput({
       onChange={(e) => {
         const crudo = e.target.value.replace(/^\s*(us)?\$\s?/i, "");
         const corrido = e.target.value.length - crudo.length;
-        const nuevo = formatearImporteTipeado(crudo);
+        const nuevo = formatearImporteTipeado(normalizarNumeroPegado(crudo));
         const pos = prefijo.length + cursorTrasFormatear(crudo, Math.max(0, (e.target.selectionStart ?? e.target.value.length) - corrido), nuevo);
         setTexto(nuevo);
         requestAnimationFrame(() => ref.current?.setSelectionRange(pos, pos));
