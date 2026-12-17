@@ -1,4 +1,5 @@
 "use client";
+import { NumberInput } from "@/components/ui/NumberInput";
 import { MoneyInput } from "@/components/ui/MoneyInput";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { SideDrawer } from "@/components/ui/SideDrawer";
@@ -39,7 +40,7 @@ function Formulario({ trabajo, onGuardado, cerrar }: { trabajo?: Trabajo; onGuar
     </div>
     <label className="block text-sm">Labor realizada<input required maxLength={500} className={`${input} block w-full`} value={datos.descripcion} onChange={e=>poner("descripcion",e.target.value)} /></label>
     <div className="grid gap-3 md:grid-cols-4">{([["dias","Días trabajados","0.0001"],["jornal","Jornal ($)","0.01"],["viaticos","Viáticos ($)","0.01"],["redondeo","Ajuste de redondeo ($)","0.01"]] as const).map(([campo,label,step])=>
-      <label key={campo} className="text-sm">{label}{campo === "dias" ? <input required type="number" step={step} min="0.0001" className={`${input} block w-full`} value={datos[campo]} onChange={e=>poner(campo,Number(e.target.value))} /> : <MoneyInput moneda="Pesos" className={`${input} block w-full text-right`} value={datos[campo]} onChange={n=>poner(campo,n)} />}</label>)}</div>
+      <label key={campo} className="text-sm">{label}{campo === "dias" ? <NumberInput required maxDecimales={4} className={`${input} block w-full text-right`} value={datos[campo]} onChange={v=>poner(campo,v ?? 0)} /> : <MoneyInput moneda="Pesos" className={`${input} block w-full text-right`} value={datos[campo]} onChange={n=>poner(campo,n)} />}</label>)}</div>
     <p className="text-sm font-medium">Total del trabajo: {formatMoneda(Math.round((datos.dias*datos.jornal+datos.viaticos)*100)/100+datos.redondeo)}</p>
     <div className="grid gap-3 md:grid-cols-2"><label className="text-sm">Número de recibo<input className={`${input} block w-full`} maxLength={40} value={datos.numeroRecibo ?? ""} onChange={e=>poner("numeroRecibo",e.target.value || null)} /></label>
     <label className="text-sm">Observaciones<input className={`${input} block w-full`} maxLength={1000} value={datos.observaciones ?? ""} onChange={e=>poner("observaciones",e.target.value || null)} /></label></div>
