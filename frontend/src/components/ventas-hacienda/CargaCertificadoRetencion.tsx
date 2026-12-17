@@ -88,7 +88,9 @@ export function CargaCertificadoRetencion({ onListo }: { onListo: () => void }) 
       {esIva && <p role="alert" className="text-status-danger">Es un certificado de retención de IVA de granos: cargalo en la pestaña «Retenciones IVA Granos».</p>}
       {deGranos && (
         <p role="alert" className="text-status-danger">
-          Esta retención es de la liquidación de granos COE {deGranos.coe} y ya está registrada en esa venta
+          {deGranos.tipo === "arrendamiento"
+            ? `Esta retención ya está registrada en el arrendamiento facturado el ${deGranos.coe}`
+            : `Esta retención es de la liquidación de granos COE ${deGranos.coe} y ya está registrada en esa venta`}{" "}
           ({formatMoneda(deGranos.retenido)} en «{deGranos.campo}»). No hace falta cargarla.
         </p>
       )}

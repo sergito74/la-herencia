@@ -145,7 +145,19 @@ def leer(ruta: str) -> dict:
     return {**datos, "imagen": str(archivo), "idContacto": contacto["idContacto"] if contacto else None,
             "contacto": contacto["razonSocial"] if contacto else None, "pendientes": docs,
             "sugeridas": _sugerir(docs, datos["comprobanteOrigen"], datos["importe"]),
-            "yaCargado": bool(duplicado), "ventaGranos": _venta_granos(datos)}
+            "yaCargado": bool(duplicado),
+            "ventaGranos": _venta_granos(datos) or _arrendamiento(datos, contacto["idContacto"] if contacto else None)}
+
+
+def _arrendamiento(datos: dict, id_contacto: int | None) -> dict | None:
+    """La retención de Ganancias de un arrendamiento ya está en el cobro de alquiler («Retención Ganancias»)."""
+    if not id_contacto or datos["documento"] != "Cert. Retencion Ganancias":
+        return None
+    fila = fetch_one("SELECT TOP 1 IdAlquiler idVenta, CONVERT(char(10), Fecha, 103) coe, [Retencion Ganancias] retenido "
+                     "FROM dbo.Alquileres WHERE IdContacto = ? AND ABS(ISNULL([Retencion Ganancias],0) - ?) < 0.005",
+                     (id_contacto, datos["importe"]))
+    return {"idVenta": fila["idVenta"], "coe": fila["coe"], "campo": "Retención Ganancias", "retenido": float(fila["retenido"]),
+            "tipo": "arrendamiento"} if fila else None
 
 
 def _venta_granos(datos: dict) -> dict | None:
@@ -158,7 +170,7 @@ def _venta_granos(datos: dict) -> dict | None:
     if not fila:
         return None
     ganancias = datos["documento"] == "Cert. Retencion Ganancias"
-    return {"idVenta": fila["idVenta"], "coe": fila["coe"], "campo": "Ret. Ganancias" if ganancias else "Otras retenciones",
+    return {"idVenta": fila["idVenta"], "coe": fila["coe"], "campo": "Ret. Ganancias" if ganancias else "Otras retenciones", "tipo": "granos",
             "retenido": float(fila["ganancias"] if ganancias else fila["iibb"])}
 
 
@@ -185,6 +197,8 @@ def registrar(d: dict, usuario: str | None) -> dict:
             raise DatoInvalido(f"Se aplican {a['importe']:.2f} y el documento tiene un saldo de {saldo:.2f}.")
     if d.get("comprobanteOrigen") and _venta_granos({"documento": d.get("documento"), "comprobanteOrigen": d["comprobanteOrigen"]}):
         raise DatoInvalido("Esta retención es de una liquidación de granos: ya está en la venta, no se carga aparte.")
+    if _arrendamiento({"documento": d.get("documento"), "importe": importe}, d["idContacto"]):
+        raise DatoInvalido("Esta retención ya está registrada en el arrendamiento del cliente, no se carga aparte.")
     quien = usuario or "sistema"
     stmts: list = [(
         "INSERT INTO dbo.[Retenciones Ventas Hacienda] (Id,Fecha,IdContacto,Documento,[Nro Documento],Importe,Imagen) "

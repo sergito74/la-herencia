@@ -285,7 +285,7 @@ export interface CertificadoLeido {
   pendientes: DocumentoPendienteCobro[];
   sugeridas: DocumentoPendienteCobro[];
   yaCargado: boolean;
-  ventaGranos: { idVenta: number; coe: string; campo: string; retenido: number } | null;
+  ventaGranos: { idVenta: number; coe: string; campo: string; retenido: number; tipo: "granos" | "arrendamiento" } | null;
 }
 
 export interface CertificadoInput {
