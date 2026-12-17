@@ -240,7 +240,11 @@ def get_venta_cabecera(id_venta: int) -> dict | None:
         LEFT JOIN dbo.Contactos c ON c.IdContacto = v.IdConsignatario
         WHERE v.IdVenta = ?
     """
-    return fetch_one(sql, (id_venta,))
+    fila = fetch_one(sql, (id_venta,))
+    if fila and fila.get("porcComision") is not None:
+        # [Porc Comision] es `real`: 2,597 vuelve como 2,5969998836517334 (ver get_lineas_venta).
+        fila["porcComision"] = float(f"{float(fila['porcComision']):.7g}")
+    return fila
 
 
 def existe_contacto_valido_consignatario(id_contacto: int) -> bool:
