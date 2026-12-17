@@ -62,7 +62,7 @@ export function CargaCertificadoRetencion({ onListo }: { onListo: () => void }) 
 
   const guardar = useMutation({
     mutationFn: () =>
-      registrarCertificadoRetencion({ fecha, idContacto: contacto.id!, documento, numero, importe, imagen: ruta || null, aplicaciones }),
+      registrarCertificadoRetencion({ fecha, idContacto: contacto.id!, documento, numero, importe, imagen: ruta || null, comprobanteOrigen: leido?.comprobanteOrigen ?? null, aplicaciones }),
     onSuccess: () => {
       cache.invalidateQueries({ queryKey: ["ventas-hacienda-retenciones"] });
       cache.invalidateQueries({ queryKey: ["retenciones-pendientes-cobro"] });
@@ -72,7 +72,8 @@ export function CargaCertificadoRetencion({ onListo }: { onListo: () => void }) 
   });
 
   const esIva = leido?.documento === "Cert. Retencion IVA";
-  const listo = !esIva && fecha && numero && importe > 0 && contacto.id != null && sinAplicar >= -0.005 && !leido?.yaCargado;
+  const deGranos = leido?.ventaGranos ?? null;
+  const listo = !esIva && !deGranos && fecha && numero && importe > 0 && contacto.id != null && sinAplicar >= -0.005 && !leido?.yaCargado;
 
   return (
     <div className="space-y-4 text-sm">
@@ -85,6 +86,12 @@ export function CargaCertificadoRetencion({ onListo }: { onListo: () => void }) 
       </div>
 
       {esIva && <p role="alert" className="text-status-danger">Es un certificado de retención de IVA de granos: cargalo en la pestaña «Retenciones IVA Granos».</p>}
+      {deGranos && (
+        <p role="alert" className="text-status-danger">
+          Esta retención es de la liquidación de granos COE {deGranos.coe} y ya está registrada en esa venta
+          ({formatMoneda(deGranos.retenido)} en «Otras retenciones»). No hace falta cargarla.
+        </p>
+      )}
       {leido?.yaCargado && <p role="alert" className="text-status-danger">Este certificado ya está cargado.</p>}
 
       <div className="grid grid-cols-2 gap-3">

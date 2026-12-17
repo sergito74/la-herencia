@@ -107,6 +107,7 @@ class RegistrarCertificadoRequest(BaseModel):
     numero: str
     importe: float = Field(gt=0)
     imagen: str | None = None
+    comprobanteOrigen: str | None = None
     aplicaciones: list[AplicacionCertificado] = []
 
 

@@ -145,7 +145,16 @@ def leer(ruta: str) -> dict:
     return {**datos, "imagen": str(archivo), "idContacto": contacto["idContacto"] if contacto else None,
             "contacto": contacto["razonSocial"] if contacto else None, "pendientes": docs,
             "sugeridas": _sugerir(docs, datos["comprobanteOrigen"], datos["importe"]),
-            "yaCargado": bool(duplicado)}
+            "yaCargado": bool(duplicado), "ventaGranos": _venta_granos(datos)}
+
+
+def _venta_granos(datos: dict) -> dict | None:
+    """Las retenciones de una liquidación de granos (IIBB en «Otras retenciones») ya están en la venta: no se cargan aparte."""
+    if datos["documento"] == "Cert. Retencion IVA" or not datos.get("comprobanteOrigen"):
+        return None
+    fila = fetch_one("SELECT IdVenta idVenta, [Nro documento] coe, ISNULL([Otra Retenciones],0)+ISNULL([IIBB (1%)],0) retenido "
+                     "FROM dbo.[Venta Granos] WHERE [Nro documento] = ?", (_digitos(datos["comprobanteOrigen"]),))
+    return {"idVenta": fila["idVenta"], "coe": fila["coe"], "retenido": float(fila["retenido"])} if fila else None
 
 
 def registrar(d: dict, usuario: str | None) -> dict:
@@ -169,6 +178,8 @@ def registrar(d: dict, usuario: str | None) -> dict:
             raise DatoInvalido(f"El documento {a['tipoDocumento']} {a['idDocumento']} no tiene saldo pendiente con este cliente.")
         if float(a["importe"]) - saldo > REDONDEO:
             raise DatoInvalido(f"Se aplican {a['importe']:.2f} y el documento tiene un saldo de {saldo:.2f}.")
+    if d.get("comprobanteOrigen") and _venta_granos({"documento": d.get("documento"), "comprobanteOrigen": d["comprobanteOrigen"]}):
+        raise DatoInvalido("Esta retención es de una liquidación de granos: ya está en la venta, no se carga aparte.")
     quien = usuario or "sistema"
     stmts: list = [(
         "INSERT INTO dbo.[Retenciones Ventas Hacienda] (Id,Fecha,IdContacto,Documento,[Nro Documento],Importe,Imagen) "

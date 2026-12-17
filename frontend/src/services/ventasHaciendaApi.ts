@@ -285,6 +285,7 @@ export interface CertificadoLeido {
   pendientes: DocumentoPendienteCobro[];
   sugeridas: DocumentoPendienteCobro[];
   yaCargado: boolean;
+  ventaGranos: { idVenta: number; coe: string; retenido: number } | null;
 }
 
 export interface CertificadoInput {
@@ -294,6 +295,7 @@ export interface CertificadoInput {
   numero: string;
   importe: number;
   imagen: string | null;
+  comprobanteOrigen?: string | null;
   aplicaciones: { tipoDocumento: string; idDocumento: number; importe: number }[];
 }
 
