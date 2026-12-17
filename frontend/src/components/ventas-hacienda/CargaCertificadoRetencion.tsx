@@ -71,7 +71,8 @@ export function CargaCertificadoRetencion({ onListo }: { onListo: () => void }) 
     },
   });
 
-  const listo = fecha && numero && importe > 0 && contacto.id != null && sinAplicar >= -0.005 && !leido?.yaCargado;
+  const esIva = leido?.documento === "Cert. Retencion IVA";
+  const listo = !esIva && fecha && numero && importe > 0 && contacto.id != null && sinAplicar >= -0.005 && !leido?.yaCargado;
 
   return (
     <div className="space-y-4 text-sm">
@@ -83,6 +84,7 @@ export function CargaCertificadoRetencion({ onListo }: { onListo: () => void }) 
         {leer.error && <p role="alert" className="mt-1 text-status-danger">{(leer.error as Error).message}</p>}
       </div>
 
+      {esIva && <p role="alert" className="text-status-danger">Es un certificado de retención de IVA de granos: cargalo en la pestaña «Retenciones IVA Granos».</p>}
       {leido?.yaCargado && <p role="alert" className="text-status-danger">Este certificado ya está cargado.</p>}
 
       <div className="grid grid-cols-2 gap-3">

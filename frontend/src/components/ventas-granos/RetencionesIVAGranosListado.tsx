@@ -6,6 +6,8 @@ import { useState } from "react";
 
 import { cargarRetencionIVAGranos, fetchRetencionesIVAGranos, type RetencionIVAGranos } from "@/services/ventasGranosApi";
 import { MoneyInput } from "@/components/ui/MoneyInput";
+import { ArchivoVinculado } from "@/components/ui/ArchivoVinculado";
+import { leerCertificadoRetencion } from "@/services/ventasHaciendaApi";
 import { SoloLectura } from "@/components/auth/SoloLectura";
 import { urlDocumentoLocal } from "@/services/comprasApi";
 import { DataTable, type DataTableColumn } from "@/components/ui/DataTable";
@@ -58,6 +60,18 @@ function CargarCertificado({ cerrar }: { cerrar: () => void }) {
   const [certificado, setCertificado] = useState("");
   const [importe, setImporte] = useState(0);
   const [archivo, setArchivo] = useState("");
+  const lector = useMutation({
+    mutationFn: async () => {
+      const d = await leerCertificadoRetencion(archivo);
+      if (d.documento !== "Cert. Retencion IVA") throw new Error("Este PDF no es un certificado de retención de IVA.");
+      return d;
+    },
+    onSuccess: (d) => {
+      setCoe(d.comprobanteOrigen ?? "");
+      setCertificado(d.numero);
+      setImporte(d.importe);
+    },
+  });
   const alta = useMutation({
     mutationFn: () => cargarRetencionIVAGranos({ coe, certificado, importe, archivo: archivo || null }),
     onSuccess: () => { qc.invalidateQueries({ queryKey: ["ventas-granos-retenciones-iva"] }); cerrar(); },
@@ -75,9 +89,12 @@ function CargarCertificado({ cerrar }: { cerrar: () => void }) {
       <label className="flex flex-col text-xs text-ink-secondary">Importe retenido
         <MoneyInput className={`${campo} w-36 text-right`} value={importe} moneda="Pesos" onChange={setImporte} />
       </label>
-      <label className="flex min-w-[20rem] flex-1 flex-col text-xs text-ink-secondary">PDF del certificado (ruta, opcional)
-        <input className={campo} value={archivo} onChange={(e) => setArchivo(e.target.value)} placeholder="C:\Users\...\Retenciones ...\archivo.pdf" />
-      </label>
+      <div className="w-full">
+        <ArchivoVinculado label="PDF del certificado" value={archivo} onChange={setArchivo} inputClassName={`${campo} w-full`} />
+        <button type="button" disabled={!archivo || lector.isPending} onClick={() => lector.mutate()}
+          className="mt-1 rounded-md border border-border px-3 py-1 text-sm disabled:opacity-50">{lector.isPending ? "Leyendo…" : "Leer PDF"}</button>
+        {lector.isError && <p className="text-sm text-status-danger">{lector.error.message}</p>}
+      </div>
       <button type="submit" disabled={alta.isPending} className="rounded-md bg-finance px-3 py-1 text-sm text-white disabled:opacity-50">Guardar</button>
       <button type="button" onClick={cerrar} className="rounded-md border border-border px-3 py-1 text-sm">Cancelar</button>
       {alta.isError && <p className="w-full text-sm text-status-danger">{alta.error.message}</p>}
