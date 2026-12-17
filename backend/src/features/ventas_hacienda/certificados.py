@@ -63,9 +63,9 @@ def interpretar(texto: str) -> dict:
     fecha = _buscar([r"^\s*Fecha\s*:\s*(\d{1,2}/\d{1,2}/\d{4})", r"Fecha del Comprobante:\s*(\d{1,2}/\d{1,2}/\d{4})",
                      r"(\d{1,2} de \w+ de \d{4})", r",\s*(\d{2}\.\d{2}\.\d{4})\s*$"], texto)
     importe = _buscar([r"Monto de la Retenci.n\s*:?\s*\$?\s*([\d.,]+)", r"Importe Retenido:?\s*\$?\s*([\d.,]+)",
-                       r"Neto imponible[^\n]*\n\s*\$\s*([\d.,]+)", r"^TOTAL\s+[\d.,]+\s+[\d.,]+\s+([\d.,]+)"], texto)
+                       r"Neto imponible[^\n]*\n\s*\$\s*([\d.,]+)", r"^TOTAL[^\n]*\n\s*[\d.,]+\s+([\d.,]+)\s+ARS", r"^TOTAL\s+[\d.,]+\s+[\d.,]+\s+([\d.,]+)"], texto)
     base = _buscar([r"Monto del Comprobante que origina la Retenci.n\s*:?\s*\$?\s*([\d.,]+)", r"Base Imponible:?\s*\$?\s*([\d.,]+)",
-                    r"Neto imponible\s*\$?\s*([\d.,]+)", r"^TOTAL\s+[\d.,]+\s+([\d.,]+)\s+[\d.,]+"], texto)
+                    r"Neto imponible\s*\$?\s*([\d.,]+)", r"^TOTAL[^\n]*\n\s*([\d.,]+)\s+[\d.,]+\s+ARS", r"^TOTAL\s+[\d.,]+\s+([\d.,]+)\s+[\d.,]+"], texto)
     origen = _buscar([r"origina la Retenci.n\s*:.*?Nro\.?\s*\n?\s*([\d-]+)", r"Nro de comprobante origen:\s*(\d+)",
                       r"Orden de Pago\s*(\d+)", r"^[A-Z]-(\d{4}-\d{8})\s"], texto.replace("\r", ""))
     if origen is None:
@@ -83,7 +83,7 @@ def interpretar(texto: str) -> dict:
         documento = "Cert. Retencion IIBB"
     else:
         documento = "Cert. Retencion Ganancias"
-    if not numero or not importe:
+    if not numero or not importe or _importe(importe) <= 0:
         raise DatoInvalido("No se reconoce el certificado: completá los datos a mano.")
     return {"numero": numero, "fecha": _fecha(fecha) if fecha else None, "importe": round(_importe(importe), 2),
             "base": round(_importe(base), 2) if base else None, "comprobanteOrigen": origen, "cuitAgente": agente,
@@ -152,9 +152,14 @@ def _venta_granos(datos: dict) -> dict | None:
     """Las retenciones de una liquidación de granos (IIBB en «Otras retenciones») ya están en la venta: no se cargan aparte."""
     if datos["documento"] == "Cert. Retencion IVA" or not datos.get("comprobanteOrigen"):
         return None
-    fila = fetch_one("SELECT IdVenta idVenta, [Nro documento] coe, ISNULL([Otra Retenciones],0)+ISNULL([IIBB (1%)],0) retenido "
+    fila = fetch_one("SELECT IdVenta idVenta, [Nro documento] coe, ISNULL([Ret IG],0) ganancias, "
+                     "ISNULL([Otra Retenciones],0)+ISNULL([IIBB (1%)],0) iibb "
                      "FROM dbo.[Venta Granos] WHERE [Nro documento] = ?", (_digitos(datos["comprobanteOrigen"]),))
-    return {"idVenta": fila["idVenta"], "coe": fila["coe"], "retenido": float(fila["retenido"])} if fila else None
+    if not fila:
+        return None
+    ganancias = datos["documento"] == "Cert. Retencion Ganancias"
+    return {"idVenta": fila["idVenta"], "coe": fila["coe"], "campo": "Ret. Ganancias" if ganancias else "Otras retenciones",
+            "retenido": float(fila["ganancias"] if ganancias else fila["iibb"])}
 
 
 def registrar(d: dict, usuario: str | None) -> dict:

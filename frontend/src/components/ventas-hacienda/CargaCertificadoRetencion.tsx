@@ -89,7 +89,7 @@ export function CargaCertificadoRetencion({ onListo }: { onListo: () => void }) 
       {deGranos && (
         <p role="alert" className="text-status-danger">
           Esta retención es de la liquidación de granos COE {deGranos.coe} y ya está registrada en esa venta
-          ({formatMoneda(deGranos.retenido)} en «Otras retenciones»). No hace falta cargarla.
+          ({formatMoneda(deGranos.retenido)} en «{deGranos.campo}»). No hace falta cargarla.
         </p>
       )}
       {leido?.yaCargado && <p role="alert" className="text-status-danger">Este certificado ya está cargado.</p>}
