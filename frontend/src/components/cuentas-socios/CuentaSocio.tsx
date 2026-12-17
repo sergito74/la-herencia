@@ -157,7 +157,6 @@ export function CuentaSocio({ idSocio }: { idSocio: number }) {
     m.anulada ? "—" : <span className="font-medium text-ink-primary">{formato(v ?? 0)}</span>;
   const pesos = (v: number) => formatMoneda(v);
   const dolares = (v: number) => formatMoneda(v, "Dolares");
-  const kilos = (v: number) => `${formatCantidad(v)} kg`;
   const num = { align: "right" as const, numeric: true };
 
   // 17/12/2026: mismo formato que las cajas: una línea por fila, Debe/Haber/Saldo por unidad y acciones en el menú "⋯".
@@ -182,9 +181,6 @@ export function CuentaSocio({ idSocio }: { idSocio: number }) {
     { key: "debeUSD", header: "Debe US$", width: "w-[6.5rem]", ...num, render: (m) => celda(m, true, m.importeUSD, dolares) },
     { key: "haberUSD", header: "Haber US$", width: "w-[6.5rem]", ...num, render: (m) => celda(m, false, m.importeUSD, dolares) },
     { key: "saldoUSD", header: "Saldo US$", width: "w-[7.5rem]", ...num, render: (m) => saldoCelda(m, saldos.get(m.idMovimiento)?.usd, dolares) },
-    { key: "debeKg", header: "Debe kg", width: "w-[6rem]", ...num, render: (m) => celda(m, true, m.importeKgCarne, kilos) },
-    { key: "haberKg", header: "Haber kg", width: "w-[6rem]", ...num, render: (m) => celda(m, false, m.importeKgCarne, kilos) },
-    { key: "saldoKg", header: "Saldo kg", width: "w-[7rem]", ...num, render: (m) => saldoCelda(m, saldos.get(m.idMovimiento)?.kg, kilos) },
   ];
   const acciones = (m: MovimientoCuentaSocio): FilaAccion[] => [
     ...(m.comprobante ? [{ label: "Ver comprobante", href: urlDocumentoLocal(m.comprobante) }] : []),
