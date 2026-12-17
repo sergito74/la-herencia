@@ -18,7 +18,8 @@ import { SideDrawer } from "@/components/ui/SideDrawer";
 import { AsientoSocioForm } from "./AsientoSocioForm";
 import { EfectivoSocioForm } from "./EfectivoSocioForm";
 import { PagoProveedorSocioForm } from "./PagoProveedorSocioForm";
-import { ControlBancoSocio } from "./ControlBancoSocio";
+import { useControlBancoSocio } from "./ControlBancoSocio";
+import { EncabezadoCuenta } from "@/components/cajas-efectivo/EncabezadoCuenta";
 import { ApiError } from "@/services/apiClient";
 import { DataTable, type DataTableColumn, type FilaAccion, type SortState } from "@/components/ui/DataTable";
 import { filterInputClass } from "@/components/ui/FilterBar";
@@ -84,6 +85,9 @@ export function CuentaSocio({ idSocio }: { idSocio: number }) {
   const [buscar, setBuscar] = useState("");
   const [anio, setAnio] = useState("");
   const [verAnulados, setVerAnulados] = useState(false);
+  const [asignar, setAsignar] = useState(false);
+  const banco = useControlBancoSocio(idSocio);
+  const esCondominio = idSocio === 3;
   const [orden, setOrden] = useState<SortState>({ key: "fecha", direction: "desc" });
   const [page, setPage] = useState(1);
   const { usuario } = useAuth();
@@ -152,13 +156,15 @@ export function CuentaSocio({ idSocio }: { idSocio: number }) {
     }
   }
   const celda = (m: MovimientoCuentaSocio, enDebe: boolean, v: number | null | undefined, formato: (v: number) => string) =>
-    enDebe === debe(m) && v ? <span className="text-ink-secondary">{formato(v)}</span> : vacio;
+    enDebe === debe(m) && v ? <span className={enDebe ? "text-ink-primary" : "text-finance"}>{formato(v)}</span> : vacio;
   const saldoCelda = (m: MovimientoCuentaSocio, v: number | undefined, formato: (v: number) => string) =>
-    m.anulada ? "—" : <span className="font-medium text-ink-primary">{formato(v ?? 0)}</span>;
+    m.anulada ? "—" : <span className="font-semibold text-ink-primary">{formato(v ?? 0)}</span>;
   const pesos = (v: number) => formatMoneda(v);
   const dolares = (v: number) => formatMoneda(v, "Dolares");
   const num = { align: "right" as const, numeric: true };
 
+  const ac = data?.actualizada;
+  const notaDeuda = ac ? `= ${formatCantidad(ac.kgCarne)} kg × novillo ${formatMoneda(ac.novillo)}${ac.fechaNovillo ? ` (${formatFecha(ac.fechaNovillo)})` : ""} + ${formatMoneda(ac.dolares, "Dolares")} × BNA billete ${formatMoneda(ac.dolar)}${ac.fechaDolar ? ` (${formatFecha(ac.fechaDolar)})` : ""}` : undefined;
   // 17/12/2026: mismo formato que las cajas: una línea por fila, Debe/Haber/Saldo por unidad y acciones en el menú "⋯".
   const columns: DataTableColumn<MovimientoCuentaSocio>[] = [
     { key: "fecha", header: "Fecha", width: "w-[6rem]", numeric: true, sortValue: (m) => m.fecha, render: (m) => formatFecha(m.fecha) },
@@ -198,57 +204,35 @@ export function CuentaSocio({ idSocio }: { idSocio: number }) {
   const pagina = ordenados.slice((page - 1) * TAM, page * TAM);
 
   return (
-    <div className="space-y-3">
+    <div>
       {isLoading && <LoadingState />}
       {isError && <ErrorState message="Ocurrió un error al obtener la cuenta del socio." onRetry={() => refetch()} />}
 
       {data && (
         <>
-          <ControlBancoSocio idSocio={idSocio} />
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div className="space-y-1 text-xs text-ink-secondary">
-              <h2 className="text-lg font-semibold text-ink-primary">{data.nombre}</h2>
-              <p>Saldo positivo: el socio le debe a la empresa. Negativo: a favor del socio.</p>
-              {data.actualizada && (
-                <p className="font-data">
-                  Deuda actualizada = {formatCantidad(data.actualizada.kgCarne)} kg × novillo {formatMoneda(data.actualizada.novillo)}
-                  {data.actualizada.fechaNovillo ? ` (${formatFecha(data.actualizada.fechaNovillo)})` : ""} + {formatMoneda(data.actualizada.dolares, "Dolares")} × BNA billete {formatMoneda(data.actualizada.dolar)}
-                  {data.actualizada.fechaDolar ? ` (${formatFecha(data.actualizada.fechaDolar)})` : ""}
-                  {data.actualizada.mutuoUSD !== 0 && ` · Mutuo aparte: ${formatMoneda(data.actualizada.mutuoUSD, "Dolares")} (hoy ${formatMoneda(data.actualizada.mutuoPesos)})`}
-                </p>
-              )}
-            </div>
-            <div className="flex flex-wrap items-end gap-6 text-right">
-              {[
-                ...(data.actualizada ? [{ l: "Deuda actualizada", v: formatMoneda(data.actualizada.deudaActualizada) }] : []),
-                ...(data.actualizada && data.actualizada.mutuoUSD !== 0 ? [{ l: "Mutuo US$", v: formatMoneda(data.actualizada.mutuoUSD, "Dolares") }] : []),
-                { l: "Saldo $", v: formatMoneda(data.saldo) },
-                { l: "Saldo US$", v: formatMoneda(data.saldoUSD, "Dolares") },
-                { l: "Saldo kg carne", v: `${formatCantidad(data.saldoKgCarne)} kg` },
-              ].map((k, i) => (
-                <div key={k.l}>
-                  <div className="text-xs uppercase text-ink-muted">{k.l}</div>
-                  <div className={`font-data font-semibold text-ink-primary ${i === 0 ? "text-xl" : "text-base"}`}>{k.v}</div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <SoloLectura>
-              <button type="button" onClick={() => setDrawer("pago")} className="rounded-md bg-finance px-4 py-2 text-sm font-medium text-white shadow-sm transition-colors hover:bg-finance/90">Pagó un gasto de Giamigli…</button>
-              <button type="button" onClick={() => setDrawer("asiento")} className="rounded-md border border-border px-3 py-2 text-sm hover:bg-surface-sunken">+ Nuevo asiento</button>
-              <button type="button" onClick={() => setDrawer("efectivo")} className="rounded-md border border-border px-3 py-2 text-sm hover:bg-surface-sunken">Aporte / retiro en efectivo…</button>
-            </SoloLectura>
-            <AsignarGastoForm idSocio={idSocio} onAsignado={recargar} />
-            <SoloLectura>
-              <button type="button" onClick={() => setMostrarDevolucion((v) => !v)} className="rounded-md border border-border px-3 py-2 text-sm hover:bg-surface-sunken">
-                {mostrarDevolucion ? "Cancelar devolución" : "Registrar devolución…"}
-              </button>
-            </SoloLectura>
-          </div>
-
-          {mostrarDevolucion && (
+          <EncabezadoCuenta
+            titulo={esCondominio ? "Condominio LSC — Cuenta con Giamigli" : `Cuenta de ${data.nombre}`}
+            acento={esCondominio ? "condominio" : "socio"}
+            ayuda={esCondominio ? "Cuenta del Condominio con Giamigli. Saldo positivo: el Condominio le debe a Giamigli; negativo: a favor del Condominio." : "Saldo positivo: el socio le debe a la empresa. Negativo: a favor del socio."}
+            saldos={[
+              ...(data.actualizada ? [{ etiqueta: "Deuda actualizada", valor: formatMoneda(data.actualizada.deudaActualizada), principal: true, nota: notaDeuda }] : []),
+              ...(data.actualizada && data.actualizada.mutuoUSD !== 0 ? [{ etiqueta: "Mutuo US$", valor: formatMoneda(data.actualizada.mutuoUSD, "Dolares"), nota: `Hoy ${formatMoneda(data.actualizada.mutuoPesos)}` }] : []),
+              { etiqueta: "Saldo $", valor: formatMoneda(data.saldo), principal: !data.actualizada },
+              { etiqueta: "Saldo US$", valor: formatMoneda(data.saldoUSD, "Dolares") },
+              { etiqueta: "Kg carne", valor: `${formatCantidad(data.saldoKgCarne)} kg` },
+            ]}
+            estados={banco.estado ? [banco.estado] : []}
+            accionPrincipal={{ label: "Pagó un gasto de Giamigli…", onClick: () => setDrawer("pago") }}
+            acciones={[
+              { label: "Nuevo asiento", onClick: () => setDrawer("asiento") },
+              { label: "Aporte / retiro en efectivo", onClick: () => setDrawer("efectivo") },
+              { label: "Asignar a un socio", onClick: () => setAsignar(true) },
+              { label: "Registrar devolución", onClick: () => setMostrarDevolucion(true) },
+            ]}
+            aviso={<>
+              {banco.panel}
+              {asignar && <AsignarGastoForm idSocio={idSocio} onAsignado={recargar} onCerrar={() => setAsignar(false)} />}
+              {mostrarDevolucion && (
             <div className="space-y-2 rounded-md border border-border bg-surface-sunken p-4">
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
                 <label className="text-sm">
@@ -286,6 +270,7 @@ export function CuentaSocio({ idSocio }: { idSocio: number }) {
               </div>
               {error && <p className="text-sm text-status-danger">{error}</p>}
               <div className="flex justify-end gap-2">
+                <button type="button" onClick={() => setMostrarDevolucion(false)} className="rounded-md border border-border px-3 py-1.5 text-sm hover:bg-surface-sunken">Cancelar</button>
                 <button
                   type="button"
                   disabled={guardando}
@@ -297,15 +282,16 @@ export function CuentaSocio({ idSocio }: { idSocio: number }) {
               </div>
             </div>
           )}
-
-          <div className="flex flex-wrap items-end gap-2 text-xs text-ink-secondary">
-            <label className="flex flex-col gap-0.5">Buscar<input className={`${filterInputClass} w-64`} value={buscar} onChange={(e) => { setBuscar(e.target.value); setPage(1); }} placeholder="Concepto, proveedor…" /></label>
-            <label className="flex flex-col gap-0.5">Año<select className={`${filterInputClass} w-28`} value={anio} onChange={(e) => { setAnio(e.target.value); setPage(1); }}>
-              <option value="">Todos</option>
-              {Array.from(new Set(data.movimientos.map((m) => m.fecha.slice(0, 4)))).sort().reverse().map((a) => <option key={a}>{a}</option>)}
-            </select></label>
-            <label className="flex h-8 items-center gap-1"><input type="checkbox" checked={verAnulados} onChange={(e) => { setVerAnulados(e.target.checked); setPage(1); }} /> Anulados</label>
-          </div>
+            </>}
+            filtros={<>
+              <input aria-label="Buscar" className={`${filterInputClass} w-64`} value={buscar} onChange={(e) => { setBuscar(e.target.value); setPage(1); }} placeholder="Buscar concepto, proveedor…" />
+              <select aria-label="Año" className={`${filterInputClass} w-36`} value={anio} onChange={(e) => { setAnio(e.target.value); setPage(1); }}>
+                <option value="">Todos los años</option>
+                {Array.from(new Set(data.movimientos.map((m) => m.fecha.slice(0, 4)))).sort().reverse().map((a) => <option key={a}>{a}</option>)}
+              </select>
+              <label className="flex h-8 items-center gap-1"><input type="checkbox" checked={verAnulados} onChange={(e) => { setVerAnulados(e.target.checked); setPage(1); }} /> Anulados</label>
+            </>}
+          />
           <SideDrawer open={drawer !== null} onClose={() => setDrawer(null)} maxWidthClass={drawer === "efectivo" || drawer === "pago" ? "max-w-3xl" : "max-w-lg"}
             title={drawer === "pago" ? `Gasto de Giamigli pagado por ${data.nombre}` : drawer === "efectivo" ? `Aporte o retiro en efectivo — ${data.nombre}` : typeof drawer === "object" && drawer ? "Editar asiento" : `Nuevo asiento — ${data.nombre}`}>
             {drawer === "pago" ? <PagoProveedorSocioForm idSocio={idSocio} onListo={() => { setDrawer(null); recargar(); }} />
@@ -318,6 +304,7 @@ export function CuentaSocio({ idSocio }: { idSocio: number }) {
             keyField={(m) => m.idMovimiento}
             layout="fixed"
             stickyHeader
+            acento={esCondominio ? "condominio" : "socio"}
             rowClassName={(m) => (m.anulada ? "line-through text-ink-muted" : undefined)}
             rowActions={acciones}
             emptyMessage="Sin movimientos registrados para este socio."
@@ -331,9 +318,6 @@ export function CuentaSocio({ idSocio }: { idSocio: number }) {
         </>
       )}
 
-      <Link href="/finanzas/cuentas-socios" className="text-sm text-finance underline">
-        Volver al listado de socios
-      </Link>
     </div>
   );
 }

@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 import { EmptyState } from "@/components/ui/States";
 import { formatCantidad } from "@/lib/format";
+import { ACENTO, type Acento } from "@/lib/acentos";
 
 export interface DataTableColumn<T> {
   key: string;
@@ -64,6 +65,8 @@ interface DataTableProps<T> {
   rowActions?: (row: T) => FilaAccion[];
   /** Fila marcada como abierta (la que se ve en el panel). */
   selectedKey?: React.Key | null;
+  /** Color de acento (Cajas y socios): cabecera con fondo de acento y filas alternadas suaves. */
+  acento?: Acento;
 }
 
 export type FilaAccion = { label: string; href?: string; onClick?: () => void; peligro?: boolean };
@@ -120,6 +123,7 @@ export function DataTable<T>({
   onRowClick,
   rowActions,
   selectedKey,
+  acento,
 }: DataTableProps<T>) {
   const fijo = layout === "fixed";
   const [internalSort, setInternalSort] = useState<SortState>(null);
@@ -175,7 +179,7 @@ export function DataTable<T>({
       <div className={`${fijo ? "" : `overflow-auto ${stickyHeader ? "max-h-[calc(100vh-7rem)] " : ""}`}rounded-md border border-border bg-surface`}>
         <table className={`${fijo ? "w-full table-fixed" : "min-w-full"} divide-y divide-border text-sm`}>
           {fijo && <colgroup>{columns.map((c) => <col key={c.key} className={c.width} />)}</colgroup>}
-          <thead className={`bg-surface-sunken text-left ${stickyHeader ? `sticky ${fijo ? "top-[53px]" : "top-0"} z-10 shadow-[0_1px_0_var(--color-border,#e5e5e5)]` : ""}`}>
+          <thead className={`${acento ? `${ACENTO[acento].cabeceraTabla} text-[11px] uppercase tracking-wide` : "bg-surface-sunken"} text-left ${stickyHeader ? `sticky ${fijo ? "top-[53px]" : "top-0"} z-10 shadow-[0_1px_0_var(--color-border,#e5e5e5)]` : ""}`}>
             <tr>
               {columns.map((col) => {
                 const active = sort?.key === col.key;
@@ -183,7 +187,7 @@ export function DataTable<T>({
                   <th
                     key={col.key}
                     title={col.sortValue ? "Ordenar por esta columna" : undefined}
-                    className={`${fijo ? "px-2" : "px-3"} py-1.5 whitespace-nowrap font-medium text-ink-secondary ${
+                    className={`${fijo ? "px-2" : "px-3"} py-1.5 whitespace-nowrap ${acento ? "font-semibold" : "font-medium text-ink-secondary"} ${
                       col.align === "right" ? "text-right" : "text-left"
                     } ${col.sortValue ? "cursor-pointer select-none hover:text-ink-primary" : ""}`}
                     onClick={() => toggleSort(col)}
@@ -211,7 +215,7 @@ export function DataTable<T>({
                   key={key}
                   ref={isHighlighted ? highlightRef : undefined}
                   onClick={onRowClick ? (e) => { if (!(e.target as HTMLElement).closest(INTERACTIVO)) onRowClick(row); } : undefined}
-                  className={`${isHighlighted ? "bg-status-warning-bg" : selectedKey != null && String(key) === String(selectedKey) ? "bg-finance-light" : "hover:bg-surface-sunken"} ${onRowClick ? "cursor-pointer" : ""} ${rowClassName?.(row) ?? ""}`}
+                  className={`${isHighlighted ? "bg-status-warning-bg" : selectedKey != null && String(key) === String(selectedKey) ? "bg-finance-light" : `${acento ? ACENTO[acento].zebra : ""} hover:bg-surface-sunken`} ${onRowClick ? "cursor-pointer" : ""} ${rowClassName?.(row) ?? ""}`}
                 >
                   {columns.map((col) => (
                     <td

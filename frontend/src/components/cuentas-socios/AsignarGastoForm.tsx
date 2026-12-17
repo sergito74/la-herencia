@@ -16,9 +16,12 @@ import { formatMoneda, formatFecha } from "@/lib/format";
  * movimiento de deuda en la cuenta del socio elegido. El importe puede
  * ser el total de la compra (100% personal) o solo una parte (split
  * parcial, cuando queda un remanente real de deuda con el proveedor). */
-export function AsignarGastoForm({ idSocio, onAsignado }: { idSocio: number; onAsignado: () => Promise<void> | void }) {
+export function AsignarGastoForm({ idSocio, onAsignado, onCerrar }: { idSocio: number; onAsignado: () => Promise<void> | void; onCerrar?: () => void }) {
   const { showToast } = useToast();
-  const [abierto, setAbierto] = useState(false);
+  // 17/12/2026: con onCerrar se abre desde «Más acciones» del encabezado y se muestra en línea, sin botón propio.
+  const enLinea = onCerrar != null;
+  const [abiertoPropio, setAbierto] = useState(false);
+  const abierto = enLinea || abiertoPropio;
   const [proveedor, setProveedor] = useState("");
   const [buscado, setBuscado] = useState("");
   const [motivo, setMotivo] = useState("");
@@ -37,6 +40,7 @@ export function AsignarGastoForm({ idSocio, onAsignado }: { idSocio: number; onA
       await asignarGasto(idSocio, idCompra, motivo || undefined);
       showToast("Gasto asignado al socio.", "success");
       setAbierto(false);
+      onCerrar?.();
       setMotivo("");
       await onAsignado();
     } catch (e) {
@@ -49,15 +53,18 @@ export function AsignarGastoForm({ idSocio, onAsignado }: { idSocio: number; onA
   return (
     <SoloLectura>
       <div className="relative" ref={anclaPopover}>
-        <button
+        {!enLinea && <button
           type="button"
           onClick={() => setAbierto((v) => !v)}
           className="rounded border border-border px-3 py-1.5 text-sm hover:bg-surface-sunken"
         >
           {abierto ? "Cancelar" : "Asignar a un socio…"}
-        </button>
+        </button>}
 
-        <Flotante ancla={anclaPopover} abierto={!!(abierto)} className="w-[28rem] space-y-3 rounded-md border border-border bg-surface p-4 shadow-lg">
+        {enLinea ? (
+          <div className="space-y-2 rounded-md border border-border bg-surface p-3">
+            <div className="flex justify-end"><button type="button" className="text-sm text-finance underline" onClick={onCerrar}>Cancelar</button></div>
+            
 <div>
             <p className="text-sm text-ink-secondary">
               Compras particulares (gastos personales pagados por la empresa, total o parcial) sin asignar todavía.
@@ -108,7 +115,64 @@ export function AsignarGastoForm({ idSocio, onAsignado }: { idSocio: number; onA
               </ul>
             )}
           </div>
-</Flotante>
+
+          </div>
+        ) : (
+        <Flotante ancla={anclaPopover} abierto={!!(abierto)} className="w-[28rem] space-y-3 rounded-md border border-border bg-surface p-4 shadow-lg">
+          
+<div>
+            <p className="text-sm text-ink-secondary">
+              Compras particulares (gastos personales pagados por la empresa, total o parcial) sin asignar todavía.
+            </p>
+            <input
+              className={filterInputClass}
+              placeholder="Filtrar por proveedor…"
+              value={proveedor}
+              onChange={(e) => setProveedor(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") setBuscado(proveedor);
+              }}
+            />
+            <input
+              className={filterInputClass}
+              placeholder="Motivo (opcional)"
+              value={motivo}
+              onChange={(e) => setMotivo(e.target.value)}
+            />
+
+            {isLoading && <p className="text-sm text-ink-secondary">Buscando…</p>}
+            {isError && <p className="text-sm text-status-danger">Error al buscar compras.</p>}
+
+            {data && data.compras.length === 0 && (
+              <p className="text-sm text-ink-secondary">Sin compras particulares pendientes de asignar.</p>
+            )}
+
+            {data && data.compras.length > 0 && (
+              <ul className="max-h-64 divide-y divide-border overflow-y-auto">
+                {data.compras.map((c) => (
+                  <li key={c.idCompra} className="flex items-center justify-between gap-2 py-2 text-sm">
+                    <div>
+                      <p className="font-medium">{c.proveedor ?? "—"}</p>
+                      <p className="text-ink-secondary">
+                        {formatFecha(c.fecha)} · {c.numeroDocumento ?? "—"} · {formatMoneda(c.importePersonal)}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={asignando === c.idCompra}
+                      onClick={() => asignar(c.idCompra)}
+                      className="rounded-md bg-finance font-medium text-white shadow-sm transition-colors hover:bg-finance/90 disabled:opacity-60 shrink-0 px-2 py-1 text-xs"
+                    >
+                      {asignando === c.idCompra ? "…" : "Asignar"}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+
+        </Flotante>
+        )}
       </div>
     </SoloLectura>
   );
