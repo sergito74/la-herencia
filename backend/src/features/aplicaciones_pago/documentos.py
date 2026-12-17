@@ -42,6 +42,18 @@ def _pagados(tipo_documento: str, ids: list[int]) -> dict[int, float]:
     return {i: pagado[(tipo_documento, i)] for i in ids}
 
 
+def _compensados(origen: str, ids: list[int]) -> dict[int, float]:
+    """Lo que una venta ya canceló como compensación (canje) de facturas de compra del mismo contacto: también la cobra."""
+    total = {i: 0.0 for i in ids}
+    for k in range(0, len(ids), 500):
+        lote = ids[k:k + 500]
+        for f in fetch_all(f"SELECT IdMovimientoOrigen i, SUM(ImporteAplicado) s FROM dbo.AplicacionesPago WHERE Anulada = 0 "
+                           f"AND OrigenMovimiento = ? AND IdMovimientoOrigen IN ({','.join('?' * len(lote))}) "
+                           f"GROUP BY IdMovimientoOrigen", (origen, *lote)):
+            total[f["i"]] = float(f["s"] or 0)
+    return total
+
+
 def _compras_pendientes(id_contacto: int) -> list[dict]:
     filas = fetch_all(
         """
@@ -92,13 +104,14 @@ def _ventas_hacienda_pendientes(id_contacto: int) -> list[dict]:
     )
     resultado = []
     pagados = _pagados("VentaHacienda", [f["idVenta"] for f in filas])
+    compensados = _compensados("comp-venta-hacienda", [f["idVenta"] for f in filas])
     for f in filas:
         cabecera = get_venta_cabecera(f["idVenta"])
         lineas = get_lineas_venta(f["idVenta"])
         if cabecera is None or not lineas:
             continue
         importe_total = round(calcular_totales(lineas, cabecera)["importeTotal"], 2)
-        aplicado = pagados[f["idVenta"]]
+        aplicado = pagados[f["idVenta"]] + compensados[f["idVenta"]]
         saldo = round(importe_total - aplicado, 2)
         if saldo > TOLERANCIA_REDONDEO_APLICACION:
             resultado.append(
@@ -124,11 +137,12 @@ def _ventas_granos_pendientes(id_contacto: int) -> list[dict]:
     )
     resultado = []
     pagados = _pagados("VentaGranos", [f["idVenta"] for f in filas])
+    compensados = _compensados("comp-venta-granos", [f["idVenta"] for f in filas])
     for f in filas:
         if f["importeTotal"] is None:
             continue
         importe_total = round(float(f["importeTotal"]), 2)
-        aplicado = pagados[f["idVenta"]]
+        aplicado = pagados[f["idVenta"]] + compensados[f["idVenta"]]
         saldo = round(importe_total - aplicado, 2)
         if saldo > TOLERANCIA_REDONDEO_APLICACION:
             resultado.append(

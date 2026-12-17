@@ -164,7 +164,9 @@ def construir_vinculos(raw: dict) -> list[dict]:
     # o valor propio, cualquier vínculo directo de dinero a esa factura sobra.
     con_cadena = {(v["tipoDocumento"], v["idDocumento"]) for v in vinculos if v["via"] in VIAS_CADENA}
     for v in vinculos:
-        if v["via"] in ("aplicacion", "tesoreria") and (v["tipoDocumento"], v["idDocumento"]) in con_cadena:
+        if v["via"] in ("aplicacion", "tesoreria") and (v["tipoDocumento"], v["idDocumento"]) in con_cadena \
+                and not str(v.get("origenMovimiento") or "").startswith("comp-venta-"):
+            # Un canje con una venta nuestra (granos/hacienda) no es dinero: convive con el pago con tarjeta.
             v["redundante"] = True
 
     # 3. Nivel movimiento por herencia: débito de resumen y débito de cheque.
