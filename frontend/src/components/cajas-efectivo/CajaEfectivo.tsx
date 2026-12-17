@@ -32,7 +32,7 @@ const NOMBRES: Record<CajaSlug, string> = {
   "condominio-lsc": "Movimientos del Condominio con Giamigli",
 };
 
-/** 17/12/2026: todas las cajas muestran Debe (entra a la caja), Haber (sale) y Saldo; se ordenan por fecha
+/** 17/12/2026: todas las cajas muestran Debe (sale de la caja), Haber (entra) — mismo criterio que los resúmenes bancarios y Saldo; se ordenan por fecha
  * en el servidor (todos los movimientos, no solo la página), por defecto de más recientes a menos recientes. */
 function columnasCaja(moneda: "Pesos" | "Dolares", esCondominio: boolean): DataTableColumn<MovimientoCajaEfectivo>[] {
   const monto = (v: number) => formatMoneda(v, moneda);
@@ -41,8 +41,8 @@ function columnasCaja(moneda: "Pesos" | "Dolares", esCondominio: boolean): DataT
     { key: "concepto", header: "Concepto", width: "w-[28%]", render: (m) => <span className="block truncate" title={m.concepto ?? ""}>{m.concepto ?? ""}</span> },
     { key: "detalle", header: "Detalle", render: (m) => { const t = [m.detalle, m.numeroDocumento].filter(Boolean).join(" · "); return <span className="block truncate" title={t}>{t}</span>; } },
     { key: "cuenta", header: "Cta.", width: "w-[3.5rem]", render: (m) => <span className="block text-center text-ink-secondary" title="Cuenta A/B">{m.cuenta ?? ""}</span> },
-    { key: "debe", header: "Debe", align: "right", numeric: true, width: "w-[8rem]", render: (m) => <span className="text-ink-primary">{m.importe > 0 ? monto(m.importe) : ""}</span> },
-    { key: "haber", header: "Haber", align: "right", numeric: true, width: "w-[8rem]", render: (m) => <span className="text-finance">{m.importe < 0 ? monto(-m.importe) : ""}</span> },
+    { key: "debe", header: "Debe", align: "right", numeric: true, width: "w-[8rem]", render: (m) => <span className="text-ink-primary">{m.importe < 0 ? monto(-m.importe) : ""}</span> },
+    { key: "haber", header: "Haber", align: "right", numeric: true, width: "w-[8rem]", render: (m) => <span className="text-finance">{m.importe > 0 ? monto(m.importe) : ""}</span> },
     {
       key: "saldo", header: esCondominio ? "Neto" : "Saldo", align: "right", numeric: true, width: "w-[8.5rem]",
       render: (m) => (m.anulada || m.saldoCorridoDecimal == null ? "—" : <span className="font-semibold text-ink-primary">{monto(Number(m.saldoCorridoDecimal))}</span>),
