@@ -128,7 +128,12 @@ def get_lineas_venta(id_venta: int) -> list[dict]:
     # (todas las columnas NULL salvo el ID) — artefactos de carga en Access,
     # no líneas de producto reales. Se descartan al leer en vez de forzarlas
     # a encajar en el contrato (que exige comprador/categoría/cantidad).
-    return [row for row in fetch_all(sql, (id_venta,)) if row.get("cantidad") is not None]
+    filas = [row for row in fetch_all(sql, (id_venta,)) if row.get("cantidad") is not None]
+    for row in filas:
+        # Cantidad es `real` (7 dígitos significativos): 14879.80 vuelve como 14879.7998046875 y el total
+        # de la factura quedaba centavos abajo. Se decodifica con la precisión que el campo realmente guarda.
+        row["cantidad"] = float(f"{float(row['cantidad']):.7g}")
+    return filas
 
 
 def get_venta_hacienda_referencia(id_venta: int) -> dict | None:
