@@ -1,5 +1,6 @@
 "use client";
 
+import { NumberInput } from "@/components/ui/NumberInput";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -21,7 +22,7 @@ import {
 } from "@/services/ventasHaciendaApi";
 import { ApiError } from "@/services/apiClient";
 import { urlDocumentoLocal } from "@/services/comprasApi";
-import { formatMoneda } from "@/lib/format";
+import { formatMoneda, parseNumeroLocal } from "@/lib/format";
 import { BASE_DOCUMENTOS_VENTAS, esRutaLocalWindows, urlParaAbrirDocumento } from "@/lib/documentoLocal";
 import { ContactoSelect } from "@/components/ui/ContactoSelect";
 import { MoneyInput } from "@/components/ui/MoneyInput";
@@ -191,13 +192,13 @@ export function VentaHaciendaForm({
 
   // Totales en vivo — mismas fórmulas de data-model.md (calcular_totales, backend).
   const subTotal = rows.reduce((acc, r) => {
-    const cantidad = Number(r.cantidad.replace(",", ".")) || 0;
-    const precioA = Number(r.precioUnitarioA.replace(",", ".")) || 0;
+    const cantidad = parseNumeroLocal(r.cantidad);
+    const precioA = parseNumeroLocal(r.precioUnitarioA);
     return acc + cantidad * precioA;
   }, 0);
   const subtotalB = rows.reduce((acc, r) => {
-    const cantidad = Number(r.cantidad.replace(",", ".")) || 0;
-    const precioB = Number(r.precioUnitarioB.replace(",", ".")) || 0;
+    const cantidad = parseNumeroLocal(r.cantidad);
+    const precioB = parseNumeroLocal(r.precioUnitarioB);
     return acc + cantidad * precioB;
   }, 0);
   const comision = ((subTotal + subtotalB) * conceptos.porcComision) / 100;
@@ -536,12 +537,22 @@ export function VentaHaciendaForm({
             ).map(([key, label]) => (
               <label key={key} className="flex flex-col gap-0.5 text-ink-secondary">
                 {label}
-                <MoneyInput
-                  className={`${inputCompacto} w-24 text-right font-data`}
-                  value={conceptos[key]}
-                  moneda="Pesos"
-                  onChange={(v) => setConceptos({ ...conceptos, [key]: v })}
-                />
+                {key === "porcComision" || key === "alicuotaIVA" ? (
+                  // 17/12/2026: son porcentajes, no importes (antes se veían con «$»).
+                  <NumberInput
+                    className={`${inputCompacto} w-24 text-right font-data`}
+                    value={conceptos[key]}
+                    maxDecimales={2}
+                    onChange={(v) => setConceptos({ ...conceptos, [key]: v ?? 0 })}
+                  />
+                ) : (
+                  <MoneyInput
+                    className={`${inputCompacto} w-28 text-right font-data`}
+                    value={conceptos[key]}
+                    moneda="Pesos"
+                    onChange={(v) => setConceptos({ ...conceptos, [key]: v })}
+                  />
+                )}
               </label>
             ))}
           </div>
