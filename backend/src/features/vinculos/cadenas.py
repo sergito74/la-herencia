@@ -162,12 +162,38 @@ def construir_vinculos(raw: dict) -> list[dict]:
 
     # 2. Doble imputación (FR-014): si la factura ya está pagada vía tarjeta
     # o valor propio, cualquier vínculo directo de dinero a esa factura sobra.
+    # 17/12/2026: solo sobra lo que pasa del total de la factura. Un pago combinado (parte tarjeta, parte
+    # transferencia/efectivo/NC) cuenta entero; si el documento no tiene total conocido, se descarta como antes.
     con_cadena = {(v["tipoDocumento"], v["idDocumento"]) for v in vinculos if v["via"] in VIAS_CADENA}
+
+    def _directo(v):
+        return v["via"] in ("aplicacion", "tesoreria") and (v["tipoDocumento"], v["idDocumento"]) in con_cadena \
+            and not str(v.get("origenMovimiento") or "").startswith("comp-venta-")  # el canje con una venta no es dinero
+
+    cubierto: dict[tuple, float] = defaultdict(float)
     for v in vinculos:
-        if v["via"] in ("aplicacion", "tesoreria") and (v["tipoDocumento"], v["idDocumento"]) in con_cadena \
-                and not str(v.get("origenMovimiento") or "").startswith("comp-venta-"):
-            # Un canje con una venta nuestra (granos/hacienda) no es dinero: convive con el pago con tarjeta.
+        if v["enDocumento"] and not _directo(v):
+            cubierto[(v["tipoDocumento"], v["idDocumento"])] += v["importeArs"]
+    partidos = []
+    for v in vinculos:
+        if not _directo(v):
+            continue
+        clave = (v["tipoDocumento"], v["idDocumento"])
+        total = (docs.get(clave) or {}).get("totalArs")
+        if total is None:
             v["redundante"] = True
+            continue
+        disponible = round(total - cubierto[clave], 2)
+        if disponible >= v["importeArs"] - 0.005:
+            cubierto[clave] += v["importeArs"]
+        elif disponible < 0.005:
+            v["redundante"] = True
+        else:
+            sobra = round(v["importeArs"] - disponible, 2)
+            v["importeArs"] = disponible
+            cubierto[clave] += disponible
+            partidos.append({**v, "importeArs": sobra, "redundante": True})
+    vinculos.extend(partidos)
 
     # 3. Nivel movimiento por herencia: débito de resumen y débito de cheque.
     vinculos.extend(_partes_de_resumenes(raw.get("pagosResumen", []), vinculos, lineas))

@@ -206,9 +206,13 @@ def _documentos_livianos(claves: set[tuple]) -> dict[tuple, dict]:
     docs: dict[tuple, dict] = {}
     for i in range(0, len(ids), 500):
         lote = ids[i:i + 500]
-        for f in fetch_all(f"SELECT IdDeuda AS id, Moneda AS moneda, [Tipo de Cambio] AS tc FROM dbo.Compras "
-                           f"WHERE IdDeuda IN ({','.join('?' * len(lote))})", tuple(lote)):
-            docs[("CompraDeuda", f["id"])] = f
+        for f in fetch_all(f"SELECT c.IdDeuda AS id, c.Moneda AS moneda, c.[Tipo de Cambio] AS tc, t.GranTotal AS total "
+                           f"FROM dbo.Compras c JOIN dbo.vw_Cns_Total_Compra t ON t.IdDeuda = c.IdDeuda "
+                           f"WHERE c.IdDeuda IN ({','.join('?' * len(lote))})", tuple(lote)):
+            total = abs(float(f["total"] or 0))
+            if f["moneda"] == "Dolares" and (f["tc"] or 0) > 1:
+                total *= float(f["tc"])
+            docs[("CompraDeuda", f["id"])] = {"moneda": f["moneda"], "tc": f["tc"], "totalArs": round(total, 2)}
     return docs
 
 
