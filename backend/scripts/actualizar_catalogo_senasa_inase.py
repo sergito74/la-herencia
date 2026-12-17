@@ -176,7 +176,7 @@ def main(aplicar: bool) -> None:
                 choques.append(p["numeroInscripcion"])
                 continue
             viejo = cargados_f.get(nro)
-            if (viejo and nro not in usados_f and "\ufffd" not in p["marca"] + p["nombreFirma"]
+            if (viejo and nro not in usados_f and p["nombreFirma"] and "\ufffd" not in p["marca"] + p["nombreFirma"]
                     and _norm(viejo["m"]) != _norm(p["marca"])):
                 act = _activos(p["sustanciasActivas"])
                 renombrados.append((nro, viejo["m"], viejo["e"], p["marca"].strip(), p["nombreFirma"]))
