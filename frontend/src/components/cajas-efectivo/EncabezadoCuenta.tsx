@@ -80,12 +80,12 @@ function BadgeEstado({ estado }: { estado: EstadoCuenta }) {
   );
 }
 
-export function EncabezadoCuenta({ titulo, acento, ayuda, saldos, accionPrincipal, acciones = [], estados = [], aviso, filtros, filtrosDerecha }: {
+export function EncabezadoCuenta({ titulo, acento, ayuda, saldos = [], accionPrincipal, acciones = [], estados = [], aviso, filtros, filtrosDerecha }: {
   /** Solo para lectores de pantalla: el título visible es la pestaña activa. */
   titulo: string;
   acento: Acento;
   ayuda?: string;
-  saldos: SaldoTile[];
+  saldos?: SaldoTile[];
   accionPrincipal?: { label: string; onClick: () => void };
   acciones?: AccionMenu[];
   estados?: EstadoCuenta[];
@@ -102,8 +102,8 @@ export function EncabezadoCuenta({ titulo, acento, ayuda, saldos, accionPrincipa
     <header className="mb-2 space-y-2">
       <h1 className="sr-only">{titulo}</h1>
       <nav aria-label="Cajas y cuentas de socios" className="flex h-9 items-center gap-1 overflow-hidden border-b border-border text-sm">
-        <Link href="/finanzas/cajas" title="Volver al resumen" aria-label="Volver al resumen"
-          className="mr-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-ink-secondary hover:bg-surface-sunken">←</Link>
+        <Link href="/finanzas/cajas" aria-current={path === "/finanzas/cajas" ? "page" : undefined}
+          className={`-mb-px mr-2 whitespace-nowrap border-b-2 px-2.5 py-1.5 ${path === "/finanzas/cajas" ? "border-current font-semibold text-ink-primary" : "border-transparent text-ink-secondary hover:text-ink-primary"}`}>Resumen</Link>
         {NAV.map((g, i) => (
           <div key={g.grupo} className={`flex items-center gap-0.5 ${i ? "ml-3 border-l border-border pl-3" : ""}`}>
             <span className="mr-1 text-[11px] font-medium uppercase tracking-wide text-ink-muted">{g.grupo}</span>
@@ -124,7 +124,7 @@ export function EncabezadoCuenta({ titulo, acento, ayuda, saldos, accionPrincipa
         )}
       </nav>
 
-      <section className={`flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md border border-border border-l-4 ${a.borde} ${a.fondo} px-3 py-2`}>
+      {(saldos.length > 0 || accionPrincipal || acciones.length > 0 || estados.length > 0) && <section className={`flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md border border-border border-l-4 ${a.borde} ${a.fondo} px-3 py-2`}>
         <div className="flex flex-wrap items-stretch gap-2">
           {saldos.map((s) => (
             <div key={s.etiqueta} title={s.nota}
@@ -149,7 +149,7 @@ export function EncabezadoCuenta({ titulo, acento, ayuda, saldos, accionPrincipa
           )}
           <MasAcciones acciones={lectura ? acciones.filter((x) => x.label.startsWith("Ver") || x.label === "Arqueos" || x.label === "Movimientos") : acciones} />
         </div>
-      </section>
+      </section>}
 
       {aviso}
 
