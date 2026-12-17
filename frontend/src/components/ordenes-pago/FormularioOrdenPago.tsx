@@ -4,7 +4,7 @@ import { CuotasInfo, cuotasPendientes, esAdelanto } from './CuotasInfo';
 import { useEffect, useRef, useState } from 'react';
 import { useMutation,useQuery } from '@tanstack/react-query';
 import { ContactoSelect } from '@/components/ui/ContactoSelect';
-import { formatFecha,formatMoneda,formatNumero,numeroAEdicionLocal,normalizarNumeroPegado,parseNumeroLocal,formatearImporteTipeado } from '@/lib/format';
+import { formatFecha,formatMoneda,formatNumero,numeroAEdicionLocal,normalizarNumeroPegado,parseNumeroLocal,formatearImporteTipeado,cursorTrasFormatear } from '@/lib/format';
 import { certificadoRetencion,facturasOP,guardarOP,proponerRetencion,regimenesRetencion,type OrdenOP,type MedioOP,type PropuestaRetencion } from '@/services/ordenesPagoApi';
 
 export const campo='rounded border border-border-strong px-3 py-2 text-sm';
@@ -15,8 +15,9 @@ export function ImporteInput({value,onChange,className=`${campo} w-36`,...rest}:
  const [previo,setPrevio]=useState(value);
  if(value!==previo){setPrevio(value);if(parseNumeroLocal(texto)!==(value??0))setTexto(value?formatearImporteTipeado(numeroAEdicionLocal(value)):'');}
  const [foco,setFoco]=useState(false);
+ const ref=useRef<HTMLInputElement>(null);
  // Sin foco se ve como moneda ($ 775.226,22); al entrar, el número solo para editar.
- return <input {...rest} inputMode="decimal" className={`${className} text-right`} value={foco?`$ ${texto}`:(value?formatMoneda(value):'')} onFocus={()=>setFoco(true)} onBlur={()=>setFoco(false)} onChange={e=>{const t=formatearImporteTipeado(normalizarNumeroPegado(e.target.value.replace(/^\s*\$\s?/,'')));setTexto(t);onChange(Math.round(parseNumeroLocal(t)*100)/100);}}/>;
+ return <input {...rest} inputMode="decimal" className={`${className} text-right`} value={foco?`$ ${texto}`:(value?formatMoneda(value):'')} onFocus={()=>setFoco(true)} onBlur={()=>setFoco(false)} ref={ref} onChange={e=>{const crudo=e.target.value.replace(/^\s*\$\s?/,'');const corrido=e.target.value.length-crudo.length;const t=formatearImporteTipeado(normalizarNumeroPegado(crudo));const pos=2+cursorTrasFormatear(crudo,Math.max(0,(e.target.selectionStart??e.target.value.length)-corrido),t);setTexto(t);requestAnimationFrame(()=>ref.current?.setSelectionRange(pos,pos));onChange(Math.round(parseNumeroLocal(t)*100)/100);}}/>;
 }
 export const hoy=()=>new Date().toLocaleDateString('en-CA');
 
