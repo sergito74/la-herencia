@@ -149,6 +149,20 @@ def main(aplicar: bool) -> None:
         "SELECT [MARCA COMERCIAL] AS m, EMPRESA AS e, [INGREDIENTE ACTIVO] AS ia, CAST(CT AS nvarchar(50)) AS ct,"
         " CAST(CONCENTRACION AS nvarchar(200)) AS c FROM dbo.Formulados")}
 
+    # 17/12/2026: SENASA a veces pasa un numero a otra marca/firma (p. ej. 39377 MYCLOSTAR de Agri Star
+    # hoy es AGROMIC 25 EC de NGC). Si la marca de un numero ya cargado cambio, se actualizan
+    # marca, firma, activos y clase. Diferencias solo de espacios, puntos o "%" no cuentan.
+    cargados_f = {int(r["n"]): r for r in fetch_all(
+        "SELECT NroReg_int AS n, [MARCA COMERCIAL] AS m, EMPRESA AS e FROM dbo.Formulados WHERE NroReg_int IS NOT NULL")}
+    # Los que ya usamos (compras, remitos, ordenes) conservan el nombre con que se compraron.
+    usados_f = {int(r["i"]) for r in fetch_all(
+        "SELECT CAST(IdFormulado AS bigint) AS i FROM dbo.Det_Compras WHERE IdFormulado IS NOT NULL"
+        " UNION SELECT CAST(IdFormulado AS bigint) FROM dbo.Remitos_Detalles WHERE IdFormulado IS NOT NULL"
+        " UNION SELECT CAST(IdFormulado AS bigint) FROM dbo.Ordenes_Detalles WHERE IdFormulado IS NOT NULL"
+        " UNION SELECT CAST(IdProducto AS bigint) FROM dbo.Ordenes_Trabajo_Insumos WHERE IdProducto IS NOT NULL")}
+    _norm = lambda x: re.sub(r"[^0-9A-Z]", "", (x or "").upper())
+    renombrados = []
+
     votos = _votos_aptitud()
     nuevos_f, choques, aptitudes = [], [], Counter()
     for p in sorted(descargar_senasa(), key=lambda x: x["numeroInscripcion"]):
@@ -160,6 +174,17 @@ def main(aplicar: bool) -> None:
         if nro in ids:
             if not p["numeroInscripcion"].strip().isdigit():
                 choques.append(p["numeroInscripcion"])
+                continue
+            viejo = cargados_f.get(nro)
+            if (viejo and nro not in usados_f and "\ufffd" not in p["marca"] + p["nombreFirma"]
+                    and _norm(viejo["m"]) != _norm(p["marca"])):
+                act = _activos(p["sustanciasActivas"])
+                renombrados.append((nro, viejo["m"], viejo["e"], p["marca"].strip(), p["nombreFirma"]))
+                stmts.append((
+                    "UPDATE dbo.Formulados SET [MARCA COMERCIAL] = ?, EMPRESA = ?, [INGREDIENTE ACTIVO] = ?,"
+                    " CT = ?, CONCENTRACION = ? WHERE NroReg_int = ?",
+                    (p["marca"].strip(), p["nombreFirma"], " + ".join(n for n, _ in act) or None,
+                     p["claseToxicologica"], " + ".join(c for _, c in act) or None, nro)))
             continue
         ids.add(nro)
         activos = _activos(p["sustanciasActivas"])
@@ -216,6 +241,9 @@ def main(aplicar: bool) -> None:
 
     print(f"Fitosanitarios nuevos: {len(nuevos_f)}  aptitudes: {dict(aptitudes.most_common())}")
     print(f"  no cargados (número ya usado o sin formato): {len(choques)} {choques[:10]}")
+    print(f"Fitosanitarios con marca cambiada en SENASA: {len(renombrados)}")
+    for nro, m0, e0, m1, e1 in renombrados:
+        print(f"  {nro}: {m0} ({e0}) -> {m1} ({e1})".encode("ascii", "replace").decode())
     print(f"Cultivares nuevos: {len(nuevos_s)}  especies: {dict(Counter(e for _, e in nuevos_s).most_common(8))}")
     for marca, nro, ap in nuevos_f:
         if "EBC" in marca.upper() and "FLUMI" in marca.upper():
