@@ -73,7 +73,11 @@ def interpretar(texto: str) -> dict:
         origen = m.group(1) if m else None
     cuits = [re.sub(r"[- ]", "", c) for c in re.findall(r"\b(\d{2}-?\d{8}-? ?\d)\b", texto)]
     agente = next((c for c in cuits if c != CUIT_GIAMIGLI), None)
-    if re.search(r"RETENCI.N (DE |IMPUESTO SOBRE )?(LOS )?INGRESOS BRUTOS", texto, re.I):
+    iibb = re.search(r"RETENCI.N (DE |IMPUESTO SOBRE )?(LOS )?INGRESOS BRUTOS", texto, re.I)
+    gan = re.search(r"RETENCI.N (DEL? )?IMPUESTO A LAS GANANCIAS", texto, re.I)
+    if gan and (not iibb or gan.start() < iibb.start()):
+        documento = "Cert. Retencion Ganancias"  # un PDF puede traer varios certificados: manda el primero
+    elif iibb:
         documento = "Cert. Retencion IIBB"
     elif re.search(r"ganancias|SICORE|Ret\.? Gan|R\.?G\.? ?(830|738)", texto, re.I) and not re.search(r"RET\s*IVA|RETIVA|Impuesto al Valor", texto, re.I):
         documento = "Cert. Retencion Ganancias"
@@ -87,7 +91,8 @@ def interpretar(texto: str) -> dict:
         raise DatoInvalido("No se reconoce el certificado: completá los datos a mano.")
     return {"numero": numero, "fecha": _fecha(fecha) if fecha else None, "importe": round(_importe(importe), 2),
             "base": round(_importe(base), 2) if base else None, "comprobanteOrigen": origen, "cuitAgente": agente,
-            "documento": documento}
+            "documento": documento,
+            "certificadosEnPdf": max(1, len(re.findall(r"N.\s*de certificado:|Certificado N[°ºo]?\s*:|Certificado Nro", texto, re.I)))}
 
 
 def _digitos(v: str | None) -> str:

@@ -85,6 +85,11 @@ export function CargaCertificadoRetencion({ onListo }: { onListo: () => void }) 
         {leer.error && <p role="alert" className="mt-1 text-status-danger">{(leer.error as Error).message}</p>}
       </div>
 
+      {leido && leido.certificadosEnPdf > 1 && (
+        <p className="text-status-warning">
+          Este PDF trae {leido.certificadosEnPdf} certificados: se leyó el primero. Los demás se cargan aparte, completando los datos a mano.
+        </p>
+      )}
       {esIva && <p role="alert" className="text-status-danger">Es un certificado de retención de IVA de granos: cargalo en la pestaña «Retenciones IVA Granos».</p>}
       {deGranos && (
         <p role="alert" className="text-status-danger">
