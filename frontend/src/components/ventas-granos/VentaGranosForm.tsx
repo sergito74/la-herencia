@@ -18,7 +18,7 @@ import {
 } from "@/services/ventasGranosApi";
 import { ApiError } from "@/services/apiClient";
 import { urlDocumentoLocal } from "@/services/comprasApi";
-import { formatMoneda } from "@/lib/format";
+import { formatMoneda, formatNumero } from "@/lib/format";
 import { BASE_DOCUMENTOS_VENTAS, esRutaLocalWindows, urlParaAbrirDocumento } from "@/lib/documentoLocal";
 import { ContactoSelect } from "@/components/ui/ContactoSelect";
 import { MoneyInput } from "@/components/ui/MoneyInput";
@@ -478,6 +478,21 @@ export function VentaGranosForm({
           <p className="font-data text-sm font-semibold text-ink-primary">
             Neto a percibir: {formatMoneda(importeNetoAPercibir)}
           </p>
+          {/* 17/12/2026 (Sergio): equivalente en dólares al tipo de cambio cargado. */}
+          {tipoCambio != null && tipoCambio > 0 && (
+            <div className="mt-1 space-y-0.5 border-t border-border pt-1">
+              <p className="font-data text-ink-secondary">
+                Precio por tn: <span className="text-ink-primary">{formatMoneda(precioUnitario / tipoCambio, "Dolares")}</span>
+              </p>
+              <p className="font-data text-ink-secondary">
+                Subtotal: <span className="text-ink-primary">{formatMoneda(subTotal / tipoCambio, "Dolares")}</span>
+              </p>
+              <p className="font-data text-sm font-semibold text-ink-primary">
+                Neto a percibir: {formatMoneda(importeNetoAPercibir / tipoCambio, "Dolares")}
+              </p>
+              <p className="text-[11px] text-ink-muted">Al tipo de cambio {formatNumero(tipoCambio, { min: 2, max: 4 })}</p>
+            </div>
+          )}
         </div>
       </div>
 

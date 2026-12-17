@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
-import { formatNumero, normalizarNumeroPegado, numeroAEdicionLocal, parseNumeroLocal } from "@/lib/format";
+import { cursorTrasFormatear, formatearImporteTipeado, formatNumero, normalizarNumeroPegado, numeroAEdicionLocal, parseNumeroLocal } from "@/lib/format";
 
 /**
  * Input numérico (sin símbolo de moneda) con la convención de formato del
@@ -33,7 +33,9 @@ export function NumberInput({
   title?: string;
 }) {
   const [focused, setFocused] = useState(false);
-  const aEdicion = (v: number | null) => (v == null ? "" : numeroAEdicionLocal(v));
+  const ref = useRef<HTMLInputElement>(null);
+  // 17/12/2026 (Sergio): los puntos de miles aparecen mientras se escribe, igual que en los importes.
+  const aEdicion = (v: number | null) => (v == null ? "" : formatearImporteTipeado(numeroAEdicionLocal(v), maxDecimales));
   const [texto, setTexto] = useState(aEdicion(value));
 
   useEffect(() => {
@@ -54,14 +56,21 @@ export function NumberInput({
         setFocused(true);
         setTexto(aEdicion(value));
       }}
-      onChange={(e) => setTexto(e.target.value)}
+      ref={ref}
+      onChange={(e) => {
+        const crudo = e.target.value;
+        const nuevo = formatearImporteTipeado(normalizarNumeroPegado(crudo), maxDecimales);
+        const pos = cursorTrasFormatear(crudo, e.target.selectionStart ?? crudo.length, nuevo);
+        setTexto(nuevo);
+        requestAnimationFrame(() => ref.current?.setSelectionRange(pos, pos));
+      }}
       onBlur={() => {
         setFocused(false);
         onChange(texto.trim() === "" ? null : parseNumeroLocal(texto));
       }}
       onPaste={(e) => {
         e.preventDefault();
-        setTexto(normalizarNumeroPegado(e.clipboardData.getData("text")));
+        setTexto(formatearImporteTipeado(normalizarNumeroPegado(e.clipboardData.getData("text")), maxDecimales));
       }}
     />
   );

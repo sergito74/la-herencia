@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 
-import { formatNumero, parseNumeroLocal } from "@/lib/format";
+import { cursorTrasFormatear, formatearImporteTipeado, formatNumero, normalizarNumeroPegado, parseNumeroLocal } from "@/lib/format";
 
 /**
  * Celda de grilla numérica: el padre sigue guardando el texto que escribe el
@@ -28,6 +28,7 @@ export function CeldaNumerica({
   placeholder?: string;
 }) {
   const [focused, setFocused] = useState(false);
+  const ref = useRef<HTMLInputElement>(null);
   const mostrar =
     focused || value.trim() === "" ? value : formatNumero(parseNumeroLocal(value), { min: minDecimales, max: maxDecimales });
   return (
@@ -37,7 +38,15 @@ export function CeldaNumerica({
       value={mostrar}
       onFocus={() => setFocused(true)}
       onBlur={() => setFocused(false)}
-      onChange={(e) => onChange(e.target.value)}
+      ref={ref}
+      onChange={(e) => {
+        // 17/12/2026 (Sergio): puntos de miles mientras se escribe; el cursor queda en su lugar.
+        const crudo = e.target.value;
+        const nuevo = formatearImporteTipeado(normalizarNumeroPegado(crudo), maxDecimales);
+        const pos = cursorTrasFormatear(crudo, e.target.selectionStart ?? crudo.length, nuevo);
+        onChange(nuevo);
+        requestAnimationFrame(() => ref.current?.setSelectionRange(pos, pos));
+      }}
       onPaste={onPaste}
       placeholder={placeholder}
     />

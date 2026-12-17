@@ -134,6 +134,7 @@ export function formatearImporteTipeado(texto: string, maxDecimales = 2): string
   const limpio = texto.replace(/\./g, "").replace(/[^\d,]/g, "");
   const coma = limpio.indexOf(",");
   const entero = (coma >= 0 ? limpio.slice(0, coma) : limpio).replace(/^0+(?=\d)/, "");
+  // Campos de enteros (maxDecimales 0): la coma queda a la vista pero no se aceptan decimales; al salir se toma el entero.
   const decimales = coma >= 0 ? limpio.slice(coma + 1).replace(/,/g, "").slice(0, maxDecimales) : null;
   const conPuntos = entero.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
   return `${negativo ? "-" : ""}${conPuntos || (decimales != null ? "0" : "")}${decimales != null ? `,${decimales}` : ""}`;
