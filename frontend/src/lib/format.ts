@@ -119,3 +119,33 @@ export function formatMontoCorto(value: number, moneda: MonedaFormato = "Pesos")
   if (a >= 1e3) return `${prefijo} ${formatNumero(value / 1e3, { max: 1 })} mil`;
   return `${prefijo} ${formatMonto(value, 0)}`;
 }
+
+/** 17/12/2026 (Sergio): los montos negativos se muestran con signo y en rojo, sin etiquetas.
+ * Detecta un texto de monto negativo ya formateado ("$ -1.234,00", "us$ -5", "-3"). */
+export function esMontoNegativo(valor: unknown): boolean {
+  if (typeof valor === "number") return valor < -0.004;
+  return typeof valor === "string" && /^\s*(us\$|\$)?\s*[-−]\s*\d/i.test(valor) && !/^\s*(us\$|\$)?\s*[-−]\s*0(,0+)?\s*$/.test(valor);
+}
+
+/** 17/12/2026 (Sergio): los campos de importe van poniendo los puntos de miles mientras se escribe.
+ * Recibe lo tipeado ("1234567,5") y devuelve "1.234.567,5"; conserva el signo, una sola coma y hasta 2 decimales. */
+export function formatearImporteTipeado(texto: string): string {
+  const negativo = /^\s*[-−]/.test(texto);
+  const limpio = texto.replace(/\./g, "").replace(/[^\d,]/g, "");
+  const coma = limpio.indexOf(",");
+  const entero = (coma >= 0 ? limpio.slice(0, coma) : limpio).replace(/^0+(?=\d)/, "");
+  const decimales = coma >= 0 ? limpio.slice(coma + 1).replace(/,/g, "").slice(0, 2) : null;
+  const conPuntos = entero.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  return `${negativo ? "-" : ""}${conPuntos || (decimales != null ? "0" : "")}${decimales != null ? `,${decimales}` : ""}`;
+}
+
+/** Posición del cursor tras reformatear: misma cantidad de dígitos/comas a su izquierda. */
+export function cursorTrasFormatear(anterior: string, cursor: number, nuevo: string): number {
+  const significativos = anterior.slice(0, cursor).replace(/[^\d,-]/g, "").length;
+  let vistos = 0;
+  for (let i = 0; i < nuevo.length; i++) {
+    if (vistos >= significativos) return i;
+    if (/[\d,-]/.test(nuevo[i])) vistos++;
+  }
+  return nuevo.length;
+}

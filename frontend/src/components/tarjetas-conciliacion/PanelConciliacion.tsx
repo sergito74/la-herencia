@@ -1,5 +1,6 @@
 "use client";
 
+import { Saldo } from "@/components/ui/Saldo";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
@@ -573,9 +574,9 @@ function ContenidoPanel({
                             </span>
                           )}
                         </td>
-                        <td className="pr-2 text-right font-data whitespace-nowrap">{formatMoneda(d.importeOriginal, monedaDe(d))}</td>
+                        <td className="pr-2 text-right font-data whitespace-nowrap"><Saldo valor={d.importeOriginal} moneda={monedaDe(d)} /></td>
                         <td className="pr-2 text-right font-data">{d.moneda === "Dolares" && d.tipoDeCambio ? formatMonto(d.tipoDeCambio) : "—"}</td>
-                        <td className="pr-1 text-right font-data whitespace-nowrap">{formatMoneda(d.importePesos)}</td>
+                        <td className="pr-1 text-right font-data whitespace-nowrap"><Saldo valor={d.importePesos} /></td>
                       </tr>
                     ))}
                   </tbody>

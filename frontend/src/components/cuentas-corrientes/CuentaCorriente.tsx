@@ -76,7 +76,7 @@ function buildColumns(onReasignado: () => void): DataTableColumn<MovimientoCuent
     width: "w-[13rem]",
     sortValue: (m) => m.saldoParcial,
     render: (m) => (
-      <Saldo className="font-semibold" valor={m.saldoParcial} negativo="Debemos" positivo="A favor nuestro" />
+      <Saldo className="font-semibold" valor={m.saldoParcial} />
     ),
   },
   {
@@ -103,7 +103,7 @@ function buildColumns(onReasignado: () => void): DataTableColumn<MovimientoCuent
     width: "w-[12rem]",
     render: (m) =>
       m.saldoDolares != null ? (
-        <Saldo valor={m.saldoDolares} moneda="Dolares" negativo="Debemos" positivo="A favor nuestro" />
+        <Saldo valor={m.saldoDolares} moneda="Dolares" />
       ) : (
         ""
       ),
@@ -331,11 +331,11 @@ export function CuentaCorriente() {
               { etiqueta: selected.tipoContacto ?? "Contacto", valor: <span className="block max-w-[22rem] truncate" title={selected.razonSocial ?? ""}>{selected.razonSocial ?? "—"}</span> },
               {
                 etiqueta: selected.idContacto === 119 ? "Saldo contable histórico" : SOCIO_DE_CONTACTO[selected.idContacto] ? "Saldo nominal" : "Saldo",
-                valor: saldo?.saldoParcial != null ? <Saldo valor={saldo.saldoParcial} negativo="Debemos" positivo="A favor nuestro" /> : "—",
+                valor: saldo?.saldoParcial != null ? <Saldo valor={saldo.saldoParcial} /> : "—",
                 principal: true, cargando: loadingSaldo,
                 nota: SOCIO_DE_CONTACTO[selected.idContacto] ? "No es deuda del socio: el contacto solo marca sus movimientos de banco." : undefined,
               },
-              ...(saldo?.saldoDolares != null ? [{ etiqueta: saldo.moneda === "Pesos" ? "Saldo US$" : "Saldo US$ (gobierna)", valor: <Saldo valor={saldo.saldoDolares} moneda="Dolares" negativo="Debemos" positivo="A favor nuestro" /> }] : []),
+              ...(saldo?.saldoDolares != null ? [{ etiqueta: saldo.moneda === "Pesos" ? "Saldo US$" : "Saldo US$ (gobierna)", valor: <Saldo valor={saldo.saldoDolares} moneda="Dolares" /> }] : []),
             ]}
             extras={<>
               <a href={urlExportarCuenta(selected.idContacto, { fechaDesde: appliedDates.fechaDesde || undefined, fechaHasta: appliedDates.fechaHasta || undefined })}

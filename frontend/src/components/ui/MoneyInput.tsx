@@ -1,9 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import {
+  cursorTrasFormatear,
   formatMoneda,
+  formatearImporteTipeado,
   normalizarNumeroPegado,
   numeroAEdicionLocal,
   parseNumeroLocal,
@@ -29,6 +31,9 @@ export function MoneyInput({
   className?: string;
 }) {
   const [focused, setFocused] = useState(false);
+  const ref = useRef<HTMLInputElement>(null);
+  // 17/12/2026 (Sergio): también al tipear se ve el símbolo de la moneda y los puntos de miles.
+  const prefijo = moneda === "Dolares" ? "us$ " : "$ ";
   const [texto, setTexto] = useState(value ? numeroAEdicionLocal(value) : "");
 
   useEffect(() => {
@@ -40,19 +45,27 @@ export function MoneyInput({
       type="text"
       inputMode="decimal"
       className={className}
-      value={focused ? texto : formatMoneda(value || 0, moneda)}
+      value={focused ? `${prefijo}${texto}` : formatMoneda(value || 0, moneda)}
       onFocus={() => {
         setFocused(true);
-        setTexto(value ? numeroAEdicionLocal(value) : "");
+        setTexto(value ? formatearImporteTipeado(numeroAEdicionLocal(value)) : "");
       }}
-      onChange={(e) => setTexto(e.target.value)}
+      ref={ref}
+      onChange={(e) => {
+        const crudo = e.target.value.replace(/^\s*(us)?\$\s?/i, "");
+        const corrido = e.target.value.length - crudo.length;
+        const nuevo = formatearImporteTipeado(crudo);
+        const pos = prefijo.length + cursorTrasFormatear(crudo, Math.max(0, (e.target.selectionStart ?? e.target.value.length) - corrido), nuevo);
+        setTexto(nuevo);
+        requestAnimationFrame(() => ref.current?.setSelectionRange(pos, pos));
+      }}
       onBlur={() => {
         setFocused(false);
         onChange(parseNumeroLocal(texto));
       }}
       onPaste={(e) => {
         e.preventDefault();
-        setTexto(normalizarNumeroPegado(e.clipboardData.getData("text")));
+        setTexto(formatearImporteTipeado(normalizarNumeroPegado(e.clipboardData.getData("text"))));
       }}
     />
   );

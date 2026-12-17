@@ -5,7 +5,7 @@ import Link from "next/link";
 
 import { SoloLectura } from "@/components/auth/SoloLectura";
 import { ErrorState, LoadingState } from "@/components/ui/States";
-import { formatCantidad, formatFecha, formatMoneda } from "@/lib/format";
+import { formatCantidad, formatFecha, formatMoneda , esMontoNegativo } from "@/lib/format";
 import { fetchSaldoCaja, listarArqueosCaja, monedaCaja, type CajaSlug } from "@/services/cajasEfectivoApi";
 import { fetchSocios } from "@/services/cuentasSociosApi";
 import { ACENTO, type Acento } from "@/lib/acentos";
@@ -32,7 +32,7 @@ function Tarjeta({ href, acento, titulo, valor, nota, pie, accion }: {
         {accion && <div className="relative z-10">{accion}</div>}
       </div>
       <div className="px-3 py-2">
-        <p className="font-data text-xl font-semibold text-ink-primary">{valor}</p>
+        <p className={`font-data text-xl font-semibold ${esMontoNegativo(valor) ? "text-status-danger" : "text-ink-primary"}`}>{valor}</p>
         {nota && <p className="text-xs text-ink-secondary">{nota}</p>}
         {pie && <p className="font-data mt-1 text-xs text-ink-muted">{pie}</p>}
       </div>
@@ -77,8 +77,7 @@ export function CajasResumen() {
               return (
                 <Tarjeta key={s.idSocio} href={`/finanzas/cuentas-socios/${s.idSocio}`} acento={cond ? "condominio" : "socio"}
                   titulo={cond ? "Condominio LSC" : s.nombre}
-                  valor={formatMoneda(Math.abs(deuda))}
-                  nota={deuda > 0 ? (cond ? "Le debe a Giamigli" : "Le debe a la empresa") : deuda < 0 ? (cond ? "A favor del Condominio" : "A favor del socio") : "Sin saldo"}
+                  valor={formatMoneda(deuda)}
                   pie={a && <>{formatCantidad(a.kgCarne)} kg · {formatMoneda(a.dolares, "Dolares")}{a.mutuoUSD !== 0 && ` · mutuo ${formatMoneda(a.mutuoUSD, "Dolares")}`}</>}
                   accion={cond && <Link href="/finanzas/cajas-efectivo/condominio-lsc" className="text-xs font-medium text-livestock hover:underline">Vinculados</Link>} />
               );

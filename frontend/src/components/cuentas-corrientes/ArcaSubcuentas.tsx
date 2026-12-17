@@ -1,5 +1,6 @@
 "use client";
 
+import { MoneyInput } from "@/components/ui/MoneyInput";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { fetchArca, guardarArca, historialArca, MovimientoArca, ParteArca, urlDocumentoArca } from "@/services/arcaApi";
@@ -104,8 +105,8 @@ export function ArcaSubcuentas({fechaDesde, fechaHasta}: {fechaDesde: string; fe
         <p className="mb-3 text-sm">Importes originales: débitos {monto(editando.deudaOriginal)} · créditos {monto(editando.creditoOriginal)}. El reparto debe conservar ambos totales.</p>
         {partes.map((p,i) => <div key={i} className="mb-3 grid grid-cols-1 gap-2 sm:grid-cols-4">
           <label className="text-sm">Subcuenta<select aria-label={`Subcuenta ${i+1}`} value={p.subcuenta} onChange={e => cambiar(i,'subcuenta',e.target.value)} className="w-full rounded border border-border bg-surface p-2">{d?.resumen.map(r => <option key={r.clave} value={r.clave}>{r.nombre}</option>)}</select></label>
-          <label className="text-sm">Débitos<input aria-label={`Débitos ${i+1}`} type="number" min="0" step="0.0001" value={p.deuda} onChange={e => cambiar(i,'deuda',e.target.value)} className="w-full rounded border border-border bg-surface p-2" /></label>
-          <label className="text-sm">Créditos<input aria-label={`Créditos ${i+1}`} type="number" min="0" step="0.0001" value={p.credito} onChange={e => cambiar(i,'credito',e.target.value)} className="w-full rounded border border-border bg-surface p-2" /></label>
+          <label className="text-sm">Débitos<MoneyInput moneda="Pesos" value={Number(p.deuda) || 0} onChange={n => cambiar(i,'deuda',String(n))} className="w-full rounded border border-border bg-surface p-2 text-right" /></label>
+          <label className="text-sm">Créditos<MoneyInput moneda="Pesos" value={Number(p.credito) || 0} onChange={n => cambiar(i,'credito',String(n))} className="w-full rounded border border-border bg-surface p-2 text-right" /></label>
           <button type="button" disabled={partes.length === 1 || guardar.isPending} onClick={() => setPartes(prev => prev.filter((_,n) => n!==i))}>Quitar parte</button>
         </div>)}
         <button type="button" disabled={partes.length >= (d?.resumen.length ?? 0) || guardar.isPending} className="text-finance underline" onClick={() => setPartes([...partes,{subcuenta: d?.resumen.find(r => !partes.some(p => p.subcuenta===r.clave))?.clave ?? 'por-identificar', deuda:'0',credito:'0'}])}>+ Agregar parte</button>

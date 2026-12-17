@@ -48,7 +48,7 @@ const COLUMNS: DataTableColumn<SocioConSaldo>[] = [
     numeric: true,
     sortValue: (s) => s.actualizada?.deudaActualizada ?? 0,
     render: (s) => (
-      <Saldo className="font-semibold" valor={s.actualizada?.deudaActualizada ?? 0} negativo="A favor del socio" positivo="Debe a la empresa" />
+      <Saldo className="font-semibold" valor={s.actualizada?.deudaActualizada ?? 0} />
     ),
   },
   {

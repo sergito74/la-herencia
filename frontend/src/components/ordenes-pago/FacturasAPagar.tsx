@@ -1,4 +1,5 @@
 'use client';
+import { Saldo } from "@/components/ui/Saldo";
 import { CuotasInfo } from './CuotasInfo';
 import { useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -101,8 +102,8 @@ export function FacturasAPagar({ idContacto, crearOrden }: { idContacto: number 
         {porMes.map(g => <tr key={g.mes} className="border-t">
           <td className={`p-2 ${g.mes === 'vencido' ? 'text-status-danger font-medium' : ''}`}>{g.mes === 'vencido' ? 'Vencido' : `${MESES[Number(g.mes.slice(5, 7)) - 1]} ${g.mes.slice(0, 4)}`}</td>
           <td className="p-2 text-right">{g.n}</td>
-          <td className="p-2 text-right whitespace-nowrap">{formatMoneda(g.pesos)}{g.usd ? <span className="block text-[11px] text-ink-secondary">incluye {formatMoneda(g.usd, 'Dolares')}</span> : null}</td>
-          <td className="p-2 text-right whitespace-nowrap">{formatMoneda(g.acum)}</td>
+          <td className="p-2 text-right whitespace-nowrap"><Saldo valor={g.pesos} />{g.usd ? <span className="block text-[11px] text-ink-secondary">incluye {formatMoneda(g.usd, 'Dolares')}</span> : null}</td>
+          <td className="p-2 text-right whitespace-nowrap"><Saldo valor={g.acum} /></td>
         </tr>)}
       </tbody></table>
     </section>}
@@ -154,7 +155,7 @@ export function FacturasAPagar({ idContacto, crearOrden }: { idContacto: number 
       </tr></thead><tbody>
         {camino.data.map((c, i) => <tr key={i} className="border-t">
           <td className="p-2">{c.proveedor}</td><td>{c.tipo === 'echeq' ? `eCheq ${c.cheque ?? ''}` : 'Transferencia'}</td>
-          <td>{formatFecha(c.fecha)}</td><td>{formatFecha(c.fechaPago)}{c.demorado && <span className="ml-1 font-medium text-status-danger">· no apareció en el banco</span>}</td><td>{c.concepto}</td><td className="p-2 text-right">{formatMoneda(c.importe)}</td>
+          <td>{formatFecha(c.fecha)}</td><td>{formatFecha(c.fechaPago)}{c.demorado && <span className="ml-1 font-medium text-status-danger">· no apareció en el banco</span>}</td><td>{c.concepto}</td><td className="p-2 text-right"><Saldo valor={c.importe} /></td>
         </tr>)}
       </tbody></table>
     </section>}

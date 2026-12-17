@@ -1,5 +1,6 @@
 "use client";
 
+import { Saldo } from "@/components/ui/Saldo";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 
@@ -47,9 +48,9 @@ export function TarjetasSaldos() {
                   </span>
                 )}
               </td>
-              <td className="text-right">{formatMoneda(t.deuda)}</td>
-              <td className="text-right">{formatMoneda(t.credito)}</td>
-              <td className="text-right font-medium">{formatMoneda(t.saldo)}</td>
+              <td className="text-right"><Saldo valor={t.deuda} /></td>
+              <td className="text-right"><Saldo valor={t.credito} /></td>
+              <td className="text-right font-medium"><Saldo valor={t.saldo} /></td>
               <td className="text-right">{formatFecha(t.ultimoMovimiento)}</td>
             </tr>
           ))}
@@ -57,9 +58,9 @@ export function TarjetasSaldos() {
         <tfoot>
           <tr className="border-t border-line font-semibold">
             <td className="py-1">Total</td>
-            <td className="text-right">{formatMoneda(data.total.deuda)}</td>
-            <td className="text-right">{formatMoneda(data.total.credito)}</td>
-            <td className="text-right">{formatMoneda(data.total.saldo)}</td>
+            <td className="text-right"><Saldo valor={data.total.deuda} /></td>
+            <td className="text-right"><Saldo valor={data.total.credito} /></td>
+            <td className="text-right"><Saldo valor={data.total.saldo} /></td>
             <td />
           </tr>
         </tfoot>

@@ -1,5 +1,6 @@
 "use client";
 
+import { Saldo } from "@/components/ui/Saldo";
 import { useQueryClient, useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
@@ -158,7 +159,7 @@ export function CuentaSocio({ idSocio }: { idSocio: number }) {
   const celda = (m: MovimientoCuentaSocio, enDebe: boolean, v: number | null | undefined, formato: (v: number) => string) =>
     enDebe === debe(m) && v ? <span className={enDebe ? "text-ink-primary" : "text-finance"}>{formato(v)}</span> : vacio;
   const saldoCelda = (m: MovimientoCuentaSocio, v: number | undefined, formato: (v: number) => string) =>
-    m.anulada ? "—" : <span className="font-semibold text-ink-primary">{formato(v ?? 0)}</span>;
+    m.anulada ? "—" : <span className={`font-semibold ${(v ?? 0) < -0.004 ? "text-status-danger" : "text-ink-primary"}`}>{formato(v ?? 0)}</span>;
   const pesos = (v: number) => formatMoneda(v);
   const dolares = (v: number) => formatMoneda(v, "Dolares");
   const num = { align: "right" as const, numeric: true };

@@ -1,5 +1,6 @@
 "use client";
 
+import { Saldo } from "@/components/ui/Saldo";
 import { useQuery } from "@tanstack/react-query";
 import { CasoParaDecidir } from "@/components/tesoreria/CasoParaDecidir";
 import { listarParaDecidir } from "@/services/integracionPagosApi";
@@ -63,7 +64,7 @@ function celdaMoneda(importe: number | null | undefined) {
   return importe != null ? formatMoneda(importe) : "";
 }
 function celdaSaldo(importe: number | null | undefined) {
-  return importe != null ? <span className="font-semibold text-ink-primary">{formatMoneda(importe)}</span> : "";
+  return importe != null ? <Saldo className="font-semibold" valor={importe} /> : "";
 }
 function texto(v: string | null | undefined) {
   return <span className="block truncate" title={v ?? ""}>{v ?? ""}</span>;

@@ -15,7 +15,7 @@ import {
   registrarDevolucion,
   type CargaInput,
 } from "@/services/impuestosApi";
-import { formatMonto, parseNumeroLocal } from "@/lib/format";
+import { formatMonto, parseNumeroLocal, formatearImporteTipeado } from "@/lib/format";
 
 const ESTADO: Record<string, string> = { devuelto: "Devuelto", parcial: "Devuelto parcial", pendiente: "Pendiente de devolución" };
 
@@ -179,7 +179,7 @@ export function ImpuestoParticularPanel({ idImpuesto, soloLectura = false }: { i
               <option value="importe">Importe $</option>
               <option value="porcentaje">Porcentaje %</option>
             </select>
-            <input className="w-32 rounded border px-2 py-1 text-right" inputMode="decimal" value={valor} onChange={(e) => setValor(e.target.value)} required />
+            <input className="w-32 rounded border px-2 py-1 text-right" inputMode="decimal" value={`$ ${valor}`} onChange={(e) => setValor(formatearImporteTipeado(e.target.value.replace(/^\s*\$\s?/, "")))} required />
           </label>
           <label className="flex flex-col">Motivo
             <input className="w-64 rounded border px-2 py-1" value={motivo} onChange={(e) => setMotivo(e.target.value)} required />

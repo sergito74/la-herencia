@@ -1,5 +1,6 @@
 "use client";
 
+import { Saldo } from "@/components/ui/Saldo";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
@@ -94,8 +95,8 @@ export function PagoProveedorSocioForm({ idSocio, onListo }: { idSocio: number; 
                         <td className="whitespace-nowrap p-2">{formatFecha(c.fecha)}</td>
                         <td className="p-2">{c.descripcion} {c.numero}
                           {c.posiblePagoSocio && <span className="block text-[11px] text-status-warning">Hay un pago de socio por este mismo importe sin comprobante: puede que ya esté pagado.</span>}</td>
-                        <td className="whitespace-nowrap p-2 text-right">{formatMoneda(c.total)}</td>
-                        <td className="whitespace-nowrap p-2 text-right">{formatMoneda(c.saldo)}</td>
+                        <td className="whitespace-nowrap p-2 text-right"><Saldo valor={c.total} /></td>
+                        <td className="whitespace-nowrap p-2 text-right"><Saldo valor={c.saldo} /></td>
                         <td className="p-2 text-right">{tildado && (
                           <MoneyInput className="w-32 rounded-sm border border-border bg-surface px-2 py-1 text-right" moneda="Pesos" value={elegidos[k]}
                             onChange={(v) => actualizar({ ...elegidos, [k]: Math.min(v, c.saldo) })} />)}</td>

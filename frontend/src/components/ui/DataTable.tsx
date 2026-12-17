@@ -4,7 +4,7 @@ import { Flotante } from "@/components/ui/Flotante";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { EmptyState } from "@/components/ui/States";
-import { formatCantidad } from "@/lib/format";
+import { formatCantidad, esMontoNegativo } from "@/lib/format";
 import { ACENTO, type Acento } from "@/lib/acentos";
 
 export interface DataTableColumn<T> {
@@ -217,16 +217,16 @@ export function DataTable<T>({
                   onClick={onRowClick ? (e) => { if (!(e.target as HTMLElement).closest(INTERACTIVO)) onRowClick(row); } : undefined}
                   className={`${isHighlighted ? "bg-status-warning-bg" : selectedKey != null && String(key) === String(selectedKey) ? "bg-finance-light" : `${acento ? ACENTO[acento].zebra : ""} hover:bg-surface-sunken`} ${onRowClick ? "cursor-pointer" : ""} ${rowClassName?.(row) ?? ""}`}
                 >
-                  {columns.map((col) => (
+                  {columns.map((col) => { const contenido = col.render(row); return (
                     <td
                       key={col.key}
                       className={`${fijo ? "px-2" : "px-3"} py-1.5 ${col.align === "right" ? "text-right" : ""} ${
                         col.numeric ? "font-data" : ""
-                      } ${col.wrap ? "break-words align-top" : "whitespace-nowrap"} ${fijo ? "align-top" : ""}`}
+                      } ${col.numeric && esMontoNegativo(contenido) ? "text-status-danger" : ""} ${col.wrap ? "break-words align-top" : "whitespace-nowrap"} ${fijo ? "align-top" : ""}`}
                     >
-                      {col.render(row)}
+                      {contenido}
                     </td>
-                  ))}
+                  ); })}
                   {rowActions && <td className="px-1 py-1 text-right"><MenuFila acciones={rowActions(row)} /></td>}
                 </tr>
               );

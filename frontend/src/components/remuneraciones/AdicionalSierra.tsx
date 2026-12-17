@@ -1,5 +1,6 @@
 "use client";
 
+import { MoneyInput } from "@/components/ui/MoneyInput";
 import Link from "next/link";
 import { useId, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -177,14 +178,11 @@ export function AdicionalSierra({
             <div className="rounded-lg border border-border/80 bg-surface-sunken/50 px-3 py-2">
               <label htmlFor={puedeEditarAjuste ? redondeoId : undefined} className="text-[11px] font-medium text-ink-secondary">Redondeo</label>
               {puedeEditarAjuste ? <>
-                <input
-                  id={redondeoId}
-                  type="number"
-                  step="0.01"
-                  className={`${filterInputClass} mt-1 w-full`}
-                  value={redondeo ?? String(d.redondeo)}
-                  onChange={(e) => setRedondeo(e.target.value)}
-                  disabled={ocupado}
+                <MoneyInput
+                  moneda="Pesos"
+                  className={`${filterInputClass} mt-1 w-full text-right`}
+                  value={redondeo === null ? d.redondeo : Number(redondeo)}
+                  onChange={(n) => setRedondeo(String(Math.round(n * 100) / 100))}
                 />
                 <Button variant="ghost" size="sm" disabled={ocupado} onClick={() => setRedondeo(String(Math.round(subtotal / 1000) * 1000 - subtotal))}>
                   Redondear a $1.000

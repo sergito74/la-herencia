@@ -29,8 +29,8 @@ function ResumenCuenta({ s }: { s: SaldoContacto }) {
     <div className="space-y-4">
       <div className="rounded-lg bg-surface-sunken/60 p-3">
         <p className="text-xs text-ink-secondary">Saldo</p>
-        <p className="text-lg font-semibold"><Saldo valor={s.saldoParcial} negativo="Debemos" positivo="A favor nuestro" /></p>
-        {s.saldoDolares != null && <p className="text-sm"><Saldo valor={s.saldoDolares} moneda="Dolares" negativo="Debemos" positivo="A favor nuestro" /></p>}
+        <p className="text-lg font-semibold"><Saldo valor={s.saldoParcial} /></p>
+        {s.saldoDolares != null && <p className="text-sm"><Saldo valor={s.saldoDolares} moneda="Dolares" /></p>}
       </div>
       <div>
         <h3 className="mb-2 text-sm font-semibold text-ink-primary">Últimos movimientos</h3>
@@ -68,7 +68,7 @@ const COLUMNS: DataTableColumn<SaldoContacto>[] = [
     numeric: true,
     sortValue: (s) => s.saldoParcial,
     render: (s) => (
-      <Saldo valor={s.saldoParcial} negativo="Debemos" positivo="A favor nuestro" />
+      <Saldo valor={s.saldoParcial} />
     ),
   },
   {
@@ -79,7 +79,7 @@ const COLUMNS: DataTableColumn<SaldoContacto>[] = [
     sortValue: (s) => s.saldoDolares ?? 0,
     render: (s) =>
       s.saldoDolares != null ? (
-        <Saldo valor={s.saldoDolares} moneda="Dolares" negativo="Debemos" positivo="A favor nuestro" />
+        <Saldo valor={s.saldoDolares} moneda="Dolares" />
       ) : (
         ""
       ),

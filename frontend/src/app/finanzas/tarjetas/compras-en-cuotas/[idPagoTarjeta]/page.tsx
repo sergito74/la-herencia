@@ -1,5 +1,6 @@
 "use client";
 
+import { Saldo } from "@/components/ui/Saldo";
 import { useParams, useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 
@@ -52,7 +53,7 @@ export default function CompraCuotasDetallePage() {
                   <tr key={c.idCuota} className="border-t border-border">
                     <td className="py-1">{c.numeroCuota}</td>
                     <td className="py-1">{formatFecha(c.fechaVencimiento)}</td>
-                    <td className="py-1 text-right font-data">{formatMoneda(c.importe)}</td>
+                    <td className="py-1 text-right font-data"><Saldo valor={c.importe} /></td>
                     <td className="py-1 text-right">{c.cobrado ? "Cobrada" : "Pendiente"}</td>
                   </tr>
                 ))}

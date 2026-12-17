@@ -1,24 +1,22 @@
 import { formatMoneda } from "@/lib/format";
 
-/** Saldo con sentido (18/11/2026): el número va en el color normal y una etiqueta chica dice para qué lado está.
- * El rojo/verde por signo confundía (un saldo a favor salía en verde con signo menos) y el rojo queda solo para
- * alertas. `negativo`/`positivo` son las etiquetas de cada lado según la cuenta. */
-export function Saldo({ valor, moneda = "Pesos", negativo, positivo, absoluto = true, className = "" }: {
+/** Saldo con signo (17/12/2026, Sergio): sin etiqueta al lado; el signo dice el sentido y los negativos van en rojo.
+ * `negativo`/`positivo` quedan como texto de ayuda al pasar el mouse. */
+export function Saldo({ valor, moneda = "Pesos", negativo, positivo, className = "" }: {
   valor: number | null | undefined;
   moneda?: "Pesos" | "Dolares";
-  negativo: string;
-  positivo: string;
-  /** Mostrar el número sin signo (el sentido lo da la etiqueta). */
+  negativo?: string;
+  positivo?: string;
+  /** Sin uso desde 17/12/2026 (siempre con signo); se mantiene por compatibilidad. */
   absoluto?: boolean;
   className?: string;
 }) {
   if (valor == null) return <span className="text-ink-muted">—</span>;
-  if (Math.abs(valor) < 0.005) return <span className={`text-ink-muted ${className}`}>{formatMoneda(0, moneda)}</span>;
-  const etiqueta = valor < 0 ? negativo : positivo;
+  if (Math.abs(valor) < 0.005) return <span className={`font-data tabular-nums text-ink-muted ${className}`}>{formatMoneda(0, moneda)}</span>;
   return (
-    <span className={`inline-flex items-baseline justify-end gap-1.5 whitespace-nowrap ${className}`}>
-      <span className="font-data tabular-nums text-ink-primary">{formatMoneda(absoluto ? Math.abs(valor) : valor, moneda)}</span>
-      <span className="rounded-sm bg-surface-sunken px-1.5 text-[11px] font-medium text-ink-secondary">{etiqueta}</span>
+    <span title={valor < 0 ? negativo : positivo}
+      className={`font-data whitespace-nowrap tabular-nums ${valor < 0 ? "text-status-danger" : "text-ink-primary"} ${className}`}>
+      {formatMoneda(valor, moneda)}
     </span>
   );
 }

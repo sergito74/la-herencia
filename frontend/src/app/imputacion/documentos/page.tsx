@@ -1,5 +1,6 @@
 "use client";
 
+import { Saldo } from "@/components/ui/Saldo";
 import { Flotante } from "@/components/ui/Flotante";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
@@ -226,12 +227,12 @@ function TablaGrupo({ filas, total, titulo, onElegir }: { filas: { k: string; no
             <tr key={f.k} className="cursor-pointer hover:bg-surface-sunken/60" onClick={() => onElegir(f.k)} title="Ver sus documentos">
               <td className="px-3 py-1.5">{f.nombre}</td>
               <td className="px-3 py-1.5 text-right font-data">{formatCantidad(f.cantidad)}</td>
-              <td className="px-3 py-1.5 text-right font-data">{formatMoneda(f.importe)}</td>
+              <td className="px-3 py-1.5 text-right font-data"><Saldo valor={f.importe} /></td>
               <td className="px-3 py-1.5 text-right font-data text-ink-secondary">{total ? `${formatCantidad(Math.round((f.importe / total) * 1000) / 10)}%` : ""}</td>
             </tr>
           ))}
         </tbody>
-        <tfoot className="border-t border-border font-medium"><tr><td className="px-3 py-2">Total</td><td /><td className="px-3 py-2 text-right font-data">{formatMoneda(total)}</td><td /></tr></tfoot>
+        <tfoot className="border-t border-border font-medium"><tr><td className="px-3 py-2">Total</td><td /><td className="px-3 py-2 text-right font-data"><Saldo valor={total} /></td><td /></tr></tfoot>
       </table>
     </div>
   );

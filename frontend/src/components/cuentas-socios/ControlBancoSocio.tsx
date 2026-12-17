@@ -1,5 +1,6 @@
 "use client";
 
+import { Saldo } from "@/components/ui/Saldo";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 
@@ -45,7 +46,7 @@ export function useControlBancoSocio(idSocio: number): { estado?: EstadoCuenta; 
                 <td className="py-1">{formatFecha(x.fecha)}</td>
                 <td>{x.origen}</td>
                 <td>{x.sentido}</td>
-                <td className="font-data text-right tabular-nums">{formatMoneda(x.importe)}</td>
+                <td className="font-data text-right tabular-nums"><Saldo valor={x.importe} /></td>
                 <td className="pl-3">
                   {MEDIO[x.origen] && <a className="underline" href={`/finanzas/tesoreria?medio=${MEDIO[x.origen]}&highlight=${x.idOrigen}`}>Ver en el banco</a>}
                 </td>

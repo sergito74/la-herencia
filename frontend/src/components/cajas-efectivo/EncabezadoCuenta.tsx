@@ -1,5 +1,6 @@
 "use client";
 
+import { esMontoNegativo } from "@/lib/format";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -139,7 +140,7 @@ export function EncabezadoCuenta({ titulo, acento, ayuda, saldos = [], accionPri
                 {s.etiqueta}
                 {s.nota && <span aria-label={s.nota} className={`cursor-help ${a.texto}`}>ⓘ</span>}
               </div>
-              <div className={`font-data whitespace-nowrap font-semibold leading-tight ${s.principal ? `text-xl ${a.texto}` : "text-base text-ink-primary"}`}>
+              <div className={`font-data whitespace-nowrap font-semibold leading-tight ${s.principal ? "text-xl" : "text-base"} ${esMontoNegativo(s.valor) ? "text-status-danger" : s.principal ? a.texto : "text-ink-primary"}`}>
                 {s.cargando ? "…" : s.valor}
               </div>
             </div>

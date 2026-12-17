@@ -1,5 +1,6 @@
 "use client";
 
+import { Saldo } from "@/components/ui/Saldo";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
@@ -45,7 +46,7 @@ function columnasCaja(moneda: "Pesos" | "Dolares", esCondominio: boolean): DataT
     { key: "haber", header: "Haber", align: "right", numeric: true, width: "w-[8rem]", render: (m) => <span className="text-finance">{m.importe > 0 ? monto(m.importe) : ""}</span> },
     {
       key: "saldo", header: esCondominio ? "Neto" : "Saldo", align: "right", numeric: true, width: "w-[8.5rem]",
-      render: (m) => (m.anulada || m.saldoCorridoDecimal == null ? "—" : <span className="font-semibold text-ink-primary">{monto(Number(m.saldoCorridoDecimal))}</span>),
+      render: (m) => (m.anulada || m.saldoCorridoDecimal == null ? "—" : <span className={`font-semibold ${Number(m.saldoCorridoDecimal) < -0.004 ? "text-status-danger" : "text-ink-primary"}`}>{monto(Number(m.saldoCorridoDecimal))}</span>),
     },
   ];
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { Saldo } from "@/components/ui/Saldo";
 import { retornoResumenes, conRetornoResumenes } from "@/lib/tarjetasNavigation";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -102,7 +103,7 @@ function LineaConsumoRow({ linea, onChanged }: { linea: LineaConsumo; onChanged:
     <tr className="border-t border-border align-top">
       <td className="py-1">{formatFecha(linea.fechaCompra)}</td>
       <td className="py-1">{linea.detalle}</td>
-      <td className="py-1 text-right font-data">{formatMoneda(linea.importe)}</td>
+      <td className="py-1 text-right font-data"><Saldo valor={linea.importe} /></td>
       <td className="py-1">
         <Semaforo ok={conciliada} label={etiqueta} />
         {linea.estadoLinea && (
@@ -330,7 +331,7 @@ export default function ResumenDetallePage() {
                   {data.pagos.map((p) => (
                     <tr key={p.idPago} className="border-t border-border">
                       <td className="py-1">{formatFecha(p.fecha)}</td>
-                      <td className="py-1 text-right font-data">{formatMoneda(p.importe)}</td>
+                      <td className="py-1 text-right font-data"><Saldo valor={p.importe} /></td>
                       <td className="py-1 text-ink-secondary">{p.origen ?? "Manual"}</td>
                       <td className="py-1 text-right">
                         <button

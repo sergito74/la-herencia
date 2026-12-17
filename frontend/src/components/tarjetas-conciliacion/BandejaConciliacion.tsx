@@ -1,5 +1,6 @@
 "use client";
 
+import { Saldo } from "@/components/ui/Saldo";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
@@ -111,7 +112,7 @@ function ModalExactas({ onClose, onApplied }: { onClose: () => void; onApplied: 
                     <td className="pr-2">
                       {p.proveedor ?? "—"} <span className="text-ink-secondary">{p.detalle}</span>
                     </td>
-                    <td className="pr-2 text-right font-data whitespace-nowrap">{formatMoneda(p.importe)}</td>
+                    <td className="pr-2 text-right font-data whitespace-nowrap"><Saldo valor={p.importe} /></td>
                     <td>{p.documentos.map((d) => `${nombreDoc(d)} (${formatMoneda(d.importePesos)})`).join(" + ")}</td>
                   </tr>
                 ))}

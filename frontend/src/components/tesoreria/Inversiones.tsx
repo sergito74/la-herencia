@@ -1,4 +1,5 @@
 "use client";
+import { Saldo } from "@/components/ui/Saldo";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 
@@ -102,15 +103,15 @@ export function Inversiones() {
                     <td className="px-3 py-1.5 text-right font-data">{e.plazoFijoNacion ? formatMoneda(e.plazoFijoNacion) : "—"}</td>
                     <td className="px-3 py-1.5 text-right font-data">{e.plazoFijoGalicia ? formatMoneda(e.plazoFijoGalicia) : "—"}</td>
                     <td className="px-3 py-1.5 text-right font-data">{e.fima ? formatMoneda(e.fima) : "—"}</td>
-                    <td className="px-3 py-1.5 text-right font-data font-semibold">{formatMoneda(e.total)}</td>
+                    <td className="px-3 py-1.5 text-right font-data font-semibold"><Saldo valor={e.total} /></td>
                     <td className="px-3 py-1.5 text-right font-data text-ink-secondary">{e.retenciones ? formatMoneda(e.retenciones) : "—"}</td>
                   </tr>
                 ))}
               </tbody>
               <tfoot className="border-t border-border font-medium">
                 <tr><td className="px-3 py-2">Total</td><td /><td /><td />
-                  <td className="px-3 py-2 text-right font-data">{formatMoneda(d.ejercicios.reduce((s, e) => s + e.total, 0))}</td>
-                  <td className="px-3 py-2 text-right font-data">{formatMoneda(d.ejercicios.reduce((s, e) => s + (e.retenciones ?? 0), 0))}</td></tr>
+                  <td className="px-3 py-2 text-right font-data"><Saldo valor={d.ejercicios.reduce((s, e) => s + e.total, 0)} /></td>
+                  <td className="px-3 py-2 text-right font-data"><Saldo valor={d.ejercicios.reduce((s, e) => s + (e.retenciones ?? 0), 0)} /></td></tr>
               </tfoot>
             </table>
           </div>

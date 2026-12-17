@@ -1,5 +1,6 @@
 "use client";
 
+import { Saldo } from "@/components/ui/Saldo";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
@@ -48,7 +49,7 @@ export function EstadoCuentaPanel({ idPortal }: { idPortal: number }) {
                   {formatFecha(f.fechaCorte)} {f.moneda}
                   {!f.completa && <span className="ml-1 text-xs text-ink-muted">(incompleta: no se compara)</span>}
                 </td>
-                <td className="py-2 pr-3 text-right">{formatMoneda(f.saldoPortal, moneda(f))}</td>
+                <td className="py-2 pr-3 text-right"><Saldo valor={f.saldoPortal} moneda={moneda(f)} /></td>
                 <td className="py-2 pr-3 text-right">{f.saldoSistema === null ? "—" : formatMoneda(f.saldoSistema, moneda(f))}</td>
                 <td className={`py-2 pr-3 text-right ${hayDif ? "font-medium text-status-danger" : ""}`}>
                   {f.diferencia === null ? "—" : formatMoneda(f.diferencia, moneda(f))}

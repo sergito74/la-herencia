@@ -4,6 +4,9 @@ import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
 
+import { EncabezadoCuenta } from "@/components/cajas-efectivo/EncabezadoCuenta";
+import { DataTable, type DataTableColumn } from "@/components/ui/DataTable";
+import { Saldo } from "@/components/ui/Saldo";
 import { ErrorState, LoadingState } from "@/components/ui/States";
 import { formatFecha, formatMoneda } from "@/lib/format";
 import {
@@ -37,6 +40,7 @@ export function TarjetaCuentaTabla({ idTarjeta }: { idTarjeta: number }) {
   const [desde, setDesde] = useState("");
   const [hasta, setHasta] = useState("");
   const [agrupar, setAgrupar] = useState<AgruparCuenta>("movimientos");
+  const [orden, setOrden] = useState<"asc" | "desc">("desc");
   const filtros = { desde: desde || undefined, hasta: hasta || undefined, agrupar };
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["tarjeta-cuenta", idTarjeta, desde, hasta, agrupar],
@@ -47,120 +51,73 @@ export function TarjetaCuentaTabla({ idTarjeta }: { idTarjeta: number }) {
   if (isLoading) return <LoadingState />;
   if (isError || !data) return <ErrorState message="Ocurrió un error al cargar la cuenta de la tarjeta." onRetry={() => refetch()} />;
 
+  // 17/12/2026: mismo formato que Cajas y Tesorería: Debe = lo que sale (consumos del resumen), Haber = lo que entra (pagos),
+  // una línea por fila, todos los movimientos ordenados por fecha (más recientes primero) y negativos en rojo.
+  const filas = data.filas.map((f, i) => ({ ...f, _i: i }));
+  const ordenadas = orden === "desc" ? [...filas].reverse() : filas;
+  const vacio = "";
+  const columnas: DataTableColumn<FilaCuenta & { _i: number }>[] = [
+    { key: "fecha", header: "Fecha", sortValue: (f) => f.fecha, width: "w-[6.5rem]", render: (f) => formatFecha(f.fecha) },
+    { key: "origen", header: "Tipo", width: "w-[10rem]", render: (f) => <span className="block truncate" title={f.origen}>{f.origen}</span> },
+    { key: "codigo", header: "Resumen", width: "w-[7rem]", render: (f) => { const href = destino(f); return href && (f.codigo ?? f.idResumen) ? <Link className="text-finance hover:underline" href={href}>{f.codigo ?? f.idResumen}</Link> : (f.codigo ?? ""); } },
+    { key: "detalle", header: "Detalle", render: (f) => { const href = destino(f); const t = <span className="block truncate" title={f.detalle ?? ""}>{f.detalle}</span>; return href && !f.codigo ? <Link className="text-finance hover:underline" href={href}>{t}</Link> : t; } },
+    { key: "proveedor", header: "Proveedor", render: (f) => <span className="block truncate" title={f.proveedor ?? ""}>{f.proveedor}</span> },
+    { key: "debe", header: "Debe", numeric: true, align: "right", width: "w-[8.5rem]", render: (f) => (f.deuda ? formatMoneda(f.deuda) : vacio) },
+    { key: "haber", header: "Haber", numeric: true, align: "right", width: "w-[8.5rem]", render: (f) => (f.credito ? <span className="text-finance">{formatMoneda(f.credito)}</span> : vacio) },
+    { key: "saldo", header: "Saldo", numeric: true, align: "right", width: "w-[9.5rem]", render: (f) => <Saldo className="font-semibold" valor={f.saldo} /> },
+    { key: "vinculo", header: "Vínculo", width: "w-[9rem]", render: (f) => <span className="text-xs">{f.estadoVinculo ? VINCULO[f.estadoVinculo] : ""}</span> },
+  ];
+
   return (
-    <div className="space-y-2">
-      <h2 className="text-sm font-semibold text-ink-primary">{data.tarjeta}</h2>
-      <div className="flex flex-wrap items-end gap-3 text-xs">
-        <label className="flex flex-col">
-          Desde
-          <input type="date" value={desde} onChange={(e) => setDesde(e.target.value)} className="rounded border border-line px-2 py-1" />
-        </label>
-        <label className="flex flex-col">
-          Hasta
-          <input type="date" value={hasta} onChange={(e) => setHasta(e.target.value)} className="rounded border border-line px-2 py-1" />
-        </label>
-        <label className="flex items-center gap-1">
-          <input
-            type="checkbox"
-            checked={agrupar === "resumenes"}
-            onChange={(e) => setAgrupar(e.target.checked ? "resumenes" : "movimientos")}
-          />
-          Ver por resumen
-        </label>
-        <a className="text-finance underline" href={urlExportarCuentaTarjeta(idTarjeta, filtros)}>
-          Exportar a Excel
-        </a>
-      </div>
-
-      {data.apertura.contactoAnterior && (
-        <p className="rounded border border-line px-3 py-2 text-xs text-ink-secondary">
-          Administración anterior ({data.apertura.contactoAnterior}): los pagos de esa etapa figuran aparte como apertura informativa y no forman
-          parte de este saldo.
-        </p>
-      )}
-
-      <table className="w-full text-sm">
-        <thead className="sticky top-[53px] z-10 bg-surface">
-          <tr className="text-left text-xs text-ink-secondary">
-            <th className="py-1">Fecha</th>
-            <th>Tipo</th>
-            <th>Resumen</th>
-            <th>Detalle</th>
-            <th>Proveedor</th>
-            <th className="text-right">Deuda</th>
-            <th className="text-right">Crédito</th>
-            <th className="text-right">Saldo</th>
-            <th>Vínculo</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr className="border-t border-line text-ink-secondary">
-            <td colSpan={7} className="py-1">Saldo inicial</td>
-            <td className="text-right">{formatMoneda(data.saldoInicial)}</td>
-            <td />
-          </tr>
-          {data.filas.map((f, i) => {
-            const href = destino(f);
-            return (
-              <tr key={`${f.origen}-${i}`} className="border-t border-line">
-                <td className="py-1">{formatFecha(f.fecha)}</td>
-                <td>{f.origen}</td>
-                <td>
-                  {href ? (
-                    <Link className="text-finance underline" href={href}>
-                      {f.codigo ?? f.idResumen}
-                    </Link>
-                  ) : (
-                    f.codigo
-                  )}
-                </td>
-                <td>{href && !f.codigo ? <Link className="text-finance underline" href={href}>{f.detalle}</Link> : f.detalle}</td>
-                <td>{f.proveedor}</td>
-                <td className="text-right">{f.deuda ? formatMoneda(f.deuda) : "—"}</td>
-                <td className="text-right">{f.credito ? formatMoneda(f.credito) : "—"}</td>
-                <td className="text-right">{formatMoneda(f.saldo)}</td>
-                <td className="text-xs">{f.estadoVinculo ? VINCULO[f.estadoVinculo] : ""}</td>
-              </tr>
-            );
-          })}
-          {data.filas.length === 0 && (
-            <tr>
-              <td colSpan={9} className="py-3 text-center text-ink-secondary">No hay movimientos en el período.</td>
-            </tr>
-          )}
-        </tbody>
-        <tfoot>
-          <tr className="border-t border-line font-semibold">
-            <td colSpan={7} className="py-1">Saldo final</td>
-            <td className="text-right">{formatMoneda(data.saldoFinal)}</td>
-            <td />
-          </tr>
-          <tr className="text-xs text-ink-secondary">
-            <td colSpan={7}>De eso, exigible (resúmenes ya cerrados)</td>
-            <td className="text-right">{formatMoneda(data.detalleSaldo.exigible)}</td>
-            <td />
-          </tr>
-          <tr className="text-xs text-ink-secondary">
-            <td colSpan={7}>De eso, consumos todavía sin resumen</td>
-            <td className="text-right">{formatMoneda(data.detalleSaldo.noResumido)}</td>
-            <td />
-          </tr>
-        </tfoot>
-      </table>
-
+    <div>
+      <EncabezadoCuenta
+        titulo={`Cuenta de ${data.tarjeta}`}
+        acento="caja"
+        ayuda={data.avisoSaldo}
+        pestanas={<><Link href="/finanzas/tarjetas" className="px-2.5 py-1.5 text-ink-secondary hover:text-ink-primary">← Tarjetas</Link><span className="-mb-px border-b-2 border-current px-2.5 py-1.5 font-semibold text-finance">{data.tarjeta}</span></>}
+        saldos={[
+          { etiqueta: "Saldo", valor: formatMoneda(data.saldoFinal), principal: true },
+          { etiqueta: "Exigible", valor: formatMoneda(data.detalleSaldo.exigible), nota: "Resúmenes ya cerrados" },
+          { etiqueta: "Sin resumen", valor: formatMoneda(data.detalleSaldo.noResumido), nota: "Consumos todavía sin resumen" },
+          { etiqueta: "Saldo inicial", valor: formatMoneda(data.saldoInicial) },
+        ]}
+        extras={<a className="text-sm text-finance hover:underline" href={urlExportarCuentaTarjeta(idTarjeta, filtros)}>Exportar a Excel</a>}
+        aviso={data.apertura.contactoAnterior ? (
+          <p className="rounded border border-border px-3 py-1.5 text-xs text-ink-secondary">
+            Administración anterior ({data.apertura.contactoAnterior}): los pagos de esa etapa figuran aparte como apertura informativa y no forman parte de este saldo.
+          </p>
+        ) : undefined}
+        filtros={<>
+          <label className="flex items-center gap-1 text-xs">Desde <input type="date" value={desde} onChange={(e) => setDesde(e.target.value)} className="rounded border border-border px-2 py-0.5" /></label>
+          <label className="flex items-center gap-1 text-xs">Hasta <input type="date" value={hasta} onChange={(e) => setHasta(e.target.value)} className="rounded border border-border px-2 py-0.5" /></label>
+          <label className="flex items-center gap-1 text-xs"><input type="checkbox" checked={agrupar === "resumenes"} onChange={(e) => setAgrupar(e.target.checked ? "resumenes" : "movimientos")} /> Ver por resumen</label>
+        </>}
+      />
+      <DataTable
+        columns={columnas}
+        rows={ordenadas}
+        keyField={(f) => `${f.origen}-${f._i}`}
+        emptyMessage="No hay movimientos en el período."
+        acento="caja"
+        layout="fixed"
+        stickyHeader
+        sort={{ key: "fecha", direction: orden }}
+        onSortChange={() => setOrden((o) => (o === "desc" ? "asc" : "desc"))}
+        page={1}
+        pageSize={ordenadas.length || 1}
+        total={ordenadas.length}
+        onPageChange={() => {}}
+      />
       {data.cuotasAVencer.length > 0 && (
-        <section>
-          <h3 className="text-xs font-semibold">Cuotas a vencer (informativo)</h3>
+        <section className="mt-3">
+          <h3 className="text-xs font-semibold text-ink-primary">Cuotas a vencer (informativo)</h3>
           <ul className="text-xs">
             {data.cuotasAVencer.map((c, i) => (
-              <li key={i}>
-                {formatFecha(c.fechaVencimiento)} — {formatMoneda(c.importe)}
-              </li>
+              <li key={i}>{formatFecha(c.fechaVencimiento)} — {formatMoneda(c.importe)}</li>
             ))}
           </ul>
         </section>
       )}
-      <p className="text-xs text-ink-secondary">{data.avisoSaldo}</p>
     </div>
   );
 }

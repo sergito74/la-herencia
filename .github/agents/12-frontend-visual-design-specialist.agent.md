@@ -26,7 +26,7 @@ Traduce esas convenciones al sistema "Tierra & Cultivo" de La Herencia. No impon
   - Deshacer en lugar de confirmar.
   - Guardado optimista.
   - Breadcrumbs solo cuando hay profundidad.
-- **Color con significado:** el acento de marca solo en acciones principales; los colores de estado solo para estado. El rojo es solo para errores y alertas, nunca para "número negativo".
+- **Color con significado:** el acento de marca solo en acciones principales; los colores de estado solo para estado. El rojo es para errores, alertas y números negativos (17/12/2026, Sergio: los negativos van en rojo y con signo, sin etiquetas como «Debemos» al lado).
 - **Tipografía y ritmo:** escala tipográfica corta (12/14/16/20), interlineado y espaciado en múltiplos de 4.
 - **Accesibilidad:** contraste AA, foco visible, objetivos táctiles de 44 px en pantallas de campo, sin depender solo del color.
 - **Microcopy:** voz del campo argentino, frases cortas, sin términos técnicos ni internos (ids, códigos, nombres de tablas), y números en formato argentino (1.234,56; $ / us$).

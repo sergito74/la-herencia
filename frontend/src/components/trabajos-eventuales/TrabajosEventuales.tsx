@@ -1,4 +1,5 @@
 "use client";
+import { MoneyInput } from "@/components/ui/MoneyInput";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { SideDrawer } from "@/components/ui/SideDrawer";
 import { RangoFechas } from "@/components/ui/RangoFechas";
@@ -38,7 +39,7 @@ function Formulario({ trabajo, onGuardado, cerrar }: { trabajo?: Trabajo; onGuar
     </div>
     <label className="block text-sm">Labor realizada<input required maxLength={500} className={`${input} block w-full`} value={datos.descripcion} onChange={e=>poner("descripcion",e.target.value)} /></label>
     <div className="grid gap-3 md:grid-cols-4">{([["dias","Días trabajados","0.0001"],["jornal","Jornal ($)","0.01"],["viaticos","Viáticos ($)","0.01"],["redondeo","Ajuste de redondeo ($)","0.01"]] as const).map(([campo,label,step])=>
-      <label key={campo} className="text-sm">{label}<input required type="number" step={step} min={campo === "redondeo" ? undefined : campo === "dias" ? "0.0001" : "0"} className={`${input} block w-full`} value={datos[campo]} onChange={e=>poner(campo,Number(e.target.value))} /></label>)}</div>
+      <label key={campo} className="text-sm">{label}{campo === "dias" ? <input required type="number" step={step} min="0.0001" className={`${input} block w-full`} value={datos[campo]} onChange={e=>poner(campo,Number(e.target.value))} /> : <MoneyInput moneda="Pesos" className={`${input} block w-full text-right`} value={datos[campo]} onChange={n=>poner(campo,n)} />}</label>)}</div>
     <p className="text-sm font-medium">Total del trabajo: {formatMoneda(Math.round((datos.dias*datos.jornal+datos.viaticos)*100)/100+datos.redondeo)}</p>
     <div className="grid gap-3 md:grid-cols-2"><label className="text-sm">Número de recibo<input className={`${input} block w-full`} maxLength={40} value={datos.numeroRecibo ?? ""} onChange={e=>poner("numeroRecibo",e.target.value || null)} /></label>
     <label className="text-sm">Observaciones<input className={`${input} block w-full`} maxLength={1000} value={datos.observaciones ?? ""} onChange={e=>poner("observaciones",e.target.value || null)} /></label></div>
@@ -64,7 +65,7 @@ function Detalle({ id, onEditar, onCambio, salarioInicial }: { id: number; onEdi
     {t.vinculos?.length ? t.vinculos.map(v=><div key={v.idSalario} className="flex flex-wrap items-center gap-3 text-sm"><Link className="text-finance underline" href={`/personal/remuneraciones?empleado=${encodeURIComponent(t.trabajador)}&highlight=${v.idSalario}`}>{v.periodo} · {formatFecha(v.fecha)}</Link><strong>{formatMoneda(v.importe)}</strong><SoloLectura><button disabled={ocupado} className={boton} onClick={()=>actuar(()=>desvincularTrabajo(id,v.idSalario))}>Quitar vínculo</button></SoloLectura></div>) : <p className="text-sm text-ink-secondary">Todavía no se vinculó a una liquidación.</p>}
     <SoloLectura>{t.sinVincular>0 && <form className="flex flex-wrap items-end gap-2" onSubmit={e=>{e.preventDefault();actuar(()=>vincularTrabajo(id,salario,Number(importe)));}}>
       <label className="text-sm">Liquidación del trabajador<select required className={`${input} block max-w-lg`} value={salario||""} onChange={e=>setSalario(Number(e.target.value))}><option value="">Elegir liquidación…</option>{liqs?.filter(l=>l.disponible>0 && !t.vinculos?.some(v=>v.idSalario===l.idSalario)).map(l=><option key={l.idSalario} value={l.idSalario}>{l.periodo} · {formatFecha(l.fecha)} · disponible {formatMoneda(l.disponible)}</option>)}</select></label>
-      <label className="text-sm">Importe a vincular<input required type="number" min="0.01" max={Math.min(t.sinVincular,liqs?.find(l=>l.idSalario===salario)?.disponible ?? t.sinVincular)} step="0.01" className={`${input} block w-40`} value={importe} onChange={e=>setImporte(e.target.value)} /></label>
+      <label className="text-sm">Importe a vincular<MoneyInput moneda="Pesos" className={`${input} block w-40 text-right`} value={Number(importe) || 0} onChange={n=>setImporte(String(Math.min(n, Math.min(t.sinVincular,liqs?.find(l=>l.idSalario===salario)?.disponible ?? t.sinVincular))))} /></label>
       <button disabled={ocupado||!salario} className={boton}>Vincular importe</button>
     </form>}</SoloLectura>
     {error && <p role="alert" className="text-sm text-status-danger">{error}</p>}
