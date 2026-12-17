@@ -142,14 +142,15 @@ async def test_retenciones_venta_hacienda_empty_result(client, monkeypatch):
 
 @pytest.mark.anyio
 async def test_retenciones_venta_hacienda_rejects_write_methods(client):
-    """`/retenciones` sigue siendo de solo lectura. PUT/DELETE ahora existen
+    """`/retenciones` acepta POST (carga de certificado: sin cuerpo, 422). PUT/DELETE ahora existen
     como `/api/ventas-hacienda/{id_venta}` (007) — como "retenciones" no es
     un id numérico válido, la ruta responde 422 (path param inválido), no
     404/405; PATCH y POST siguen sin ruta que matchee este path, 404/405."""
     async with httpx.AsyncClient(transport=client, base_url="http://test", cookies=_ADMIN_COOKIES) as ac:
-        for method in ("post", "patch"):
-            resp = await ac.request(method, "/api/ventas-hacienda/retenciones")
-            assert resp.status_code in (404, 405)
+        resp = await ac.request("patch", "/api/ventas-hacienda/retenciones")
+        assert resp.status_code in (404, 405)
+        resp = await ac.request("post", "/api/ventas-hacienda/retenciones")
+        assert resp.status_code == 422
         for method in ("put", "delete"):
             resp = await ac.request(method, "/api/ventas-hacienda/retenciones")
             assert resp.status_code == 422

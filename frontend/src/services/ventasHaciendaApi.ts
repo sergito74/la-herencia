@@ -257,3 +257,54 @@ export function quitarDocumentoRelacionadoVentaHacienda(
 ): Promise<void> {
   return apiDelete(`/api/ventas-hacienda/${idVenta}/relacionados/${idVentaRelacionada}`);
 }
+
+// --- Certificados de retención recibidos de clientes ---
+
+export interface DocumentoPendienteCobro {
+  tipoDocumento: string;
+  idDocumento: number;
+  fecha: string | null;
+  numeroDocumento: string | null;
+  importeTotal: number;
+  aplicado: number;
+  saldoPendiente: number;
+  importeAplicar?: number;
+}
+
+export interface CertificadoLeido {
+  numero: string;
+  fecha: string | null;
+  importe: number;
+  base: number | null;
+  comprobanteOrigen: string | null;
+  cuitAgente: string | null;
+  documento: string;
+  imagen: string;
+  idContacto: number | null;
+  contacto: string | null;
+  pendientes: DocumentoPendienteCobro[];
+  sugeridas: DocumentoPendienteCobro[];
+  yaCargado: boolean;
+}
+
+export interface CertificadoInput {
+  fecha: string;
+  idContacto: number;
+  documento: string;
+  numero: string;
+  importe: number;
+  imagen: string | null;
+  aplicaciones: { tipoDocumento: string; idDocumento: number; importe: number }[];
+}
+
+export function leerCertificadoRetencion(ruta: string): Promise<CertificadoLeido> {
+  return apiPost<CertificadoLeido>("/api/ventas-hacienda/retenciones/leer", { ruta });
+}
+
+export function fetchPendientesCobro(idContacto: number): Promise<DocumentoPendienteCobro[]> {
+  return apiGet<DocumentoPendienteCobro[]>(`/api/ventas-hacienda/retenciones/pendientes/${idContacto}`);
+}
+
+export function registrarCertificadoRetencion(input: CertificadoInput): Promise<{ idRetencion: number; aplicado: number; sinAplicar: number }> {
+  return apiPost("/api/ventas-hacienda/retenciones", input);
+}

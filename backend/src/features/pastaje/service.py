@@ -392,7 +392,8 @@ def comprobantes(id_contrato: int) -> list[dict]:
         nc = sum(_d(n["total"]) for n in comps if n["idComprobanteAsociado"] == x["id"] and n["tipo"] == "nota_credito"
                  and n["estado"] == "vigente")
         x["cobrado"] = str(cob.get(x["id"], Decimal(0)))
-        x["saldo"] = str(_d(x["total"]) - nc - cob[x["id"]]) if x["id"] in cob else "0"
+        saldo = _d(x["total"]) - nc - cob[x["id"]] if x["id"] in cob else Decimal(0)
+        x["saldo"] = "0" if abs(saldo) <= Decimal("0.01") else str(saldo)  # 1 centavo = redondeo
     return comps
 
 
@@ -433,7 +434,9 @@ def resumen(id_contrato: int) -> list[dict]:
             neto = sum((-_d(x["neto"]) if x["tipo"] == "nota_credito" else _d(x["neto"])) for x in fac)
             fila["facturado"] = str(neto)
             fila["cobrado"] = str(sum(_d(x["cobrado"]) for x in fac))
-            fila["saldo"] = str(sum(_d(x["saldo"]) for x in fac if x["tipo"] != "nota_credito"))
+            saldo = sum(_d(x["saldo"]) for x in fac if x["tipo"] != "nota_credito")
+            # Un centavo de diferencia entre factura y cobro es redondeo: no deja la conciliación abierta.
+            fila["saldo"] = str(Decimal("0.00") if abs(saldo) <= Decimal("0.01") else saldo)
         sin_hacienda = fila["devengado"] in (None, "0", "0.00") and not mensual
         if en_curso:
             fila["estado"] = "En curso"
@@ -448,7 +451,7 @@ def resumen(id_contrato: int) -> list[dict]:
             fila["estado"] = "Liquidado sin factura"
             if hoy > _fin_mes(_siguiente(p)):
                 fila["alertas"].append("Mes liquidado sin factura dentro del mes siguiente.")
-        elif _d(fila["saldo"]) <= Decimal("0.005"):
+        elif _d(fila["saldo"]) <= Decimal("0.01"):
             fila["estado"] = "Cobrado"
         elif _d(fila["cobrado"]) > 0:
             fila["estado"] = "Cobrado parcial"

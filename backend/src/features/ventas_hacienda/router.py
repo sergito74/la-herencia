@@ -11,11 +11,12 @@ from __future__ import annotations
 
 from datetime import date
 
-from fastapi import APIRouter, Header, HTTPException, Query
+from fastapi import APIRouter, Header, HTTPException, Query, Request
+from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
 from src.db.pagination import normalize_pagination
-from src.features.ventas_hacienda import repository, repository_locks
+from src.features.ventas_hacienda import certificados, repository, repository_locks
 from src.features.ventas_hacienda.schemas import (
     DocumentoRelacionado,
     DocumentoRelacionadoRequest,
@@ -87,6 +88,51 @@ async def list_retenciones_venta_hacienda(
         pageSize=norm_page_size,
         total=total,
     )
+
+
+class LeerCertificadoRequest(BaseModel):
+    ruta: str
+
+
+class AplicacionCertificado(BaseModel):
+    tipoDocumento: str
+    idDocumento: int
+    importe: float = Field(gt=0)
+
+
+class RegistrarCertificadoRequest(BaseModel):
+    fecha: date
+    idContacto: int
+    documento: str
+    numero: str
+    importe: float = Field(gt=0)
+    imagen: str | None = None
+    aplicaciones: list[AplicacionCertificado] = []
+
+
+@router.post("/retenciones/leer")
+async def leer_certificado(body: LeerCertificadoRequest) -> dict:
+    try:
+        return await run_in_threadpool(certificados.leer, body.ruta)
+    except certificados.DatoInvalido as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@router.get("/retenciones/pendientes/{id_contacto}")
+async def pendientes_certificado(id_contacto: int) -> list[dict]:
+    return await run_in_threadpool(certificados.pendientes, id_contacto)
+
+
+@router.post("/retenciones", status_code=201)
+async def registrar_certificado(body: RegistrarCertificadoRequest, request: Request) -> dict:
+    from src.features.boveda.router import usuario_actual
+
+    datos = body.model_dump()
+    datos["fecha"] = body.fecha.isoformat()
+    try:
+        return await run_in_threadpool(certificados.registrar, datos, usuario_actual(request))
+    except certificados.DatoInvalido as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
 def _cabecera_dict(body: VentaHaciendaAltaRequest) -> dict:

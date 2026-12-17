@@ -7,6 +7,9 @@ import {
   fetchRetencionesVentaHacienda,
   type RetencionVentaHacienda,
 } from "@/services/ventasHaciendaApi";
+import { SoloLectura } from "@/components/auth/SoloLectura";
+import { SideDrawer } from "@/components/ui/SideDrawer";
+import { CargaCertificadoRetencion } from "./CargaCertificadoRetencion";
 import { ContactoLink } from "@/components/ui/ContactoLink";
 import { ContactoSelect } from "@/components/ui/ContactoSelect";
 import { DataTable, type DataTableColumn } from "@/components/ui/DataTable";
@@ -50,6 +53,7 @@ export function RetencionesVentaHaciendaListado({ highlightKey }: { highlightKey
   });
   const [appliedContacto, setAppliedContacto] = useState("");
   const [page, setPage] = useState(1);
+  const [cargar, setCargar] = useState(false);
   const pageSize = 50;
 
   const { data, isLoading, isError, refetch } = useQuery({
@@ -70,10 +74,16 @@ export function RetencionesVentaHaciendaListado({ highlightKey }: { highlightKey
 
   return (
     <div className="space-y-4">
-      <p className="rounded-sm border border-status-warning bg-status-warning-bg px-3 py-2 text-sm text-status-warning">
-        Listado independiente — no existe una relación confiable en los datos de origen
-        hacia una venta específica.
-      </p>
+      <div className="flex justify-end">
+        <SoloLectura>
+          <button className="rounded-sm bg-agro px-4 py-2 text-sm text-white hover:opacity-90" onClick={() => setCargar(true)}>
+            + Cargar certificado
+          </button>
+        </SoloLectura>
+      </div>
+      <SideDrawer open={cargar} onClose={() => setCargar(false)} title="Cargar certificado de retención" maxWidthClass="max-w-2xl">
+        {cargar && <CargaCertificadoRetencion onListo={() => setCargar(false)} />}
+      </SideDrawer>
 
       <FilterBar onSubmit={handleSubmit}>
         <ContactoSelect
