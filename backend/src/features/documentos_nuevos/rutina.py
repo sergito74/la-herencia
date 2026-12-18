@@ -91,11 +91,13 @@ def _correr_con_limite(servicio, p: dict) -> str:
     return salida.get("estado", "error")
 
 
-def _cuentas(r: dict, problemas: list[str]) -> None:
+def _cuentas(r: dict, problemas: list[str], solo: set[int] | None = None) -> None:
     from src.features.boveda import repository as boveda, servicio
 
     sin_red = False
     for p in repository.portales_sincronizables():
+        if solo is not None and p["idPortal"] not in solo:
+            continue
         # Sin internet no se intenta el portal (03/11/2026: un corte dejó 4 cuentas "con error"); se espera hasta 2'.
         if sin_red or not servicio.esperar_internet(120):
             sin_red = True
@@ -305,7 +307,7 @@ def _reevaluar(problemas: list[str]) -> None:
         problemas.append("No se pudieron reevaluar los pendientes sin emisor")
 
 
-def correr(origen: str = "programada", alcance: str = "todo") -> int | None:
+def correr(origen: str = "programada", alcance: str = "todo", solo: set[int] | None = None) -> int | None:
     """Una corrida. `alcance`: 'documentos' (mails + carpetas de Compras e Impuestos), 'portales' (cuentas de la
     bóveda) o 'todo'. `None` si ya había otra en curso."""
     id_corrida = repository.abrir_corrida(origen, alcance)
@@ -319,7 +321,7 @@ def correr(origen: str = "programada", alcance: str = "todo") -> int | None:
         if alcance in ("documentos", "todo"):
             _mails(id_corrida, r, problemas, datetime.now())  # primero: es rápido y no depende de ningún portal
         if alcance in ("portales", "todo"):
-            _cuentas(r, problemas)
+            _cuentas(r, problemas, solo)
             _contar_portal(id_corrida, r)
         if alcance in ("documentos", "todo"):
             _carpetas(id_corrida, r, problemas)
@@ -347,6 +349,22 @@ def _vencida(alcance: str, ahora: datetime) -> bool:
     return inicio is None or ahora - inicio >= SIN_CORRER_MAXIMO
 
 
+# 18/12/2026 (Sergio): si el sistema se cerró en medio de la sincronización de cuentas, las que faltaron se retoman
+# solas, sin esperar 2 días; no apenas arranca (regla 04/11) sino pasados unos minutos.
+ARRANQUE = datetime.now()
+ESPERA_RETOMAR = timedelta(minutes=5)
+
+
+def _retomar(ahora: datetime) -> set[int] | None:
+    """Cuentas por retomar si la última sincronización de cuentas quedó cortada; `None` si no hay nada que retomar."""
+    if ahora - ARRANQUE < ESPERA_RETOMAR:
+        return None
+    u = repository.ultima_corrida("portales")
+    if not u or u["estado"] != "incompleta":
+        return None
+    return set(repository.portales_sin_terminar(u["inicio"]))
+
+
 def tick(ahora: datetime | None = None) -> bool:
     """Llamado por el planificador cada minuto. Atiende primero los pedidos de la pantalla; si no hay, corre sola la
     búsqueda (mails y carpetas, o portales) que lleva 2 días o más sin correr. Devuelve si corrió."""
@@ -355,6 +373,10 @@ def tick(ahora: datetime | None = None) -> bool:
         correr("programada", pedido)
         return True
     ahora = ahora or datetime.now()
+    solo = _retomar(ahora)
+    if solo is not None:  # aunque no falte ninguna: la corrida nueva (ok) cierra la cortada y no se vuelve a mirar
+        correr("programada", "portales", solo)
+        return True
     for alcance in ("documentos", "portales"):
         if _vencida(alcance, ahora):
             correr("programada", alcance)

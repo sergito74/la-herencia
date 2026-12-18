@@ -137,7 +137,7 @@ def test_xml_se_guarda_con_su_extension(tmp_path):
 def test_cada_busqueda_hace_solo_su_parte(repo_sim, monkeypatch, alcance, esperado):
     hecho = []
     monkeypatch.setattr(rutina, "_mails", lambda i, r, p, a: hecho.append("mails"))
-    monkeypatch.setattr(rutina, "_cuentas", lambda r, p: hecho.append("cuentas"))
+    monkeypatch.setattr(rutina, "_cuentas", lambda r, p, solo=None: hecho.append("cuentas"))
     monkeypatch.setattr(rutina, "_contar_portal", lambda i, r: None)
     monkeypatch.setattr(rutina, "_carpetas", lambda i, r, p: hecho.append("carpetas"))
     monkeypatch.setattr(rutina, "_reevaluar", lambda p: None)

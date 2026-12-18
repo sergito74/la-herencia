@@ -287,6 +287,15 @@ def fijar_marca_mails(almacen: str, ultimo: datetime) -> None:
         execute_write("INSERT INTO dbo.Rutina_MarcaMails (Almacen, UltimoRecibido) VALUES (?, ?)", (almacen[:200], ultimo))
 
 
+def portales_sin_terminar(desde) -> list[int]:
+    """18/12/2026: cuentas que una corrida cortada dejó sin sincronizar: su última sincronización es anterior a `desde`
+    (el inicio de la corrida cortada) o también quedó a medias."""
+    return [f["id"] for f in fetch_all(
+        "SELECT p.IdPortal AS id FROM dbo.Portales p OUTER APPLY (SELECT TOP 1 x.Inicio, x.Estado FROM "
+        "dbo.Portales_Corridas x WHERE x.IdPortal = p.IdPortal ORDER BY x.IdCorrida DESC) u "
+        "WHERE u.Inicio IS NULL OR u.Inicio < ? OR u.Estado = 'incompleta'", (desde,))]
+
+
 def portales_sincronizables() -> list[dict]:
     """Cuentas que la rutina corre: activas, con conector, autorización vigente y contraseña cargada."""
     return fetch_all(
