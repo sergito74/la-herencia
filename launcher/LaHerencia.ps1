@@ -1,4 +1,4 @@
-﻿param([switch]$Stop, [switch]$Watch, [switch]$NoBrowser, [switch]$Dev, [switch]$Reiniciar, [switch]$AutoApagado, [switch]$Residente)
+﻿param([switch]$Stop, [switch]$Watch, [switch]$NoBrowser, [switch]$Dev, [switch]$Reiniciar, [switch]$AutoApagado, [switch]$Residente, [switch]$Forzar)
 
 $ErrorActionPreference = 'Stop'
 $Root      = Split-Path -Parent $PSScriptRoot
@@ -109,7 +109,24 @@ function Request-Apagado {
     } catch { }
 }
 
+# 18/12/2026 (Sergio): no se cierra ni se reinicia mientras se sincronizan cuentas (quedaban cuentas a medias).
+# Se espera hasta 30 minutos; -Forzar no espera.
+function Test-Sincronizando {
+    try { return [bool](Invoke-RestMethod "$ApiSesion/estado" -TimeoutSec 5).sincronizando } catch { return $false }
+}
+
+function Wait-SinSincronizar {
+    if ($Forzar -or -not (Test-PortBusy $ApiPort)) { return }
+    $limite = (Get-Date).AddMinutes(30)
+    $avisado = $false
+    while ((Test-Sincronizando) -and (Get-Date) -lt $limite) {
+        if (-not $avisado) { Write-Output "Se estan sincronizando cuentas: se espera a que terminen para cerrar."; $avisado = $true }
+        Start-Sleep -Seconds 10
+    }
+}
+
 function Stop-All {
+    Wait-SinSincronizar
     Request-Apagado
     Stop-Watchers
     if (Test-Path $PidFile) {
@@ -143,6 +160,7 @@ if ($Watch) {
             }
             continue
         }
+        if ($e.sincronizando) { continue }  # 18/12/2026: nunca se apaga a mitad de una sincronizacion
         $grace = if ($e.huboPestana) { $CloseGraceS } else { $NeverOpenedGraceS }
         if ($e.segundosSinActividad -ge $IdleLimitS -or
             ($e.pestanasAbiertas -eq 0 -and $e.segundosSinPestanas -ge $grace)) {
@@ -201,6 +219,7 @@ $reinicioServidores = $false
 if ($Reiniciar) {
     # Reinicio pedido a mano (o por Claude) con la pantalla abierta: todo de cero, recompilando si hace falta.
     Write-Output "Reinicio completo pedido."
+    Wait-SinSincronizar
     Stop-Servidor $ApiPort
     Stop-Servidor $WebPort
     $reinicioServidores = $true
@@ -210,6 +229,7 @@ if ($apiDesde) {
     $codigoApi = Get-NewestWrite (Join-Path $Backend 'src') @('.py')
     if ($codigoApi -and $codigoApi -gt $apiDesde) {
         Write-Output "Backend desactualizado (codigo $codigoApi, servidor desde $apiDesde): se reinicia."
+        Wait-SinSincronizar
         Stop-Servidor $ApiPort
         $reinicioServidores = $true
     }

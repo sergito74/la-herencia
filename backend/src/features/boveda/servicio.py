@@ -463,7 +463,15 @@ def _matar_arbol(pid: int) -> None:
 
 
 def ejecutar_vigilado(id_portal: int, origen: str, usuario: str | None, id_corrida: int) -> str:
-    """Corre `trabajador` en un proceso aparte y lo vigila. Devuelve el estado final de la corrida."""
+    """Corre `trabajador` en un proceso aparte y lo vigila. Devuelve el estado final de la corrida.
+    Mientras corre, el sistema no se apaga ni la PC se suspende (18/12/2026)."""
+    from src.features.sistema import ocupado
+
+    with ocupado.sincronizando():
+        return _ejecutar_vigilado(id_portal, origen, usuario, id_corrida)
+
+
+def _ejecutar_vigilado(id_portal: int, origen: str, usuario: str | None, id_corrida: int) -> str:
     import subprocess
     import sys
 

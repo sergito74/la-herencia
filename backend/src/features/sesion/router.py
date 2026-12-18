@@ -106,7 +106,10 @@ async def inicio() -> None:
 
 @router.get("/estado")
 async def estado() -> dict:
-    return _estado.estado()
+    from src.features.sistema import ocupado
+
+    # `sincronizando`: el lanzador no apaga ni reinicia mientras sea verdadero (18/12/2026).
+    return {**_estado.estado(), "sincronizando": ocupado.hay_sincronizacion()}
 
 
 # --- Actualización automática de la pantalla (04/11/2026) -------------------------

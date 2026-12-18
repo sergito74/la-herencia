@@ -14,6 +14,7 @@ import os
 import secrets
 import subprocess
 import threading
+import time
 from pathlib import Path
 
 ARCHIVO_CLAVE = Path(__file__).resolve().parents[4] / "launcher" / ".run" / "apagar.clave"
@@ -57,5 +58,13 @@ def _cerrar() -> None:
 
 
 def apagar() -> None:
-    """Cierra todo un instante después, para que la respuesta llegue antes."""
-    threading.Timer(0.5, _cerrar).start()
+    """Cierra todo un instante después, para que la respuesta llegue antes. Si se están sincronizando cuentas, espera
+    a que terminen (18/12/2026: un cierre a mitad de la sincronización dejaba cuentas sin sincronizar)."""
+    from src.features.sistema import ocupado
+
+    def _cuando_libre() -> None:
+        time.sleep(0.5)
+        ocupado.esperar_libre()
+        _cerrar()
+
+    threading.Thread(target=_cuando_libre, daemon=True, name="apagado").start()

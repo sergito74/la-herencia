@@ -321,7 +321,10 @@ def correr(origen: str = "programada", alcance: str = "todo", solo: set[int] | N
         if alcance in ("documentos", "todo"):
             _mails(id_corrida, r, problemas, datetime.now())  # primero: es rápido y no depende de ningún portal
         if alcance in ("portales", "todo"):
-            _cuentas(r, problemas, solo)
+            from src.features.sistema import ocupado
+
+            with ocupado.sincronizando():  # también entre una cuenta y la siguiente
+                _cuentas(r, problemas, solo)
             _contar_portal(id_corrida, r)
         if alcance in ("documentos", "todo"):
             _carpetas(id_corrida, r, problemas)
