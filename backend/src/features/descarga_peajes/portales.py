@@ -38,7 +38,19 @@ NOMBRES_TS = {
     "AUTOPISTAS URBANAS": "AUSA", "ACCESO RICCHERI": "CorredoresViales",
     "AU. BS AS - LA PLATA": "AUBASA", "AU. ROSARIO - SANTA FE": "AutopistaRosarioSantaFe",
     "AU. DEL MERCOSUR": "AutopistaDelMercosur",
+    # 17/12/2026: TelePASE también ofrece las de Corresur y Corredores Viales (las mismas que bajan por TelepeajePlus).
+    "CORRESUR": "Rutas Sur Atlantico S.A.", "CORREDORES VIALES": "CorredoresViales",
 }
+
+
+def numero_telepase(concesionario: str, comprobante: str) -> str | None:
+    """Número del comprobante tal como se guarda en Compras, desde la columna del listado de TelePASE
+    (sirve para reconocer la factura ya cargada antes de guardar otra copia del PDF)."""
+    if m := re.fullmatch(r"(?:FAC|NC|ND)-[ABC]-(\d{4,5})-(\d{8})", comprobante.strip()):
+        return f"{m.group(1)}-{m.group(2)}"
+    if concesionario == "CORREDORES VIALES" and re.fullmatch(r"\d{1,8}", comprobante.strip()):
+        return f"00700-{int(comprobante):08d}"
+    return None
 NOMBRES_TP = [("CVSA", "CorredoresViales"), ("CORRESUR", "Rutas Sur Atlantico S.A."), ("PENTAVIA", "CV5")]
 
 
@@ -91,9 +103,9 @@ def _bajar_url(ctx, url: str):
     return bajar
 
 
-def _doc(clave, fecha, proveedor, detalle, bajar) -> dict:
+def _doc(clave, fecha, proveedor, detalle, bajar, numero=None) -> dict:
     return {"clave": clave, "fecha": fecha, "proveedor": proveedor, "idContacto": CONTACTOS.get(proveedor),
-            "detalle": detalle, "bajar": bajar}
+            "detalle": detalle, "bajar": bajar, "numero": numero}
 
 
 def listar_telepeajeplus(pw, cred: tuple[str, str] | None = None):
@@ -161,7 +173,8 @@ def listar_telepase(pw, cred: tuple[str, str] | None = None):
                 avisos.append(f"Concesionario sin proveedor asignado: {concesionario} ({celdas[2]})")
                 proveedor = "TelePASE"
             docs.append(_doc(f"ts-{concesionario}-{celdas[2]}", date.fromisoformat(celdas[0]), proveedor,
-                             f"{concesionario} {celdas[2]}", _bajar_url(ctx, enlace)))
+                             f"{concesionario} {celdas[2]}", _bajar_url(ctx, enlace),
+                             numero_telepase(concesionario, celdas[2])))
             if proveedor == "AUBASA":
                 # La misma factura se ofrece en el portal propio de AUBASA: la baja el primero que la encuentra.
                 docs[-1]["equivalentes"] = [f"aubasa-%-{celdas[2]}"]

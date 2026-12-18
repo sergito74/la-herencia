@@ -602,6 +602,28 @@ def documento_original(id_compra: int) -> str | None:
     return (fila["r"] or "").split("#")[0] or None if fila else None
 
 
+def pendientes_sin_proveedor(id_portal: int) -> list[dict]:
+    return fetch_all("SELECT IdDocumento AS id, Clave AS clave, Tipo AS tipo, FechaDocumento AS fecha, Ruta AS ruta, "
+                     "Sha256 AS sha256 FROM dbo.Portales_Documentos "
+                     "WHERE IdPortal = ? AND EstadoCarga = 'pendiente' AND IdContacto IS NULL", (id_portal,))
+
+
+def actualizar_relectura(id_documento: int, proveedor: str, r: dict) -> None:
+    """Deja el documento releído con su proveedor, número y resultado (y su aviso en Documentos nuevos)."""
+    execute_write("UPDATE dbo.Portales_Documentos SET Proveedor = ?, IdContacto = ?, NumeroDocumento = ?, "
+                  "TotalImpreso = ?, EstadoCarga = ?, Motivo = ?, IdCompra = ? "
+                  "WHERE IdDocumento = ? AND EstadoCarga = 'pendiente'",
+                  (proveedor[:60], r["idContacto"], r.get("numeroDocumento"), r.get("totalImpreso"), r["estadoCarga"],
+                   (r.get("motivo") or "")[:300] or None, r.get("idCompra"), id_documento))
+    from src.features.documentos_nuevos.avisos import ESTADO_PORTAL
+    estado = ESTADO_PORTAL.get(r["estadoCarga"]) if r["estadoCarga"] in ("cargado_auto", "ya_cargado") else None
+    execute_write("UPDATE dbo.DocumentosNuevos SET IdContacto = ?, Numero = ?, Total = ?, "
+                  "Estado = COALESCE(?, Estado), Motivo = CASE WHEN ? IS NULL THEN ? ELSE NULL END, "
+                  "IdRegistro = COALESCE(?, IdRegistro) WHERE IdDocumentoPortal = ? AND Estado = 'para_cargar'",
+                  (r["idContacto"], (r.get("numeroDocumento") or "")[:50] or None, r.get("totalImpreso"), estado,
+                   estado, (r.get("motivo") or "")[:300] or None, r.get("idCompra"), id_documento))
+
+
 def revalidar_pendientes() -> int:
     """Un pendiente que ya tiene compra (cargada a mano) pasa a `ya_cargado` (regla 037 R8)."""
     cambiados = 0

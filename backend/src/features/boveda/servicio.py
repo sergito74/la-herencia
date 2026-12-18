@@ -211,6 +211,29 @@ def _archivo_de_compra(doc) -> str | None:
     return ruta if ruta and Path(ruta).exists() else None
 
 
+def releer_pendientes(id_portal: int, conector) -> dict:
+    """17/12/2026: los pendientes guardados sin proveedor (formato o concesionaria que el sistema todavía no conocía)
+    se releen desde su PDF con las reglas actuales: si ya están en Compras quedan «ya estaban» y, si no, se cargan
+    solos cuando cierran al centavo. Nunca duplica: `carga.cargar` busca antes por proveedor y número y por archivo."""
+    res = {"yaEstaban": 0, "cargados": 0}
+    rehacer = getattr(conector, "rehacer_documento", None)
+    if not rehacer:
+        return res
+    for fila in repository.pendientes_sin_proveedor(id_portal):
+        doc = rehacer(fila)
+        if doc is None or not fila["ruta"] or not Path(fila["ruta"]).exists():
+            continue
+        r = carga.cargar(conector, doc, Path(fila["ruta"]).read_bytes(), fila["ruta"])
+        if r["estadoCarga"] == "pendiente" and not r.get("numeroDocumento"):
+            continue
+        repository.actualizar_relectura(fila["id"], doc.proveedor, {**r, "idContacto": doc.id_contacto})
+        if r["estadoCarga"] == "ya_cargado":
+            res["yaEstaban"] += 1
+        elif r["estadoCarga"] == "cargado_auto":
+            res["cargados"] += 1
+    return res
+
+
 def _procesar(portal: dict, conector, cred: Credencial, id_corrida: int) -> dict:
     from playwright.sync_api import sync_playwright
 
@@ -360,6 +383,7 @@ def ejecutar(id_portal: int, origen: str, usuario: str | None, lock, id_corrida:
                 log.info("Bóveda, portal %s: falla de red (%s), se reintenta", id_portal, type(e).__name__)
                 repository.avance(id_corrida, "El portal no respondió; se reintenta en un momento…")
                 time.sleep(30)
+        releer_pendientes(id_portal, conector)
         errores = res.pop("errores")
         remitos = res.pop("remitos", "")
         estado = "error" if errores else "ok"

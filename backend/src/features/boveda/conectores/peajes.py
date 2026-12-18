@@ -59,10 +59,25 @@ class ConectorPeaje:
             DocumentoPortal(
                 clave=d["clave"], fecha=d["fecha"], tipo="factura", proveedor=d["proveedor"], bajar=d["bajar"],
                 detalle=d["detalle"], id_contacto=d["idContacto"], moneda="ARS",
-                equivalentes=list(d.get("equivalentes", [])),
+                equivalentes=list(d.get("equivalentes", [])), numero=d.get("numero"),
             )
             for d in docs
         ]
+
+    def rehacer_documento(self, fila: dict) -> DocumentoPortal | None:
+        """17/12/2026: documento de TelePASE guardado sin proveedor (concesionaria que todavía no estaba asignada):
+        se rearma desde su clave `ts-<concesionaria>-<comprobante>` para releerlo con las reglas actuales."""
+        if self.codigo != "telepase" or not (fila.get("clave") or "").startswith("ts-"):
+            return None
+        concesionario, _, comprobante = fila["clave"][3:].partition("-")
+        if concesionario not in portales.NOMBRES_TS:  # la concesionaria puede tener guiones (FAC-A-…)
+            concesionario, _, comprobante = fila["clave"][3:].rpartition("-")
+        proveedor = portales.NOMBRES_TS.get(concesionario)
+        if not proveedor or not portales.CONTACTOS.get(proveedor):
+            return None
+        return DocumentoPortal(clave=fila["clave"], fecha=fila.get("fecha"), tipo=fila.get("tipo") or "factura",
+                               proveedor=proveedor, bajar=None, id_contacto=portales.CONTACTOS[proveedor], moneda="ARS",
+                               numero=portales.numero_telepase(concesionario, comprobante))
 
     def estado_cuenta(self, sesion: _Sesion):
         return []

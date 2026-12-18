@@ -192,8 +192,36 @@ def leer_rutas_rs(texto: str) -> Leido:
     return Leido(nro, fecha, renglones, total)
 
 
+def leer_corresur_cuenta_y_orden(texto: str) -> Leido:
+    """Factura A de Corresur emitida por cuenta y orden de TLPP (la que ofrece TelePASE, 17/12/2026):
+    renglones `CANT. DESCRIPCIÓN … $ neto $ iva $ subtotal` y totales en «Importe Neto Gravado» / «IMPORTE TOTAL»."""
+    from decimal import Decimal
+    if not re.search(r"CUIT:\s*30-?71945419-?0\b", texto):
+        raise NoReconocido("El CUIT no corresponde a Rutas Sur Atlantico S.A.")
+    nro = _buscar(r"^N\S*\s+(\d{4}-\d{8})$", texto, "el número de factura").group(1)
+    fecha = _fecha(_buscar(r"^Fecha de Emisi\S*n:\s*(\d{2}/\d{2}/\d{4})", texto, "la fecha").group(1))
+    neto = numero(_buscar(r"Importe Neto Gravado:\s*\$\s*(" + IMPORTE + ")", texto, "el neto gravado").group(1))
+    iva = numero(_buscar(r"^IVA 21%:\s*\$\s*(" + IMPORTE + ")", texto, "el IVA").group(1))
+    otros = numero(_buscar(r"Otros Impuestos Nacionales Indirectos:\s*\$\s*(" + IMPORTE + ")", texto, "otros impuestos").group(1))
+    total = numero(_buscar(r"IMPORTE TOTAL\s*\$\s*(" + IMPORTE + ")", texto, "el total").group(1))
+    renglones = []
+    for m in re.finditer(r"^(\d+)\s+(\D.*?)\s+\S?\s*\$\s*(" + IMPORTE + r")\s+\$\s*(" + IMPORTE + r")\s+\$\s*(" + IMPORTE + r")\s*$",
+                         texto, re.M):
+        renglones.append(_renglon(m.group(2).strip(" -"), float(m.group(1)), numero(m.group(3)), "PEAJE"))
+    if not renglones:
+        raise NoReconocido("No se encontraron renglones en la factura")
+    d = lambda v: Decimal(str(v))
+    if sum(d(r["cantidad"]) * d(r["precioUnitario"]) for r in renglones).quantize(Decimal("0.01")) != d(neto):
+        raise NoReconocido("El detalle no coincide con el neto impreso")
+    if d(neto) + d(iva) + d(otros) != d(total):
+        raise NoReconocido("El neto y los impuestos no coinciden con el total impreso")
+    return Leido(nro, fecha, renglones, total, conceptos_no_gravados=otros)
+
+
 def leer_rutas_sur(texto: str) -> Leido:
     """Factura A vigente de Rutas Sur; conserva también el formato anterior."""
+    if "Emitido por cuenta y orden" in texto and "IMPORTE TOTAL" in texto:
+        return leer_corresur_cuenta_y_orden(texto)
     if "Subtotal IVA Contenido Otros Impuestos" not in texto:
         return leer_rutas_rs(texto)
     if not re.search(r"CUIT:\s*30-?71945419-?0\b", texto):
