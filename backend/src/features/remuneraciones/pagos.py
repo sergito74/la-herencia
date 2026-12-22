@@ -6,6 +6,8 @@ o varias liquidaciones del mismo empleado, de la más vieja a la más nueva:
   - galicia / bna: débito del extracto de Giamigli ya cargado a nombre del empleado;
   - caja: salida de caja como PAGO al empleado (no gasto: el sueldo ya es costo por la liquidación).
 Anular el egreso (cuenta del socio o caja) libera las liquidaciones.
+Pagos de caja anteriores a las operaciones (21/12/2026): Medio 'caja' sin IdOperacion e IdMovimientoBanco = IdMovimiento de
+MovimientosCajaEfectivo; vigentes mientras ese movimiento no esté anulado.
 """
 
 from __future__ import annotations
@@ -21,7 +23,8 @@ _VIGENTES = """FROM dbo.RemuneracionesPagos p
 LEFT JOIN dbo.OperacionesCajaEfectivo o ON o.IdOperacion = p.IdOperacion
 LEFT JOIN dbo.MovimientosCuentaSocio ms ON ms.IdMovimiento = p.IdMovimientoSocio
 LEFT JOIN dbo.Socios so ON so.IdSocio = ms.IdSocio
-WHERE (p.Medio <> 'caja' OR o.Estado <> 'Anulada') AND (p.Medio <> 'socio' OR ms.Anulada = 0)"""
+LEFT JOIN dbo.MovimientosCajaEfectivo mc ON p.Medio = 'caja' AND p.IdOperacion IS NULL AND mc.IdMovimiento = p.IdMovimientoBanco
+WHERE (p.Medio <> 'caja' OR o.Estado <> 'Anulada' OR mc.Anulada = 0) AND (p.Medio <> 'socio' OR ms.Anulada = 0)"""
 
 
 def _dia(v) -> date:
