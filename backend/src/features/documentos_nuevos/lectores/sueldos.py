@@ -51,6 +51,9 @@ def reconoce(texto: str) -> bool:
     # Formato "RECIBO DE REMUNERACIONES" (casas particulares y recibos viejos de Giamigli: columnas duplicadas)
     if "RECIBO DE REMUNERACIONES" in texto and "NETO" in texto:
         return True
+    # 22/12/2026: recibo electrónico de ARCA (casas particulares) con texto, no escaneado
+    if "Datos del empleador" in texto and "Datos del trabajador" in texto and "Recibo de sueldo" in texto:
+        return True
     return False
 
 
@@ -194,18 +197,23 @@ def _leer_pagina_arca(texto: str, texto_importes: str | None = None) -> dict:
     normal = _texto_normalizado(texto)
     anterior, trabajador = normal.split("datos del trabajador", 1)
     empleador = anterior.split("datos del empleador", 1)[1]
-    cuit = re.search(r"\bcuil o cuit\s*([\d-]{11,13})\b", empleador)
+    cuit = re.search(r"\bcuil o cuit\s*([\d-]{11,13})\b", empleador) or re.search(r"\b(\d{2}-\d{8}-\d)\b", empleador)
     if not cuit or cuit[1].replace("-", "") != CUIT_LUCY:
         raise ValueError("El recibo de casas particulares no corresponde al empleador registrado.")
-    periodo = re.search(r"liquidacion correspondiente al periodo\s+([a-z]+)\s+(\d{4})", empleador)
-    persona = re.search(r"cuil o cuit\s*([\d-]{11,13})\s*nombre y apellido\s*([^\n]+)", trabajador)
-    comprobante = re.search(r"numero de recibo\s*(\d+)\b", anterior)
+    periodo = re.search(r"liquidacion correspondiente al periodo\s+([a-z]+)\s+(\d{4})", empleador) or \
+        re.search(r"liquidacion correspondiente al periodo\s+([a-z]+)\s+(\d{4})", anterior)
+    persona = re.search(r"cuil o cuit\s*([\d-]{11,13})\s*nombre y apellido\s*([^\n]+)", trabajador) or \
+        re.search(r"^(\d{2}-\d{8}-\d) (.+?) \d{2}/\d{2}/\d{4}", trabajador, re.M)
+    comprobante = re.search(r"numero de recibo\s*(\d+)\b", anterior) or \
+        re.search(r"numero de recibo[^\n]*\n\s*(\d{10,})\b", anterior)
     if not periodo or not persona or not comprobante or len(persona[1].replace("-", "")) != 11:
         raise ValueError("No se reconoce período, empleado o número del recibo de ARCA.")
     meses = [mes.lower() for mes in MESES]
     if periodo[1] not in meses:
         raise ValueError("No se reconoce el mes del recibo de ARCA.")
     mes, anio = meses.index(periodo[1]) + 1, int(periodo[2])
+    if re.search(r"^remuneracion \$ " + MONTO, normal, re.M):
+        return _arca_en_linea(normal, persona, mes, anio, comprobante[1])
     patron_detalle = r"^remuneracion\s*\nantiguedad\s*\notros\s*\ntotal\s*\n(.*?)^(?:son )?pesos\b"
     conceptos = re.search(patron_detalle, normal, re.M | re.S)
     importes = re.search(patron_detalle, _texto_normalizado(texto_importes), re.M | re.S) if texto_importes else conceptos
@@ -221,6 +229,28 @@ def _leer_pagina_arca(texto: str, texto_importes: str | None = None) -> dict:
         "fecha": datetime(anio, mes, monthrange(anio, mes)[1]),
         "valores": {"Sueldo basico": basico, "Antiguedad": antiguedad, "Ajuste": otros},
         "numeroArca": comprobante[1],
+    }
+
+
+def _arca_en_linea(normal: str, persona, mes: int, anio: int, comprobante: str) -> dict:
+    """Formato con texto (12/2026): `Concepto $ importe` por renglón, con SAC cuando corresponde."""
+    detalle = normal.split("\ndetalle\n", 1)[-1].split("son pesos", 1)[0]
+    columnas = {"remuneracion": "Sueldo basico", "antiguedad": "Antiguedad", "otros": "Ajuste",
+                "sueldo anual complementario (sac)": "Aguinaldo"}
+    valores, total = {}, None
+    for concepto, monto in re.findall(r"^(.+?) \$ (" + MONTO + r")$", detalle, re.M):
+        if concepto == "total":
+            total = numero(monto)
+        elif concepto in columnas:
+            valores[columnas[concepto]] = valores.get(columnas[concepto], Decimal("0")) + numero(monto)
+        else:
+            raise ValueError(f"Concepto de sueldo sin reconocer: {concepto}")
+    if total is None or not valores or min(valores.values()) < 0 or sum(valores.values()) != total:
+        raise ValueError("Los conceptos del recibo no cierran al centavo contra el neto")
+    return {
+        "cuil": persona[1].replace("-", ""), "nombre": persona[2].strip().title(),
+        "mes": mes, "anio": anio, "periodo": f"{MESES[mes - 1]} {anio}", "neto": total,
+        "fecha": datetime(anio, mes, monthrange(anio, mes)[1]), "valores": valores, "numeroArca": comprobante,
     }
 
 
