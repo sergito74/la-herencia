@@ -174,16 +174,6 @@ def _references(op):
         "SELECT TOP 1 1 AS x FROM dbo.Remuneraciones WHERE IdContacto=?", (op.idContacto,)
     ):
         raise ValueError("El adelanto de sueldo es solo para empleados con recibos cargados.")
-    if op.idAnticipoSueldo:
-        from decimal import Decimal as _D
-        from src.features.remuneraciones import pagos as pagos_liq
-
-        a = next((x for x in pagos_liq.anticipos_de(op.idContacto) if x["idOperacion"] == op.idAnticipoSueldo), None)
-        if not a:
-            raise ValueError("Ese adelanto no es del empleado o ya no tiene sobrante.")
-        if op.importe > _D(str(a["sinVincular"])):
-            raise ValueError(f"La devolución supera el sobrante del adelanto ($ {a['sinVincular']:,.2f}).")
-        context["devolucionAnticipo"] = {"idOperacion": a["idOperacion"], "sobrante": f"{a['sinVincular']:.2f}"}
     if op.compraParticular:
         from src.features.compras.particular import importe_personal_compra_particular
 

@@ -110,26 +110,3 @@ def test_vincular_adelanto_cubre_hasta_lo_que_falta(monkeypatch):
     assert "RemuneracionesPagos" in sql and params[0] == 9 and params[1] == "caja" and params[4] == 55 and params[6] == Decimal("500000")
     with pytest.raises(ValueError):
         pagos.vincular_anticipo([9], 77, "sergio")
-
-
-def test_devolucion_de_adelanto_es_cobro_sin_documentos():
-    from pydantic import ValidationError
-
-    op = _op_sueldo(tipo="cobro", idsSalario=[], idAnticipoSueldo=55)
-    assert op.idAnticipoSueldo == 55
-    with pytest.raises(ValidationError):
-        _op_sueldo(idsSalario=[], idAnticipoSueldo=55)  # un pago no es devolución
-
-
-def test_devolucion_no_supera_el_sobrante(monkeypatch):
-    from src.features.cajas_efectivo import service
-
-    monkeypatch.setattr(pagos, "anticipos_de", lambda c: [
-        {"idOperacion": 55, "fecha": "2026-12-21", "concepto": "Adelanto", "caja": "giamigli-sa", "importe": 500000.0, "sinVincular": 120000.0}])
-    monkeypatch.setattr(service.db, "one", lambda *a, **k: {"IdContacto": 374})
-    ctx = service._references(_op_sueldo(tipo="cobro", idsSalario=[], idAnticipoSueldo=55, importe="120000"))
-    assert ctx["devolucionAnticipo"] == {"idOperacion": 55, "sobrante": "120000.00"}
-    with pytest.raises(ValueError):
-        service._references(_op_sueldo(tipo="cobro", idsSalario=[], idAnticipoSueldo=55, importe="120001"))
-    with pytest.raises(ValueError):
-        service._references(_op_sueldo(tipo="cobro", idsSalario=[], idAnticipoSueldo=99, importe="1"))
