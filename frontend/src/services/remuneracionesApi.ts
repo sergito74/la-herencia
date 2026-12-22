@@ -194,6 +194,8 @@ export interface PagoCajaLiquidacion { caja: "giamigli-sa" | "campo-chica"; fech
 export interface TransferenciaLiquidacion { medio: "galicia" | "bna"; id: number; fecha: string; importe: number; detalle: string | null }
 export interface PreviewPagoLiquidacion { previewVersion: string; advertencias: string[]; efectosPrevistos: { caja: string; importe: string; saldoResultante: string }[] }
 const pagosBase = "/api/remuneraciones/pagos-varios";
+export interface ReciboParaCaja { idSalario: number; fecha: string; periodo: string; importe: number; adicional: number; pagado: number; falta: number }
+export const recibosParaCaja = (idContacto: number) => apiGet<ReciboParaCaja[]>(`${pagosBase}/recibos`, { idContacto });
 export const transferenciasLiquidaciones = (ids: number[]) => apiGet<TransferenciaLiquidacion[]>(`${pagosBase}/transferencias`, { ids: ids.map(String) });
 export const pagarLiquidacionesSocio = (ids: number[], d: PagoSocioLiquidacion) => apiPost(`${pagosBase}/socio`, { ...d, idsSalario: ids });
 export const pagarLiquidacionesTransferencia = (ids: number[], medio: string, idMovimiento: number) => apiPost(`${pagosBase}/transferencia`, { medio, idMovimiento, idsSalario: ids });

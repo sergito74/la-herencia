@@ -282,6 +282,11 @@ async def _correr(fn, *args):
         raise HTTPException(409, str(exc)) from exc
 
 
+@router.get("/pagos-varios/recibos")
+async def recibos_para_caja(idContacto: int = Query(..., gt=0)):
+    return await _correr(pagos_liq.recibos_para_caja, idContacto)
+
+
 @router.get("/pagos-varios/transferencias")
 async def transferencias_liquidaciones(ids: list[int] = Query(...)):
     return await _correr(pagos_liq.transferencias_candidatas, ids)

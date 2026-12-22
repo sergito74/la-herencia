@@ -27,7 +27,7 @@ def test_pago_en_caja_es_pago_al_empleado_no_gasto():
 
     op = pagos._operacion_caja([_liq(1, 374, "2026-10-31", 100)],
                                SimpleNamespace(caja="giamigli-sa", fecha="2026-11-18", importe=Decimal("100"), cuenta="B"))
-    assert op.tipo == "pago" and op.idContacto == 374 and op.idSalario == 1 and not op.repartos and not op.aplicaciones
+    assert op.tipo == "pago" and op.idContacto == 374 and op.idsSalario == [1] and not op.repartos and not op.aplicaciones
 
 
 def test_un_solo_asiento_del_socio(monkeypatch):
@@ -54,3 +54,35 @@ def test_medios_propios_de_cada_socio():
     assert "Supervielle" in medios_de(2)
     with pytest.raises(ValueError):
         validar_medio(1, "Banco Nación")
+
+
+def _op_sueldo(**extra):
+    from src.features.cajas_efectivo.schemas import OperacionCaja
+
+    datos = dict(tipo="pago", caja="giamigli-sa", fecha="2026-12-21", importe="300", concepto="Sueldo",
+                 cuenta="B", idContacto=374, idsSalario=[1, 2])
+    datos.update(extra)
+    return OperacionCaja(**datos)
+
+
+def test_pago_de_sueldo_desde_caja_no_lleva_facturas():
+    from pydantic import ValidationError
+
+    assert _op_sueldo().idsSalario == [1, 2]
+    with pytest.raises(ValidationError):
+        _op_sueldo(tipo="cobro")
+    with pytest.raises(ValidationError):
+        _op_sueldo(aplicaciones=[{"tipoDocumento": "CompraDeuda", "idDocumento": 9, "importeAplicado": "300"}])
+
+
+def test_caja_reparte_el_pago_entre_recibos_del_empleado(monkeypatch):
+    from src.features.cajas_efectivo import service
+
+    monkeypatch.setattr(pagos, "liquidaciones", lambda ids: [
+        {**_liq(1, 374, "2026-10-31", 200), "falta": Decimal("200")}, {**_liq(2, 374, "2026-11-30", 500), "falta": Decimal("500")}])
+    partes = service._validar_recibos(_op_sueldo())
+    assert [(p["idSalario"], p["importe"]) for p in partes] == [(1, "200.00"), (2, "100.00")]
+    with pytest.raises(ValueError):
+        service._validar_recibos(_op_sueldo(idContacto=375))
+    with pytest.raises(ValueError):
+        service._validar_recibos(_op_sueldo(importe="800"))

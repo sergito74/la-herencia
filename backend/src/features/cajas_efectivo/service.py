@@ -168,6 +168,8 @@ def _references(op):
                                 if op.caja == "giamigli-dolares" else valuacion.a_fecha(op.importe, op.fecha))
     if op.aplicaciones:
         context["documentos"] = _validar_documentos(op)
+    if op.tipo == "pago" and op.idsSalario:
+        context["sueldo"] = _validar_recibos(op)
     if op.compraParticular:
         from src.features.compras.particular import importe_personal_compra_particular
 
@@ -354,6 +356,19 @@ def _references(op):
     return context
 
 
+def _validar_recibos(op):
+    """Recibos que paga la salida de caja: del mismo empleado y sin pagar más de lo que falta."""
+    from src.features.remuneraciones import pagos as pagos_liq
+    from src.features.trabajos_eventuales.repository import repartir_pago
+
+    ls = pagos_liq.liquidaciones(op.idsSalario)
+    if ls[0]["idContacto"] != op.idContacto:
+        raise ValueError("Los recibos elegidos no son del contacto al que se paga.")
+    partes = repartir_pago([(l["idSalario"], l["falta"]) for l in ls], op.importe)
+    periodos = {l["idSalario"]: str(l["periodo"]).strip() for l in ls}
+    return [{"idSalario": i, "periodo": periodos[i], "importe": f"{parte:.2f}"} for i, parte in partes]
+
+
 def previsualizar(op: OperacionCaja):
     context = _references(op)
     context["cajas"] = {box: db.caja_context(box, op.fecha) for box in sorted(piernas(op))}
@@ -523,6 +538,12 @@ def _aplicar(id_op, op, user, context):
         payment = db.payment(id_op, op, -next(iter(piernas(op).values())))
         if op.banco:
             _vincular_banco(id_op, op.banco, payment, user)
+    for parte in context.get("sueldo", []):
+        db.insert(
+            "INSERT INTO dbo.RemuneracionesPagos (IdSalario,Medio,IdOperacion,Fecha,Importe,Usuario) "
+            "OUTPUT INSERTED.IdPagoRemuneracion VALUES (?,'caja',?,?,?,?)",
+            (parte["idSalario"], id_op, op.fecha, Decimal(parte["importe"]), user[:100]),
+        )
     if op.tipo == "retorno_sueldo_opcion_a":
         salary = context["salario"]
         adjustment = db.insert(

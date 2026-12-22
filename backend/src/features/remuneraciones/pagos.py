@@ -125,7 +125,7 @@ def _operacion_caja(ls, datos):
 
     return OperacionCaja(tipo="pago", caja=datos.caja, fecha=datos.fecha, importe=datos.importe,
                          concepto=_detalle(ls)[:255], cuenta=datos.cuenta, idContacto=ls[0]["idContacto"],
-                         idSalario=ls[0]["idSalario"])
+                         idsSalario=[l["idSalario"] for l in ls])
 
 
 def previsualizar_caja(ids, datos):
@@ -146,7 +146,26 @@ def pagar_con_caja(ids, datos, usuario):
 
     ls = liquidaciones(ids)
     partes = repartir_pago([(l["idSalario"], l["falta"]) for l in ls], datos.importe)
-    hecho, _ = service.crear(ConfirmarOperacion(operacion=_operacion_caja(ls, datos), previewVersion=datos.previewVersion,
+    # La operación de caja graba el vínculo con los recibos (RemuneracionesPagos) en la misma transacción.
+    service.crear(ConfirmarOperacion(operacion=_operacion_caja(ls, datos), previewVersion=datos.previewVersion,
                                                 advertenciasAceptadas=datos.advertenciasAceptadas), uuid4(), usuario)
-    execute_write_transaction([op([None]) for op in _filas_pago(partes, "caja", datos.fecha, usuario, operacion=hecho["idOperacion"])])
     return {"pagadas": [i for i, _ in partes]}
+
+
+def recibos_para_caja(id_contacto: int) -> list[dict]:
+    """Recibos de los últimos 90 días del empleado con algo sin pagar, para elegir desde la caja (el más nuevo primero)."""
+    filas = fetch_all(
+        f"SELECT TOP 12 r.IdSalario AS idSalario, r.[Fecha de pago] AS fecha, r.[Periodo liquidado] AS periodo, "
+        f"({_IMPORTE_SQL}) AS neto, ISNULL(r.[Bonificacion adicional], 0) AS adicional FROM dbo.Remuneraciones r "
+        f"WHERE r.IdContacto = ? AND r.[Fecha de pago] >= DATEADD(day, -90, CAST(GETDATE() AS date)) "
+        f"ORDER BY r.[Fecha de pago] DESC, r.IdSalario DESC", (id_contacto,))
+    pagos = pagos_de([f["idSalario"] for f in filas])
+    out = []
+    for f in filas:
+        pagado = sum((dinero(p["importe"]) for p in pagos[f["idSalario"]]), Decimal(0))
+        falta = dinero(f["neto"]) - pagado
+        if falta > 0:
+            out.append({"idSalario": f["idSalario"], "fecha": _dia(f["fecha"]).isoformat(),
+                        "periodo": str(f["periodo"]).strip(), "importe": float(f["neto"]),
+                        "adicional": float(f["adicional"]), "pagado": float(pagado), "falta": float(falta)})
+    return out

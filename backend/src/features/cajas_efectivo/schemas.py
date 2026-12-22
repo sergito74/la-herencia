@@ -81,6 +81,8 @@ class OperacionCaja(Estricto):
     aplicaciones: list[AplicacionCaja] = Field(default_factory=list, max_length=100)
     repartos: list[RepartoCaja] = Field(default_factory=list, max_length=100)
     idSalario: Identificador | None = None
+    # 21/12/2026: pago de sueldo desde la caja, vinculado a uno o más recibos del mismo empleado.
+    idsSalario: list[Identificador] = Field(default_factory=list, max_length=24)
     # 18/11/2026: gasto sin comprobante que pagó un socio desde su cuenta personal (trabajos eventuales en negro):
     # no mueve ninguna caja, queda a favor del socio (Giamigli se lo repone) y el gasto se reparte por rubro igual.
     medioSocio: str | None = Field(default=None, min_length=1, max_length=60)
@@ -132,7 +134,9 @@ class OperacionCaja(Estricto):
             raise ValueError("Solo pago/cobro admite aplicaciones.")
         # 18/11/2026: pago de sueldo (con su liquidación): sale de caja como pago al empleado y cancela la liquidación,
         # que no es una compra; no lleva aplicaciones a documentos.
-        sueldo = self.tipo == "pago" and self.idSalario is not None
+        if self.idsSalario and self.tipo != "pago":
+            raise ValueError("Solo un pago puede vincularse a recibos de sueldo.")
+        sueldo = self.tipo == "pago" and bool(self.idsSalario)
         if contacto and not self.aplicaciones and not sueldo:
             raise ValueError("Elegir los documentos que se pagan/cobran.")
         if sueldo and (self.aplicaciones or self.caja == "condominio-lsc" or self.compraParticular):
@@ -167,7 +171,7 @@ class OperacionCaja(Estricto):
             raise ValueError("Solo gasto sin comprobante requiere repartos.")
         if gasto and sum((r.importePesos for r in self.repartos), Decimal(0)) != self.importe:
             raise ValueError("Los repartos deben sumar el importe exacto.")
-        if (self.tipo == "retorno_sueldo_opcion_a") != (self.idSalario is not None) and not sueldo:
+        if (self.tipo == "retorno_sueldo_opcion_a") != (self.idSalario is not None):
             raise ValueError("Solo retorno de sueldo requiere idSalario.")
         if self.tipo == "retorno_sueldo_opcion_a" and not self.evidencia:
             raise ValueError("El retorno de sueldo requiere evidencia.")

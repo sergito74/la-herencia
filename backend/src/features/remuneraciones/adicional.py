@@ -60,6 +60,14 @@ def obtener(id_salario):
                         "WHERE m.IdContactoRelacionado=374 AND m.Anulada=0 AND (m.Concepto LIKE ? OR m.Concepto=?) "
                         "ORDER BY m.Fecha DESC, m.IdMovimiento DESC",
                         (f"%Adicional Sueldo Marcelo {periodo}%", f"Adicional Sueldo Marcelo {str(fila['periodo']).strip()}"))
+    if not pago_caja:
+        # Pago cargado desde la caja y vinculado al recibo (21/12/2026): se edita o anula desde la caja.
+        pago_caja = fetch_one(
+            "SELECT TOP 1 m.IdMovimiento, m.Fecha, m.Caja, m.Cuenta, m.Importe, m.Concepto, m.IdPagoEfectivo, "
+            "m.Tipo, m.IdOperacionCaja FROM dbo.RemuneracionesPagos p "
+            "JOIN dbo.OperacionesCajaEfectivo o ON o.IdOperacion = p.IdOperacion AND o.Estado <> 'Anulada' "
+            "JOIN dbo.MovimientosCajaEfectivo m ON m.IdOperacionCaja = o.IdOperacion AND m.Anulada = 0 "
+            "WHERE p.IdSalario = ? AND p.Medio = 'caja' ORDER BY m.Fecha DESC, m.IdMovimiento DESC", (id_salario,))
     pago_dict = None
     if pago_caja:
         pago_dict = dict(pago_caja)
