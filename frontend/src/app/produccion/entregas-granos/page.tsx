@@ -56,7 +56,7 @@ export default function EntregasGranosPage() {
   return (
     <main className="mx-auto max-w-none px-6 py-3">
       <PageHeader titulo="Entregas de granos"
-        ayuda="Descargas que informan los portales de Cargill, Guazzaroni y Lartirigoyen desde la campaña 2026/27. Cada una ya suma en la cosecha; revisá la campaña y el cultivo. Las entregas a silo y a Bayá Casal se siguen cargando a mano.">
+        ayuda="Descargas que informan los portales de Cargill, Guazzaroni y Lartirigoyen desde la campaña 2026/27. Cada una ya suma en la cosecha con los kilos del portal. Para revisar quedan solo las que el portal no deja imputar solas: soja (primera o segunda), grano sin cultivo y entregas sin mermas informadas. Las entregas a silo y a Bayá Casal se siguen cargando a mano.">
         <Segmentos etiqueta="Entregas" valor={vista} onChange={setVista} size="sm"
           opciones={[{ id: "nueva", label: "Para revisar" }, { id: "todas", label: "Todas" }, { id: "acopio", label: "Grano en acopio" }]} />
         {usuario?.rol === "Administrador" && (
@@ -71,7 +71,7 @@ export default function EntregasGranosPage() {
       ) : lista.isError ? (
         <p className="text-sm text-danger">No se pudieron traer las entregas.</p>
       ) : filas.length === 0 ? (
-        <p className="rounded border bg-white p-4 text-sm">{vista === "nueva" ? "No hay entregas para revisar." : "Todavía no se leyeron entregas."}</p>
+        <p className="rounded border bg-white p-4 text-sm">{vista === "nueva" ? "No hay entregas para revisar: las leídas de los portales quedaron confirmadas." : "Todavía no se leyeron entregas."}</p>
       ) : (
         <div className="overflow-x-auto rounded border bg-white">
           <table className="w-full text-sm">

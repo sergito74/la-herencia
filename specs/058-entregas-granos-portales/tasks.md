@@ -53,7 +53,7 @@
 
 - [x] T026 Revisión del especialista agrícola (.github/agents) sobre imputación y saldos
 - [x] T027 Correr quickstart.md completo, con reinicio por LaHerencia.ps1 -Reiniciar -NoBrowser y comparación de kilos con cada portal (SC-002)
-- [ ] T028 (lectura real hecha 22/12: 4 entregas de trigo; falta la revisión de Sergio en pantalla) Primera lectura real de 2026/27 y revisión con Sergio; sin dejar datos de prueba en WC
+- [x] T028 (lectura real 22/12: 4 entregas de trigo confirmadas; Sergio pidió que las entregas sin dudas se confirmen solas) Primera lectura real de 2026/27 y revisión con Sergio; sin dejar datos de prueba en WC
 
 ## Dependencias
 

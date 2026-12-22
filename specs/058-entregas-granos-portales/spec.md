@@ -84,7 +84,7 @@ Una pantalla, por campaña, grano y acopiador, muestra:
   - por carta de porte / CTG;
   - contra cargas manuales que coincidan en fecha, comprador y kilos.
 - **FR-005**: DEBE asignar la campaña y el cultivo de cada entrega por grano y fecha: la entrega va a la campaña en curso de ese grano (decisión de Sergio, 22/12/2026).
-- **FR-006**: DEBE mostrar, después de cada lectura, la lista de entregas nuevas para revisar la imputación, y permitir corregirla.
+- **FR-006**: Los kilos del portal son el dato correcto: la entrega queda confirmada sola. Solo van a revisión las que el portal no deja imputar con certeza (soja primera/segunda, grano sin cultivo o campaña, neto sin mermas informado). Toda entrega se puede corregir o quitar desde «Todas» (decisión de Sergio, 22/12/2026).
 - **FR-007**: DEBE mostrar, por campaña, grano y acopiador, los kilos entregados, los liquidados en LPG y el saldo en el acopio.
 - **FR-008**: Las pantallas NO DEBEN mostrar nada interno (procesos, avisos técnicos ni identificadores de sistema).
 - **FR-009**: Los acopiadores alcanzados son Cargill, Guazzaroni, Bayá Casal y Lartirigoyen (decisión de Sergio, 22/12/2026).

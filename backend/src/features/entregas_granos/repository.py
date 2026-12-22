@@ -56,7 +56,15 @@ def _rastro_params(e: EntregaPortal, campania: str | None, id_corrida: int | Non
 
 _INSERT_RASTRO = (
     "INSERT INTO dbo.EntregasPortal (Acopiador, CTG, NroCartaPorte, Fecha, Campania, Grano, KgBruto, KgDescarga, KgNeto, "
-    "Planta, DatosPortal, IdCorrida, IdDatoCosecha, Vinculada) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)")
+    "Planta, DatosPortal, IdCorrida, IdDatoCosecha, Vinculada, Estado) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)")
+
+
+def estado_inicial(e: EntregaPortal, imp: imputacion.Imputacion) -> str:
+    """Los kilos del portal son el dato correcto (Sergio, 22/12/2026): la entrega queda confirmada sola salvo que haya
+    algo que el portal no dice. A revisión van solo: soja (no distingue primera de segunda), sin campaña o cultivo, y
+    sin neto con mermas informado."""
+    dudosa = imp.sin_imputar or e.a_revisar or (imp.cultivo or "").startswith("Soja")
+    return "nueva" if dudosa else "revisada"
 
 
 def registrar_entregas(acopiador: str, entregas: list[EntregaPortal], desde: date, id_corrida: int | None = None,
@@ -77,13 +85,13 @@ def registrar_entregas(acopiador: str, entregas: list[EntregaPortal], desde: dat
             if quitada or (Decimal(str(previa["kgNeto"])) == e.kg_neto and previa["estado"] != "anulada_portal"):
                 res["existentes"] += 1
                 continue
-            _actualizar(previa, e, imp)
+            _actualizar(previa, e, imp, estado_inicial(e, imp))
             res["actualizadas"] += 1
             continue
         id_manual = _manual_coincidente(acopiador, e)
         rastro = _rastro_params(e, imp.campania, id_corrida)
         if id_manual is not None:
-            execute_write_transaction([(_INSERT_RASTRO, rastro + (id_manual, 1))])
+            execute_write_transaction([(_INSERT_RASTRO, rastro + (id_manual, 1, estado_inicial(e, imp)))])
             res["vinculadas"] += 1
             continue
         execute_write_transaction([
@@ -91,18 +99,22 @@ def registrar_entregas(acopiador: str, entregas: list[EntregaPortal], desde: dat
              "IdDestino, [IdCampaña]) OUTPUT INSERTED.IdDatoCosecha VALUES (?,?,?,?,?,?,?,?,?)",
              (e.fecha, None, _f(e.kg_bruto), _f(e.kg_descarga), float(e.kg_neto), (e.planta or COMPRADOR[acopiador])[:255],
               COMPRADOR[acopiador], imp.id_destino, imp.id_campania)),
-            lambda r: (_INSERT_RASTRO, rastro + (r[0], 0)),
+            lambda r, est=estado_inicial(e, imp): (_INSERT_RASTRO, rastro + (r[0], 0, est)),
         ])
         res["nuevas"] += 1
     res["anuladas"] = _anular_ausentes(acopiador, desde, vistas)
     return res
 
 
-def _actualizar(previa: dict, e: EntregaPortal, imp: imputacion.Imputacion) -> None:
+def _actualizar(previa: dict, e: EntregaPortal, imp: imputacion.Imputacion, estado: str) -> None:
+    """El acopiador corrigió los kilos (o volvió a mostrar una anulada): manda el portal. Si Sergio ya había revisado
+    la imputación, se conserva; si no, rige el estado inicial."""
+    if previa["estado"] == "revisada":
+        estado = "revisada"
     pasos = [(
-        "UPDATE dbo.EntregasPortal SET KgBruto = ?, KgDescarga = ?, KgNeto = ?, DatosPortal = ?, Estado = 'nueva', "
-        "FechaRevision = NULL WHERE IdEntregaPortal = ?",
-        (_f(e.kg_bruto), _f(e.kg_descarga), float(e.kg_neto), _datos_portal(e), previa["id"]))]
+        "UPDATE dbo.EntregasPortal SET KgBruto = ?, KgDescarga = ?, KgNeto = ?, DatosPortal = ?, Estado = ? "
+        "WHERE IdEntregaPortal = ?",
+        (_f(e.kg_bruto), _f(e.kg_descarga), float(e.kg_neto), _datos_portal(e), estado, previa["id"]))]
     if previa["idDatoCosecha"] is not None and not previa["vinculada"]:
         pasos.append(("UPDATE dbo.[Datos Cosecha] SET Bruto = ?, Descarga = ?, [Cantidad a Liquidar] = ? WHERE IdDatoCosecha = ?",
                       (_f(e.kg_bruto), _f(e.kg_descarga), float(e.kg_neto), previa["idDatoCosecha"])))
