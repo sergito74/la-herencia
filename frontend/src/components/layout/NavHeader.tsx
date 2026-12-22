@@ -151,6 +151,7 @@ const NAV_ITEMS: NavItem[] = [
       { href: "/produccion/planificacion", label: "Planificación agrícola", grupo: "Campo" },
       { href: "/produccion/ordenes", label: "Órdenes de trabajo" },
       { href: "/produccion/resultado-cultivo", label: "Resultado de cultivo" },
+      { href: "/produccion/entregas-granos", label: "Entregas de granos" },
       { href: "/produccion/remitos", label: "Remitos", grupo: "Insumos", nuevos: "remitos" },
       { href: "/produccion/stock", label: "Existencias de insumos", exact: true },
       { href: "/produccion/stock/recuento", label: "Recuento de insumos (celular)" },

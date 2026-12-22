@@ -21,7 +21,7 @@ from datetime import date, datetime
 from decimal import Decimal
 
 from src.features.boveda.conectores import (
-    Credencial, EstadoCuentaPortal, MovimientoCuenta, PortalCambio, RequiereIntervencion, paso, registrar,
+    Credencial, EntregaPortal, EstadoCuentaPortal, MovimientoCuenta, PortalCambio, RequiereIntervencion, paso, registrar,
 )
 from src.features.boveda.conectores.chrome_comun import PERFILES, _ChromeComun, _abrir_chrome, _Sesion
 
@@ -148,6 +148,53 @@ class ConectorLartirigoyen(_ChromeComun):
                                           saldo=-Decimal(str(sum(x.get(saldo) or 0 for x in saldos))),
                                           completa=False, movimientos=movs))
         return res
+
+    def leer_entregas(self, s: _Sesion, desde: date) -> list[EntregaPortal]:
+        """Granos → Entregas y Ventas (`EntregasVentas/get`, 058). Al 22/12/2026 viene vacío desde 2018, así que el
+        formato del renglón no está confirmado: si llega uno que no se entiende, se avisa en vez de saltearlo."""
+        filas = _fetch(s.pagina, f"EntregasVentas/get?FechaDesde={desde:%m/%d/%Y}&FechaHasta={date.today():%m/%d/%Y}"
+                                 "&Especie=null&Cosecha=null") or []
+        if isinstance(filas, dict):
+            filas = filas.get("items") or filas.get("entregas") or []
+        salida = []
+        for x in filas:
+            e = entrega_lartirigoyen(x)
+            if e is None:
+                raise PortalCambio("Lartirigoyen informó entregas con un formato que el sistema todavía no lee")
+            salida.append(e)
+        return salida
+
+
+def _campo(x: dict, *nombres):
+    bajos = {k.lower(): v for k, v in x.items()}
+    for n in nombres:
+        if bajos.get(n.lower()) not in (None, ""):
+            return bajos[n.lower()]
+    return None
+
+
+def entrega_lartirigoyen(x: dict) -> EntregaPortal | None:
+    """Formato provisorio (nombres habituales de la extranet); la primera entrega real se revisa a mano."""
+    ctg = str(_campo(x, "ctg", "numeroCtg", "nroCtg", "cartaPorteCtg") or "").strip()
+    texto_fecha = str(_campo(x, "fecha", "fechaDescarga", "fechaEntrega") or "")
+    try:
+        fecha = datetime.fromisoformat(texto_fecha[:10]).date()
+    except ValueError:
+        try:
+            fecha = datetime.strptime(texto_fecha[:10], "%d/%m/%Y").date()
+        except ValueError:
+            fecha = None
+    neto = _campo(x, "kilosNetos", "netos", "kgNetos")  # nunca "aplicados": no es lo mismo que el neto a liquidar
+    if not ctg or fecha is None or not neto:
+        return None
+    descarga = _campo(x, "kilosBrutos", "brutos", "kgBrutos")
+    return EntregaPortal(
+        acopiador="lartirigoyen", ctg=ctg, fecha=fecha,
+        grano=str(_campo(x, "especieDescripcion", "especie", "producto") or "").strip(), kg_neto=Decimal(str(neto)),
+        campania=str(_campo(x, "cosecha", "campania") or "") or None,
+        nro_carta_porte=str(_campo(x, "cartaPorte", "nroCartaPorte", "cpe") or "") or None,
+        kg_descarga=Decimal(str(descarga)) if descarga else None,
+        planta=str(_campo(x, "planta", "destino", "lugarEntrega") or "Lartirigoyen"), crudo=x)
 
 
 registrar(ConectorLartirigoyen())

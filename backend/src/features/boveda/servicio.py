@@ -342,6 +342,15 @@ def _procesar(portal: dict, conector, cred: Credencial, id_corrida: int) -> dict
                 repository.avance(id_corrida, "Leyendo el estado de cuenta…", total, total, **res)
                 for foto in conector.estado_cuenta(sesion):
                     estado_cuenta.guardar(portal["idPortal"], id_corrida, portal["idContacto"], foto)
+            if hasattr(conector, "leer_entregas"):  # 058: entregas de grano del acopiador → Datos Cosecha
+                _verificar_autorizacion(portal["idPortal"])
+                repository.avance(id_corrida, "Leyendo las entregas de granos…", total, total, **res)
+                try:
+                    from src.features.entregas_granos import lectura
+                    res["entregas"] = lectura.desde_corrida(conector, sesion, id_corrida)
+                except Exception as e:  # noqa: BLE001 — no corta la corrida
+                    log.exception("Bóveda, entregas de %s", portal.get("nombre"))
+                    errores.append(f"No se pudieron leer las entregas de granos: {_enmascarar(str(e), cred)}")
         finally:
             if sesion is not None:
                 try:
@@ -386,8 +395,9 @@ def ejecutar(id_portal: int, origen: str, usuario: str | None, lock, id_corrida:
         releer_pendientes(id_portal, conector)
         errores = res.pop("errores")
         remitos = res.pop("remitos", "")
+        entregas = res.pop("entregas", "")
         estado = "error" if errores else "ok"
-        mensaje = " · ".join([*errores, *([remitos] if remitos else [])]) or None
+        mensaje = " · ".join([*errores, *([remitos] if remitos else []), *([entregas] if entregas else [])]) or None
         if portal.get("idCredencial"):  # ingresó: la credencial sirve
             repository.credencial_aceptada(portal["idCredencial"])
     except SinAutorizacion as e:

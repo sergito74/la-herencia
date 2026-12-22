@@ -56,6 +56,7 @@ from src.features.tarjetas_cuotas.router import router as tarjetas_cuotas_router
 from src.features.tarjetas_resumenes.router import router as tarjetas_resumenes_router
 from src.features.tesoreria.router import router as tesoreria_router
 from src.features.ventas_granos.router import router as ventas_granos_router
+from src.features.entregas_granos.router import router as entregas_granos_router
 from src.features.ventas_hacienda.router import router as ventas_hacienda_router
 from src.features.vinculos.router import router as integridad_vinculos_router
 from src.features.facturas_faltantes.router import router as facturas_faltantes_router
@@ -343,6 +344,7 @@ app.include_router(tarjetas_resumenes_router)
 app.include_router(tesoreria_router)
 app.include_router(traspasos_internos_tesoreria_router)
 app.include_router(ventas_granos_router)
+app.include_router(entregas_granos_router)
 app.include_router(ventas_hacienda_router)
 app.include_router(integridad_vinculos_router)
 app.include_router(facturas_faltantes_router)

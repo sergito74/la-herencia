@@ -93,6 +93,24 @@ class DatosCompra:
 
 
 @dataclass
+class EntregaPortal:
+    """Una descarga de grano informada por el acopiador (058). `kg_neto` es la cantidad a liquidar (con mermas)."""
+
+    acopiador: str  # cargill | guazzaroni | lartirigoyen
+    ctg: str
+    fecha: date
+    grano: str
+    kg_neto: Decimal
+    campania: str | None = None  # la que informa el portal, '2026/2027'
+    nro_carta_porte: str | None = None
+    kg_bruto: Decimal | None = None
+    kg_descarga: Decimal | None = None
+    planta: str | None = None
+    a_revisar: bool = False  # el portal no informó el neto con mermas: se usó la descarga
+    crudo: dict = field(default_factory=dict)
+
+
+@dataclass
 class MapeoProveedor:
     id_contacto: int
     rubro: str | None = None
@@ -115,6 +133,9 @@ class Conector(Protocol):
     def leer_comprobante(self, documento: DocumentoPortal, pdf: bytes) -> DatosCompra | None: ...
 
     def cerrar(self, sesion) -> None: ...
+
+    # Opcional (058): solo los acopiadores con entregas en su portal lo definen. Solo lectura.
+    # def leer_entregas(self, sesion, desde: date) -> list[EntregaPortal]: ...
 
 
 CONECTORES: dict[str, Conector] = {}

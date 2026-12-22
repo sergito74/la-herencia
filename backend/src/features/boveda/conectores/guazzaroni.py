@@ -16,13 +16,15 @@ from datetime import date, datetime
 from decimal import Decimal
 
 from src.features.boveda.conectores import (
-    Credencial, CredencialesRechazadas, DocumentoPortal, EstadoCuentaPortal, MovimientoCuenta, PortalCambio, paso,
+    Credencial, CredencialesRechazadas, DocumentoPortal, EntregaPortal, EstadoCuentaPortal, MovimientoCuenta, PortalCambio, paso,
     registrar,
 )
 from src.features.boveda.conectores.espera import ir
 
 WEB = "https://siempreenmovimiento.com.ar"
 API = "https://api.silohub.ag/api/cuenta/DigitalCuentaCorriente-1.0-SNAPSHOT/api"
+# 058: entregas de grano (solo consulta). Relevamiento: specs/058-entregas-granos-portales/relevamientos/guazzaroni.md.
+API_ENTREGAS = "https://api.silohub.ag/api/entregasyventas/DigitalEntregasYVentas-1.0-SNAPSHOT/api"
 EMPRESA = "YPF Agro"
 CUENTA = "11013"
 ID_CONTACTO = 604
@@ -161,8 +163,43 @@ class ConectorGuazzaroni:
     def leer_comprobante(self, documento: DocumentoPortal, pdf: bytes):
         return None
 
+    def leer_entregas(self, sesion: _Sesion, desde: date) -> list[EntregaPortal]:
+        """Mis Entregas (`Entregas/listadoConTotales`), todas las campañas; se filtra por fecha acá."""
+        salida, pagina = [], 1
+        while True:
+            r = sesion.api.post(f"{API_ENTREGAS}/Entregas/listadoConTotales", headers=self._headers(sesion), timeout=90000,
+                                data=json.dumps({"cuenta": CUENTA, "fechaDesde": None, "fechaHasta": None, "especies": [],
+                                                 "cosechas": [], "aplicado": None, "facturado": None, "paginado": True,
+                                                 "pagina": pagina, "cantPorPagina": 100}))
+            datos = r.json() if r.ok else {}
+            if not datos.get("exito"):
+                raise PortalCambio(f"La extranet de Guazzaroni no respondió las entregas ({r.status})")
+            bloque = ((datos.get("datos") or {}).get("listado") or {})
+            for x in bloque.get("listado") or []:
+                e = entrega_guazzaroni(x)
+                if e and e.fecha >= desde:
+                    salida.append(e)
+            if pagina >= (bloque.get("numeroUltimaPagina") or 1):
+                return salida
+            pagina += 1
+
     def cerrar(self, sesion: _Sesion) -> None:
         sesion.browser.close()
+
+
+def entrega_guazzaroni(x: dict) -> EntregaPortal | None:
+    """Renglón de Mis Entregas → entrega. `kilosBrutos` es lo descargado; `kilosNetos`, lo que se liquida.
+    El portal no informa el peso bruto del camión."""
+    ctg, fecha, neto = (x.get("numeroComprobanteExterno") or "").strip(), _fecha(x.get("fecha")), _dec(x.get("kilosNetos"))
+    if not ctg or fecha is None or neto <= 0:
+        return None
+    planta = x.get("planta")
+    return EntregaPortal(
+        acopiador="guazzaroni", ctg=ctg, fecha=fecha, grano=(x.get("especieDescripcion") or x.get("especie") or "").strip(),
+        kg_neto=neto.quantize(Decimal("1")), campania=(x.get("cosecha") or "").strip() or None,
+        nro_carta_porte=(x.get("cartaPorte") or "").strip() or None, kg_bruto=None,
+        kg_descarga=_dec(x.get("kilosBrutos")).quantize(Decimal("1")),
+        planta=f"Guazzaroni planta {planta}" if planta is not None else "Guazzaroni", crudo=x)
 
 
 registrar(ConectorGuazzaroni())

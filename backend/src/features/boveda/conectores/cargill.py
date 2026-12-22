@@ -6,12 +6,13 @@ Ingresa por el login Okta de mycargill.com y usa la misma API que la página
 (PDF de un documento; es una descarga, no envía nada) y `POST
 /accountbalance/currency` (libro de cuenta corriente). Nunca usa
 `sendAccountBalance` ni ninguna opción que mande mails, firme contratos o
-acepte documentos. Relevamiento: specs/042-boveda-portales/relevamientos/cargill.md.
+acepte documentos. 058: `GET /movements` (descargas de grano, solo consulta). Relevamiento: specs/042-boveda-portales/relevamientos/cargill.md.
 """
 
 from __future__ import annotations
 
 import logging
+import re
 import time
 
 from dataclasses import dataclass, field
@@ -19,7 +20,7 @@ from datetime import date, datetime, timedelta
 from decimal import Decimal
 
 from src.features.boveda.conectores import (
-    Credencial, CredencialesRechazadas, DocumentoPortal, EstadoCuentaPortal, MovimientoCuenta, PortalCambio,
+    Credencial, CredencialesRechazadas, DocumentoPortal, EntregaPortal, EstadoCuentaPortal, MovimientoCuenta, PortalCambio,
     RequiereIntervencion, registrar,
 )
 from src.features.boveda.conectores.espera import cargada, ir
@@ -206,8 +207,49 @@ class ConectorCargill:
     def leer_comprobante(self, documento: DocumentoPortal, pdf: bytes):
         return None
 
+    def leer_entregas(self, sesion: _Sesion, desde: date) -> list[EntregaPortal]:
+        """Descargas de grano desde `desde` (058, relevamientos/cargill.md). Los despachos de insumos se ignoran."""
+        hasta, salida, offset = date.today(), [], 0
+        while True:
+            data = self._get(sesion, (
+                f"movements?sortBy=loadUnloadDate&sort=desc&{PARAMS}&customerId={CUSTOMER_ID}&movementType=ALL"
+                f"&limit=100&offset={offset}&isSummary=true&originId=ALL&destinationId=ALL"
+                f"&deliveryFromDate={desde:%m/%d/%Y}&deliveryToDate={hasta:%m/%d/%Y}"))
+            movimientos = data.get("movements") or []
+            salida += [e for e in (entrega_cargill(m) for m in movimientos) if e]
+            offset += len(movimientos)
+            if not movimientos or offset >= ((data.get("metadata") or {}).get("totalCount") or 0):
+                return salida
+
     def cerrar(self, sesion: _Sesion) -> None:
         sesion.browser.close()
+
+
+def _planta_cargill(destino: str | None) -> str | None:
+    """'CARGILL SACI (IBARRA)' → 'Ibarra' (como se carga a mano en Datos Cosecha)."""
+    if not destino:
+        return None
+    m = re.search(r"\(([^)]+)\)", destino)
+    return (m.group(1) if m else destino).strip().title()
+
+
+def entrega_cargill(m: dict) -> EntregaPortal | None:
+    """Un movimiento de `/movements` → entrega. Solo recepciones de grano con CTG y kilos aplicados."""
+    if not (m.get("movementType") or "").lower().startswith("recepcion"):
+        return None
+    ctg, fecha, neto = (m.get("transportationId") or "").strip(), _fecha(m.get("deliveryDate")), _dec(m.get("totalApplied"))
+    a_revisar = False
+    if not neto or neto <= 0:  # sin neto con mermas: se toma la descarga y la entrega queda marcada (revisión 058)
+        neto, a_revisar = _dec(m.get("netWeight")), True
+    if not ctg or fecha is None or not neto or neto <= 0:
+        return None
+    return EntregaPortal(
+        acopiador="cargill", ctg=ctg, fecha=fecha, grano=(m.get("productName") or "").strip(), kg_neto=neto,
+        campania=(m.get("cropSeason") or "").strip() or None, nro_carta_porte=(m.get("legalDocument") or "").strip() or None,
+        kg_bruto=_dec(m.get("grossWeight")), kg_descarga=_dec(m.get("netWeight")),
+        planta=_planta_cargill(m.get("destination")),
+        a_revisar=a_revisar,
+        crudo={k: v for k, v in m.items() if k not in ("driverName", "truckPlate", "truckPlate2", "transportationFiscalId")})
 
 
 registrar(ConectorCargill())
