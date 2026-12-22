@@ -67,7 +67,7 @@ export interface OperacionCajaInput {
   idContacto?: number; idSocio?: number; cajaDestino?: CajaSlug; cajaContraparte?: CajaSlug;
   motivoRelacionGiamigli?: string; banco?: { medio: "bna" | "galicia" | "mercado-libre"; idMovimiento: number };
   bancoPendiente?: "bna" | "galicia" | "mercado-libre"; numeroTransaccion?: string;
-  intermediario?: string; evidencia?: string; idSalario?: number; idsSalario?: number[]; anticipoSueldo?: boolean;
+  intermediario?: string; evidencia?: string; idSalario?: number; idsSalario?: number[]; anticipoSueldo?: boolean; idAnticipoSueldo?: number;
   compraParticular?: { idCompra: number; idSocio: number; idAsientoParticular?: number; confirmarAsientoNuevo?: boolean };
   aplicaciones?: { tipoDocumento: string; idDocumento: number; importeAplicado: string }[];
   repartos?: { idRubro: number; idCentroCostos: number; idDestino?: number; idCampania?: number; importePesos: string }[];
@@ -75,7 +75,7 @@ export interface OperacionCajaInput {
 export interface PreviewCaja {
   previewVersion: string; advertencias: string[];
   efectosPrevistos: { caja: CajaSlug; importe: string; saldoResultante: string }[];
-  contexto: { sueldo?: { idSalario: number; periodo: string; importe: string }[]; particular?: { importe: string; valuacion: { importeUSD: string; importeKgCarne: string } }; valuacion?: { importeUSD: string; importeKgCarne: string; dolar?: { valor: number | string; fecha: string }; novillo?: { valor: number | string; fecha: string } }; banco?: { cuentasExcluidas: { IdContacto: number; Origen: string; IdOrigen: number }[] } };
+  contexto: { devolucionAnticipo?: { idOperacion: number; sobrante: string }; sueldo?: { idSalario: number; periodo: string; importe: string }[]; particular?: { importe: string; valuacion: { importeUSD: string; importeKgCarne: string } }; valuacion?: { importeUSD: string; importeKgCarne: string; dolar?: { valor: number | string; fecha: string }; novillo?: { valor: number | string; fecha: string } }; banco?: { cuentasExcluidas: { IdContacto: number; Origen: string; IdOrigen: number }[] } };
 }
 export interface ConfirmacionCaja { operacion: OperacionCajaInput; previewVersion: string; advertenciasAceptadas: string[] }
 export interface DetalleOperacionCajaResponse {

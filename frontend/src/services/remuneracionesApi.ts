@@ -198,6 +198,7 @@ export interface ReciboParaCaja { idSalario: number; fecha: string; periodo: str
 export const recibosParaCaja = (idContacto: number) => apiGet<ReciboParaCaja[]>(`${pagosBase}/recibos`, { idContacto });
 export interface AnticipoSueldo { idOperacion: number; fecha: string; concepto: string; caja: string; importe: number; sinVincular: number }
 export const anticiposLiquidaciones = (ids: number[]) => apiGet<AnticipoSueldo[]>(`${pagosBase}/anticipos`, { ids: ids.map(String) });
+export const anticiposContacto = (idContacto: number) => apiGet<AnticipoSueldo[]>(`${pagosBase}/anticipos-contacto`, { idContacto });
 export const vincularAnticipoLiquidaciones = (ids: number[], idOperacion: number) => apiPost(`${pagosBase}/anticipo`, { idOperacion, idsSalario: ids });
 export const transferenciasLiquidaciones = (ids: number[]) => apiGet<TransferenciaLiquidacion[]>(`${pagosBase}/transferencias`, { ids: ids.map(String) });
 export const pagarLiquidacionesSocio = (ids: number[], d: PagoSocioLiquidacion) => apiPost(`${pagosBase}/socio`, { ...d, idsSalario: ids });

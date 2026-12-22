@@ -9,7 +9,7 @@ import { fetchDocumentosPendientes } from "@/services/aplicacionesPagoApi";
 import { fetchFiltrosCompras } from "@/services/comprasApi";
 import { fetchSocios } from "@/services/cuentasSociosApi";
 import { fetchMovimientos } from "@/services/tesoreriaApi";
-import { fetchRemuneraciones, recibosParaCaja } from "@/services/remuneracionesApi";
+import { anticiposContacto, fetchRemuneraciones, recibosParaCaja } from "@/services/remuneracionesApi";
 import { apiGet } from "@/services/apiClient";
 import { formatFecha, formatMoneda } from "@/lib/format";
 import {
@@ -56,6 +56,7 @@ export function OperacionCajaForm({ caja, initial, onSaved, onPrepared }: {
   const [salario, setSalario] = useState(initial?.idSalario ?? 0);
   const [recibos, setRecibos] = useState<number[]>(initial?.idsSalario ?? []);
   const [anticipo, setAnticipo] = useState(!!initial?.anticipoSueldo);
+  const [devuelve, setDevuelve] = useState(initial?.idAnticipoSueldo ?? 0);
   const [repartos, setRepartos] = useState(initial?.repartos?.map(r => ({ ...r, idDestino: r.idDestino ?? 0, idCampania: r.idCampania ?? 0, importePesos: Number(r.importePesos) })) ?? [{ idRubro: 0, idCentroCostos: 0, idDestino: 0, idCampania: 0, importePesos: importe }]);
   const [preview, setPreview] = useState<PreviewCaja | null>(null);
   const [aceptadas, setAceptadas] = useState<string[]>([]);
@@ -78,6 +79,8 @@ export function OperacionCajaForm({ caja, initial, onSaved, onPrepared }: {
   const recibosEmpleado = useQuery({ queryKey: ["caja-recibos", contacto], queryFn: () => recibosParaCaja(contacto!), enabled: tipo === "pago" && !!contacto && caja !== "condominio-lsc" });
   const esSueldo = tipo === "pago" && recibos.length > 0;
   const esAnticipo = tipo === "pago" && anticipo && !esSueldo;
+  const anticiposEmpleado = useQuery({ queryKey: ["caja-anticipos", contacto], queryFn: () => anticiposContacto(contacto!), enabled: tipo === "cobro" && !!contacto && caja !== "condominio-lsc" });
+  const esDevolucion = tipo === "cobro" && devuelve > 0;
   const salarios = useQuery({ queryKey: ["caja-sueldos"], queryFn: () => fetchRemuneraciones({ empleado: "Sergio", pageSize: 200 }), enabled: tipo === "retorno_sueldo_opcion_a" });
   const bankOptions = (movimientos.data?.items ?? []).map(m => {
     const id = "idMovimientoBNA" in m ? m.idMovimientoBNA : m.idMovimiento;
@@ -90,7 +93,8 @@ export function OperacionCajaForm({ caja, initial, onSaved, onPrepared }: {
       const [tipoDocumento, id] = key.split(":"); return { tipoDocumento, idDocumento: Number(id), importeAplicado: value.toFixed(2) };
     });
     return { tipo, caja, fecha, importe: importe.toFixed(2), concepto, cuenta,
-      ...(esContacto ? { idContacto: contacto ?? 0, aplicaciones: esSueldo || esAnticipo ? [] : aplicaciones } : {}),
+      ...(esContacto ? { idContacto: contacto ?? 0, aplicaciones: esSueldo || esAnticipo || esDevolucion ? [] : aplicaciones } : {}),
+      ...(esDevolucion ? { idAnticipoSueldo: devuelve } : {}),
       ...(esAnticipo ? { anticipoSueldo: true } : {}),
       ...(esSueldo ? { idsSalario: recibos } : {}),
       ...(esSocio ? { idSocio: socio } : {}),
@@ -104,7 +108,7 @@ export function OperacionCajaForm({ caja, initial, onSaved, onPrepared }: {
       ...(tipo === "pago" && particular ? { compraParticular: { idCompra: compra, idSocio: socio, idAsientoParticular: asiento || undefined, confirmarAsientoNuevo: asientoNuevo } } : {}),
       ...(tipo === "gasto_sin_comprobante" ? { repartos: repartos.map(r => ({ ...r, idDestino: r.idDestino || undefined, idCampania: r.idCampania || undefined, importePesos: r.importePesos.toFixed(2) })) } : {}),
     };
-  }, [tipo, caja, fecha, importe, concepto, cuenta, esContacto, contacto, seleccion, esSocio, esCanje, socio, destino, contraparte, motivo, usaExtracto, vincularExtracto, medio, banco, conTransaccion, transaccion, intermediario, evidencia, salario, recibos, esSueldo, esAnticipo, particular, compra, asiento, asientoNuevo, repartos]);
+  }, [tipo, caja, fecha, importe, concepto, cuenta, esContacto, contacto, seleccion, esSocio, esCanje, socio, destino, contraparte, motivo, usaExtracto, vincularExtracto, medio, banco, conTransaccion, transaccion, intermediario, evidencia, salario, recibos, esSueldo, esAnticipo, esDevolucion, devuelve, particular, compra, asiento, asientoNuevo, repartos]);
   const serializado = JSON.stringify(op);
   useEffect(() => { setPreview(null); setAceptadas([]); clave.current = crypto.randomUUID(); }, [serializado]);
   const revisar = useMutation({ mutationFn: () => previsualizarCaja(op), onSuccess: p => { setPreview(p); setMensaje(""); } });
@@ -117,7 +121,7 @@ export function OperacionCajaForm({ caja, initial, onSaved, onPrepared }: {
   const activas = [
     { q: docs, activa: esContacto && !!contacto }, { q: socios, activa: esSocio || particular },
     { q: catalogos, activa: tipo === "gasto_sin_comprobante" }, { q: asientos, activa: particular && !!contacto && importeParticular > 0 },
-    { q: movimientos, activa: usaExtracto }, { q: salarios, activa: tipo === "retorno_sueldo_opcion_a" }, { q: recibosEmpleado, activa: tipo === "pago" && !!contacto && caja !== "condominio-lsc" },
+    { q: movimientos, activa: usaExtracto }, { q: salarios, activa: tipo === "retorno_sueldo_opcion_a" }, { q: anticiposEmpleado, activa: tipo === "cobro" && !!contacto && caja !== "condominio-lsc" }, { q: recibosEmpleado, activa: tipo === "pago" && !!contacto && caja !== "condominio-lsc" },
   ];
   const queryError = activas.some(({ q, activa }) => activa && q.isError);
   function setAplicado(key: string, value: number) {
@@ -127,7 +131,7 @@ export function OperacionCajaForm({ caja, initial, onSaved, onPrepared }: {
     {onPrepared && <h3 className="font-semibold">Clasificar fila de planilla — {nombresCaja[caja]}</h3>}
     {usd && <p>Importes y saldo en US$ billete. Los aportes y retiros a cuenta del socio se registran íntegramente en dólares, sin kg INMAG.</p>}
     <div className="grid gap-3 md:grid-cols-3">
-      <label className="md:col-span-3">Operación<select className={input} value={tipo} onChange={e => { setTipo(e.target.value as TipoOperacionCaja); setSeleccion({}); setRecibos([]); setAnticipo(false); setParticular(false); setCompra(0); setContraparte(false); if (e.target.value === "canje_socio" && !concepto.trim()) setConcepto("Efectivo contra transferencia al socio"); }}>
+      <label className="md:col-span-3">Operación<select className={input} value={tipo} onChange={e => { setTipo(e.target.value as TipoOperacionCaja); setSeleccion({}); setRecibos([]); setAnticipo(false); setDevuelve(0); setParticular(false); setCompra(0); setContraparte(false); if (e.target.value === "canje_socio" && !concepto.trim()) setConcepto("Efectivo contra transferencia al socio"); }}>
         {Object.entries(TIPOS_CAJA).filter(([t]) => caja === "condominio-lsc" ? t === "pago" : usd ? ["ingreso_dolares", "egreso_dolares", "aporte", "retiro_a_cuenta", "retiro_ganancias"].includes(t) : !["ingreso_dolares", "egreso_dolares"].includes(t)).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
       </select></label>
       <label>Fecha<input className={input} type="date" required value={fecha} onChange={e => setFecha(e.target.value)} /></label>
@@ -135,7 +139,7 @@ export function OperacionCajaForm({ caja, initial, onSaved, onPrepared }: {
       <label>Importe<MoneyInput className={input} moneda={moneda} value={importe} onChange={setImporte} /></label>
       <label className="md:col-span-3">Concepto<input className={input} required maxLength={255} value={concepto} onChange={e => setConcepto(e.target.value)} /></label>
     </div>
-    {esContacto && <><ContactoSelect value={contacto} razonSocial={razonSocial} label={tipo === "pago" ? "Proveedor" : "Cliente / comprador"} onChange={(id, nombre) => { setContacto(id); setRazonSocial(nombre); setSeleccion({}); setRecibos([]); setAnticipo(false); setCompra(0); }} /><AvisoCuentaContacto idContacto={contacto} />
+    {esContacto && <><ContactoSelect value={contacto} razonSocial={razonSocial} label={tipo === "pago" ? "Proveedor" : "Cliente / comprador"} onChange={(id, nombre) => { setContacto(id); setRazonSocial(nombre); setSeleccion({}); setRecibos([]); setAnticipo(false); setDevuelve(0); setCompra(0); }} /><AvisoCuentaContacto idContacto={contacto} />
       {tipo === "pago" && caja !== "condominio-lsc" && !esSueldo && !esAnticipo && <label className="block"><input type="checkbox" checked={particular} onChange={e => { setParticular(e.target.checked); setSeleccion({}); }} /> Compra particular de un socio</label>}
       {!particular && !!recibosEmpleado.data?.length && <div className="space-y-2 rounded border border-border p-2"><p className="font-medium">Pago de sueldo: recibos sin pagar</p>
         {recibosEmpleado.data.map(r => <label key={r.idSalario} className="block"><input type="checkbox" checked={recibos.includes(r.idSalario)} onChange={e => {
@@ -150,9 +154,16 @@ export function OperacionCajaForm({ caja, initial, onSaved, onPrepared }: {
           setAnticipo(e.target.checked); setSeleccion({});
           if (e.target.checked && !concepto.trim()) { const m = new Date(fecha + "T12:00:00"); setConcepto(`Adelanto sueldo ${m.toLocaleDateString("es-AR", { month: "long" }).replace(/^./, c => c.toUpperCase())} ${m.getFullYear()}`); }
         }} /> Adelanto de sueldo: todavía no hay recibo (se vincula al recibo cuando se cargue, desde Remuneraciones)</label>}
-      {!particular && !esSueldo && !esAnticipo && docs.isFetching && <p>Buscando documentos…</p>}
-      {!particular && !esSueldo && !esAnticipo && contacto && docs.data?.length === 0 && <p>No hay documentos pendientes compatibles.</p>}
-      {!particular && !esSueldo && !esAnticipo && <div className="max-h-64 space-y-2 overflow-auto">{docs.data?.map(d => { const k = `${d.tipoDocumento}:${d.idDocumento}`; return <div key={k} className="flex flex-wrap items-center gap-3 rounded border border-border p-2">
+      {tipo === "cobro" && !!anticiposEmpleado.data?.length && <div className="space-y-2 rounded border border-border p-2"><p className="font-medium">Devolución de un adelanto de sueldo (sobrante)</p>
+        {anticiposEmpleado.data.map(a => <label key={a.idOperacion} className="block"><input type="checkbox" checked={devuelve === a.idOperacion} onChange={e => {
+          setDevuelve(e.target.checked ? a.idOperacion : 0); setSeleccion({});
+          if (e.target.checked) { setImporte(a.sinVincular); if (!concepto.trim()) setConcepto(`Devolución ${a.concepto}`); }
+        }} /> {formatFecha(a.fecha)} · {a.concepto} · adelanto {formatMoneda(a.importe)} · sobrante {formatMoneda(a.sinVincular)}</label>)}
+        <p>Vinculá primero el adelanto con el recibo en Remuneraciones: el sobrante es lo que quedó sin aplicar.</p>
+      </div>}
+      {!particular && !esSueldo && !esAnticipo && !esDevolucion && docs.isFetching && <p>Buscando documentos…</p>}
+      {!particular && !esSueldo && !esAnticipo && !esDevolucion && contacto && docs.data?.length === 0 && <p>No hay documentos pendientes compatibles.</p>}
+      {!particular && !esSueldo && !esAnticipo && !esDevolucion && <div className="max-h-64 space-y-2 overflow-auto">{docs.data?.map(d => { const k = `${d.tipoDocumento}:${d.idDocumento}`; return <div key={k} className="flex flex-wrap items-center gap-3 rounded border border-border p-2">
         <label className="flex-1"><input type="checkbox" checked={!!seleccion[k]} onChange={e => setAplicado(k, e.target.checked ? d.saldoPendiente : 0)} /> {d.numeroDocumento || "Sin número"} · {formatFecha(d.fecha)} · pendiente {formatMoneda(d.saldoPendiente)}</label>
         {!!seleccion[k] && <MoneyInput className={input + " max-w-44"} value={seleccion[k]} moneda="Pesos" onChange={v => setAplicado(k, v)} />}
       </div>; })}</div>}
@@ -194,6 +205,7 @@ export function OperacionCajaForm({ caja, initial, onSaved, onPrepared }: {
     {preview && <div className="space-y-3 rounded border border-border p-3"><h4 className="font-semibold">Efectos antes de guardar</h4>{preview.efectosPrevistos.map(p => <p key={p.caja}>{nombresCaja[p.caja]}: {formatMoneda(Number(p.importe), monedaCaja(p.caja))} · saldo resultante {formatMoneda(Number(p.saldoResultante), monedaCaja(p.caja))}</p>)}
       {valuation && <p>Valuación: {formatMoneda(Number(valuation.importeUSD), "Dolares")} y {valuation.importeKgCarne} kg de novillo.</p>}
       {preview.contexto.sueldo?.map(p => <p key={p.idSalario}>Recibo {p.periodo}: {formatMoneda(Number(p.importe))}</p>)}
+      {esDevolucion && <p>Devolución de adelanto: entra a la caja y descuenta el sobrante del adelanto en la cuenta del empleado.</p>}
       {esAnticipo && <p>Adelanto de sueldo: sale de la caja y queda a favor de Giamigli en la cuenta del empleado hasta que se vincule con su recibo.</p>}
       {tipo === "pago" && !particular && !esSueldo && !esAnticipo && !Object.values(seleccion).some(v => v > 0) && <p className="text-status-warning">Este pago no cancela ninguna factura: queda a cuenta. Si falta cargar la factura, después podés marcarlo en <a className="underline" href="/finanzas/facturas-esperadas">Facturas esperadas</a>.</p>}
       {preview.contexto.particular && <p>Parte particular documentada: {formatMoneda(Number(preview.contexto.particular.importe))}. Se refleja el gasto del socio una sola vez; el pago al proveedor puede ser parcial.</p>}

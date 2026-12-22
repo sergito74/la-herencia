@@ -177,7 +177,10 @@ def anticipos_de(id_contacto: int) -> list[dict]:
         "SELECT o.IdOperacion AS idOperacion, o.Fecha AS fecha, o.Concepto AS concepto, "
         "CAST(JSON_VALUE(o.Solicitud, '$.importe') AS decimal(19,2)) AS importe, "
         "JSON_VALUE(o.Solicitud, '$.caja') AS caja, "
-        "(SELECT ISNULL(SUM(p.Importe), 0) FROM dbo.RemuneracionesPagos p WHERE p.IdOperacion = o.IdOperacion) AS vinculado "
+        "(SELECT ISNULL(SUM(p.Importe), 0) FROM dbo.RemuneracionesPagos p WHERE p.IdOperacion = o.IdOperacion) "
+        "+ (SELECT ISNULL(SUM(CAST(JSON_VALUE(d.Solicitud, '$.importe') AS decimal(19,2))), 0) FROM dbo.OperacionesCajaEfectivo d "
+        "WHERE d.Estado = 'Vigente' AND d.Tipo = 'cobro' AND d.IdContacto = o.IdContacto "
+        "AND JSON_VALUE(d.Solicitud, '$.idAnticipoSueldo') = CAST(o.IdOperacion AS varchar(20))) AS vinculado "
         "FROM dbo.OperacionesCajaEfectivo o WHERE o.IdContacto = ? AND o.Estado = 'Vigente' AND o.Tipo = 'pago' "
         "AND JSON_VALUE(o.Solicitud, '$.anticipoSueldo') = 'true' ORDER BY o.Fecha, o.IdOperacion", (id_contacto,))
     out = []
