@@ -26,7 +26,7 @@ from openpyxl import load_workbook
 from src.db import connection
 from src.db.connection import execute_write_transaction, fetch_all
 from src.db.params import as_sql_datetime
-from src.features.remitos import stock_datos, stock_repo
+from src.features.remitos import recuento_pendientes, stock_datos, stock_repo
 
 TOLERANCIA = 0.005
 UMBRAL_REVISAR = 20  # % del uso del período
@@ -222,6 +222,8 @@ def _evaluar_renglon(
         "usadoPeriodo": round(usado, 4),
         "porcentajeAjuste": porcentaje,
         "revisar": abs(sin_imputar) > TOLERANCIA or (porcentaje is not None and abs(porcentaje) > UMBRAL_REVISAR),
+        # 22/12/2026: cultivos sin sembrar no se quedan con más de lo que hay en el depósito
+        "reasignacion": recuento_pendientes.calcular(pid, contada),
     }
 
 
@@ -254,16 +256,20 @@ def _construir_stmts(prev: dict, motivo: str) -> tuple[list, int, int]:
             ))
         idx_detalle = len(stmts)
 
-        def detalle(res, r=r, idx_ajuste=idx_ajuste):
+        aviso = (r.get("reasignacion") or {}).get("aviso")
+        obs = "; ".join(x for x in (r.get("observaciones"), aviso) if x)
+
+        def detalle(res, r=r, idx_ajuste=idx_ajuste, obs=obs):
             return (
                 "INSERT INTO dbo.Stock_Recuentos_Detalle (IdRecuento, IdProducto, Sistema, Contado, DesdeFecha, IdAjusteSinImputar, Observaciones) "
                 "OUTPUT INSERTED.IdRecuentoDetalle VALUES (?, ?, ?, ?, ?, ?, ?)",
                 (res[0], r["idProducto"], r["sistema"], r["contada"],
                  as_sql_datetime(date.fromisoformat(r["desde"])) if r["desde"] else None,
-                 res[idx_ajuste] if idx_ajuste is not None else None, (r.get("observaciones") or "")[:255] or None),
+                 res[idx_ajuste] if idx_ajuste is not None else None, obs[:255] or None),
             )
 
         stmts.append(detalle)
+        stmts.extend(recuento_pendientes.stmts(r.get("reasignacion"), idx_detalle))
         for o in r["ordenes"]:
             if abs(o["ajuste"]) > 0.00005:
                 ajustes_orden += 1
@@ -513,6 +519,7 @@ def detalle(id_recuento: int) -> list[dict] | None:
     for o in ordenes:
         por_detalle.setdefault(o["idDetalle"], []).append(
             {"idOrdenTrabajo": o["idOrdenTrabajo"], "fecha": str(o["fecha"])[:10], "cantidad": float(o["cantidad"])})
+    reasignaciones = recuento_pendientes.por_recuento(id_recuento)
     salida = []
     for f in filas:
         dif = float(f["contado"]) - float(f["sistema"])
@@ -522,8 +529,9 @@ def detalle(id_recuento: int) -> list[dict] | None:
             "diferencia": 0.0 if abs(dif) <= TOLERANCIA else dif,
             "sinImputar": bool(f["sinImputar"]), "observaciones": f["observaciones"],
             "ordenes": por_detalle.get(f["idDetalle"], []),
+            "reasignacion": reasignaciones.get(f["idDetalle"]),
         })
-    salida.sort(key=lambda r: (-abs(r["diferencia"]), r["producto"]))
+    salida.sort(key=lambda r: (-abs(r["diferencia"]), r["reasignacion"] is None, r["producto"]))
     return salida
 
 
@@ -552,6 +560,7 @@ def anular(id_recuento: int, motivo: str) -> None:
         raise ValueError(["El recuento no existe o ya está anulado."])
     execute_write_transaction([
         ("UPDATE dbo.Stock_Recuentos SET Anulado = 1, MotivoAnulacion = ? WHERE IdRecuento = ?", (motivo.strip()[:255], id_recuento)),
+        *recuento_pendientes.stmts_revertir(id_recuento),
         ("UPDATE dbo.Stock_Ajustes SET Anulado = 1, MotivoAnulacion = ? WHERE IdAjuste IN "
          "(SELECT IdAjusteSinImputar FROM dbo.Stock_Recuentos_Detalle WHERE IdRecuento = ? AND IdAjusteSinImputar IS NOT NULL)",
          (f"Recuento anulado: {motivo.strip()}"[:255], id_recuento)),

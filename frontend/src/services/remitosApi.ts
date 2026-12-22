@@ -438,6 +438,11 @@ export interface RecuentoDetalleRenglon {
   sinImputar: boolean;
   observaciones: string | null;
   ordenes: { idOrdenTrabajo: number; fecha: string; cantidad: number }[];
+  /** Kilos que pasaron de cultivos sin sembrar a cultivos sembrados de la misma orden. */
+  reasignacion: {
+    idOrdenTrabajo: number;
+    cultivos: { cultivo: string; antes: number; despues: number }[];
+  } | null;
 }
 
 export const fetchRecuentoDetalle = (id: number) => apiGet<RecuentoDetalleRenglon[]>(`/api/stock/recuentos/${id}/detalle`);

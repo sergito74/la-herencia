@@ -23,7 +23,7 @@ function DetalleRecuento({ idRecuento }: { idRecuento: number }) {
   const [todos, setTodos] = useState(false);
   if (q.isPending) return <p className="p-2 text-xs text-ink-secondary">Cargando…</p>;
   if (q.isError) return <p className="p-2 text-xs text-status-danger">No se pudo traer el detalle.</p>;
-  const conDif = q.data.filter((r) => r.diferencia !== 0);
+  const conDif = q.data.filter((r) => r.diferencia !== 0 || r.reasignacion);
   const filas = todos ? q.data : conDif;
   return (
     <div className="space-y-2 p-2">
@@ -74,6 +74,27 @@ function DetalleRecuento({ idRecuento }: { idRecuento: number }) {
                   ) : r.diferencia !== 0 ? (
                     <span className="text-ink-secondary">—</span>
                   ) : null}
+                  {r.reasignacion && (
+                    <div className="mt-1.5 rounded border border-border bg-surface-sunken/40 p-1.5">
+                      <p className="mb-0.5 text-ink-secondary">
+                        Lo que quedaba en el depósito no alcanzaba para lo asignado a cultivos sin sembrar:{" "}
+                        <Link className="underline" href={`/produccion/ordenes/${r.reasignacion.idOrdenTrabajo}`}>
+                          orden {r.reasignacion.idOrdenTrabajo}
+                        </Link>
+                      </p>
+                      <ul className="space-y-0.5">
+                        {r.reasignacion.cultivos.map((c) => (
+                          <li key={c.cultivo} className="flex justify-between gap-3">
+                            <span>{c.cultivo}</span>
+                            <span className="font-data">
+                              {formatCantidad(c.antes)} → {formatCantidad(c.despues)} (<Cant v={c.despues - c.antes} signo />)
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                  {r.observaciones && <p className="mt-1 text-ink-secondary">{r.observaciones}</p>}
                 </td>
               </tr>
             ))}
