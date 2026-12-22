@@ -487,6 +487,46 @@ def aplicar_carga(fecha: date | datetime | str, motivo: str, renglones: list[dic
     }
 
 
+def detalle(id_recuento: int) -> list[dict] | None:
+    """Producto por producto: lo que decía el sistema, lo contado, la diferencia y cómo se repartió en las órdenes."""
+    if not fetch_all("SELECT 1 AS x FROM dbo.Stock_Recuentos WHERE IdRecuento = ?", (id_recuento,)):
+        return None
+    filas = fetch_all(
+        """
+        SELECT d.IdRecuentoDetalle AS idDetalle, d.IdProducto AS idProducto, p.Producto AS producto, p.TipoProducto AS tipo,
+               d.Sistema AS sistema, d.Contado AS contado, d.Observaciones AS observaciones,
+               CASE WHEN d.IdAjusteSinImputar IS NULL THEN 0 ELSE 1 END AS sinImputar
+        FROM dbo.Stock_Recuentos_Detalle d LEFT JOIN dbo.vw_ProductosBase p ON p.IdProducto = d.IdProducto
+        WHERE d.IdRecuento = ?
+        """, (id_recuento,))
+    ordenes = fetch_all(
+        """
+        SELECT ar.IdRecuentoDetalle AS idDetalle, ot.IdOrdenTrabajo AS idOrdenTrabajo,
+               COALESCE(ot.FechaEjecucion, ot.FechaPedido) AS fecha, ar.Cantidad AS cantidad
+        FROM dbo.Ordenes_Trabajo_AjustesRecuento ar
+        JOIN dbo.Stock_Recuentos_Detalle d ON d.IdRecuentoDetalle = ar.IdRecuentoDetalle
+        JOIN dbo.Ordenes_Trabajo_Insumos oti ON oti.IdOrdenInsumo = ar.IdOrdenInsumo
+        JOIN dbo.Ordenes_Trabajo ot ON ot.IdOrdenTrabajo = oti.IdOrdenTrabajo
+        WHERE d.IdRecuento = ? ORDER BY 3, 2
+        """, (id_recuento,))
+    por_detalle: dict[int, list[dict]] = {}
+    for o in ordenes:
+        por_detalle.setdefault(o["idDetalle"], []).append(
+            {"idOrdenTrabajo": o["idOrdenTrabajo"], "fecha": str(o["fecha"])[:10], "cantidad": float(o["cantidad"])})
+    salida = []
+    for f in filas:
+        dif = float(f["contado"]) - float(f["sistema"])
+        salida.append({
+            "idProducto": f["idProducto"], "producto": f["producto"] or f"Producto {f['idProducto']}", "tipo": f["tipo"],
+            "sistema": float(f["sistema"]), "contado": float(f["contado"]),
+            "diferencia": 0.0 if abs(dif) <= TOLERANCIA else dif,
+            "sinImputar": bool(f["sinImputar"]), "observaciones": f["observaciones"],
+            "ordenes": por_detalle.get(f["idDetalle"], []),
+        })
+    salida.sort(key=lambda r: (-abs(r["diferencia"]), r["producto"]))
+    return salida
+
+
 def listar() -> list[dict]:
     return fetch_all(
         """

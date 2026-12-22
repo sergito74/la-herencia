@@ -427,6 +427,20 @@ export interface Recuento {
 }
 
 export const fetchRecuentos = () => apiGet<Recuento[]>("/api/stock/recuentos");
+
+export interface RecuentoDetalleRenglon {
+  idProducto: number;
+  producto: string;
+  tipo: string | null;
+  sistema: number;
+  contado: number;
+  diferencia: number;
+  sinImputar: boolean;
+  observaciones: string | null;
+  ordenes: { idOrdenTrabajo: number; fecha: string; cantidad: number }[];
+}
+
+export const fetchRecuentoDetalle = (id: number) => apiGet<RecuentoDetalleRenglon[]>(`/api/stock/recuentos/${id}/detalle`);
 export const anularRecuento = (id: number, motivo: string) => apiPost<void>(`/api/stock/recuentos/${id}/anular`, { motivo });
 
 /** Fila de la planilla -> IdProducto elegido a mano para los productos que no se identificaron por nombre. */

@@ -201,6 +201,14 @@ async def listar_recuentos() -> list[dict]:
     return await _ejecutar(recuento.listar)
 
 
+@router.get("/recuentos/{id_recuento}/detalle")
+async def detalle_recuento(id_recuento: int) -> list[dict]:
+    d = await _ejecutar(recuento.detalle, id_recuento)
+    if d is None:
+        raise HTTPException(status_code=404, detail=["No existe ese recuento."])
+    return d
+
+
 @router.post("/recuentos/{id_recuento}/anular", status_code=204)
 async def anular_recuento(id_recuento: int, body: AnularIn) -> None:
     await _ejecutar(recuento.anular, id_recuento, body.motivo)
