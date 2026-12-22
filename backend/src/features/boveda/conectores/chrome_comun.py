@@ -584,13 +584,47 @@ class ConectorMovistar(_ChromeComun):
         lineas = [_linea(f"Tel. movil {linea} - {texto_periodo}", _importe(importe), 27.0, MOVISTAR_RUBRO)
                   for linea, importe in re.findall(
                       r"Anexo: Linea \((\d+)\).*?Total TELEFONIA MOVIL ([\d.]+,\d{2})", t, re.S)]
+        if not lineas:  # formato desde 11/2026 (y Telecom desde 12/2026): sin anexo por línea
+            lineas = [_linea(f"Tel. movil {linea} - {texto_periodo}", neto, 27.0, MOVISTAR_RUBRO)
+                      for linea, neto in _movistar_netos_por_linea(t)]
         if not lineas:
             return None
         percepcion = re.search(r"Percepci[oó]n I\.V\.A\. [\d.]+,\d{2} [\d,]+ ([\d.]+,\d{2})", t)
+        iibb = re.search(r"Percep\.IIBB .*? [\d.]+,\d{2} [\d,]+ ([\d.]+,\d{2})", t)
         cabecera = _cabecera(MOVISTAR_CONTACTO, fecha, numero.group(1),
-                             percepcionIva=_importe(percepcion.group(1)) if percepcion else 0)
+                             percepcionIva=_importe(percepcion.group(1)) if percepcion else 0,
+                             ingresosBrutos=_importe(iibb.group(1)) if iibb else 0)
         return DatosCompra(cabecera=cabecera, lineas=lineas, numero=numero.group(1),
                            total_impreso=_importe(total.group(1)))
+
+
+def _movistar_netos_por_linea(t: str) -> list[tuple[str, Decimal]]:
+    """Neto sin impuestos de cada línea, del formato sin anexo: la tabla "Numero de Línea / Plan Contratado" da el
+    plan de cada línea y el detalle de cargos el importe del plan (por cantidad) menos su bonificación. Solo si la
+    suma da el TELEFONIA MOVIL del período; si no, un renglón por el total (como se cargó a mano el 14/11/2026)."""
+    total = re.search(r"^TELEFONIA MOVIL ([\d.]+,\d{2})$", t, re.M)
+    if not total:
+        return []
+    neto_total = _importe(total.group(1))
+    tabla = t[t.find("Plan Contratado"):t.find("Total Factura Actual")]
+    lineas = re.findall(r"^(\d{10}) (.+?) [\d.]+,\d{2}$", tabla, re.M)
+    detalle = t[t.find("PLANES Y SERVICIOS"):t.find("CONSUMOS VARIABLES")]
+    por_plan: dict[str, Decimal] = {}
+    plan = None
+    for ln in detalle.splitlines():
+        m = re.fullmatch(r"(.+?) (\d+)\. ([\d.]+,\d{2})\. ([\d.]+,\d{2})", ln.strip())
+        if m:
+            plan = m.group(1)
+            por_plan[plan] = _importe(m.group(4)) / int(m.group(2))
+            cantidad = int(m.group(2))
+            continue
+        b = re.fullmatch(r"Bonificacion .* \. ([\d.]+,\d{2}) -[\d.]+,\d{2}", ln.strip())
+        if b and plan:
+            por_plan[plan] -= _importe(b.group(1)) / cantidad
+    netos = [(linea, por_plan[p]) for linea, p in lineas if p in por_plan]
+    if netos and len(netos) == len(lineas) and abs(sum(n for _, n in netos) - neto_total) < Decimal("0.01"):
+        return netos
+    return [("varias", neto_total)]
 
 
 registrar(ConectorAllianz())

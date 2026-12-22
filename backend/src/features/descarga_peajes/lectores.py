@@ -111,6 +111,18 @@ def _fila_numeros(linea: str) -> list[float]:
 
 # --- Formatos -----------------------------------------------------------------
 
+def _ajustar_a_tarifa(renglones: list[dict], neto_mas_iva: float) -> None:
+    """AUSOL factura con la tarifa a más decimales que los que imprime por renglón: el subtotal y el IVA impresos
+    quedan 1 a 3 centavos arriba de la suma de los renglones (22/12/2026, todas las facturas 2026). Se lleva el precio
+    unitario a la tarifa real, en proporción, para que neto + IVA den lo impreso. Solo si la diferencia es de redondeo."""
+    actual = sum(r["cantidad"] * r["precioUnitario"] * (1 + r["iva"] / 100) for r in renglones)
+    if not actual or abs(neto_mas_iva - actual) > 0.01 * (len(renglones) + 4):
+        return
+    factor = neto_mas_iva / actual
+    for r in renglones:
+        r["precioUnitario"] = r["precioUnitario"] * factor
+
+
 def leer_ausol_ceamse(texto: str, unidad: str, ceamse: bool = False) -> Leido:
     """Autopistas del Sol y CEAMSE (mismo sistema de facturación). Fila de totales:
     AUSOL  `Subtotal, Perc IB CABA, Subtotal, IVA, IVA no insc, RAE, Perc IB BsAs, Perc IVA RG 3337, TOTAL`;
@@ -134,6 +146,7 @@ def leer_ausol_ceamse(texto: str, unidad: str, ceamse: bool = False) -> Leido:
         if len(v) != 9:
             raise NoReconocido(f"La fila de totales tiene {len(v)} importes (se esperaban 9)")
         perc_iva, iibb, otros = v[7], v[1] + v[6], v[4] + v[5]
+        _ajustar_a_tarifa(renglones, v[2] + v[3])
     return Leido(nro, fecha, renglones, v[-1], ingresos_brutos=round(iibb, 2), percepcion_iva=round(perc_iva, 2),
                  conceptos_no_gravados=round(otros, 2))
 
