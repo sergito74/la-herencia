@@ -292,7 +292,7 @@ function NavDropdown({ item, active, peajes, nuevos, revisar = 0 }:
     <div className="relative" onMouseEnter={() => setOpen(true)} onMouseLeave={() => setOpen(false)}>
       <button
         type="button"
-        className={`flex items-center gap-2 rounded-md shrink-0 whitespace-nowrap px-2.5 py-2 text-sm transition-colors ${
+        className={`flex items-center gap-1.5 rounded-md shrink-0 whitespace-nowrap px-2 py-2 text-sm transition-colors min-[2200px]:gap-2 min-[2200px]:px-2.5 ${
           active
             ? "bg-finance-light font-medium text-finance"
             : "text-ink-secondary hover:bg-surface-sunken hover:text-ink-primary"
@@ -300,7 +300,7 @@ function NavDropdown({ item, active, peajes, nuevos, revisar = 0 }:
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
       >
-        <Icon>{item.icon}</Icon>
+        <Icon className="h-4 w-4 sm:hidden min-[2200px]:block">{item.icon}</Icon>
         {item.label}
         {item.submenu?.some((l) => l.badge === "peajes") && <Contador valor={peajes} />}
         {item.submenu?.some((l) => l.badge === "revisar") && <Contador valor={revisar} titulo={TITULO_REVISAR} />}
@@ -397,7 +397,7 @@ export function NavHeader() {
     <header className="sticky top-0 z-40 border-b border-border bg-surface shadow-sm print:hidden">
       {/* Una sola franja en escritorio (pedido 2026-09-17); en pantallas angostas (celular 360 px, 052 T084/T085)
           envuelve sin generar scroll horizontal. */}
-      <div className="flex w-full flex-wrap items-center justify-between gap-2 px-3 py-2 sm:px-6 lg:flex-nowrap lg:gap-3">
+      <div className="flex w-full flex-wrap items-center justify-between gap-2 px-3 py-2 sm:px-6 lg:flex-nowrap lg:gap-3 lg:px-4 min-[1440px]:px-6">
         <div className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:w-auto sm:flex-1 sm:gap-4 lg:flex-nowrap">
           <Link
             href={esMenuReducido ? "/ganaderia/sanidad/aplicar" : "/"}
@@ -406,7 +406,7 @@ export function NavHeader() {
             <span className="flex h-7 w-7 items-center justify-center rounded-md bg-agro text-sm text-white">
               LH
             </span>
-            La Herencia
+            <span className="lg:hidden min-[1440px]:inline">La Herencia</span>
           </Link>
           {/* 18/11/2026: sin el selector "próximamente" (solo en pantallas muy anchas) y con menos relleno, la navegación no pisa el bloque derecho (Bóveda quedaba debajo del selector). */}
           <button
@@ -420,7 +420,7 @@ export function NavHeader() {
               {menuAbierto ? <path d="M6 6l12 12M18 6L6 18" /> : <path d="M4 7h16M4 12h16M4 17h16" />}
             </svg>
           </button>
-          <nav className={`${menuAbierto ? "flex w-full flex-col items-stretch" : "hidden"} min-w-0 gap-0.5 sm:flex sm:w-auto sm:flex-row sm:flex-wrap sm:items-center`}>
+          <nav className={`${menuAbierto ? "flex w-full flex-col items-stretch" : "hidden"} min-w-0 gap-0.5 sm:flex sm:w-auto sm:flex-row sm:flex-wrap sm:items-center lg:flex-nowrap`}>
             {itemsVisibles.map((item) => {
               if (item.disabled) {
                 return (
@@ -453,13 +453,13 @@ export function NavHeader() {
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-2.5 py-2 text-sm font-medium transition-colors ${
+                  className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-2 py-2 text-sm font-medium transition-colors min-[2200px]:px-2.5 ${
                     active
                       ? "bg-finance-light text-finance"
                       : "text-ink-secondary hover:bg-surface-sunken hover:text-ink-primary"
                   }`}
                 >
-                  <Icon>{item.icon}</Icon>
+                  <Icon className="h-4 w-4 sm:hidden min-[2200px]:block">{item.icon}</Icon>
                   {item.label}
                   {item.soloAdmin && item.href === "/boveda" && <Contador valor={avisosBoveda} />}
                 </Link>
@@ -485,7 +485,7 @@ export function NavHeader() {
             <div className="flex items-center gap-2">
               <span
                 title={`${usuario.nombre ?? usuario.usuario} (${usuario.rol})`}
-                className="max-w-[110px] truncate text-sm text-ink-secondary sm:max-w-none"
+                className="max-w-[110px] truncate text-sm text-ink-secondary sm:max-w-[90px] min-[1440px]:max-w-none"
               >
                 {usuario.nombre ?? usuario.usuario}
               </span>
