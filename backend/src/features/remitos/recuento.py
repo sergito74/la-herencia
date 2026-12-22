@@ -427,6 +427,30 @@ def previsualizar_carga(fecha: date | datetime | str, renglones: list[dict], mot
     return _evaluar_carga(fecha_norm, norm)
 
 
+VENTANA_REPETIDO_MIN = 30
+
+
+def _recuento_repetido(prev: dict) -> dict | None:
+    """Recuento vigente de la misma fecha, grabado hace menos de 30 minutos, con los mismos productos y cantidades
+    contadas: es la misma confirmación repetida."""
+    carga = {(r["idProducto"], round(float(r["contada"]), 4)) for r in prev["renglones"]}
+    candidatos = fetch_all(
+        "SELECT IdRecuento AS id FROM dbo.Stock_Recuentos WHERE Anulado = 0 AND Fecha = ? "
+        "AND FechaCarga >= DATEADD(minute, ?, SYSDATETIME()) ORDER BY IdRecuento DESC",
+        (prev["fecha"], -VENTANA_REPETIDO_MIN))
+    for c in candidatos:
+        grabado = {(f["IdProducto"], round(float(f["Contado"]), 4)) for f in fetch_all(
+            "SELECT IdProducto, Contado FROM dbo.Stock_Recuentos_Detalle WHERE IdRecuento = ?", (c["id"],))}
+        if grabado == carga:
+            ajustes = fetch_all(
+                "SELECT COUNT(*) AS n FROM dbo.Ordenes_Trabajo_AjustesRecuento a JOIN dbo.Stock_Recuentos_Detalle d "
+                "ON d.IdRecuentoDetalle = a.IdRecuentoDetalle WHERE d.IdRecuento = ?", (c["id"],))[0]["n"]
+            sin_imp = fetch_all("SELECT COUNT(*) AS n FROM dbo.Stock_Recuentos_Detalle WHERE IdRecuento = ? "
+                                "AND IdAjusteSinImputar IS NOT NULL", (c["id"],))[0]["n"]
+            return {"idRecuento": c["id"], "ajustesOrden": ajustes, "sinImputar": sin_imp}
+    return None
+
+
 def aplicar_carga(fecha: date | datetime | str, motivo: str, renglones: list[dict]) -> dict:
     """052 T091 / FR-024: confirma el recuento cargado en pantalla dentro de una sola transacción con bloqueo
     (`LaHerencia:stock:recuento`). Relee la existencia y las órdenes bajo bloqueo antes de grabar; el recálculo
@@ -437,13 +461,23 @@ def aplicar_carga(fecha: date | datetime | str, motivo: str, renglones: list[dic
 
     with connection.ganaderia_transaction("recuento-stock"):
         prev = _evaluar_carga(fecha_norm, norm)
+        repetido = _recuento_repetido(prev)
+        if repetido is not None:
+            # 22/12/2026: el celular reintentó una confirmación que ya se había grabado (la respuesta se cortó por
+            # tiempo). Se devuelve el recuento existente en vez de grabarlo otra vez.
+            return {**repetido, "fecha": prev["fecha"], **prev["resumen"]}
         stmts, ajustes_orden, sin_imputar = _construir_stmts(prev, motivo)
         resultado = execute_write_transaction(stmts)
         productos_afectados = {r["idProducto"] for r in prev["renglones"]}
 
+    # 22/12/2026: el recálculo de imputación tarda y hacía que la respuesta al celular se cortara por tiempo
+    # (el usuario veía «internal error» y reintentaba). Corre en segundo plano; un error nunca afecta lo grabado.
+    import threading
+
     from src.features.imputacion import progresivo
 
-    progresivo.recalcular_seguro(progresivo.recalcular_productos, productos_afectados)
+    threading.Thread(target=progresivo.recalcular_seguro, args=(progresivo.recalcular_productos, productos_afectados),
+                     daemon=True, name="recuento-recalculo").start()
     return {
         "idRecuento": resultado[0],
         "fecha": prev["fecha"],
