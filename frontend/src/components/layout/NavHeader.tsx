@@ -398,7 +398,7 @@ export function NavHeader() {
       {/* Una sola franja en escritorio (pedido 2026-09-17); en pantallas angostas (celular 360 px, 052 T084/T085)
           envuelve sin generar scroll horizontal. */}
       <div className="flex w-full flex-wrap items-center justify-between gap-2 px-3 py-2 sm:px-6 lg:flex-nowrap lg:gap-3">
-        <div className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:w-auto sm:gap-4 lg:flex-nowrap">
+        <div className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:w-auto sm:flex-1 sm:gap-4 lg:flex-nowrap">
           <Link
             href={esMenuReducido ? "/ganaderia/sanidad/aplicar" : "/"}
             className="flex shrink-0 items-center gap-2 font-semibold text-ink-primary"
@@ -420,7 +420,7 @@ export function NavHeader() {
               {menuAbierto ? <path d="M6 6l12 12M18 6L6 18" /> : <path d="M4 7h16M4 12h16M4 17h16" />}
             </svg>
           </button>
-          <nav className={`${menuAbierto ? "flex w-full flex-col items-stretch" : "hidden"} min-w-0 gap-0.5 sm:flex sm:w-auto sm:flex-row sm:flex-wrap sm:items-center lg:flex-nowrap`}>
+          <nav className={`${menuAbierto ? "flex w-full flex-col items-stretch" : "hidden"} min-w-0 gap-0.5 sm:flex sm:w-auto sm:flex-row sm:flex-wrap sm:items-center`}>
             {itemsVisibles.map((item) => {
               if (item.disabled) {
                 return (
