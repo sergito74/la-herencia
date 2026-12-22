@@ -21,10 +21,10 @@ $ApiHealth = "http://127.0.0.1:$ApiPort/health"
 $ApiSesion = "http://127.0.0.1:$ApiPort/api/sesion"
 $Splash    = Join-Path $PSScriptRoot 'splash.html'
 
-# 11/12/2026 (Sergio): vuelve el apagado automatico por defecto (al cerrar la pestana o tras 10 min sin uso), aunque
-# corte el acceso desde el celular. -Residente deja los servidores activos como antes. -AutoApagado queda por
-# compatibilidad.
-if (-not $Residente) { $AutoApagado = $true }
+# 22/12/2026 (Sergio): modo residente FIJO por defecto, para entrar siempre desde el celular. -AutoApagado vuelve al
+# apagado automatico (al cerrar la pestana o tras 10 min sin uso). -Residente queda por compatibilidad.
+# (historial) 11/12/2026 habia vuelto el apagado automatico por defecto.
+if ($Residente) { $AutoApagado = $false }
 # (historial) Modo residente por defecto (03/12/2026): los servidores quedan activos en segundo
 # plano para atender el acceso HTTPS por Tailscale desde el celular y el despachador
 # de avisos Web Push aunque se cierre el navegador en la PC. Pasar -AutoApagado para
