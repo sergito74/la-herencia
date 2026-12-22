@@ -30,6 +30,10 @@ def lector_para(tipo: str | None, id_contacto: int | None):
 
     if tipo == "factura" and id_contacto == AGROVET:
         return LectorAgrovet()
+    from src.features.documentos_nuevos.lectores.starlink import ID_CONTACTO as STARLINK, LectorStarlink
+
+    if tipo == "factura" and id_contacto == STARLINK:
+        return LectorStarlink()
     codigo = LECTORES.get((tipo or "", id_contacto or 0))
     return cargar_conectores().get(codigo) if codigo else None
 
