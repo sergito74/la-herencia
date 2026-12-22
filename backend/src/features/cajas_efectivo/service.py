@@ -170,6 +170,10 @@ def _references(op):
         context["documentos"] = _validar_documentos(op)
     if op.tipo == "pago" and op.idsSalario:
         context["sueldo"] = _validar_recibos(op)
+    if op.anticipoSueldo and not db.one(
+        "SELECT TOP 1 1 AS x FROM dbo.Remuneraciones WHERE IdContacto=?", (op.idContacto,)
+    ):
+        raise ValueError("El adelanto de sueldo es solo para empleados con recibos cargados.")
     if op.compraParticular:
         from src.features.compras.particular import importe_personal_compra_particular
 

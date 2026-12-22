@@ -287,6 +287,20 @@ async def recibos_para_caja(idContacto: int = Query(..., gt=0)):
     return await _correr(pagos_liq.recibos_para_caja, idContacto)
 
 
+class AnticipoLiq(_Ids):
+    idOperacion: int = Field(gt=0)
+
+
+@router.get("/pagos-varios/anticipos")
+async def anticipos_liquidaciones(ids: list[int] = Query(...)):
+    return await _correr(pagos_liq.anticipos_candidatos, ids)
+
+
+@router.post("/pagos-varios/anticipo", status_code=201)
+async def vincular_anticipo_liquidaciones(body: AnticipoLiq, request: Request):
+    return await _correr(pagos_liq.vincular_anticipo, body.idsSalario, body.idOperacion, _usuario(request))
+
+
 @router.get("/pagos-varios/transferencias")
 async def transferencias_liquidaciones(ids: list[int] = Query(...)):
     return await _correr(pagos_liq.transferencias_candidatas, ids)

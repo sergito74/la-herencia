@@ -86,3 +86,27 @@ def test_caja_reparte_el_pago_entre_recibos_del_empleado(monkeypatch):
         service._validar_recibos(_op_sueldo(idContacto=375))
     with pytest.raises(ValueError):
         service._validar_recibos(_op_sueldo(importe="800"))
+
+
+def test_adelanto_de_sueldo_sin_recibo():
+    from pydantic import ValidationError
+
+    op = _op_sueldo(idsSalario=[], anticipoSueldo=True)
+    assert op.anticipoSueldo and not op.aplicaciones
+    with pytest.raises(ValidationError):
+        _op_sueldo(anticipoSueldo=True)  # no se mezcla con recibos
+    with pytest.raises(ValidationError):
+        _op_sueldo(idsSalario=[], anticipoSueldo=True, caja="condominio-lsc", motivoRelacionGiamigli="x")
+
+
+def test_vincular_adelanto_cubre_hasta_lo_que_falta(monkeypatch):
+    monkeypatch.setattr(pagos, "liquidaciones", lambda ids: [{**_liq(9, 374, "2026-12-31", 2000000), "falta": Decimal("2000000")}])
+    monkeypatch.setattr(pagos, "anticipos_de", lambda c: [
+        {"idOperacion": 55, "fecha": "2026-12-21", "concepto": "Adelanto", "caja": "giamigli-sa", "importe": 500000.0, "sinVincular": 500000.0}])
+    lotes = []
+    monkeypatch.setattr(pagos, "execute_write_transaction", lambda ops: lotes.append(ops))
+    assert pagos.vincular_anticipo([9], 55, "sergio") == {"pagadas": [9]}
+    (sql, params), = lotes[0]
+    assert "RemuneracionesPagos" in sql and params[0] == 9 and params[1] == "caja" and params[4] == 55 and params[6] == Decimal("500000")
+    with pytest.raises(ValueError):
+        pagos.vincular_anticipo([9], 77, "sergio")

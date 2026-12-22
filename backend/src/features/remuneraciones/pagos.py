@@ -169,3 +169,37 @@ def recibos_para_caja(id_contacto: int) -> list[dict]:
                         "periodo": str(f["periodo"]).strip(), "importe": float(f["neto"]),
                         "adicional": float(f["adicional"]), "pagado": float(pagado), "falta": float(falta)})
     return out
+
+
+def anticipos_de(id_contacto: int) -> list[dict]:
+    """Adelantos de sueldo dados desde la caja que todavía no quedaron vinculados del todo a un recibo."""
+    filas = fetch_all(
+        "SELECT o.IdOperacion AS idOperacion, o.Fecha AS fecha, o.Concepto AS concepto, "
+        "CAST(JSON_VALUE(o.Solicitud, '$.importe') AS decimal(19,2)) AS importe, "
+        "JSON_VALUE(o.Solicitud, '$.caja') AS caja, "
+        "(SELECT ISNULL(SUM(p.Importe), 0) FROM dbo.RemuneracionesPagos p WHERE p.IdOperacion = o.IdOperacion) AS vinculado "
+        "FROM dbo.OperacionesCajaEfectivo o WHERE o.IdContacto = ? AND o.Estado = 'Vigente' AND o.Tipo = 'pago' "
+        "AND JSON_VALUE(o.Solicitud, '$.anticipoSueldo') = 'true' ORDER BY o.Fecha, o.IdOperacion", (id_contacto,))
+    out = []
+    for f in filas:
+        resto = dinero(f["importe"]) - dinero(f["vinculado"])
+        if resto > 0:
+            out.append({"idOperacion": f["idOperacion"], "fecha": _dia(f["fecha"]).isoformat(), "concepto": f["concepto"],
+                        "caja": f["caja"], "importe": float(f["importe"]), "sinVincular": float(resto)})
+    return out
+
+
+def anticipos_candidatos(ids) -> list[dict]:
+    return anticipos_de(liquidaciones(ids)[0]["idContacto"])
+
+
+def vincular_anticipo(ids, id_operacion: int, usuario: str):
+    ls = liquidaciones(ids)
+    a = next((x for x in anticipos_de(ls[0]["idContacto"]) if x["idOperacion"] == id_operacion), None)
+    if not a:
+        raise ValueError("Ese adelanto no es del empleado o ya está vinculado del todo")
+    faltas = [(l["idSalario"], l["falta"]) for l in ls]
+    partes = repartir_pago(faltas, min(dinero(a["sinVincular"]), sum((f for _, f in faltas), Decimal(0))))
+    execute_write_transaction([op([None]) for op in _filas_pago(partes, "caja", date.fromisoformat(a["fecha"]), usuario,
+                                                                operacion=id_operacion)])
+    return {"pagadas": [i for i, _ in partes]}

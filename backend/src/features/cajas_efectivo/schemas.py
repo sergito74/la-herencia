@@ -83,6 +83,8 @@ class OperacionCaja(Estricto):
     idSalario: Identificador | None = None
     # 21/12/2026: pago de sueldo desde la caja, vinculado a uno o más recibos del mismo empleado.
     idsSalario: list[Identificador] = Field(default_factory=list, max_length=24)
+    # 21/12/2026: adelanto de sueldo antes de que exista el recibo; se vincula al recibo cuando se carga.
+    anticipoSueldo: bool = False
     # 18/11/2026: gasto sin comprobante que pagó un socio desde su cuenta personal (trabajos eventuales en negro):
     # no mueve ninguna caja, queda a favor del socio (Giamigli se lo repone) y el gasto se reparte por rubro igual.
     medioSocio: str | None = Field(default=None, min_length=1, max_length=60)
@@ -137,7 +139,10 @@ class OperacionCaja(Estricto):
         if self.idsSalario and self.tipo != "pago":
             raise ValueError("Solo un pago puede vincularse a recibos de sueldo.")
         sueldo = self.tipo == "pago" and bool(self.idsSalario)
-        if contacto and not self.aplicaciones and not sueldo:
+        if self.anticipoSueldo and (self.tipo != "pago" or self.idsSalario or self.aplicaciones
+                                    or self.compraParticular or self.caja == "condominio-lsc"):
+            raise ValueError("El adelanto de sueldo es un pago al empleado sin recibo ni facturas, desde una caja de Giamigli.")
+        if contacto and not self.aplicaciones and not sueldo and not self.anticipoSueldo:
             raise ValueError("Elegir los documentos que se pagan/cobran.")
         if sueldo and (self.aplicaciones or self.caja == "condominio-lsc" or self.compraParticular):
             raise ValueError("El pago de sueldo no se aplica a facturas ni sale de la caja del Condominio.")
@@ -146,7 +151,7 @@ class OperacionCaja(Estricto):
             raise ValueError("Un documento no puede repetirse en aplicaciones.")
         if sum((a.importeAplicado for a in self.aplicaciones), Decimal(0)) > self.importe:
             raise ValueError("Las aplicaciones exceden el importe.")
-        if contacto and not sueldo and sum((a.importeAplicado for a in self.aplicaciones), Decimal(0)) != self.importe:
+        if contacto and not sueldo and not self.anticipoSueldo and sum((a.importeAplicado for a in self.aplicaciones), Decimal(0)) != self.importe:
             raise ValueError('La suma aplicada a documentos debe coincidir con el pago o cobro.')
         if self.tipo == "pago" and any(a.tipoDocumento != "CompraDeuda" for a in self.aplicaciones):
             raise ValueError("Un pago solo se aplica a compras.")

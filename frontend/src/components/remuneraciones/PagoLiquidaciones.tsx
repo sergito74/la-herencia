@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { MoneyInput } from "@/components/ui/MoneyInput";
 import { fetchSocios } from "@/services/cuentasSociosApi";
 import { formatFecha, formatMoneda } from "@/lib/format";
-import { pagarLiquidacionesCaja, pagarLiquidacionesSocio, pagarLiquidacionesTransferencia, previsualizarPagoLiquidaciones,
+import { anticiposLiquidaciones, vincularAnticipoLiquidaciones, pagarLiquidacionesCaja, pagarLiquidacionesSocio, pagarLiquidacionesTransferencia, previsualizarPagoLiquidaciones,
   transferenciasLiquidaciones, type PagoCajaLiquidacion, type PagoSocioLiquidacion, type PreviewPagoLiquidacion,
   type Remuneracion } from "@/services/remuneracionesApi";
 
@@ -13,7 +13,7 @@ const boton = "rounded border border-border px-3 py-1.5 text-sm hover:bg-surface
 const CAJAS = [["giamigli-sa", "Giamigli SA"], ["campo-chica", "Caja chica"]] as const;
 const NOMBRE_CAJA: Record<string, string> = Object.fromEntries(CAJAS);
 const BANCO: Record<string, string> = { galicia: "Galicia", bna: "Banco Nación" };
-const MODOS = [["socio", "Lo pagó un socio"], ["banco", "Transferencia de Giamigli"], ["efectivo", "Efectivo de una caja"]] as const;
+const MODOS = [["socio", "Lo pagó un socio"], ["banco", "Transferencia de Giamigli"], ["efectivo", "Efectivo de una caja"], ["anticipo", "Adelanto ya entregado"]] as const;
 const hoy = () => new Date().toLocaleDateString("sv-SE");
 export const faltaLiquidacion = (r: Remuneracion) => Math.max(0, Math.round(((r.importe ?? 0) - (r.pagado ?? 0)) * 100) / 100);
 
@@ -30,6 +30,7 @@ export function PagoLiquidaciones({ liquidaciones, onListo, cancelar }: { liquid
   const [ocupado, setOcupado] = useState(false);
   const socios = useQuery({ queryKey: ["cuentas-socios"], queryFn: fetchSocios, enabled: modo === "socio" });
   const banco = useQuery({ queryKey: ["liquidaciones-transferencias", ids], queryFn: () => transferenciasLiquidaciones(ids), enabled: modo === "banco" });
+  const anticipos = useQuery({ queryKey: ["liquidaciones-anticipos", ids], queryFn: () => anticiposLiquidaciones(ids), enabled: modo === "anticipo" });
   const poner = (c: Partial<PagoCajaLiquidacion>) => { setDatos(d => ({ ...d, ...c })); setVista(null); };
 
   async function correr(fn: () => Promise<unknown>, terminar = true) {
@@ -88,6 +89,15 @@ export function PagoLiquidaciones({ liquidaciones, onListo, cancelar }: { liquid
           {vista.advertencias.includes("PERIODO_ARQUEADO") && <p className="text-status-warning">La fecha cae en un período con arqueo: el arqueo queda para rehacer.</p>}
           <button className={boton} disabled={ocupado} onClick={() => correr(() => pagarLiquidacionesCaja(ids, { ...datos, previewVersion: vista.previewVersion, advertenciasAceptadas: vista.advertencias }))}>Confirmar pago</button>
         </div>}
+    </div>}
+    {modo === "anticipo" && <div className="space-y-2">
+      <p className="text-ink-secondary">Adelantos de sueldo dados desde la caja antes de tener el recibo. Al vincularlo, el adelanto cancela esta liquidación (no sale plata de nuevo).</p>
+      {anticipos.isLoading ? <p>Buscando adelantos…</p> : !anticipos.data?.length ? <p>No hay adelantos de este empleado sin vincular.</p> :
+        anticipos.data.map(a => <div key={a.idOperacion} className="flex flex-wrap items-center gap-3">
+          <span>{formatFecha(a.fecha)} · Caja {NOMBRE_CAJA[a.caja] ?? a.caja} · {a.concepto}</span><strong>{formatMoneda(a.sinVincular)}</strong>
+          {a.sinVincular !== a.importe && <span className="text-ink-secondary">(de {formatMoneda(a.importe)})</span>}
+          <button className={boton} disabled={ocupado} onClick={() => correr(() => vincularAnticipoLiquidaciones(ids, a.idOperacion))}>Vincular este adelanto</button>
+        </div>)}
     </div>}
     {error && <p role="alert" className="text-status-danger">{error}</p>}
   </section>;

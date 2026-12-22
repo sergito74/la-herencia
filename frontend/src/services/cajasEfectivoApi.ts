@@ -67,7 +67,7 @@ export interface OperacionCajaInput {
   idContacto?: number; idSocio?: number; cajaDestino?: CajaSlug; cajaContraparte?: CajaSlug;
   motivoRelacionGiamigli?: string; banco?: { medio: "bna" | "galicia" | "mercado-libre"; idMovimiento: number };
   bancoPendiente?: "bna" | "galicia" | "mercado-libre"; numeroTransaccion?: string;
-  intermediario?: string; evidencia?: string; idSalario?: number; idsSalario?: number[];
+  intermediario?: string; evidencia?: string; idSalario?: number; idsSalario?: number[]; anticipoSueldo?: boolean;
   compraParticular?: { idCompra: number; idSocio: number; idAsientoParticular?: number; confirmarAsientoNuevo?: boolean };
   aplicaciones?: { tipoDocumento: string; idDocumento: number; importeAplicado: string }[];
   repartos?: { idRubro: number; idCentroCostos: number; idDestino?: number; idCampania?: number; importePesos: string }[];
