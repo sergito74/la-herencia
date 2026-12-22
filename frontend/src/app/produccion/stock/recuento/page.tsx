@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { useAuth } from "@/components/auth/AuthContext";
 import { NumberInput } from "@/components/ui/NumberInput";
@@ -54,6 +54,45 @@ function prioridadTipo(tipo: string | null): number {
   return 4;
 }
 
+// 22/12/2026: borrador del recuento en el teléfono. Lo cargado se guarda solo mientras se cuenta, así no se pierde si
+// se cierra o recarga la página, ni si la sesión se cierra por inactividad (30 min). Se borra al confirmar o al
+// descartarlo. Uno por usuario.
+const BORRADOR_VERSION = 1;
+
+interface BorradorRecuento {
+  v: number;
+  fecha: string;
+  cantidades: Record<number, number | null>;
+  motivo: string;
+  guardado: number;
+}
+
+const claveBorrador = (idUsuario: number) => `la-herencia:recuento-insumos:borrador:${idUsuario}`;
+
+function leerBorrador(idUsuario: number): BorradorRecuento | null {
+  try {
+    const b = JSON.parse(localStorage.getItem(claveBorrador(idUsuario)) ?? "null") as BorradorRecuento | null;
+    if (!b || b.v !== BORRADOR_VERSION || typeof b.cantidades !== "object") return null;
+    return Object.values(b.cantidades).some((c) => c != null) ? b : null;
+  } catch {
+    return null;
+  }
+}
+
+function borrarBorrador(idUsuario: number) {
+  try {
+    localStorage.removeItem(claveBorrador(idUsuario));
+  } catch {
+    /* sin almacenamiento */
+  }
+}
+
+function horaBorrador(ms: number): string {
+  const d = new Date(ms);
+  const dos = (n: number) => String(n).padStart(2, "0");
+  return `${dos(d.getDate())}/${dos(d.getMonth() + 1)} ${dos(d.getHours())}:${dos(d.getMinutes())}`;
+}
+
 const FILTRO_AGRO = "__AGROQUIMICOS__";
 const FILTRO_CONTADOS = "__SOLO_CONTADOS__";
 
@@ -94,6 +133,51 @@ export default function RecuentoInsumosMovilPage() {
   const [previewEnCurso, setPreviewEnCurso] = useState(false);
   const [resultado, setResultado] = useState<RecuentoCargaResultado | null>(null);
   const [errorMensaje, setErrorMensaje] = useState<string | null>(null);
+
+  const [recuperado, setRecuperado] = useState<{ productos: number; guardado: number } | null>(null);
+  const borradorListoRef = useRef(false);
+  const idUsuario = usuario?.idUsuario ?? null;
+
+  // Recupera el borrador una sola vez, cuando se sabe quién es el usuario.
+  useEffect(() => {
+    if (idUsuario == null || borradorListoRef.current) return;
+    borradorListoRef.current = true;
+    const b = leerBorrador(idUsuario);
+    if (!b) return;
+    setFecha(b.fecha || hoyIso());
+    setCantidades(b.cantidades);
+    setMotivo(b.motivo ?? "");
+    setRecuperado({ productos: Object.values(b.cantidades).filter((c) => c != null).length, guardado: b.guardado });
+  }, [idUsuario]);
+
+  // Guarda en el teléfono cada cambio; sin cantidades no queda borrador.
+  useEffect(() => {
+    if (idUsuario == null || !borradorListoRef.current) return;
+    const hay = Object.values(cantidades).some((c) => c != null);
+    if (!hay) {
+      borrarBorrador(idUsuario);
+      return;
+    }
+    try {
+      const b: BorradorRecuento = { v: BORRADOR_VERSION, fecha, cantidades, motivo, guardado: Date.now() };
+      localStorage.setItem(claveBorrador(idUsuario), JSON.stringify(b));
+    } catch {
+      /* sin almacenamiento: se sigue sin borrador */
+    }
+  }, [idUsuario, fecha, cantidades, motivo]);
+
+  const hayCargaSinConfirmar = Object.values(cantidades).some((c) => c != null);
+
+  // Aviso del navegador al cerrar o recargar con un recuento sin confirmar.
+  useEffect(() => {
+    if (!hayCargaSinConfirmar) return;
+    const avisar = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", avisar);
+    return () => window.removeEventListener("beforeunload", avisar);
+  }, [hayCargaSinConfirmar]);
 
   const versionDatosRef = useRef(0);
   const secuenciaPreviewRef = useRef(0);
@@ -215,6 +299,9 @@ export default function RecuentoInsumosMovilPage() {
         renglones: carga.renglones,
       }),
     onSuccess: (res) => {
+      if (idUsuario != null) borrarBorrador(idUsuario);
+      setCantidades({});
+      setRecuperado(null);
       qc.invalidateQueries({ queryKey: ["existencias"] });
       qc.invalidateQueries({ queryKey: ["stock"] });
       solicitudPreviewActivaRef.current = null;
@@ -255,6 +342,8 @@ export default function RecuentoInsumosMovilPage() {
   };
 
   const reiniciar = () => {
+    if (idUsuario != null) borrarBorrador(idUsuario);
+    setRecuperado(null);
     setCantidades({});
     setMotivo("");
     invalidarPrevia();
@@ -277,6 +366,27 @@ export default function RecuentoInsumosMovilPage() {
   return (
     <main className="mx-auto w-full max-w-lg px-3 py-3 sm:px-4">
       <PageHeader titulo="Recuento de insumos" volver={esCampo ? undefined : "/produccion/stock"} />
+
+      {recuperado && !resultado && (
+        <div className="mb-3 space-y-2 rounded-md border border-border bg-surface-sunken p-3 text-sm">
+          <p>
+            Se recuperó un recuento sin confirmar, guardado el {horaBorrador(recuperado.guardado)}, con{" "}
+            {formatNumero(recuperado.productos)} {recuperado.productos === 1 ? "producto contado" : "productos contados"}.
+            Seguí cargando y confirmalo con «Ver diferencias».
+          </p>
+          <div className="flex gap-2">
+            <button type="button" onClick={() => setRecuperado(null)}
+              className="min-h-[44px] flex-1 rounded-md bg-finance px-3 py-2 font-medium text-white">
+              Seguir con este
+            </button>
+            <button type="button"
+              onClick={() => { if (window.confirm("¿Descartar el recuento guardado? Se borran las cantidades cargadas.")) reiniciar(); }}
+              className="min-h-[44px] flex-1 rounded-md border border-border px-3 py-2">
+              Descartar
+            </button>
+          </div>
+        </div>
+      )}
 
       {existenciasQ.isLoading ? (
         <LoadingState rows={8} />
