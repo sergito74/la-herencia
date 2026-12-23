@@ -11,6 +11,7 @@ specs/042-boveda-portales/relevamientos/baya-casal.md.
 from __future__ import annotations
 
 import base64
+import logging
 import re
 from dataclasses import dataclass
 from datetime import date, datetime
@@ -21,6 +22,8 @@ from src.features.boveda.conectores import (
     registrar,
 )
 from src.features.boveda.conectores.espera import cargada, ir
+
+log = logging.getLogger(__name__)
 
 BASE = "https://extranet.ebayacasal.com.ar/"
 ID_CONTACTO = 226
@@ -155,7 +158,15 @@ class ConectorBayaCasal:
         faltan en Remitos y los valoriza con el precio del portal hasta que llegue la factura."""
         from src.features.boveda import remitos_baya
 
-        return remitos_baya.sincronizar(remitos_baya.leer_pendientes(sesion.pagina), id_portal)
+        res = remitos_baya.sincronizar(remitos_baya.leer_pendientes(sesion.pagina), id_portal)
+        # 23/12/2026: PDF de cada remito (Insumos → Remitida), vinculado al remito ya cargado.
+        try:
+            from src.features.boveda import pdf_remitos_baya
+
+            res.update(pdf_remitos_baya.sincronizar(sesion.pagina))
+        except Exception:  # noqa: BLE001 — sin PDF el remito igual queda cargado
+            log.exception("Bayá Casal: no se pudieron bajar los PDF de los remitos")
+        return res
 
     def leer_comprobante(self, documento: DocumentoPortal, pdf: bytes):
         return None
