@@ -10,7 +10,7 @@ from pydantic import BaseModel
 from starlette.concurrency import run_in_threadpool
 
 from src.features.boveda.router import exigir_admin, usuario_actual
-from src.features.remitos import catalogo, control_cierre, exportacion, recuento, stock_repo
+from src.features.remitos import catalogo, control_cierre, exportacion, recuento, recuento_pdf, stock_repo
 from src.features.remitos.repository import RequiereConfirmacion
 from src.features.remitos.router import _ejecutar
 from src.features.remitos.schemas import (
@@ -207,6 +207,18 @@ async def detalle_recuento(id_recuento: int) -> list[dict]:
     if d is None:
         raise HTTPException(status_code=404, detail=["No existe ese recuento."])
     return d
+
+
+@router.get("/recuentos/{id_recuento}/pdf")
+async def pdf_recuento(id_recuento: int) -> Response:
+    contenido, nombre = await _ejecutar(recuento_pdf.recuento_pdf, id_recuento)
+    return Response(content=contenido, media_type="application/pdf", headers={"Content-Disposition": f'inline; filename="{nombre}"'})
+
+
+@router.post("/recuentos/{id_recuento}/guardar-stocks", dependencies=[Depends(exigir_admin)])
+async def guardar_recuento_stocks(id_recuento: int, reemplazar: bool = False) -> dict:
+    """Guarda el PDF del recuento en Dropbox/La Herencia/Stocks (409 si ya hay uno con ese nombre)."""
+    return await _ejecutar(recuento_pdf.guardar_en_stocks, id_recuento, reemplazar)
 
 
 @router.post("/recuentos/{id_recuento}/anular", status_code=204)

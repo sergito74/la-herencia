@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Fragment, useState } from "react";
 
 import { formatCantidad } from "@/lib/format";
-import { anularRecuento, fetchRecuentoDetalle, fetchRecuentos } from "@/services/remitosApi";
+import { anularRecuento, fetchRecuentoDetalle, fetchRecuentos, guardarRecuentoEnStocks, urlPdfRecuento } from "@/services/remitosApi";
 import { ApiError } from "@/services/apiClient";
 import { filterInputClass } from "@/components/ui/FilterBar";
 import { StatusBadge } from "@/components/ui/StatusBadge";
@@ -126,6 +126,19 @@ export function RecuentosListado({ onAnulado }: { onAnulado: () => void }) {
     }
   }
 
+  async function guardarEnStocks(id: number, reemplazar = false) {
+    try {
+      const r = await guardarRecuentoEnStocks(id, reemplazar);
+      showToast(`Guardado «${r.archivo}» en ${r.carpeta}.`, "success");
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 409 && !reemplazar) {
+        if (window.confirm(`${e.message}\n¿Querés reemplazarlo?`)) await guardarEnStocks(id, true);
+        return;
+      }
+      showToast(e instanceof ApiError ? e.message : "No se pudo guardar el recuento.", "danger");
+    }
+  }
+
   if (!data?.length) return null;
   return (
     <div className="space-y-2">
@@ -162,6 +175,16 @@ export function RecuentosListado({ onAnulado }: { onAnulado: () => void }) {
                   <button type="button" className="mr-3 text-xs underline" onClick={() => setAbierto(abierto === r.idRecuento ? null : r.idRecuento)}>
                     {abierto === r.idRecuento ? "Cerrar detalle" : "Ver detalle"}
                   </button>
+                  {!r.anulado && (
+                    <>
+                      <a className="mr-3 text-xs underline" href={urlPdfRecuento(r.idRecuento)} target="_blank" rel="noreferrer">
+                        PDF
+                      </a>
+                      <button type="button" className="mr-3 text-xs underline" onClick={() => guardarEnStocks(r.idRecuento)}>
+                        Guardar en Stocks
+                      </button>
+                    </>
+                  )}
                   {r.anulado ? null : anulando === r.idRecuento ? (
                     <span className="flex items-center gap-1">
                       <input className={`${filterInputClass} w-36 px-1 py-0.5 text-xs`} placeholder="Motivo" value={motivo} onChange={(e) => setMotivo(e.target.value)} />

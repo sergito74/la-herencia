@@ -446,6 +446,9 @@ export interface RecuentoDetalleRenglon {
 }
 
 export const fetchRecuentoDetalle = (id: number) => apiGet<RecuentoDetalleRenglon[]>(`/api/stock/recuentos/${id}/detalle`);
+export const urlPdfRecuento = (id: number) => `${API_BASE_URL}/api/stock/recuentos/${id}/pdf`;
+export const guardarRecuentoEnStocks = (id: number, reemplazar = false) =>
+  apiPost<{ archivo: string; carpeta: string }>(`/api/stock/recuentos/${id}/guardar-stocks${reemplazar ? "?reemplazar=true" : ""}`, {});
 export const anularRecuento = (id: number, motivo: string) => apiPost<void>(`/api/stock/recuentos/${id}/anular`, { motivo });
 
 /** Fila de la planilla -> IdProducto elegido a mano para los productos que no se identificaron por nombre. */
