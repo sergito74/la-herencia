@@ -16,6 +16,7 @@ const GRUPOS: Record<"remitos" | "existencias" | "costos", Tab[]> = {
     { href: "/produccion/stock", label: "Existencias", exacto: true },
     { href: "/produccion/stock/bajas", label: "Bajas de stock" },
     { href: "/produccion/stock/ajustes", label: "Ajustes de inventario" },
+    { href: "/produccion/stock/recuentos", label: "Recuentos" },
     { href: "/produccion/stock/unidades", label: "Unidades de productos" },
     { href: "/produccion/stock/control", label: "Pendientes de carga" },
   ],

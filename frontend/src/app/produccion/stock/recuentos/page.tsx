@@ -5,6 +5,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
 import { PageHeader } from "@/components/ui/PageHeader";
+import { RemitosSubNav } from "@/components/remitos/RemitosSubNav";
 import { RecuentoUpload } from "@/components/stock/RecuentoUpload";
 import { RecuentosListado } from "@/components/stock/RecuentosListado";
 
@@ -23,6 +24,8 @@ export default function Page() {
     <main className="mx-auto max-w-none px-6 py-3">
       <PageHeader
         titulo="Recuentos de insumos"
+        volver="/produccion/stock"
+        pestanas={<RemitosSubNav grupo="existencias" />}
       >
           <div className="flex gap-2">
             <button type="button" onClick={() => setSubir(true)} className="rounded-sm border border-finance px-4 py-2 text-sm text-finance hover:bg-finance-light">

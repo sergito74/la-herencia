@@ -148,7 +148,7 @@ const NAV_ITEMS: NavItem[] = [
     label: "Producción",
     icon: ICONS.produccion,
     submenu: [
-      // 28/12/2026: menú reordenado (Campaña · Insumos · Resultados); Recuentos con pantalla propia, fuera de Ajustes.
+      // 28/12/2026: menú reordenado (Campaña · Insumos · Resultados); Recuentos es una pestaña de Existencias, fuera de Ajustes.
       { href: "/produccion/planificacion", label: "Planificación agrícola", grupo: "Campaña" },
       { href: "/produccion/ordenes", label: "Órdenes de trabajo" },
       { href: "/produccion/entregas-granos", label: "Entregas de granos" },
