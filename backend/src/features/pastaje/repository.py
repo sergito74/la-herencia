@@ -107,7 +107,14 @@ def insertar_contrato(d: dict, tarifas_: list[dict], usuario: str, empresa: int,
               f"OUTPUT INSERTED.IdContratoPastaje VALUES ({', '.join('?' * (len(_CAMPOS) + 3))})",
               _valores(d) + (empresa, establecimiento, usuario))]
     stmts += [_insert_tarifa(t, usuario) for t in tarifas_]
+    stmts += [_insert_ingreso(t, d["fechaInicio"], usuario) for t in tarifas_ if t.get("cabezas")]
     return _transaccion(stmts)[0]
+
+
+def sumar_hacienda(id_contrato: int, h: dict, nueva_tarifa: bool, usuario: str) -> None:
+    stmts = [_insert_tarifa({**h, "vigenteDesde": h["fecha"]}, usuario, id_contrato)] if nueva_tarifa else []
+    stmts.append(_insert_ingreso(h, h["fecha"], usuario, id_contrato))
+    _transaccion(stmts)
 
 
 def actualizar_contrato(id_contrato: int, d: dict, tarifas_nuevas: list[dict], version: int, usuario: str) -> None:
@@ -124,6 +131,15 @@ def cambiar_estado(id_contrato: int, estado: str, motivo: str, fecha_fin: date |
         "UPDATE dbo.ContratosPastaje SET Estado=?, MotivoEstado=?, FechaFin=COALESCE(?, FechaFin), ModificadoPor=?, "
         "ModificadoEn=SYSDATETIME(), Version=Version+1 WHERE IdContratoPastaje=? AND Version=? AND Estado='vigente'",
         (estado, motivo, _iso(fecha_fin), usuario, id_contrato, version))], version_rows=(0,))
+
+
+def _insert_ingreso(h: dict, fecha, usuario: str, id_contrato=None):
+    sql = ("INSERT INTO dbo.PastajeBitacora (IdContratoPastaje, Fecha, Tipo, IdTipoHacienda, Cabezas, NumeroDTe, CreadoPor) "
+           "VALUES (?,?,'ingreso',?,?,?,?)")
+    vals = (_iso(fecha), h["idTipoHacienda"], int(h["cabezas"]), h.get("numeroDte") or None, usuario)
+    if id_contrato is not None:
+        return (sql, (id_contrato,) + vals)
+    return lambda res: (sql, (res[0],) + vals)
 
 
 # --- Bitácora ----------------------------------------------------------------

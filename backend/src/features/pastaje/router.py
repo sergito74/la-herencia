@@ -16,7 +16,7 @@ from src.features.pastaje import inmag, service
 from src.features.pastaje.lector_factura import NoReconocido
 from src.features.pastaje.schemas import (
     AnularBody, ComprobanteBody, ContratoBody, ContratoUpdate, FinalizarBody, IndiceManual, LeerComprobante,
-    LiquidacionBody, MovimientoBody, PeriodoBody, VersionBody,
+    LiquidacionBody, MovimientoBody, PeriodoBody, SumarHaciendaBody, VersionBody,
 )
 
 router = APIRouter(prefix="/api/pastaje", tags=["pastaje"])
@@ -104,6 +104,11 @@ async def ficha(id_contrato: int):
 @router.put("/contratos/{id_contrato}")
 async def actualizar_contrato(id_contrato: int, body: ContratoUpdate, request: Request):
     return await _escribir(request, service.actualizar_contrato, id_contrato, body.model_dump())
+
+
+@router.post("/contratos/{id_contrato}/sumar-hacienda")
+async def sumar_hacienda(id_contrato: int, body: SumarHaciendaBody, request: Request):
+    return await _escribir(request, service.sumar_hacienda, id_contrato, body.model_dump())
 
 
 @router.post("/contratos/{id_contrato}/finalizar")

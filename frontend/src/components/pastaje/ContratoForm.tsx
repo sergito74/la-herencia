@@ -15,6 +15,8 @@ import {
   type TipoTarifa,
 } from "@/services/pastajeApi";
 
+import { formatFecha } from "@/lib/format";
+
 import { btnPrimario, btnSecundario, inputCls, tarifaTexto } from "./comunes";
 
 const CLAUSULAS_DEFECTO = {
@@ -29,6 +31,7 @@ interface TarifaEdit {
   tipoTarifa: TipoTarifa;
   valor: number | null;
   vigenteDesde: string;
+  cabezas: number | null;
 }
 
 /** Alta (sin `contrato`) o edición de un contrato vigente. Las tarifas existentes no se editan: se agregan nuevas con vigencia. */
@@ -47,7 +50,7 @@ export function ContratoForm({ contrato, onListo }: { contrato?: ContratoFicha; 
     clausulaMortandad: contrato?.clausulaMortandad ?? CLAUSULAS_DEFECTO.clausulaMortandad,
     otrasClausulas: contrato?.otrasClausulas ?? "",
   });
-  const [tarifas, setTarifas] = useState<TarifaEdit[]>(contrato ? [] : [{ idTipoHacienda: 3, tipoTarifa: "kg_novillo", valor: 5, vigenteDesde: "" }]);
+  const [tarifas, setTarifas] = useState<TarifaEdit[]>(contrato ? [] : [{ idTipoHacienda: 3, tipoTarifa: "kg_novillo", valor: 5, vigenteDesde: "", cabezas: null }]);
   const primero = useRef<HTMLDivElement>(null);
   useEffect(() => primero.current?.querySelector("input")?.focus(), []);
 
@@ -67,6 +70,7 @@ export function ContratoForm({ contrato, onListo }: { contrato?: ContratoFicha; 
         tipoTarifa: t.tipoTarifa,
         valor: String(t.valor ?? 0),
         vigenteDesde: t.vigenteDesde || (contrato ? null : inicio),
+        cabezas: contrato ? null : t.cabezas,
       }));
       return contrato
         ? actualizarContrato(contrato.id, { ...base, tarifasNuevas: ts, version: contrato.version })
@@ -78,7 +82,7 @@ export function ContratoForm({ contrato, onListo }: { contrato?: ContratoFicha; 
     },
   });
 
-  const valido = cliente && inicio && (contrato || tarifas.length > 0) && tarifas.every((t) => (t.valor ?? 0) > 0 && (!contrato || t.vigenteDesde));
+  const valido = cliente && inicio && (contrato || (tarifas.length > 0 && tarifas.every((t) => (t.cabezas ?? 0) > 0))) && tarifas.every((t) => (t.valor ?? 0) > 0 && (!contrato || t.vigenteDesde));
 
   return (
     <form
@@ -114,14 +118,14 @@ export function ContratoForm({ contrato, onListo }: { contrato?: ContratoFicha; 
       <p className="text-sm text-ink-secondary">Establecimiento La Herencia · mes vencido · contado · IVA 21%.</p>
 
       <fieldset className="space-y-2 rounded-sm border border-border p-3">
-        <legend className="px-1 text-sm font-semibold">{contrato ? "Agregar tarifa con nueva vigencia" : "Categorías y tarifa"}</legend>
+        <legend className="px-1 text-sm font-semibold">{contrato ? "Cambiar tarifa desde una fecha" : "Hacienda que ingresa"}</legend>
         {contrato?.tarifas.map((t) => (
           <p key={t.id} className="text-sm">
-            {cats.data?.find((c) => c.id === t.idTipoHacienda)?.nombre ?? t.idTipoHacienda}: {tarifaTexto(t)} desde {t.vigenteDesde}
+            {cats.data?.find((c) => c.id === t.idTipoHacienda)?.nombre ?? t.idTipoHacienda}: {tarifaTexto(t)} desde {formatFecha(t.vigenteDesde)}
           </p>
         ))}
         {tarifas.map((t, i) => (
-          <div key={i} className="grid grid-cols-[1fr_1fr_7rem_auto] items-end gap-2">
+          <div key={i} className={`grid items-end gap-2 ${contrato ? "grid-cols-[1fr_1fr_7rem_auto]" : "grid-cols-[1fr_6rem_1fr_6rem_auto]"}`}>
             <label className="text-sm">
               Categoría
               <select
@@ -136,6 +140,12 @@ export function ContratoForm({ contrato, onListo }: { contrato?: ContratoFicha; 
                 ))}
               </select>
             </label>
+            {!contrato && (
+              <label className="text-sm">
+                Cabezas
+                <NumberInput className={inputCls} value={t.cabezas} maxDecimales={0} onChange={(v) => setTarifas((p) => p.map((x, k) => (k === i ? { ...x, cabezas: v } : x)))} />
+              </label>
+            )}
             <label className="text-sm">
               Tarifa
               <select
@@ -163,10 +173,15 @@ export function ContratoForm({ contrato, onListo }: { contrato?: ContratoFicha; 
             )}
           </div>
         ))}
-        <button type="button" className="text-sm underline" onClick={() => setTarifas((p) => [...p, { idTipoHacienda: 3, tipoTarifa: "kg_novillo", valor: 5, vigenteDesde: "" }])}>
+        <button type="button" className="text-sm underline" onClick={() => setTarifas((p) => [...p, { idTipoHacienda: 3, tipoTarifa: "kg_novillo", valor: 5, vigenteDesde: "", cabezas: null }])}>
           + Agregar categoría
         </button>
+        {!contrato && <p className="text-xs text-ink-secondary">Las cabezas entran el día de inicio. Lo que se sume después se carga con «Sumar hacienda».</p>}
       </fieldset>
+
+      <details className="rounded-sm border border-border p-3" open={!!contrato}>
+        <summary className="cursor-pointer text-sm font-semibold">Cláusulas, contrato escrito y carpeta (opcional)</summary>
+        <div className="mt-3 space-y-4">
 
       {(
         [
@@ -186,6 +201,8 @@ export function ContratoForm({ contrato, onListo }: { contrato?: ContratoFicha; 
         Carpeta donde se guardan las liquidaciones
         <input className={inputCls} value={carpeta} placeholder="Por defecto: Documents\La Herencia\Ganaderia\Pastaje - La Herencia" onChange={(e) => setCarpeta(e.target.value)} />
       </label>
+        </div>
+      </details>
 
       {guardar.error && (
         <p role="alert" className="text-sm text-status-danger">

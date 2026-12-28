@@ -14,6 +14,17 @@ class TarifaBody(BaseModel):
     tipoTarifa: Literal["kg_novillo", "fijo_ars", "fijo_usd"] = "kg_novillo"
     valor: Decimal = Field(gt=0)
     vigenteDesde: date | None = None
+    cabezas: int | None = Field(default=None, ge=0)
+    numeroDte: str | None = Field(default=None, max_length=40)
+
+
+class SumarHaciendaBody(BaseModel):
+    fecha: date
+    idTipoHacienda: int
+    cabezas: int = Field(gt=0)
+    tipoTarifa: Literal["kg_novillo", "fijo_ars", "fijo_usd"] = "kg_novillo"
+    valor: Decimal = Field(gt=0)
+    numeroDte: str | None = Field(default=None, max_length=40)
 
 
 class ContratoBody(BaseModel):

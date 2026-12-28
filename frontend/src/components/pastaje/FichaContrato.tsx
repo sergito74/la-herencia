@@ -13,14 +13,15 @@ import { ErrorState, LoadingState } from "@/components/ui/States";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Tabs } from "@/components/ui/Tabs";
 import { formatFecha } from "@/lib/format";
-import { anularContrato, fichaContrato, finalizarContrato, type ContratoFicha } from "@/services/pastajeApi";
+import { anularContrato, categoriasHacienda, fichaContrato, finalizarContrato, type ContratoFicha } from "@/services/pastajeApi";
 
 import { BitacoraHacienda } from "./BitacoraHacienda";
 import { ContratoForm } from "./ContratoForm";
 import { Facturas } from "./Facturas";
 import { IndicePanel } from "./IndicePanel";
 import { Liquidaciones } from "./Liquidaciones";
-import { btnSecundario, inputCls, mesTexto, pesos, tarifaTexto, tonoContrato, tonoEstadoMes } from "./comunes";
+import { SumarHacienda } from "./SumarHacienda";
+import { btnPrimario, btnSecundario, inputCls, mesTexto, pesos, tarifaTexto, tonoContrato, tonoEstadoMes } from "./comunes";
 
 type Tab = "condiciones" | "bitacora" | "liquidaciones" | "facturas" | "indice";
 const TABS: { id: Tab; label: string }[] = [
@@ -39,6 +40,8 @@ export function FichaContrato({ id }: { id: number }) {
   const periodo = params.get("periodo") ?? undefined;
   const ir = (t: Tab, extra: Record<string, string> = {}) => router.replace(`${pathname}?${new URLSearchParams({ tab: t, ...extra })}`);
   const q = useQuery({ queryKey: ["pastaje", "ficha", id], queryFn: () => fichaContrato(id) });
+  const [sumar, setSumar] = useState(false);
+  const [aviso, setAviso] = useState<string | null>(null);
 
   if (q.isLoading) return <LoadingState />;
   if (q.isError || !q.data) return <ErrorState message={(q.error as Error)?.message ?? "No se pudo cargar"} onRetry={() => q.refetch()} />;
@@ -56,7 +59,16 @@ export function FichaContrato({ id }: { id: number }) {
           {c.fechaFin ? ` hasta ${formatFecha(c.fechaFin)}` : ""} · {c.tarifas.map((t) => tarifaTexto(t)).join(" · ")}
         </span>
         <StatusBadge label={c.estado} tone={tonoContrato(c.estado)} />
+        {c.estado === "vigente" && (
+          <SoloLectura>
+            <button className={btnPrimario} onClick={() => setSumar(true)}>+ Sumar hacienda</button>
+          </SoloLectura>
+        )}
       </PageHeader>
+      {aviso && <p role="status" className="rounded-sm bg-status-warning-bg px-3 py-2 text-sm text-status-warning">⚠ {aviso}</p>}
+      <SideDrawer open={sumar} onClose={() => setSumar(false)} title="Sumar hacienda al contrato">
+        <SumarHacienda contrato={c} onListo={(a) => { setSumar(false); setAviso(a); }} />
+      </SideDrawer>
 
       {alertas.length > 0 && (
         <ul role="status" className="space-y-1 rounded-md border border-status-warning bg-status-warning-bg p-3 text-sm text-status-warning">
@@ -98,6 +110,7 @@ export function FichaContrato({ id }: { id: number }) {
 
 function Condiciones({ c, irLiquidar }: { c: ContratoFicha; irLiquidar: (p: string) => void }) {
   const cache = useQueryClient();
+  const cats = useQuery({ queryKey: ["pastaje-categorias"], queryFn: categoriasHacienda, staleTime: Infinity });
   const [editar, setEditar] = useState(false);
   const [cierre, setCierre] = useState<"finalizar" | "anular" | null>(null);
   const [fecha, setFecha] = useState("");
@@ -150,7 +163,7 @@ function Condiciones({ c, irLiquidar }: { c: ContratoFicha; irLiquidar: (p: stri
         <ul className="space-y-1 text-sm">
           {c.tarifas.map((t) => (
             <li key={t.id}>
-              Categoría {t.idTipoHacienda}: {tarifaTexto(t)} · rige desde {formatFecha(t.vigenteDesde)}
+              {cats.data?.find((x) => x.id === t.idTipoHacienda)?.nombre ?? "Categoría"}: {tarifaTexto(t)} · rige desde {formatFecha(t.vigenteDesde)}
             </li>
           ))}
         </ul>

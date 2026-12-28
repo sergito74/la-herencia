@@ -11,6 +11,7 @@ export interface Tarifa {
   tipoTarifa: TipoTarifa;
   valor: string;
   vigenteDesde: string | null;
+  cabezas?: number | null;
 }
 export interface MesResumen {
   periodo: string;
@@ -201,6 +202,10 @@ export const fichaContrato = (id: number) => apiGet<ContratoFicha>(`${B}/contrat
 export const crearContrato = (body: ContratoInput & { tarifas: Tarifa[] }) => apiPost<ContratoFicha>(`${B}/contratos`, body);
 export const actualizarContrato = (id: number, body: ContratoInput & { tarifasNuevas: Tarifa[]; version: number }) =>
   apiPut<ContratoFicha>(`${B}/contratos/${id}`, body);
+export const sumarHacienda = (
+  id: number,
+  body: { fecha: string; idTipoHacienda: number; cabezas: number; tipoTarifa: TipoTarifa; valor: string; numeroDte?: string },
+) => apiPost<ContratoFicha & { afectaLiquidado: boolean }>(`${B}/contratos/${id}/sumar-hacienda`, body);
 export const finalizarContrato = (id: number, fechaFin: string, motivo: string, version: number) =>
   apiPost<ContratoFicha>(`${B}/contratos/${id}/finalizar`, { fechaFin, motivo, version });
 export const anularContrato = (id: number, motivo: string, version: number) =>

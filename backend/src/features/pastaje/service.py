@@ -131,6 +131,27 @@ def actualizar_contrato(id_contrato: int, d: dict, usuario: str) -> dict:
     return ficha(id_contrato)
 
 
+def sumar_hacienda(id_contrato: int, h: dict, usuario: str) -> dict:
+    """Ingreso de hacienda y su tarifa en un solo paso; la tarifa se graba solo si cambia la vigente."""
+    c = repo.contrato(id_contrato)
+    if c["estado"] != "vigente":
+        raise Conflicto("El contrato no está vigente.")
+    fecha = date.fromisoformat(str(h["fecha"]))
+    if fecha < date.fromisoformat(c["fechaInicio"]):
+        raise ValueError("La fecha es anterior al inicio del contrato.")
+    _validar_tarifas([h])
+    vigentes = [t for t in repo.tarifas(id_contrato)
+                if t["idTipoHacienda"] == h["idTipoHacienda"] and date.fromisoformat(t["vigenteDesde"]) <= fecha]
+    actual = vigentes[-1] if vigentes else None
+    nueva = not actual or actual["tipoTarifa"] != h["tipoTarifa"] or _d(actual["valor"]) != _d(h["valor"])
+    limite = _ultimo_confirmado(id_contrato)
+    if nueva and limite and fecha <= limite:
+        raise Conflicto(f"La tarifa nueva debe regir después del último mes liquidado ({limite:%d/%m/%Y}).")
+    calculo.validar_bitacora(_movs(id_contrato) + [Movimiento(fecha, "ingreso", h["idTipoHacienda"], int(h["cabezas"]))])
+    repo.sumar_hacienda(id_contrato, h, nueva, usuario)
+    return {**ficha(id_contrato), "afectaLiquidado": _afecta_liquidado(id_contrato, fecha)}
+
+
 def finalizar(id_contrato: int, fecha_fin: date, motivo: str, version: int, usuario: str) -> dict:
     cab = calculo.cabezas_por_dia(_movs(id_contrato), fecha_fin)
     if cab:
