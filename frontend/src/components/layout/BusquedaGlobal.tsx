@@ -17,7 +17,7 @@ const PANTALLAS: Resultado[] = [
   ["Cajas y socios", "/finanzas/cajas"], ["Flujo de caja", "/finanzas/flujo-caja-real"], ["Simulador", "/finanzas/simulador"], ["Facturas esperadas", "/finanzas/facturas-esperadas"],
   ["Tarjetas", "/finanzas/tarjetas"], ["Impuestos", "/finanzas/impuestos"], ["Compras", "/compras"], ["Ventas de hacienda", "/ventas/hacienda"],
   ["Ventas de granos", "/ventas/granos"], ["Pastaje", "/ventas/pastaje"], ["Órdenes de trabajo", "/produccion/ordenes"],
-  ["Planificación agrícola", "/produccion/planificacion"], ["Remitos", "/produccion/remitos"], ["Stock de insumos", "/produccion/stock"],
+  ["Planificación agrícola", "/produccion/planificacion"], ["Remitos", "/produccion/remitos"], ["Stock de insumos", "/produccion/stock"], ["Recuentos de insumos", "/produccion/stock/recuentos"],
   ["Resultado de cultivo", "/produccion/resultado-cultivo"], ["Imputación de compras", "/imputacion/documentos"], ["Costo por cultivo", "/produccion/ordenes/resultado-cultivo"], ["Estimador de costo de implantación", "/produccion/estimador-costos"], ["Remuneraciones", "/personal/remuneraciones"],
   ["Trabajos eventuales", "/personal/trabajos-eventuales"], ["Contactos", "/contactos"], ["Bóveda de portales", "/boveda"],
 ].map(([titulo, href]) => ({ tipo: "Pantallas", titulo, href }));

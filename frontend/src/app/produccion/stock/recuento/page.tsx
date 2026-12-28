@@ -365,7 +365,7 @@ export default function RecuentoInsumosMovilPage() {
 
   return (
     <main className="mx-auto w-full max-w-lg px-3 py-3 sm:px-4">
-      <PageHeader titulo="Recuento de insumos" volver={esCampo ? undefined : "/produccion/stock"} />
+      <PageHeader titulo="Recuento de insumos" volver={esCampo ? undefined : "/produccion/stock/recuentos"} />
 
       {recuperado && !resultado && (
         <div className="mb-3 space-y-2 rounded-md border border-border bg-surface-sunken p-3 text-sm">
@@ -424,7 +424,7 @@ export default function RecuentoInsumosMovilPage() {
                 href="/produccion/stock"
                 className="flex min-h-[44px] w-full items-center justify-center rounded-md border border-border bg-surface px-4 py-2 text-sm font-medium text-ink-primary"
               >
-                Volver a Existencias
+                Volver a Recuentos
               </Link>
             )}
           </div>

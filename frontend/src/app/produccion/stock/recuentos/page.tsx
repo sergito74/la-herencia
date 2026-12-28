@@ -1,0 +1,40 @@
+"use client";
+
+import Link from "next/link";
+import { useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+
+import { PageHeader } from "@/components/ui/PageHeader";
+import { RecuentoUpload } from "@/components/stock/RecuentoUpload";
+import { RecuentosListado } from "@/components/stock/RecuentosListado";
+
+/** 28/12/2026: Recuentos con pantalla propia (antes estaban abajo de Ajustes de inventario). */
+export default function Page() {
+  const qc = useQueryClient();
+  const [subir, setSubir] = useState(false);
+
+  function refrescar() {
+    qc.invalidateQueries({ queryKey: ["recuentos"] });
+    qc.invalidateQueries({ queryKey: ["ajustes"] });
+    qc.invalidateQueries({ queryKey: ["existencias"] });
+  }
+
+  return (
+    <main className="mx-auto max-w-none px-6 py-3">
+      <PageHeader
+        titulo="Recuentos de insumos"
+      >
+          <div className="flex gap-2">
+            <button type="button" onClick={() => setSubir(true)} className="rounded-sm border border-finance px-4 py-2 text-sm text-finance hover:bg-finance-light">
+              Subir planilla
+            </button>
+            <Link href="/produccion/stock/recuento" className="rounded-md bg-finance px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-finance/90">
+              + Nuevo recuento
+            </Link>
+          </div>
+      </PageHeader>
+      <RecuentosListado onAnulado={refrescar} />
+      <RecuentoUpload abierto={subir} onClose={() => setSubir(false)} onAplicado={refrescar} />
+    </main>
+  );
+}

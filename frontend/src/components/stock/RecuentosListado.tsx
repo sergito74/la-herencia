@@ -139,7 +139,8 @@ export function RecuentosListado({ onAnulado }: { onAnulado: () => void }) {
     }
   }
 
-  if (!data?.length) return null;
+  if (!data) return null;
+  if (!data.length) return <p className="text-sm text-ink-secondary">Todavía no hay recuentos grabados.</p>;
   return (
     <div className="space-y-2">
       <h2 className="text-sm font-medium">Recuentos físicos</h2>
