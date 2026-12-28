@@ -7,7 +7,7 @@ from datetime import date, timedelta
 from decimal import Decimal
 from pathlib import Path
 
-from src.features.pastaje import calculo, inmag, repository as repo
+from src.features.pastaje import calculo, inmag, repository as repo, stock_pastaje
 from src.features.pastaje.calculo import Movimiento, SinIndice, Tarifa
 from src.features.pastaje.repository import Conflicto, NoExiste  # noqa: F401 (re-export para el router)
 
@@ -95,6 +95,26 @@ def _validar_tarifas(tarifas: list[dict]) -> None:
             raise ValueError("La tarifa debe ser mayor que cero.")
 
 
+def _validar_traspaso(id_contacto: int, h: dict) -> None:
+    """El renglón de venta vinculado tiene que ser a este cliente, sin traspasar, y coincidir en categoría y cabezas."""
+    if not h.get("idDetalleVenta"):
+        return
+    r = next((x for x in repo.renglones_traspasables(id_contacto) if x["idDetalleVenta"] == h["idDetalleVenta"]), None)
+    if not r:
+        raise ValueError("La venta elegida no es a este cliente o ya entró a un pastaje.")
+    if r["idTipoHacienda"] != h["idTipoHacienda"] or int(r["cabezas"]) != int(h["cabezas"]):
+        raise ValueError(f"La venta {r['documento']} es de {r['cabezas']} {r['categoria']}: la categoría y las cabezas tienen que coincidir.")
+    h.setdefault("observacion", f"Traspaso de dueño · venta {r['documento']} de {r['vendedor']}")
+
+
+def traspasables(id_contrato: int) -> list[dict]:
+    return repo.renglones_traspasables(repo.contrato(id_contrato)["idContacto"])
+
+
+def traspasables_cliente(id_contacto: int) -> list[dict]:
+    return repo.renglones_traspasables(id_contacto)
+
+
 def crear_contrato(d: dict, usuario: str) -> dict:
     if not repo.contacto(d["idContacto"]):
         raise ValueError("El cliente no existe. Dalo de alta en Contactos.")
@@ -104,7 +124,10 @@ def crear_contrato(d: dict, usuario: str) -> dict:
     d.setdefault("carpetaDocumentos", CARPETA_DEFECTO)
     for t in d["tarifas"]:
         t.setdefault("vigenteDesde", d["fechaInicio"])
+        if t.get("idDetalleVenta"):
+            _validar_traspaso(d["idContacto"], t)
     nuevo = repo.insertar_contrato(d, d["tarifas"], usuario, EMPRESA_GIAMIGLI, LA_HERENCIA)
+    stock_pastaje.sincronizar_seguro(nuevo)
     return ficha(nuevo)
 
 
@@ -140,6 +163,7 @@ def sumar_hacienda(id_contrato: int, h: dict, usuario: str) -> dict:
     if fecha < date.fromisoformat(c["fechaInicio"]):
         raise ValueError("La fecha es anterior al inicio del contrato.")
     _validar_tarifas([h])
+    _validar_traspaso(c["idContacto"], h)
     vigentes = [t for t in repo.tarifas(id_contrato)
                 if t["idTipoHacienda"] == h["idTipoHacienda"] and date.fromisoformat(t["vigenteDesde"]) <= fecha]
     actual = vigentes[-1] if vigentes else None
@@ -149,6 +173,7 @@ def sumar_hacienda(id_contrato: int, h: dict, usuario: str) -> dict:
         raise Conflicto(f"La tarifa nueva debe regir después del último mes liquidado ({limite:%d/%m/%Y}).")
     calculo.validar_bitacora(_movs(id_contrato) + [Movimiento(fecha, "ingreso", h["idTipoHacienda"], int(h["cabezas"]))])
     repo.sumar_hacienda(id_contrato, h, nueva, usuario)
+    stock_pastaje.sincronizar_seguro(id_contrato)
     return {**ficha(id_contrato), "afectaLiquidado": _afecta_liquidado(id_contrato, fecha)}
 
 
@@ -166,6 +191,7 @@ def anular(id_contrato: int, motivo: str, version: int, usuario: str) -> dict:
     if any(l["estado"] == "confirmada" for l in repo.liquidaciones(id_contrato)):
         raise Conflicto("El contrato tiene liquidaciones confirmadas: no se puede anular, finalizalo.")
     repo.cambiar_estado(id_contrato, "anulado", motivo, None, version, usuario)
+    stock_pastaje.sincronizar_seguro(id_contrato)
     return ficha(id_contrato)
 
 
@@ -198,6 +224,7 @@ def registrar_movimiento(id_contrato: int, m: dict, usuario: str) -> dict:
     else:
         calculo.validar_bitacora(movs + [Movimiento(fecha, m["tipo"], m["idTipoHacienda"], int(m["cabezas"]))])
     nuevo = repo.insertar_movimiento(id_contrato, m, sistema, usuario)
+    stock_pastaje.sincronizar_seguro(id_contrato)
     return {"id": nuevo, "cabezasSistema": sistema, "diferencia": diferencia, "afectaLiquidado": _afecta_liquidado(id_contrato, fecha)}
 
 
@@ -214,6 +241,7 @@ def anular_movimiento(id_mov: int, motivo: str, version: int, usuario: str) -> d
     calculo.validar_bitacora([Movimiento(date.fromisoformat(x["fecha"]), x["tipo"], x["idTipoHacienda"], x["cabezas"])
                               for x in restantes])
     repo.anular_movimiento(id_mov, motivo, version, usuario)
+    stock_pastaje.sincronizar_seguro(mov["idContrato"])
     return {"id": id_mov, "afectaLiquidado": _afecta_liquidado(mov["idContrato"], date.fromisoformat(mov["fecha"]))}
 
 

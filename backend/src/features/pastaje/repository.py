@@ -134,9 +134,10 @@ def cambiar_estado(id_contrato: int, estado: str, motivo: str, fecha_fin: date |
 
 
 def _insert_ingreso(h: dict, fecha, usuario: str, id_contrato=None):
-    sql = ("INSERT INTO dbo.PastajeBitacora (IdContratoPastaje, Fecha, Tipo, IdTipoHacienda, Cabezas, NumeroDTe, CreadoPor) "
-           "VALUES (?,?,'ingreso',?,?,?,?)")
-    vals = (_iso(fecha), h["idTipoHacienda"], int(h["cabezas"]), h.get("numeroDte") or None, usuario)
+    sql = ("INSERT INTO dbo.PastajeBitacora (IdContratoPastaje, Fecha, Tipo, IdTipoHacienda, Cabezas, NumeroDTe, "
+           "IdDetalleVenta, Observacion, CreadoPor) VALUES (?,?,'ingreso',?,?,?,?,?,?)")
+    vals = (_iso(fecha), h["idTipoHacienda"], int(h["cabezas"]), h.get("numeroDte") or None,
+            h.get("idDetalleVenta"), h.get("observacion"), usuario)
     if id_contrato is not None:
         return (sql, (id_contrato,) + vals)
     return lambda res: (sql, (res[0],) + vals)
@@ -149,7 +150,7 @@ def bitacora(id_contrato: int) -> list[dict]:
         "SELECT b.IdMovimiento id, CONVERT(varchar(10), b.Fecha, 23) fecha, b.Tipo tipo, b.IdTipoHacienda idTipoHacienda, "
         "th.[Tipo de Hacienda] categoria, b.Cabezas cabezas, b.CabezasSistema cabezasSistema, b.NumeroDTe numeroDte, "
         "b.Observacion observacion, b.Estado estado, b.MotivoAnulacion motivoAnulacion, b.CreadoPor creadoPor, "
-        "b.Version version FROM dbo.PastajeBitacora b LEFT JOIN dbo.[Tipo Hacienda] th ON th.IdTipoHacienda=b.IdTipoHacienda "
+        "b.Version version, b.IdDetalleVenta idDetalleVenta FROM dbo.PastajeBitacora b LEFT JOIN dbo.[Tipo Hacienda] th ON th.IdTipoHacienda=b.IdTipoHacienda "
         "WHERE b.IdContratoPastaje=? ORDER BY b.Fecha, b.IdMovimiento", (id_contrato,))
 
 
@@ -159,6 +160,21 @@ def insertar_movimiento(id_contrato: int, m: dict, cabezas_sistema: int | None, 
         "Observacion, CreadoPor) OUTPUT INSERTED.IdMovimiento VALUES (?,?,?,?,?,?,?,?,?)",
         (id_contrato, _iso(m["fecha"]), m["tipo"], m["idTipoHacienda"], m["cabezas"], cabezas_sistema,
          m.get("numeroDte"), m.get("observacion"), usuario))])[0]
+
+
+def renglones_traspasables(id_contacto: int) -> list[dict]:
+    """Renglones de venta de hacienda a este cliente que todavía no entraron a un pastaje."""
+    return fetch_all(
+        "SELECT d.IdDetalleVenta idDetalleVenta, CONVERT(varchar(10), v.Fecha, 23) fecha, v.[Nro documento] documento, "
+        "ct.[Razon Social] vendedor, d.IdTipoProducto idTipoHacienda, th.[Tipo de Hacienda] categoria, "
+        "CAST(d.Cantidad AS int) cabezas FROM dbo.[Det_Ventas Hacienda] d "
+        "JOIN dbo.[Venta Hacienda] v ON v.IdVenta = d.IdVenta "
+        "LEFT JOIN dbo.Contactos ct ON ct.IdContacto = v.IdConsignatario "
+        "LEFT JOIN dbo.[Tipo Hacienda] th ON th.IdTipoHacienda = d.IdTipoProducto "
+        "WHERE d.IdComprador = ? AND d.Cantidad > 0 AND d.[Unidad de medida] = 'Unidades' "
+        "AND v.Fecha >= DATEADD(year, -1, CAST(GETDATE() AS date)) "
+        "AND NOT EXISTS (SELECT 1 FROM dbo.PastajeBitacora b WHERE b.IdDetalleVenta = d.IdDetalleVenta AND b.Estado = 'vigente') "
+        "ORDER BY v.Fecha DESC", (id_contacto,))
 
 
 def movimiento(id_mov: int) -> dict:

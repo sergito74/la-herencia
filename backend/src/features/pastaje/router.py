@@ -106,6 +106,16 @@ async def actualizar_contrato(id_contrato: int, body: ContratoUpdate, request: R
     return await _escribir(request, service.actualizar_contrato, id_contrato, body.model_dump())
 
 
+@router.get("/contratos/{id_contrato}/traspasables")
+async def traspasables(id_contrato: int):
+    return await _ejecutar(service.traspasables, id_contrato)
+
+
+@router.get("/traspasables")
+async def traspasables_cliente(idContacto: int = Query()):
+    return await _ejecutar(service.traspasables_cliente, idContacto)
+
+
 @router.post("/contratos/{id_contrato}/sumar-hacienda")
 async def sumar_hacienda(id_contrato: int, body: SumarHaciendaBody, request: Request):
     return await _escribir(request, service.sumar_hacienda, id_contrato, body.model_dump())

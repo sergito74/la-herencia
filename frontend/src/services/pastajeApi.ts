@@ -12,6 +12,17 @@ export interface Tarifa {
   valor: string;
   vigenteDesde: string | null;
   cabezas?: number | null;
+  idDetalleVenta?: number | null;
+}
+
+export interface Traspasable {
+  idDetalleVenta: number;
+  fecha: string;
+  documento: string;
+  vendedor: string;
+  idTipoHacienda: number;
+  categoria: string;
+  cabezas: number;
 }
 export interface MesResumen {
   periodo: string;
@@ -204,8 +215,9 @@ export const actualizarContrato = (id: number, body: ContratoInput & { tarifasNu
   apiPut<ContratoFicha>(`${B}/contratos/${id}`, body);
 export const sumarHacienda = (
   id: number,
-  body: { fecha: string; idTipoHacienda: number; cabezas: number; tipoTarifa: TipoTarifa; valor: string; numeroDte?: string },
+  body: { fecha: string; idTipoHacienda: number; cabezas: number; tipoTarifa: TipoTarifa; valor: string; numeroDte?: string; idDetalleVenta?: number },
 ) => apiPost<ContratoFicha & { afectaLiquidado: boolean }>(`${B}/contratos/${id}/sumar-hacienda`, body);
+export const traspasablesCliente = (idContacto: number) => apiGet<Traspasable[]>(`${B}/traspasables`, { idContacto });
 export const finalizarContrato = (id: number, fechaFin: string, motivo: string, version: number) =>
   apiPost<ContratoFicha>(`${B}/contratos/${id}/finalizar`, { fechaFin, motivo, version });
 export const anularContrato = (id: number, motivo: string, version: number) =>

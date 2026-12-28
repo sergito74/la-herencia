@@ -10,6 +10,7 @@ import {
   actualizarContrato,
   categoriasHacienda,
   crearContrato,
+  traspasablesCliente,
   type ContratoFicha,
   type Tarifa,
   type TipoTarifa,
@@ -32,6 +33,7 @@ interface TarifaEdit {
   valor: number | null;
   vigenteDesde: string;
   cabezas: number | null;
+  idDetalleVenta?: number | null;
 }
 
 /** Alta (sin `contrato`) o edición de un contrato vigente. Las tarifas existentes no se editan: se agregan nuevas con vigencia. */
@@ -51,6 +53,7 @@ export function ContratoForm({ contrato, onListo }: { contrato?: ContratoFicha; 
     otrasClausulas: contrato?.otrasClausulas ?? "",
   });
   const [tarifas, setTarifas] = useState<TarifaEdit[]>(contrato ? [] : [{ idTipoHacienda: 3, tipoTarifa: "kg_novillo", valor: 5, vigenteDesde: "", cabezas: null }]);
+  const tras = useQuery({ queryKey: ["pastaje", "traspasables", cliente], queryFn: () => traspasablesCliente(cliente!), enabled: !contrato && !!cliente });
   const primero = useRef<HTMLDivElement>(null);
   useEffect(() => primero.current?.querySelector("input")?.focus(), []);
 
@@ -71,6 +74,7 @@ export function ContratoForm({ contrato, onListo }: { contrato?: ContratoFicha; 
         valor: String(t.valor ?? 0),
         vigenteDesde: t.vigenteDesde || (contrato ? null : inicio),
         cabezas: contrato ? null : t.cabezas,
+        idDetalleVenta: contrato ? null : t.idDetalleVenta ?? null,
       }));
       return contrato
         ? actualizarContrato(contrato.id, { ...base, tarifasNuevas: ts, version: contrato.version })
@@ -165,6 +169,27 @@ export function ContratoForm({ contrato, onListo }: { contrato?: ContratoFicha; 
             <button type="button" className={btnSecundario} onClick={() => setTarifas((p) => p.filter((_, k) => k !== i))} aria-label="Quitar tarifa">
               Quitar
             </button>
+            {!contrato && !!tras.data?.length && (
+              <label className="col-span-5 text-sm">
+                Cambio de dueño (la hacienda ya estaba en el campo)
+                <select
+                  className={inputCls}
+                  value={t.idDetalleVenta ?? ""}
+                  onChange={(e) => {
+                    const r = tras.data?.find((x) => x.idDetalleVenta === Number(e.target.value));
+                    setTarifas((p) => p.map((x, k) => (k === i ? { ...x, idDetalleVenta: r?.idDetalleVenta ?? null, ...(r ? { idTipoHacienda: r.idTipoHacienda, cabezas: r.cabezas } : {}) } : x)));
+                    if (r && !inicio) setInicio(r.fecha);
+                  }}
+                >
+                  <option value="">No, llega al campo</option>
+                  {tras.data.map((r) => (
+                    <option key={r.idDetalleVenta} value={r.idDetalleVenta}>
+                      {formatFecha(r.fecha)} · {r.cabezas} {r.categoria} · comprobante {r.documento} de {r.vendedor}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
             {contrato && (
               <label className="col-span-4 text-sm">
                 Rige desde

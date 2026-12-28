@@ -4,7 +4,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
 import { NumberInput } from "@/components/ui/NumberInput";
-import { categoriasHacienda, sumarHacienda, type ContratoFicha, type TipoTarifa } from "@/services/pastajeApi";
+import { formatFecha } from "@/lib/format";
+import { categoriasHacienda, sumarHacienda, traspasablesCliente, type ContratoFicha, type TipoTarifa } from "@/services/pastajeApi";
 
 import { btnPrimario, inputCls } from "./comunes";
 
@@ -12,6 +13,8 @@ import { btnPrimario, inputCls } from "./comunes";
 export function SumarHacienda({ contrato, onListo }: { contrato: ContratoFicha; onListo: (aviso: string | null) => void }) {
   const cache = useQueryClient();
   const cats = useQuery({ queryKey: ["pastaje-categorias"], queryFn: categoriasHacienda, staleTime: Infinity });
+  const tras = useQuery({ queryKey: ["pastaje", "traspasables", contrato.idContacto], queryFn: () => traspasablesCliente(contrato.idContacto) });
+  const [origen, setOrigen] = useState<number | null>(null);
   const ultima = (cat: number) => [...contrato.tarifas].reverse().find((t) => t.idTipoHacienda === cat);
   const base = contrato.tarifas[contrato.tarifas.length - 1];
   const [f, setF] = useState({
@@ -28,7 +31,7 @@ export function SumarHacienda({ contrato, onListo }: { contrato: ContratoFicha; 
   };
   const guardar = useMutation({
     mutationFn: () =>
-      sumarHacienda(contrato.id, { ...f, cabezas: f.cabezas ?? 0, valor: String(f.valor ?? 0), numeroDte: f.numeroDte || undefined }),
+      sumarHacienda(contrato.id, { ...f, cabezas: f.cabezas ?? 0, valor: String(f.valor ?? 0), numeroDte: f.numeroDte || undefined, idDetalleVenta: origen ?? undefined }),
     onSuccess: (r) => {
       cache.invalidateQueries({ queryKey: ["pastaje"] });
       onListo(r.afectaLiquidado ? "La hacienda entra en un mes ya liquidado: la diferencia aparece en Condiciones y se resuelve con un ajuste (ND/NC)." : null);
@@ -37,9 +40,33 @@ export function SumarHacienda({ contrato, onListo }: { contrato: ContratoFicha; 
 
   return (
     <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); guardar.mutate(); }}>
+      {!!tras.data?.length && (
+        <label className="block text-sm">
+          Cambio de dueño (la hacienda ya estaba en el campo)
+          <select
+            className={inputCls}
+            value={origen ?? ""}
+            onChange={(e) => {
+              const r = tras.data?.find((x) => x.idDetalleVenta === Number(e.target.value));
+              setOrigen(r ? r.idDetalleVenta : null);
+              if (r) {
+                const t = ultima(r.idTipoHacienda);
+                setF((p) => ({ ...p, fecha: r.fecha, idTipoHacienda: r.idTipoHacienda, cabezas: r.cabezas, ...(t ? { tipoTarifa: t.tipoTarifa, valor: Number(t.valor) } : {}) }));
+              }
+            }}
+          >
+            <option value="">No, llega al campo</option>
+            {tras.data.map((r) => (
+              <option key={r.idDetalleVenta} value={r.idDetalleVenta}>
+                {formatFecha(r.fecha)} · {r.cabezas} {r.categoria} · comprobante {r.documento} de {r.vendedor}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       <label className="block text-sm">
         Fecha de ingreso
-        <input type="date" autoFocus required className={inputCls} value={f.fecha} onChange={(e) => setF({ ...f, fecha: e.target.value })} />
+        <input type="date" required className={inputCls} value={f.fecha} onChange={(e) => setF({ ...f, fecha: e.target.value })} />
       </label>
       <div className="grid grid-cols-[1fr_7rem] gap-2">
         <label className="text-sm">
@@ -73,7 +100,7 @@ export function SumarHacienda({ contrato, onListo }: { contrato: ContratoFicha; 
       </label>
       {guardar.error && <p role="alert" className="text-sm text-status-danger">{(guardar.error as Error).message}</p>}
       <button className={btnPrimario} disabled={!f.fecha || !f.cabezas || !f.valor || guardar.isPending}>
-        {guardar.isPending ? "Guardando…" : "Sumar hacienda"}
+        {guardar.isPending ? "Guardando…" : origen ? "Registrar cambio de dueño" : "Sumar hacienda"}
       </button>
     </form>
   );
