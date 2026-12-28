@@ -38,6 +38,8 @@ class RepoSimulado:
                        "confirmar_liquidacion", "guardar_pdf_liquidacion", "anular_liquidacion", "comprobantes",
                        "comprobante", "existe_numero", "insertar_comprobante", "anular_comprobante", "cobrado"):
             monkeypatch.setattr(repo, nombre, getattr(self, nombre))
+        from src.features.pastaje import stock_pastaje
+        monkeypatch.setattr(stock_pastaje, "sincronizar_seguro", lambda i: None)
         monkeypatch.setattr(inmag, "indices", lambda d, h: {k: v for k, v in self.indices.items() if d <= k <= h})
         monkeypatch.setattr(inmag, "listar", lambda d, h: [{"fecha": k.isoformat(), "indice": str(v)}
                                                            for k, v in sorted(self.indices.items()) if d <= k <= h])

@@ -34,7 +34,7 @@ export const ETIQUETA_MOV: Record<TipoMovimiento, string> = {
 export function tonoEstadoMes(estado: string): BadgeTone {
   if (estado === "Cobrado") return "success";
   if (estado === "Sin liquidar" || estado === "Liquidado sin factura") return "danger";
-  if (estado === "En curso" || estado === "Sin hacienda") return "neutral";
+  if (estado === "En curso" || estado === "Sin hacienda" || estado === "Se liquida con otro contrato") return "neutral";
   return "warning";
 }
 

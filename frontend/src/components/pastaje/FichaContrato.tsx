@@ -198,6 +198,11 @@ function Condiciones({ c, irLiquidar }: { c: ContratoFicha; irLiquidar: (p: stri
                   <td className="font-data px-3 py-2 text-right tabular-nums">{pesos(m.saldo)}</td>
                   <td className="px-3 py-2">
                     <StatusBadge label={m.estado} tone={tonoEstadoMes(m.estado)} />
+                    {m.conjuntaCon && (
+                      <Link className="ml-2 text-xs underline" href={`/ventas/pastaje/${m.conjuntaCon}?tab=liquidaciones&periodo=${m.periodo.slice(0, 7)}`}>
+                        Ver liquidación
+                      </Link>
+                    )}
                     {m.estado === "Sin liquidar" && (
                       <button className="ml-2 text-xs underline" onClick={() => irLiquidar(m.periodo.slice(0, 7))}>
                         Liquidar

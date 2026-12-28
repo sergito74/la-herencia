@@ -70,6 +70,7 @@ def _parametros(liq: dict, contrato: dict, tarifas: list[dict]) -> list:
     desde, hasta = min(_d(t["desde"]) for t in tramos), max(_d(t["hasta"]) for t in tramos)
     dias = (hasta - desde).days + 1
     filas = [["Concepto", "Detalle"], ["Cliente", contrato["cliente"]]]
+    ingresos = contrato.get("ingresos") or {}
     for cat in dict.fromkeys(t["categoria"] for t in tramos):
         trs = [t for t in tramos if t["categoria"] == cat]
         cab = sorted({t["cabezas"] for t in trs})
@@ -81,9 +82,9 @@ def _parametros(liq: dict, contrato: dict, tarifas: list[dict]) -> list:
         else:
             mon = "US$" if t0["tipoTarifa"] == "fijo_usd" else "$"
             filas.append(["Tarifa Acordada", f"{mon} {num(t0['valorMes'])} / mes / cabeza"])
-    ingreso = _d(contrato["fechaInicio"])
-    if ingreso.year == periodo.year and ingreso.month == periodo.month:
-        filas.append(["Fecha de Ingreso", f"{ingreso.day} de {_mes(ingreso)}"])
+        ingreso = _d(ingresos.get(t0.get("idContrato")) or contrato["fechaInicio"])
+        if ingreso.year == periodo.year and ingreso.month == periodo.month:
+            filas.append(["Fecha de Ingreso", f"{ingreso.day} de {_mes(ingreso)}"])
     filas.append(["Período Facturado", f"Del {desde.day} al {hasta.day} de {_mes(periodo)} ({dias} días)"])
     return [_tabla(filas, [68 * mm, 101 * mm])]
 

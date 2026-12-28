@@ -35,6 +35,7 @@ export interface MesResumen {
   diferencia: string | null;
   alertas: string[];
   idLiquidacion: number | null;
+  conjuntaCon?: number | null;
 }
 export interface Contrato {
   id: number;
@@ -143,6 +144,7 @@ export interface Preview {
   indices: { fecha: string; indice: string }[];
   textoFactura: string[];
   liquidacion: Liquidacion | null;
+  contratos?: { id: number; fechaInicio: string }[];
 }
 export interface Comprobante {
   id: number;

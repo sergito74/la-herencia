@@ -54,6 +54,7 @@ class Tramo:
     tipo: str
     kg: Decimal = Decimal(0)
     importe: Decimal = Decimal(0)
+    contrato: int | None = None
 
 
 @dataclass

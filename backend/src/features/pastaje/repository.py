@@ -212,8 +212,8 @@ def liquidacion(id_liq: int) -> dict:
     r["tramos"] = fetch_all(
         "SELECT t.IdTipoHacienda idTipoHacienda, th.[Tipo de Hacienda] categoria, CONVERT(varchar(10), t.Desde, 23) desde, "
         "CONVERT(varchar(10), t.Hasta, 23) hasta, t.Cabezas cabezas, t.Dias dias, t.TipoTarifa tipoTarifa, "
-        "CAST(t.ValorMes AS varchar(30)) valorMes, CAST(t.Kg AS varchar(30)) kg, CAST(t.Importe AS varchar(30)) importe "
-        "FROM dbo.PastajeLiquidacionTramos t LEFT JOIN dbo.[Tipo Hacienda] th ON th.IdTipoHacienda=t.IdTipoHacienda "
+        "CAST(t.ValorMes AS varchar(30)) valorMes, CAST(t.Kg AS varchar(30)) kg, CAST(t.Importe AS varchar(30)) importe, "
+        "t.IdContratoPastaje idContrato FROM dbo.PastajeLiquidacionTramos t LEFT JOIN dbo.[Tipo Hacienda] th ON th.IdTipoHacienda=t.IdTipoHacienda "
         "WHERE t.IdLiquidacion=? ORDER BY t.IdTramo", (id_liq,))
     r["indices"] = fetch_all("SELECT CONVERT(varchar(10), Fecha, 23) fecha, CAST(Indice AS varchar(30)) indice "
                              "FROM dbo.PastajeLiquidacionIndices WHERE IdLiquidacion=? ORDER BY Fecha", (id_liq,))
@@ -231,9 +231,9 @@ def _detalle(liq, id_ref) -> list:
     for t in liq.tramos:
         out.append(lambda res, t=t: (
             "INSERT INTO dbo.PastajeLiquidacionTramos (IdLiquidacion, IdTipoHacienda, Desde, Hasta, Cabezas, Dias, TipoTarifa, "
-            "ValorMes, Kg, Importe) VALUES (?,?,?,?,?,?,?,?,?,?)",
+            "ValorMes, Kg, Importe, IdContratoPastaje) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
             (id_ref(res), t.categoria, t.desde.isoformat(), t.hasta.isoformat(), t.cabezas, t.dias, t.tipo,
-             str(t.valor_mes), str(round(t.kg, 4)), str(round(t.importe, 4)))))
+             str(t.valor_mes), str(round(t.kg, 4)), str(round(t.importe, 4)), t.contrato)))
     for f, v in liq.indices:
         out.append(lambda res, f=f, v=v: (
             "INSERT INTO dbo.PastajeLiquidacionIndices (IdLiquidacion, Fecha, Indice) VALUES (?,?,?)",

@@ -196,3 +196,17 @@ def test_nc_sin_liquidacion_hereda_la_campania_de_la_factura(api, db):
     nc = {"idContrato": c["id"], "idComprobanteAsociado": f["id"], "tipo": "nota_credito", "letra": "A", "puntoVenta": 2,
           "numero": 3, "fecha": "2027-07-05", "neto": "100", "iva": "21", "total": "121"}
     assert api.post("/api/pastaje/comprobantes", json=nc).json()["idCampania"] == f["idCampania"] == 32
+
+
+def test_dos_contratos_del_mismo_cliente_se_liquidan_juntos(api):
+    c1 = _contrato(api)
+    c2 = api.post("/api/pastaje/contratos", json={**CONTRATO, "fechaInicio": "2026-09-28", "tarifas": [
+        {"idTipoHacienda": 4, "tipoTarifa": "kg_novillo", "valor": "5"}]}).json()
+    api.post(f"/api/pastaje/contratos/{c2['id']}/bitacora", json={**INGRESO, "fecha": "2026-09-28", "idTipoHacienda": 4, "cabezas": 19})
+    prev = api.get(f"/api/pastaje/contratos/{c2['id']}/liquidaciones/preview", params={"periodo": "2026-09"}).json()
+    assert {(t["idContrato"], t["cabezas"]) for t in prev["tramos"]} == {(c1["id"], 70), (c2["id"], 19)}
+    assert len(prev["textoFactura"]) == 2
+    liq = api.post(f"/api/pastaje/contratos/{c2['id']}/liquidaciones", json={"periodo": "2026-09"}).json()
+    assert liq["idContrato"] == c1["id"] and len(liq["tramos"]) == 2
+    meses = api.get(f"/api/pastaje/contratos/{c2['id']}").json()["meses"]
+    assert next(m for m in meses if m["periodo"] == "2026-09-01")["conjuntaCon"] == c1["id"]

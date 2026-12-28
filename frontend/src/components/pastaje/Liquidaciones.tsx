@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import Link from "next/link";
 import { useState } from "react";
 
 import { SoloLectura } from "@/components/auth/SoloLectura";
@@ -70,6 +71,21 @@ export function Liquidaciones({ contrato, periodoInicial }: { contrato: Contrato
         {liq && <StatusBadge label={liq.estado === "borrador" ? "Borrador" : "Confirmada"} tone={liq.estado === "borrador" ? "warning" : "success"} />}
       </div>
 
+      {p?.contratos && p.contratos.length > 1 && (
+        <p className="rounded-sm bg-surface-muted px-3 py-2 text-sm">
+          Liquidación conjunta de {p.contratos.length} contratos del cliente (ingresos del{" "}
+          {p.contratos.map((c) => formatFecha(c.fechaInicio)).join(", ")}): un solo documento y una sola factura.
+          {p.contratos[0].id !== contrato.id && (
+            <>
+              {" "}
+              <Link className="underline" href={`/ventas/pastaje/${p.contratos[0].id}?tab=liquidaciones&periodo=${periodo}`}>
+                Se guarda en el contrato del {formatFecha(p.contratos[0].fechaInicio)}
+              </Link>
+              .
+            </>
+          )}
+        </p>
+      )}
       {prev.isLoading && <LoadingState />}
       {prev.isError && <ErrorState message={(prev.error as Error).message} onRetry={() => prev.refetch()} />}
       {p && <Detalle p={p} liq={liq} />}

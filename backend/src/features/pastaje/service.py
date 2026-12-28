@@ -46,11 +46,34 @@ def _tarifas(id_contrato: int) -> list[Tarifa]:
             for t in repo.tarifas(id_contrato)]
 
 
-def calcular(id_contrato: int, periodo: date, hasta: date | None = None) -> calculo.Liquidacion:
+_COD = 100000  # categoría codificada por contrato en la liquidación conjunta: contrato * _COD + categoría
+
+
+def grupo(id_contrato: int, periodo: date) -> list[dict]:
+    """Contratos del mismo cliente y campo con hacienda posible en el mes: se liquidan juntos, en un solo documento.
+    El primero (el más antiguo) es el que guarda la liquidación y recibe la factura."""
     c = repo.contrato(id_contrato)
+    ini, fin = _mes(periodo), _fin_mes(periodo)
+    out = [x for x in repo.contratos("vigente") + repo.contratos("finalizado")
+           if x["idContacto"] == c["idContacto"] and x.get("idEstablecimiento") == c.get("idEstablecimiento")
+           and date.fromisoformat(x["fechaInicio"]) <= fin and not (x["fechaFin"] and date.fromisoformat(x["fechaFin"]) < ini)]
+    return sorted(out, key=lambda x: x["id"]) or [c]
+
+
+def principal(id_contrato: int, periodo: date) -> int:
+    return grupo(id_contrato, periodo)[0]["id"]
+
+
+def calcular(id_contrato: int, periodo: date, hasta: date | None = None) -> calculo.Liquidacion:
     ini = _mes(periodo)
-    return calculo.liquidar(ini, _movs(id_contrato), _tarifas(id_contrato), inmag.indices(ini, _fin_mes(ini)),
-                            _d(c["alicuotaIva"]), hasta, None if hasta else inmag.promedio_periodo)
+    contratos = grupo(id_contrato, ini)
+    movs = [Movimiento(m.fecha, m.tipo, c["id"] * _COD + m.categoria, m.cabezas) for c in contratos for m in _movs(c["id"])]
+    tars = [Tarifa(c["id"] * _COD + t.categoria, t.tipo, t.valor, t.desde) for c in contratos for t in _tarifas(c["id"])]
+    liq = calculo.liquidar(ini, movs, tars, inmag.indices(ini, _fin_mes(ini)),
+                           _d(contratos[0]["alicuotaIva"]), hasta, None if hasta else inmag.promedio_periodo)
+    for t in liq.tramos:
+        t.contrato, t.categoria = divmod(t.categoria, _COD)
+    return liq
 
 
 def _serializar(liq: calculo.Liquidacion, nombres: dict[int, str]) -> dict:
@@ -58,7 +81,7 @@ def _serializar(liq: calculo.Liquidacion, nombres: dict[int, str]) -> dict:
         "periodo": liq.periodo.isoformat(), "diasMes": liq.dias_mes, "moneda": liq.moneda,
         "precioPromedio": str(liq.precio) if liq.precio is not None else None, "kg": str(round(liq.kg, 4)),
         "neto": str(liq.neto), "iva": str(liq.iva), "total": str(liq.total),
-        "tramos": [{"idTipoHacienda": t.categoria, "categoria": nombres.get(t.categoria, str(t.categoria)),
+        "tramos": [{"idTipoHacienda": t.categoria, "idContrato": t.contrato, "categoria": nombres.get(t.categoria, str(t.categoria)),
                     "desde": t.desde.isoformat(), "hasta": t.hasta.isoformat(), "cabezas": t.cabezas, "dias": t.dias,
                     "tipoTarifa": t.tipo, "valorMes": str(t.valor_mes), "kg": str(round(t.kg, 4)),
                     "importe": str(round(t.importe, 2))} for t in liq.tramos],
@@ -74,7 +97,9 @@ def preview(id_contrato: int, periodo: date) -> dict:
     except SinIndice as exc:
         out = {"periodo": _mes(periodo).isoformat(), "bloqueo": str(exc), "tramos": [], "indices": []}
     out["textoFactura"] = texto_sugerido(out, nombres) if not out["bloqueo"] else []
-    out["liquidacion"] = repo.mensual_vigente(id_contrato, _mes(periodo))
+    contratos = grupo(id_contrato, periodo)
+    out["liquidacion"] = repo.mensual_vigente(contratos[0]["id"], _mes(periodo))
+    out["contratos"] = [{"id": c["id"], "fechaInicio": c["fechaInicio"]} for c in contratos]
     return out
 
 
@@ -132,7 +157,11 @@ def crear_contrato(d: dict, usuario: str) -> dict:
 
 
 def _ultimo_confirmado(id_contrato: int) -> date | None:
-    conf = [date.fromisoformat(l["periodo"]) for l in repo.liquidaciones(id_contrato) if l["estado"] == "confirmada"]
+    """Último mes confirmado del contrato o de una liquidación conjunta que lo incluya."""
+    c = repo.contrato(id_contrato)
+    hermanos = [x["id"] for x in repo.contratos() if x["idContacto"] == c["idContacto"]]
+    conf = [date.fromisoformat(l["periodo"]) for h in hermanos for l in repo.liquidaciones(h) if l["estado"] == "confirmada"
+            and (h == id_contrato or any(t.get("idContrato") == id_contrato for t in repo.liquidacion(l["id"])["tramos"]))]
     return _fin_mes(max(conf)) if conf else None
 
 
@@ -260,6 +289,7 @@ def crear_borrador(id_contrato: int, periodo: date, usuario: str) -> dict:
     ini = _mes(periodo)
     if ini >= _mes(date.today()):
         raise ValueError("La liquidación es a mes vencido: solo meses ya terminados.")
+    id_contrato = principal(id_contrato, ini)
     existente = repo.mensual_vigente(id_contrato, ini)
     liq = calcular(id_contrato, ini)
     if not liq.tramos:
@@ -274,6 +304,8 @@ def generar_mes(periodo: date, usuario: str) -> list[dict]:
         ini = _mes(periodo)
         if date.fromisoformat(c["fechaInicio"]) > _fin_mes(ini) or (c["fechaFin"] and date.fromisoformat(c["fechaFin"]) < ini):
             continue
+        if principal(c["id"], ini) != c["id"]:
+            continue  # se liquida junto con el contrato más antiguo del mismo cliente
         existente = repo.mensual_vigente(c["id"], ini)
         if existente and existente["estado"] == "confirmada":
             out.append({"contrato": c["id"], "estado": "ya confirmada"})
@@ -294,6 +326,7 @@ def _pdf(id_liq: int, original: dict | None = None) -> str:
     liq = repo.liquidacion(id_liq)
     c = repo.contrato(liq["idContrato"])
     liq["alicuotaIva"] = c["alicuotaIva"]
+    c["ingresos"] = {x["id"]: x["fechaInicio"] for x in grupo(c["id"], date.fromisoformat(liq["periodo"]))}
     contenido = liquidacion_pdf.generar(liq, c, repo.tarifas(c["id"]), original)
     carpeta = Path(c["carpetaDocumentos"] or CARPETA_DEFECTO)
     carpeta.mkdir(parents=True, exist_ok=True)
@@ -462,7 +495,14 @@ def resumen(id_contrato: int) -> list[dict]:
     while p <= fin:
         en_curso = p == _mes(hoy)
         fila = {"periodo": p.isoformat(), "devengado": None, "liquidado": None, "facturado": "0", "cobrado": "0",
-                "saldo": "0", "estado": "", "diferencia": None, "alertas": [], "idLiquidacion": None}
+                "saldo": "0", "estado": "", "diferencia": None, "alertas": [], "idLiquidacion": None, "conjuntaCon": None}
+        pid = principal(id_contrato, p)
+        if pid != id_contrato:
+            fila["estado"] = "Se liquida con otro contrato"
+            fila["conjuntaCon"] = pid
+            out.append(fila)
+            p = _siguiente(p)
+            continue
         try:
             dev = calcular(id_contrato, p, hoy if en_curso else None)
             fila["devengado"] = str(dev.neto)
