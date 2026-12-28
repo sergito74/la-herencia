@@ -2,7 +2,7 @@
 Dropbox/La Herencia/Stocks, junto a los recuentos anteriores ("Recuento Insumos <Mes> <Año>.pdf").
 
 Columnas como la planilla de stock del campo: Tipo · Producto · Principio activo · Unidad ·
-Stock (lo que decía el sistema) · Recuento (lo contado) · Diferencia."""
+Recuento (lo contado físicamente)."""
 
 from __future__ import annotations
 
@@ -79,15 +79,13 @@ def recuento_pdf(id_recuento: int) -> tuple[bytes, str]:
                    colWidths=[120 * mm, 70 * mm])
     titulo.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "BOTTOM"), ("LEFTPADDING", (0, 0), (-1, -1), 0), ("RIGHTPADDING", (0, 0), (-1, -1), 0)]))
 
-    datos = [[_p(h, _neg) for h in ("Tipo", "Producto", "Principio activo", "Unidad")] + [_p(h, ParagraphStyle("hd", parent=_neg, alignment=2)) for h in ("Stock", "Recuento", "Diferencia")]]
+    datos = [[_p(h, _neg) for h in ("Tipo", "Producto", "Principio activo", "Unidad")] + [_p("Recuento", ParagraphStyle("hd", parent=_neg, alignment=2))]]
     for r in filas:
-        dif = r["diferencia"]
         datos.append([
             _p(r["tipo"] or ""), _p(r["producto"]), _p(ia.get(r["idProducto"]) or ""), _p(unidades.get(r["idProducto"]) or ""),
-            _p(_num(r["sistema"]), _der), _p(_num(r["contado"]), _der),
-            _p("—" if dif == 0 else ("+" if dif > 0 else "") + _num(dif), _der_rojo if dif < 0 else _der),
+            _p(_num(r["contado"]), _der),
         ])
-    tabla = Table(datos, colWidths=[22 * mm, 50 * mm, 48 * mm, 13 * mm, 19 * mm, 19 * mm, 19 * mm], repeatRows=1)
+    tabla = Table(datos, colWidths=[24 * mm, 62 * mm, 62 * mm, 16 * mm, 26 * mm], repeatRows=1)
     tabla.setStyle(TableStyle([
         ("BACKGROUND", (0, 0), (-1, 0), FONDO),
         ("LINEBELOW", (0, 0), (-1, -1), 0.4, LINEA),
@@ -95,10 +93,7 @@ def recuento_pdf(id_recuento: int) -> tuple[bytes, str]:
         ("TOPPADDING", (0, 0), (-1, -1), 2.5), ("BOTTOMPADDING", (0, 0), (-1, -1), 2.5),
         ("LEFTPADDING", (0, 0), (-1, -1), 3), ("RIGHTPADDING", (0, 0), (-1, -1), 3),
     ]))
-    con_dif = sum(1 for r in filas if r["diferencia"] != 0)
-    pie = _p(f"{len(filas)} productos contados · {con_dif} con diferencia. Stock: existencia del sistema a la fecha del recuento. "
-             "Diferencia: recuento menos stock.", _chico)
-
+    pie = _p(f"{len(filas)} productos contados.", _chico)
     buf = BytesIO()
     doc = SimpleDocTemplate(buf, pagesize=A4, leftMargin=10 * mm, rightMargin=10 * mm, topMargin=12 * mm, bottomMargin=12 * mm,
                             title=nombre_archivo(f)[:-4])
