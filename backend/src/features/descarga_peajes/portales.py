@@ -30,6 +30,7 @@ TIMEOUT_MS = 60000
 CONTACTOS = {
     "Telepeaje": 328, "CorredoresViales": 436, "Rutas Sur Atlantico S.A.": 2657, "CV5": 2658, "AutopistasDelSol": 276,
     "GrupoConcesionarioDelOeste": 306, "AUSA": 380, "Ceamse": 314, "AUBASA": 316,
+    "CorredorPortuarioSur": 5689,
 }
 # Las 7 concesionarias del filtro de TelePASE (todas se bajan, pedido de Sergio 2026-10-16).
 # Rosario-Santa Fe y Del Mercosur no tienen contacto en Compras: se bajan y quedan pendientes.
@@ -40,6 +41,12 @@ NOMBRES_TS = {
     "AU. DEL MERCOSUR": "AutopistaDelMercosur",
     # 17/12/2026: TelePASE también ofrece las de Corresur y Corredores Viales (las mismas que bajan por TelepeajePlus).
     "CORRESUR": "Rutas Sur Atlantico S.A.", "CORREDORES VIALES": "CorredoresViales",
+    # 29/12/2026: concesionarias nuevas del filtro de TelePASE. Las que no tienen contacto en CONTACTOS se bajan y
+    # quedan pendientes hasta darlas de alta con el CUIT de su primera factura.
+    "CORREDOR PORTUARIO SUR": "CorredorPortuarioSur", "CORREDOR MEDITERRÁNEO": "CorredorMediterraneo",
+    "CORREDOR MEDITERRANEO": "CorredorMediterraneo", "AUTOVÍA AL NORTE": "AutoviaAlNorte",
+    "AUTOVIA AL NORTE": "AutoviaAlNorte", "AUTOVÍA DEL NOA": "AutoviaDelNoa", "AUTOVIA DEL NOA": "AutoviaDelNoa",
+    "CAMINO SELVA": "CaminoSelva",
 }
 
 
