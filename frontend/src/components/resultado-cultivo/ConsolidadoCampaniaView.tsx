@@ -87,7 +87,7 @@ export function ConsolidadoCampaniaView({
               El total, costo por hectárea, margen y rentabilidad en dólares usan solo los importes disponibles y no representan el resultado completo.
             </p>
           )}
-          <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="mt-2 flex min-h-[2rem] flex-wrap items-center gap-x-6 gap-y-1">
             <KpiCard label="Superficie sembrada" value={`${formatCantidad(datos.superficieSembrada)} ha`} />
             <KpiCard
               label={`Superficie cosechada${datos.superficieCosechadaCompleta ? "" : " · parcial"}`}
@@ -152,7 +152,7 @@ export function ConsolidadoCampaniaView({
 
           <div className="overflow-auto max-h-[calc(100vh-7rem)] mt-3 rounded border border-border bg-surface">
             <table className="w-full min-w-[760px] border-collapse text-left text-sm">
-              <thead className="sticky top-0 z-10 bg-surface-sunken text-xs uppercase text-ink-secondary">
+              <thead className="sticky top-0 z-10 bg-surface-sunken text-xs text-ink-secondary">
                 <tr>
                   <th className="px-3 py-1.5">Cultivo</th>
                   <th className="px-3 py-1.5 text-right">Sembrado</th>

@@ -61,13 +61,13 @@ export function TablaFlujoCaja({
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-2 text-xs">
-        <span className="text-ink-secondary">Movimientos cargados hasta:</span>
+      <div className="truncate text-xs text-ink-secondary">
+        <span>Movimientos cargados hasta: </span>
         {ultimaCarga.map((u) => {
           const vieja = !u.fecha || new Date(u.fecha) < new Date(Date.now() - 365 * 864e5);
           return (
             <span key={`${u.banco}-${u.numeroCuenta}`} title={`${u.banco} cuenta ${u.numeroCuenta}`}
-              className={`rounded-sm px-2 py-0.5 ${vieja ? "bg-surface-sunken text-ink-muted" : "bg-finance-light text-finance"}`}>
+              className={`after:mx-1.5 after:text-ink-muted after:content-['·'] last:after:content-none ${vieja ? "text-ink-muted" : "text-ink-primary"}`}>
               {nombreCuenta(u.banco, u.numeroCuenta)}: {vieja ? `sin movimientos desde ${u.fecha ? u.fecha.slice(0, 4) : "—"}` : formatFechaCorta(u.fecha)}
             </span>
           );

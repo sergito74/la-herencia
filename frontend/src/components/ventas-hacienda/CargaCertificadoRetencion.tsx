@@ -15,7 +15,7 @@ import {
 } from "@/services/ventasHaciendaApi";
 
 const inputCls = "mt-1 block w-full rounded-sm border border-border bg-surface px-3 py-2 text-sm";
-const btnPrimario = "rounded-sm bg-agro px-4 py-2 text-sm text-white hover:opacity-90 disabled:opacity-50";
+const btnPrimario = "inline-flex h-8 items-center rounded-md bg-accion px-3 text-sm font-medium text-white hover:bg-accion-hover disabled:opacity-50";
 const btnSecundario = "rounded-sm border border-border px-3 py-1.5 text-sm hover:bg-surface-sunken disabled:opacity-50";
 const TIPOS = ["Cert. Retencion Ganancias", "Cert. Retencion IIBB"];
 const clave = (t: string, id: number) => `${t}|${id}`;

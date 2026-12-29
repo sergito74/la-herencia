@@ -211,7 +211,7 @@ export default function DetalleOrdenPage() {
       )}
 
       <div className="mt-3 space-y-2">
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-ink-secondary">Insumos y distribución</h2>
+        <h2 className="text-sm font-semibold text-ink-secondary">Insumos y distribución</h2>
         {orden.insumos.map((r) => (
           <div key={r.idOrdenInsumo} className="rounded border border-border">
             <div className="border-b border-border bg-surface-sunken/60 px-3 py-1.5 text-sm font-medium">
@@ -264,7 +264,7 @@ export default function DetalleOrdenPage() {
 
       <div className="mt-3 grid items-start gap-x-4 gap-y-2 lg:grid-cols-2">
       <details open={orden.maquinaria.length > 0} className="rounded border border-border px-3 py-1">
-        <summary className="cursor-pointer select-none py-1 text-sm font-semibold uppercase tracking-wide text-ink-secondary">Maquinaria propia{orden.maquinaria.length > 0 && ` (${orden.maquinaria.length})`}</summary>
+        <summary className="cursor-pointer select-none py-1 text-sm font-semibold text-ink-secondary">Maquinaria propia{orden.maquinaria.length > 0 && ` (${orden.maquinaria.length})`}</summary>
         {orden.maquinaria.map((m) => (
           <div key={m.idOrdenMaquinaria} className="flex justify-between border-t border-border py-1 text-sm">
             <span>{m.descripcion}</span><span className="font-data">{formatMoneda(m.costoPorHectarea)}/ha</span>
@@ -288,7 +288,7 @@ export default function DetalleOrdenPage() {
       </details>
 
       <details open={orden.facturasContratista.length > 0} className="rounded border border-border px-3 py-1">
-        <summary className="cursor-pointer select-none py-1 text-sm font-semibold uppercase tracking-wide text-ink-secondary">Facturas del contratista{orden.facturasContratista.length > 0 && ` (${orden.facturasContratista.length})`}</summary>
+        <summary className="cursor-pointer select-none py-1 text-sm font-semibold text-ink-secondary">Facturas del contratista{orden.facturasContratista.length > 0 && ` (${orden.facturasContratista.length})`}</summary>
         {/* 048: solo lectura. Se vinculan desde la factura, en Compras (panel "Órdenes de trabajo"). */}
         {orden.facturasContratista.length === 0 ? (
           <p className="py-1 text-sm text-ink-secondary" title="Se vinculan desde la factura, en Compras">Sin facturas vinculadas (se vinculan desde Compras).</p>

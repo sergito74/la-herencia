@@ -72,3 +72,4 @@ backend/logs/
 specs/**/*.xlsx
 specs/**/*.xlsx.json
 specs/**/backup-*.json
+.auditoria-visual/

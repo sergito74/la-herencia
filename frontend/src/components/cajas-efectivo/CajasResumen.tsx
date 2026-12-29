@@ -28,7 +28,7 @@ function Tarjeta({ href, acento, titulo, valor, nota, pie, accion }: {
     <article className={`group relative rounded-md border border-border border-l-4 ${a.borde} bg-surface transition-colors hover:border-border-strong`}>
       <Link href={href} className="absolute inset-0 z-0" aria-label={titulo} />
       <div className={`flex items-center justify-between rounded-tr-md ${a.fondo} px-3 py-1.5`}>
-        <h3 className={`text-[11px] font-semibold uppercase tracking-wide ${a.texto}`}>{titulo}</h3>
+        <h3 className={`text-[11px] font-semibold ${a.texto}`}>{titulo}</h3>
         {accion && <div className="relative z-10">{accion}</div>}
       </div>
       <div className="px-3 py-2">
@@ -60,13 +60,13 @@ export function CajasResumen() {
       <EncabezadoCuenta titulo="Cajas y cuentas de socios" acento="caja" ayuda={AYUDA} />
       <div className="space-y-3">
         <section>
-          <h2 className="mb-2 text-[11px] font-medium uppercase tracking-wide text-ink-muted">Cajas de efectivo</h2>
+          <h2 className="mb-2 text-[11px] font-medium text-ink-muted">Cajas de efectivo</h2>
           <div className="grid gap-3 md:grid-cols-3">
             {CAJAS.map((c) => <TarjetaCaja key={c.slug} {...c} />)}
           </div>
         </section>
         <section>
-          <h2 className="mb-2 text-[11px] font-medium uppercase tracking-wide text-ink-muted">Socios y Condominio</h2>
+          <h2 className="mb-2 text-[11px] font-medium text-ink-muted">Socios y Condominio</h2>
           {socios.isLoading && <LoadingState />}
           {socios.isError && <ErrorState message="No se pudieron cargar las cuentas de socios." onRetry={() => socios.refetch()} />}
           <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">

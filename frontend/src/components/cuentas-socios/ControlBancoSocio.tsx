@@ -37,7 +37,7 @@ export function useControlBancoSocio(idSocio: number): { estado?: EstadoCuenta; 
       <section className="rounded-md border border-status-warning/40 bg-status-warning-bg px-3 py-2 text-sm">
         <p className="text-xs text-ink-secondary">Movimientos de banco del socio sin asiento. Cargalo con «Nuevo asiento» (ingreso a Giamigli = Haber del socio; egreso = Debe) o corregí el contacto del movimiento.{condominio}</p>
         <table className="mt-1 min-w-full">
-          <thead className="text-left text-xs uppercase text-ink-secondary">
+          <thead className="text-left text-xs text-ink-secondary">
             <tr><th className="py-1">Fecha</th><th>Banco</th><th>Sentido</th><th className="text-right">Importe</th><th /></tr>
           </thead>
           <tbody className="divide-y divide-border">

@@ -7,6 +7,7 @@ import { fetchExistencias, fetchKardex, fetchTiposProducto, urlExportarExistenci
 import { formatCantidad, formatMoneda, formatFecha } from "@/lib/format";
 import { DataTable, type DataTableColumn } from "@/components/ui/DataTable";
 import { filterInputClass } from "@/components/ui/FilterBar";
+import { MenuMas } from "@/components/ui/PageHeader";
 import { TiraIndicadores } from "@/components/ui/TiraIndicadores";
 import { SideDrawer } from "@/components/ui/SideDrawer";
 import { ErrorState, LoadingState } from "@/components/ui/States";
@@ -121,20 +122,21 @@ export function ExistenciasListado() {
           ]} />
         )}
         <form className="flex flex-wrap items-center gap-2" onSubmit={(e) => { e.preventDefault(); setAplicados(form); }}>
-          <input className={`${filterInputClass} w-48`} aria-label="Producto" value={form.q} onChange={(e) => setForm({ ...form, q: e.target.value })} placeholder="Buscar producto…" />
-          <select className={filterInputClass} aria-label="Tipo" value={form.tipo} onChange={(e) => setForm({ ...form, tipo: e.target.value })}>
+          <input className={`${filterInputClass} w-44`} aria-label="Producto" value={form.q} onChange={(e) => setForm({ ...form, q: e.target.value })} placeholder="Buscar producto…" />
+          <select className={`${filterInputClass} w-40`} aria-label="Tipo" value={form.tipo} onChange={(e) => setForm({ ...form, tipo: e.target.value })}>
             <option value="">Todos los tipos</option>
             {tipos?.map((t) => <option key={t} value={t}>{t}</option>)}
           </select>
-          <select className={filterInputClass} aria-label="Mostrar" value={form.estado} onChange={(e) => setForm({ ...form, estado: e.target.value })}>
+          <select className={`${filterInputClass} w-36`} aria-label="Mostrar" value={form.estado} onChange={(e) => setForm({ ...form, estado: e.target.value })}>
             {ESTADOS.map((e) => <option key={e.value} value={e.value}>{e.label}</option>)}
           </select>
-          <button type="submit" className="inline-flex items-center justify-center gap-1.5 rounded-md font-medium bg-accion text-white hover:bg-accion-hover disabled:cursor-not-allowed disabled:opacity-60 h-8 px-3 text-sm">Buscar</button>
+          <button type="submit" className="inline-flex h-8 items-center justify-center rounded-md border border-border bg-surface px-3 text-sm font-medium text-ink-primary hover:bg-surface-sunken">Buscar</button>
         </form>
-        <div className="ml-auto flex gap-2">
-          <a href={urlRecuentoFisico(filtros)} title="Planilla imprimible para contar el stock en el campo, con los filtros aplicados."
-            className="h-8 rounded-sm border border-finance px-3 py-1.5 text-sm text-finance hover:bg-finance-light">Planilla de recuento</a>
-          <BotonExcel href={urlExportarExistencias(filtros)} />
+        <div className="ml-auto">
+          <MenuMas items={[
+            { label: "Planilla de recuento", href: urlRecuentoFisico(filtros) },
+            { label: "Exportar a Excel", href: urlExportarExistencias(filtros) },
+          ]} />
         </div>
       </div>
       {isLoading && <LoadingState />}

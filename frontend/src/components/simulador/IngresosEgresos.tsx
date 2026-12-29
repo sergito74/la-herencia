@@ -120,7 +120,7 @@ export function IngresosEgresos({ sim, moneda }: { sim: Simulacion; moneda: Mone
               return (
                 <Fragment key={a.id}>
                   <tr>
-                    <th scope="rowgroup" colSpan={campanias.length + 1} className="sticky left-0 bg-surface px-3 pb-1 pt-3 text-left text-xs font-semibold uppercase tracking-wide text-ink-secondary">{a.titulo}</th>
+                    <th scope="rowgroup" colSpan={campanias.length + 1} className="sticky left-0 bg-surface px-3 pb-1 pt-3 text-left text-xs font-semibold text-ink-secondary">{a.titulo}</th>
                   </tr>
                   {filaGrupo(`${a.id}|i`, "Ingresos", g.ingresos)}
                   {filaGrupo(`${a.id}|e`, "Egresos", g.egresos)}

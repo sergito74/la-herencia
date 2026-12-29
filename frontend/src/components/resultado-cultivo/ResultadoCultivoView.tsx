@@ -62,7 +62,7 @@ export function ResultadoCultivoView({
               El total, costo por hectárea, margen y rentabilidad en dólares usan solo los importes disponibles y no representan el resultado completo.
             </p>
           )}
-          <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="mt-2 flex min-h-[2rem] flex-wrap items-center gap-x-6 gap-y-1">
         <KpiCard label="Superficie sembrada" value={`${formatCantidad(datos.superficieSembrada)} ha`} />
         <KpiCard label="Superficie cosechada" value={datos.superficieCosechada === null ? "—" : `${formatCantidad(datos.superficieCosechada)} ha`} />
         <KpiCard label="Rinde" value={datos.rinde === null ? "—" : `${formatCantidad(datos.rinde)} kg/ha`} />

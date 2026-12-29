@@ -194,8 +194,8 @@ export function AjustesListado() {
       key: "motivo",
       header: "Motivo",
       render: (a) => (
-        <span>
-          {a.motivo}
+        <span className="flex max-w-[34rem] items-center">
+          <span className="truncate" title={a.motivo ?? undefined}>{a.motivo}</span>
           {a.anulado && (
             <span className="ml-1">
               <StatusBadge label="Anulado" tone="danger" />

@@ -112,7 +112,7 @@ export function EncabezadoCuenta({ titulo, acento, ayuda, saldos = [], accionPri
           className={`-mb-px mr-2 whitespace-nowrap border-b-2 px-2.5 py-1.5 ${path === "/finanzas/cajas" ? "border-current font-semibold text-ink-primary" : "border-transparent text-ink-secondary hover:text-ink-primary"}`}>Resumen</Link>
         {NAV.map((g, i) => (
           <div key={g.grupo} className={`flex items-center gap-0.5 ${i ? "ml-3 border-l border-border pl-3" : ""}`}>
-            <span className="mr-1 text-[11px] font-medium uppercase tracking-wide text-ink-muted">{g.grupo}</span>
+            <span className="mr-1 text-[11px] font-medium text-ink-muted">{g.grupo}</span>
             {g.items.map((x) => {
               const activo = path === x.href;
               return (
@@ -131,16 +131,16 @@ export function EncabezadoCuenta({ titulo, acento, ayuda, saldos = [], accionPri
         )}
       </nav>
 
-      {(saldos.length > 0 || accionPrincipal || acciones.length > 0 || estados.length > 0 || extras) && <section className={`flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md border border-border border-l-4 ${a.borde} ${a.fondo} px-3 py-2`}>
-        <div className="flex flex-wrap items-stretch gap-2">
+      {(saldos.length > 0 || accionPrincipal || acciones.length > 0 || estados.length > 0 || extras) && <section className="flex min-h-[2.25rem] flex-wrap items-center gap-x-3 gap-y-1">
+        <div className="flex flex-wrap items-baseline divide-x divide-border">
           {saldos.map((s) => (
             <div key={s.etiqueta} title={s.nota}
-              className={`rounded-md bg-surface px-3 py-1 ring-1 ring-border ${s.principal ? "min-w-[13rem]" : "min-w-[9rem]"}`}>
-              <div className="flex items-center gap-1 text-[11px] font-medium uppercase tracking-wide text-ink-secondary">
+              className="flex items-baseline gap-1.5 px-3 first:pl-0">
+              <div className="flex items-center gap-1 whitespace-nowrap text-xs text-ink-secondary">
                 {s.etiqueta}
                 {s.nota && <span aria-label={s.nota} className={`cursor-help ${a.texto}`}>ⓘ</span>}
               </div>
-              <div className={`font-data whitespace-nowrap font-semibold leading-tight ${s.principal ? "text-lg" : "text-base"} ${esMontoNegativo(s.valor) ? "text-status-danger" : s.principal ? a.texto : "text-ink-primary"}`}>
+              <div className={`font-data whitespace-nowrap font-semibold leading-tight ${s.principal ? "text-base" : "text-sm"} ${esMontoNegativo(s.valor) ? "text-status-danger" : s.principal ? a.texto : "text-ink-primary"}`}>
                 {s.cargando ? "…" : s.valor}
               </div>
             </div>

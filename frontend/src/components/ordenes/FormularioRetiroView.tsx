@@ -16,7 +16,7 @@ export function FormularioRetiroView({ orden }: { orden: OrdenDetalle }) {
   return (
     <details className="mt-2 rounded border border-border px-3 py-1">
       <summary className="flex cursor-pointer select-none flex-wrap items-center gap-2 py-1 text-sm">
-        <span className="font-semibold uppercase tracking-wide text-ink-secondary">▸ Formulario de retiro</span>
+        <span className="font-semibold text-ink-secondary">▸ Formulario de retiro</span>
         <span className="ml-auto flex gap-2">
         <Link
           href={`/produccion/ordenes/${orden.idOrden}/retiro?imprimir=1`}

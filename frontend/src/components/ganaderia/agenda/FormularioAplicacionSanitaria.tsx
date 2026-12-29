@@ -455,7 +455,7 @@ export function FormularioAplicacionSanitaria({ tarea, alCerrar }: { tarea?: Tar
               <div key={r.clave} className="space-y-3 rounded-md border border-border bg-surface-sunken/40 p-3">
                 {detalle.length > 1 && (
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold uppercase tracking-wide text-ink-muted">
+                    <span className="text-xs font-semibold text-ink-muted">
                       Grupo {idx + 1}
                     </span>
                     <button

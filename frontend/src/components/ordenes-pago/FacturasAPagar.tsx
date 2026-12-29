@@ -79,7 +79,7 @@ export function FacturasAPagar({ idContacto, crearOrden }: { idContacto: number 
     await qc.fetchQuery({ queryKey: ['facturas-a-pagar'], queryFn: () => facturasAPagar(true) });
   }
 
-  return <section className="space-y-3" aria-label="Facturas a pagar">
+  return <section className="space-y-2" aria-label="Facturas a pagar">
     <div className="flex min-h-[2.125rem] flex-wrap items-center gap-x-3 gap-y-1.5">
       <input aria-label="Buscar" className={`${campo} h-8 w-64 py-0`} value={buscar} placeholder="Buscar proveedor o número" onChange={e => setBuscar(e.target.value)} />
       <label className="flex items-center gap-1.5 text-sm"><input type="checkbox" checked={soloVencidas} onChange={e => setSoloVencidas(e.target.checked)} /> Solo vencidas</label>
@@ -118,7 +118,7 @@ export function FacturasAPagar({ idContacto, crearOrden }: { idContacto: number 
     {q.isError && <p role="alert" className="text-status-danger">{q.error.message}</p>}
     <section className="overflow-auto max-h-[calc(100vh-7rem)] rounded-md border border-border bg-surface">
       <table className="w-full table-fixed text-xs leading-tight">
-        <colgroup><col className="w-7" /><col className="w-28" /><col className="w-44" /><col /><col className="w-20" /><col className="w-28" /><col className="w-24" /><col className="w-28" /></colgroup>
+        <colgroup><col className="w-7" /><col className="w-36" /><col className="w-44" /><col /><col className="w-20" /><col className="w-36" /><col className="w-28" /><col className="w-32" /></colgroup>
         <thead className="sticky top-0 z-10 bg-surface-sunken"><tr>
           <th className="p-1"></th><th className="p-1 text-left">Vencimiento</th><th className="p-1 text-left">Proveedor</th><th className="p-1 text-left">Documento</th>
           <th className="p-1 text-left">Fecha</th><th className="p-1 text-right">Saldo</th><th className="p-1 text-right whitespace-nowrap">En otras órdenes</th><th className="p-1 text-right">Disponible</th>
@@ -128,7 +128,7 @@ export function FacturasAPagar({ idContacto, crearOrden }: { idContacto: number 
             const tildada = sel?.idContacto === f.idContacto && f.idCompra in sel.facturas;
             return <tr key={`${f.origen ?? "Compras"}-${f.idCompra}-${i}`} className={`border-t ${tildada ? 'bg-status-success-bg' : ''}`}>
               <td className="p-1 align-top"><input type="checkbox" aria-label={`Seleccionar ${f.numero ?? 'factura'} de ${f.proveedor ?? ''}`} disabled={(f.origen ?? 'Compras') !== 'Compras' || f.disponible <= 0} checked={!!tildada} onChange={e => tildar(f, e.target.checked)} /></td>
-              <td className={`p-1 align-top whitespace-nowrap ${f.diasVencida > 0 ? 'text-status-danger font-medium' : ''}`}>{formatFecha(f.vencimiento)}<span className="ml-1.5 text-[11px] text-ink-secondary">{f.condicion === 'Contado' ? 'Contado' : 'A plazo'}</span><CuotasInfo f={f} />{f.diasVencida > 0 && <span className="ml-1.5 text-[11px]">vencida hace {f.diasVencida} días</span>}</td>
+              <td className={`p-1 align-top ${f.diasVencida > 0 ? 'text-status-danger font-medium' : ''}`}><span className="whitespace-nowrap">{formatFecha(f.vencimiento)}</span><span className="block truncate text-[11px] font-normal"><span className="text-ink-secondary">{f.condicion === 'Contado' ? 'Contado' : 'A plazo'}</span><CuotasInfo f={f} />{f.diasVencida > 0 && <span className="ml-1.5">vencida hace {f.diasVencida} días</span>}</span></td>
               <td className="p-1 align-top break-words">{f.proveedor}
                 {f.estado === 'tarjeta' && <span className="block text-[11px] text-ink-secondary">Se paga con tarjeta: queda saldada al cargar el resumen</span>}
                 {f.estado === 'canje' && <span className="block text-[11px] text-status-success">Canje de granos{f.canjeGrano && f.canjeGrano !== 'Granos' ? ` (${f.canjeGrano}${f.campaniaCanje ? ' ' + f.campaniaCanje : ''})` : ''}{f.contratoCanje ? ` · contrato ${f.contratoCanje}` : ''}: se paga con granos</span>}
@@ -139,7 +139,7 @@ export function FacturasAPagar({ idContacto, crearOrden }: { idContacto: number 
                 {(f.origen ?? 'Compras') !== 'Compras' && <span className="block text-[11px] text-ink-secondary">{f.origen === 'Remuneraciones' ? 'Sueldo' : f.origen === 'Impuestos' ? 'Impuesto o tasa' : f.origen}</span>}</td>
               <td className="p-1 align-top break-words whitespace-normal">{(f.origen ?? 'Compras') === 'Compras' ? <a className="underline" href={`/compras/${f.idCompra}/editar`}>{f.numero || 'Sin número'}</a> : f.numero}</td>
               <td className="p-1 align-top">{formatFecha(f.fecha)}</td>
-              <td className="p-1 align-top text-right whitespace-nowrap">{f.saldoUsd ? <>{formatMoneda(f.saldoUsd, 'Dolares')}<span className="block text-[11px] text-ink-secondary">{formatMoneda(f.saldo)} al dólar BNA de hoy</span></> : formatMoneda(f.saldo)}</td>
+              <td className="p-1 align-top text-right whitespace-nowrap">{f.saldoUsd ? <>{formatMoneda(f.saldoUsd, 'Dolares')}<span className="block text-[11px] text-ink-secondary">{formatMoneda(f.saldo)} BNA hoy</span></> : formatMoneda(f.saldo)}</td>
               <td className="p-1 align-top text-right whitespace-nowrap">{f.reservado ? formatMoneda(f.reservado) : '—'}</td>
               <td className="p-1 align-top text-right whitespace-nowrap">{f.saldoUsd ? <>{formatMoneda(f.saldoUsd, 'Dolares')}<span className="block text-[11px] text-ink-secondary">{formatMoneda((f.origen ?? 'Compras') === 'Compras' ? f.disponible : f.saldo)}</span></> : (f.origen ?? 'Compras') === 'Compras' ? formatMoneda(f.disponible) : formatMoneda(f.saldo)}</td>
             </tr>;

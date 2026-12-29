@@ -51,7 +51,7 @@ export function ResultadoCultivoListado() {
         </label>
         <a
           href={urlExportarResultadoCultivo({ idCultivo, idCampania })}
-          className="ml-auto rounded border border-finance px-4 py-2 text-sm text-finance hover:bg-finance-light"
+          className="ml-auto inline-flex h-8 items-center rounded-md border border-border px-3 text-sm hover:bg-surface-sunken"
         >
           Exportar a Excel
         </a>

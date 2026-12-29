@@ -4,7 +4,8 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 
 import { AplicarPagoPanel } from "@/components/aplicaciones-pago/AplicarPagoPanel";
-import { FilterBar, FilterField, filterInputClass } from "@/components/ui/FilterBar";
+import { FilterBar, FilterField, FilterSubmitButton, filterInputClass } from "@/components/ui/FilterBar";
+import { Segmentos } from "@/components/ui/Segmentos";
 import { SideDrawer } from "@/components/ui/SideDrawer";
 import { ErrorState, LoadingState } from "@/components/ui/States";
 import { formatFecha, formatMoneda } from "@/lib/format";
@@ -70,6 +71,7 @@ export function FlujoCajaRubro({ centroCosto }: { centroCosto?: string } = {}) {
   return (
     <div className="space-y-3">
       <FilterBar
+        acciones={<a href={urlExportarPorRubro(params)} className="inline-flex h-8 items-center rounded-md border border-border px-3 text-sm hover:bg-surface-sunken">Exportar a Excel</a>}
         onSubmit={(e) => {
           e.preventDefault();
           setAplicado({ desde, hasta });
@@ -82,12 +84,7 @@ export function FlujoCajaRubro({ centroCosto }: { centroCosto?: string } = {}) {
         <FilterField label="Hasta">
           <input type="date" className={filterInputClass} value={hasta} onChange={(e) => setHasta(e.target.value)} />
         </FilterField>
-        <button type="submit" className="inline-flex items-center justify-center gap-1.5 rounded-md font-medium bg-accion text-white hover:bg-accion-hover disabled:cursor-not-allowed disabled:opacity-60 h-8 px-3 text-sm">
-          Aplicar rango
-        </button>
-      </FilterBar>
-
-      <div className="flex flex-wrap items-center gap-4">
+        <FilterSubmitButton>Aplicar</FilterSubmitButton>
         <Segmentado
           opciones={GRANULARIDADES}
           valor={granularidad}
@@ -107,16 +104,10 @@ export function FlujoCajaRubro({ centroCosto }: { centroCosto?: string } = {}) {
             setCelda(null);
           }}
         />
-        <a
-          href={urlExportarPorRubro(params)}
-          className="ml-auto rounded border border-border px-3 py-1.5 text-sm hover:bg-surface-sunken"
-        >
-          Exportar a Excel
-        </a>
-      </div>
+      </FilterBar>
 
       {centroCosto && (
-        <p className="rounded-md border border-status-warning/40 bg-status-warning/10 px-3 py-2 text-sm">
+        <p className="text-xs text-status-warning">
           Solo {centroCosto === "Ganaderia" ? "Ganadería" : centroCosto}: egresos de ese centro de costos e ingresos por
           rubro de venta. <strong>Reparto aproximado</strong>: los pagos se reparten por lo aplicado a cada documento y
           los ingresos se asignan por el rubro; sin saldos de cuentas.
@@ -248,29 +239,12 @@ export function FlujoCajaRubro({ centroCosto }: { centroCosto?: string } = {}) {
   );
 }
 
-function Segmentado<T extends string>({
-  opciones,
-  valor,
-  onChange,
-}: {
+function Segmentado<T extends string>({ opciones, valor, onChange }: {
   opciones: { valor: T; etiqueta: string }[];
   valor: T;
   onChange: (v: T) => void;
 }) {
-  return (
-    <div className="inline-flex rounded-md border border-border">
-      {opciones.map((o) => (
-        <button
-          key={o.valor}
-          type="button"
-          onClick={() => onChange(o.valor)}
-          className={`px-3 py-1 text-sm ${valor === o.valor ? "bg-finance-light text-finance" : "text-ink-secondary"}`}
-        >
-          {o.etiqueta}
-        </button>
-      ))}
-    </div>
-  );
+  return <Segmentos opciones={opciones.map((o) => ({ id: o.valor, label: o.etiqueta }))} valor={valor} onChange={onChange} />;
 }
 
 function Avisos({ data }: { data: FlujoPorRubro; fmt: (v: number | null) => string }) {
@@ -351,7 +325,7 @@ function TablaRubros({
 
   return (
     <div className="overflow-auto max-h-[calc(100vh-7rem)] rounded-md border border-border">
-      <table className="min-w-full text-sm">
+      <table data-matriz className="min-w-full text-sm">
         <thead className="sticky top-0 z-10 bg-surface">
           <tr className="bg-surface-sunken">
             <th className={`${primera} bg-surface-sunken`}>Rubro</th>

@@ -36,7 +36,7 @@ export function FilterField({
   children: React.ReactNode;
 }) {
   return (
-    <label className="flex flex-none items-center gap-1.5 whitespace-nowrap text-xs font-medium text-ink-secondary [&>input]:w-44 [&>select]:w-auto [&>select]:max-w-[16rem]">
+    <label className="flex flex-none items-center gap-1.5 whitespace-nowrap text-xs font-medium text-ink-secondary [&>input]:w-44 [&>input[type=date]]:w-36 [&>select]:w-auto [&>select]:max-w-[12rem]">
       {label}
       {children}
     </label>

@@ -124,10 +124,10 @@ export function VinculosPropuestosListado() {
   if (isError) return <ErrorState message="No se pudieron cargar los vínculos propuestos." onRetry={() => refetch()} />;
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-2">
       <NotaLinea>{"Remitos que coinciden con cada factura de insumos: mismo proveedor, mismo producto o principio activo y la misma cantidad. Revisá y grabá los que estén bien; con el vínculo, el costo de la factura sigue al insumo hasta la orden que lo usa."}</NotaLinea>
       <SoloLectura>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className={`flex flex-wrap items-center gap-2 ${conRemito.length === 0 ? "hidden" : ""}`}>
           <button
             type="button"
             className="inline-flex h-8 items-center rounded-md px-3 text-sm border border-border"

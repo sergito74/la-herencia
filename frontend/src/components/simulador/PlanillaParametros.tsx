@@ -82,7 +82,7 @@ export function PlanillaParametros({ filas, puedeEditar, guardando, onGuardar }:
           <tbody>
             {grupos.map(([grupo, params]) => (
               <Fragment key={grupo}>
-                <tr><th colSpan={campanias.length + 2} scope="rowgroup" className="sticky left-0 bg-surface px-3 pb-1 pt-3 text-left text-xs font-semibold uppercase tracking-wide text-ink-secondary">{grupo}</th></tr>
+                <tr><th colSpan={campanias.length + 2} scope="rowgroup" className="sticky left-0 bg-surface px-3 pb-1 pt-3 text-left text-xs font-semibold text-ink-secondary">{grupo}</th></tr>
                 {params.map((pr) => {
                   const celdasFila = campanias.map((c) => porCelda.get(k(pr.clave, pr.ambito, c)));
                   const editadas = celdasFila.filter((f) => f?.editado);

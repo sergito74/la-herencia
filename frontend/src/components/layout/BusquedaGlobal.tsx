@@ -107,7 +107,7 @@ export function BusquedaGlobal() {
             grupoAnterior = r.tipo;
             return (
               <li key={`${r.tipo}-${r.href}-${r.titulo}-${i}`}>
-                {encabezado && <p className="px-4 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wide text-ink-muted">{encabezado}</p>}
+                {encabezado && <p className="px-4 pb-1 pt-2 text-[11px] font-semibold text-ink-muted">{encabezado}</p>}
                 <button type="button" role="option" aria-selected={i === sel} onMouseEnter={() => setSel(i)} onClick={() => ir(r)}
                   className={`flex w-full items-center justify-between gap-3 px-4 py-2 text-left text-sm ${i === sel ? "bg-surface-sunken text-ink-primary" : "text-ink-primary"}`}>
                   <span className="min-w-0 truncate">{r.titulo}</span>

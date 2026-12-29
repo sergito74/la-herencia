@@ -48,7 +48,7 @@ export function PastajeListado() {
         </SoloLectura>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+      <div className="flex min-h-[2rem] flex-wrap items-center gap-x-6 gap-y-1">
         <KpiCard label="Contratos" value={String(contratos.length)} />
         <KpiCard label="Cabezas en el campo" value={formatCantidad(cabezas)} />
         <KpiCard label="Estimado del mes (neto)" value={pesos(estimado)} />

@@ -32,7 +32,7 @@ export function EstadoCuentaPanel({ idPortal }: { idPortal: number }) {
     <div className="space-y-3">
       <table className="w-full text-sm">
         <thead className="sticky top-[45px] z-10 bg-surface">
-          <tr className="border-b border-border text-left text-xs uppercase tracking-wide text-ink-muted">
+          <tr className="border-b border-border text-left text-xs text-ink-muted">
             <th className="py-1.5 pr-3">Corte</th>
             <th className="py-1.5 pr-3 text-right">Saldo portal</th>
             <th className="py-1.5 pr-3 text-right">Saldo sistema</th>

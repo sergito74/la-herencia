@@ -353,15 +353,15 @@ export default function RecuentoPage() {
           {/* Resumen */}
           <section className="grid grid-cols-3 gap-2 rounded-lg border border-border bg-surface-sunken/60 p-3 text-center">
             <div className="min-w-0">
-              <div className="text-[11px] uppercase tracking-wide text-ink-muted">Esperado</div>
+              <div className="text-[11px] text-ink-muted">Esperado</div>
               <div className="font-data text-base font-semibold text-ink-primary">{formatNumero(totalEsperado)}</div>
             </div>
             <div className="min-w-0">
-              <div className="text-[11px] uppercase tracking-wide text-ink-muted">Contado</div>
+              <div className="text-[11px] text-ink-muted">Contado</div>
               <div className="font-data text-base font-semibold text-ink-primary">{formatNumero(totalContado)}</div>
             </div>
             <div className="min-w-0">
-              <div className="text-[11px] uppercase tracking-wide text-ink-muted">Diferencia</div>
+              <div className="text-[11px] text-ink-muted">Diferencia</div>
               <div
                 className={`font-data text-base font-semibold ${
                   difTotal === 0

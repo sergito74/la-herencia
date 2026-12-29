@@ -58,7 +58,7 @@ export default function DescargaPeajesPage() {
       <section className="rounded-md border border-border bg-surface p-4">
         <table className="w-full text-sm">
           <thead className="sticky top-[45px] z-10 bg-surface">
-            <tr className="border-b border-border text-left text-xs uppercase tracking-wide text-ink-muted">
+            <tr className="border-b border-border text-left text-xs text-ink-muted">
               <th className="py-1.5 pr-3">Portal</th>
               <th className="py-1.5 pr-3">Configuración</th>
               <th className="py-1.5 pr-3">Última corrida</th>

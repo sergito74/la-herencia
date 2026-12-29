@@ -41,18 +41,18 @@ function enDosDias(inicio: string): string {
 }
 
 function Resumen({ alcance, u }: { alcance: AlcanceRutina; u: CorridaRutina | null }) {
-  if (!u) return <p className="mt-1 text-ink-muted">Todavía no corrió.</p>;
+  if (!u) return <span className="text-ink-muted">Todavía no corrió.</span>;
   const detalle = alcance === "documentos"
     ? `${u.mailsLeidos} mails`
     : `${u.cuentasCorridas} cuentas${u.cuentasConProblemas ? ` (${u.cuentasConProblemas} con problemas)` : ""}`;
   return (
-    <p className="mt-1 text-ink-secondary">
+    <span className="min-w-0 text-ink-secondary">
       Última: {formatFechaHora(u.inicio)} · {ESTADO[u.estado] ?? u.estado} · {detalle}
       {u.alcance === alcance && (
         <> · {u.documentosNuevos} documentos nuevos ({u.cargadosSolos} cargados solos, {u.paraCargarAMano} para cargar a mano)</>
       )}
-      {u.mensaje && <span className="block text-status-warning">{u.mensaje}</span>}
-    </p>
+      {u.mensaje && <span className="block truncate text-status-warning" title={u.mensaje}>{u.mensaje}</span>}
+    </span>
   );
 }
 
@@ -69,31 +69,22 @@ function Rutina({ alcance, u, enCola, otraCorriendo }: {
   const enCurso = u?.estado === "en_curso";
 
   return (
-    <div className="flex-1 rounded-md border border-border px-3 py-2">
-      <div className="flex items-center justify-between gap-2">
-        <h3 className="font-medium">{t.titulo}</h3>
-        <SoloLectura>
-          <button type="button" disabled={enCurso || enCola || ejecutar.isPending} onClick={() => ejecutar.mutate()}
-            className="rounded-md border border-border px-3 py-1 text-xs font-medium disabled:opacity-50">
-            {enCurso ? "Buscando..." : enCola ? "En espera..." : t.boton}
-          </button>
-        </SoloLectura>
+    <div className="flex items-start gap-3 py-1">
+      <span className="w-32 shrink-0 font-medium" title={`${t.descripcion}${u?.inicio && !enCurso ? ` Si no la pedís antes, corre sola el ${enDosDias(u.inicio)}.` : ""}`}>{t.titulo}</span>
+      <div className="min-w-0 flex-1">
+        <Resumen alcance={alcance} u={u} />
+        {u && !enCurso && u.alcance === alcance && u.paraCargarAMano + u.cargadosSolos > 0 && (
+          <Link href="/compras?nuevos=1" className="ml-2 text-finance underline">Ver los documentos para revisar</Link>
+        )}
+        {pedida && enCola && <span className="ml-2 text-ink-secondary">{otraCorriendo ? "Arranca cuando termine la otra búsqueda." : "Pedido recibido: arranca enseguida."}</span>}
+        {ejecutar.isError && <span className="ml-2 text-status-warning">No se pudo iniciar: {ejecutar.error.message}</span>}
       </div>
-      <p className="text-ink-secondary">{t.descripcion}</p>
-      {pedida && enCola && otraCorriendo && (
-        <p className="text-ink-secondary">Arranca cuando termine la otra búsqueda.</p>
-      )}
-      {pedida && enCola && !otraCorriendo && <p className="text-ink-secondary">Pedido recibido: arranca enseguida.</p>}
-      {ejecutar.isError && <p className="text-status-warning">No se pudo iniciar: {ejecutar.error.message}</p>}
-      <Resumen alcance={alcance} u={u} />
-      {u && !enCurso && u.alcance === alcance && u.paraCargarAMano + u.cargadosSolos > 0 && (
-        <Link href="/compras?nuevos=1" className="text-xs text-finance underline">Ver los documentos para revisar</Link>
-      )}
-      {u?.inicio && !enCurso && (
-        <p className="text-xs text-ink-muted">
-          Si no la pedís antes, corre sola el {enDosDias(u.inicio)}.
-        </p>
-      )}
+      <SoloLectura>
+        <button type="button" disabled={enCurso || enCola || ejecutar.isPending} onClick={() => ejecutar.mutate()}
+          className="h-7 shrink-0 rounded-md border border-border px-2.5 text-xs font-medium hover:bg-surface-sunken disabled:opacity-50">
+          {enCurso ? "Buscando..." : enCola ? "En espera..." : t.boton}
+        </button>
+      </SoloLectura>
     </div>
   );
 }
@@ -119,10 +110,8 @@ export function RutinaPanel() {
   return (
     <>
       <AvisoFacturasAtrasadas />
-      <section className="rounded-md border border-border bg-surface px-3 py-2 text-sm">
-        <h2 className="font-semibold">Buscar documentos nuevos</h2>
-        <p className="text-ink-secondary">Corren solo cuando las pedís. Si alguna pasa 2 días sin correr, corre sola.</p>
-        <div className="mt-2 flex flex-col gap-2 md:flex-row">
+      <section className="divide-y divide-border border-y border-border text-xs" aria-label="Buscar documentos nuevos">
+        <div className="divide-y divide-border">
           {(["documentos", "portales"] as const).map((a) => (
             <Rutina key={a} alcance={a}
               u={(a === "documentos" ? d.ultimaDocumentos : d.ultimaPortales)}

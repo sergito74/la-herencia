@@ -285,7 +285,7 @@ export function BajasListado() {
       render: (b) => (
         <span>
           {b.motivoLabel}
-          {b.detalle && <span className="block text-xs text-ink-secondary">{b.detalle}</span>}
+          {b.detalle && <span className="block max-w-[22rem] truncate text-xs text-ink-secondary" title={b.detalle}>{b.detalle}</span>}
           {b.anulada && <StatusBadge label="Anulada" tone="danger" />}
         </span>
       ),
@@ -295,7 +295,7 @@ export function BajasListado() {
       key: "productos",
       header: "Productos",
       render: (b) => (
-        <span className="text-xs">
+        <span className="block max-w-[24rem] truncate text-xs" title={b.renglones.map((r) => r.producto).join(", ")}>
           {b.renglones
             .map((r) => `${r.producto} (${formatCantidad(r.cantidad)} ${r.unidadBase ?? ""})${r.nroRemito ? ` · remito ${r.nroRemito} del ${formatFecha(r.fechaRemito)}` : ""}`)
             .join(", ")}
@@ -339,9 +339,9 @@ export function BajasListado() {
   return (
     <div className="space-y-3">
       {data && (
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="flex min-h-[2rem] flex-wrap items-center gap-x-6 gap-y-1">
           <KpiCard label="Bajas (con estos filtros)" value={formatCantidad(data.total)} />
-          <KpiCard label="Gasto de la página" value={formatMoneda(data.gastoTotal)} tone="danger" />
+          <KpiCard label="Gasto de la página" value={formatMoneda(data.gastoTotal)} />
         </div>
       )}
       <FilterBar

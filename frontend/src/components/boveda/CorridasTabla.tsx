@@ -26,7 +26,7 @@ export function CorridasTabla({ corridas, conPortal = false, vacio = "Todavía n
   return (
     <table className="w-full text-sm">
       <thead className="sticky top-[45px] z-10 bg-surface">
-        <tr className="border-b border-border text-left text-xs uppercase tracking-wide text-ink-muted">
+        <tr className="border-b border-border text-left text-xs text-ink-muted">
           <th className="py-1.5 pr-3">Inicio</th>
           {conPortal && <th className="py-1.5 pr-3">Portal</th>}
           <th className="py-1.5 pr-3">Origen</th>

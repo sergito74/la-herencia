@@ -37,7 +37,7 @@ export function EjecucionCultivosPanel({ orden, onGuardada }: { orden: OrdenDeta
 
   return (
     <section className="mt-3 rounded border border-border">
-      <h2 className="border-b border-border bg-surface-sunken/50 px-3 py-1.5 text-sm font-semibold uppercase tracking-wide text-ink-secondary">
+      <h2 className="border-b border-border bg-surface-sunken/50 px-3 py-1.5 text-sm font-semibold text-ink-secondary">
         Ejecución por cultivo
       </h2>
       <table className="w-full text-sm">

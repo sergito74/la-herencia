@@ -66,7 +66,7 @@ function ParaHacerHoy({ pendientes, listo }: { pendientes: Pendiente[]; listo: b
 function Indicador({ titulo, valor, pie, href, error }: { titulo: string; valor: React.ReactNode; pie?: React.ReactNode; href: string; error?: boolean }) {
   return (
     <Link href={href} className="rounded-lg border border-border bg-surface p-3 transition hover:border-border-strong">
-      <p className="text-xs font-medium uppercase tracking-wide text-ink-muted">{titulo}</p>
+      <p className="text-xs font-medium text-ink-muted">{titulo}</p>
       <p className="mt-1 font-data text-lg font-semibold text-ink-primary">{error ? "—" : valor}</p>
       {pie && <p className="mt-0.5 text-xs text-ink-secondary">{error ? "no se pudo calcular" : pie}</p>}
     </Link>

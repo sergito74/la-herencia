@@ -69,7 +69,7 @@ export function Facturas({ contrato }: { contrato: ContratoFicha }) {
       ) : (
         <div className="overflow-auto max-h-[calc(100vh-7rem)] rounded-md border border-border">
           <table className="min-w-full text-sm">
-            <thead className="sticky top-0 z-10 bg-surface-sunken text-left text-xs uppercase text-ink-secondary">
+            <thead className="sticky top-0 z-10 bg-surface-sunken text-left text-xs text-ink-secondary">
               <tr>
                 <th className="px-3 py-1.5">Mes</th><th className="px-3 py-1.5">Comprobante</th><th className="px-3 py-1.5">Fecha</th>
                 <th className="px-3 py-1.5 text-right">Neto</th><th className="px-3 py-1.5 text-right">Total</th>
@@ -207,7 +207,7 @@ function CargaComprobante({ contrato, liqs, comps, onListo }: { contrato: Contra
               </label>
             )}
             <table className="min-w-full">
-              <thead className="text-left text-xs uppercase text-ink-secondary"><tr><th /><th className="text-right">Comprobante</th><th className="text-right">Liquidación</th></tr></thead>
+              <thead className="text-left text-xs text-ink-secondary"><tr><th /><th className="text-right">Comprobante</th><th className="text-right">Liquidación</th></tr></thead>
               <tbody className="divide-y divide-border">
                 {(["neto", "iva", "total"] as const).map((k) => (
                   <tr key={k}>

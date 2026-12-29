@@ -90,10 +90,21 @@ export default function BovedaPage() {
 
   return (
     <main className="mx-auto max-w-none space-y-3 px-4 py-2">
-      <PageHeader titulo="Bóveda de portales" ayuda="Accesos a los portales de organismos, proveedores y clientes, con las contraseñas cifradas. Las cuentas con sincronización automática bajan facturas y resúmenes a la carpeta de Compras; las demás solo guardan el acceso.">
+      <PageHeader titulo="Bóveda de portales" ayuda="Accesos a los portales de organismos, proveedores y clientes, con las contraseñas cifradas. Las cuentas con sincronización automática bajan facturas y resúmenes a la carpeta de Compras; las demás solo guardan el acceso."
+        estado={items.length > 0 ? <span className="text-xs text-ink-secondary"><strong className="text-ink-primary">{conAutomatizacion} de {items.length}</strong> con sincronización automática</span> : undefined}>
+        <button type="button" disabled={sincronizables.length === 0 || lanzar.isPending}
+          onClick={() => lanzar.mutate(undefined)} title="Se sincronizan de a una, en orden."
+          className="h-8 shrink-0 rounded-md border border-border px-3 text-sm hover:bg-surface-sunken disabled:opacity-40">
+          Sincronizar todas ({sincronizables.length})
+        </button>
+        <button type="button" disabled={seleccion.size === 0 || lanzar.isPending}
+          onClick={() => lanzar.mutate([...seleccion])}
+          className="inline-flex h-8 shrink-0 items-center rounded-md bg-accion px-3 text-sm font-medium text-white hover:bg-accion-hover disabled:cursor-not-allowed disabled:opacity-60">
+          Sincronizar seleccionadas{seleccion.size ? ` (${seleccion.size})` : ""}
+        </button>
         {!alta && (
           <button type="button" onClick={() => { crear.reset(); setAlta(true); }}
-            className="shrink-0 rounded-md border border-border px-3 py-1 text-sm">
+            className="h-8 shrink-0 rounded-md border border-border px-3 text-sm hover:bg-surface-sunken">
             Agregar cuenta
           </button>
         )}
@@ -104,14 +115,8 @@ export default function BovedaPage() {
           onSubmit={(body) => crear.mutate(body)} onCancel={() => setAlta(false)} />
       )}
 
-      {items.length > 0 && (
-        <p className="rounded-md border border-border bg-surface px-3 py-2 text-sm">
-          <strong>{conAutomatizacion} de {items.length}</strong> cuentas tienen sincronización automática.
-        </p>
-      )}
-
       {resumen.data && resumen.data.total > 0 && (
-        <p className="rounded-md border border-status-warning/40 bg-status-warning-bg px-3 py-2 text-sm text-status-warning">
+        <p className="text-xs text-status-warning">
           {resumen.data.total > resumen.data.recordatorios.length && `Para revisar: ${[
             resumen.data.conError && `${resumen.data.conError} cuentas con error`,
             resumen.data.requiereIntervencion && `${resumen.data.requiereIntervencion} cuentas que piden intervención`,
@@ -126,22 +131,8 @@ export default function BovedaPage() {
         </p>
       )}
 
-      {/* Barra de acciones y avance general */}
-      <section className="space-y-3 rounded-md border border-border bg-surface p-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <button type="button" disabled={seleccion.size === 0 || lanzar.isPending}
-            onClick={() => lanzar.mutate([...seleccion])}
-            className="inline-flex items-center justify-center gap-1.5 rounded-md font-medium bg-accion text-white hover:bg-accion-hover disabled:cursor-not-allowed disabled:opacity-60 h-8 px-3 text-sm">
-            Sincronizar seleccionadas{seleccion.size ? ` (${seleccion.size})` : ""}
-          </button>
-          <button type="button" disabled={sincronizables.length === 0 || lanzar.isPending}
-            onClick={() => lanzar.mutate(undefined)}
-            className="rounded-md border border-border px-4 py-1.5 text-sm disabled:opacity-40">
-            Sincronizar todas las automáticas ({sincronizables.length})
-          </button>
-          <span className="text-xs text-ink-muted">Se sincronizan de a una, en orden.</span>
-        </div>
-
+      {/* Avance general */}
+      <section className="space-y-1 empty:hidden">
         {(tandaActiva || ocupadas.length > 0) && (
           <div className="space-y-1">
             <div className="flex justify-between text-sm">

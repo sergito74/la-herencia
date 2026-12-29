@@ -20,6 +20,7 @@ EXCEPTUADOS = {
     "components/layout/NavHeader.tsx",
     "app/login/page.tsx",
     "components/layout/GuardiaMovil.tsx",
+    "lib/cultivos.ts",  # código de colores de cultivos (12/11/2026), a propósito
     "components/estimador-costos/InformeEstimador.tsx",
 }
 
@@ -36,6 +37,9 @@ REGLAS = [
     ("pestañas a mano (usar Tabs o SubNav en PageHeader)", re.compile(r"rounded px-3 py-1\.5 text-sm \$\{|\? \"bg-accion text-white\"|\"bg-accion text-white\" :")),
     ("botón principal fuera de medida (h-8/h-7)", re.compile(r"[\"`](?=[^\"`]*\bbg-accion\b)(?=[^\"`]*\bp[xy]-)(?![^\"`]*\b(?:h-8|h-7|min-h-\[|py-3)\b)[^\"`]*[\"`]")),
     ("radio fuera de escala (rounded-2xl/3xl)", re.compile(r"\brounded-(?:2xl|3xl)\b")),
+    ("etiqueta en mayúsculas (uppercase)", re.compile(r"(?<![:-])\buppercase\b")),
+    ("botón secundario azul (usar borde neutro)", re.compile(r"\brounded(?:-sm)? border border-finance px-[234] (?:py-[0-9.]+ )?text-(?:sm|xs) text-finance")),
+    ("cabecera fija desalineada (top-[53px]/top-16)", re.compile(r"\btop-(?:\[53px\]|16)\b")),
 ]
 
 
@@ -63,7 +67,7 @@ def main() -> int:
     detalle = "-v" in sys.argv
     total = 0
     por_regla: dict[str, int] = {}
-    for f in sorted(RAIZ.rglob("*.tsx")):
+    for f in sorted([*RAIZ.rglob("*.tsx"), *RAIZ.rglob("*.ts")]):
         rel = f.relative_to(RAIZ).as_posix()
         if rel in EXCEPTUADOS or rel.endswith(".test.tsx"):
             continue

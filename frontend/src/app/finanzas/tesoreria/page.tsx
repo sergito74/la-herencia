@@ -41,7 +41,7 @@ export default function TesoreriaPage() {
   ];
   const pestanas = <>{GRUPOS.map((g, i) => (
     <div key={g.grupo} className={`flex items-center gap-0.5 ${i ? "ml-3 border-l border-border pl-3" : ""}`}>
-      <span className="mr-1 text-[11px] font-medium uppercase tracking-wide text-ink-muted">{g.grupo}</span>
+      <span className="mr-1 text-[11px] font-medium text-ink-muted">{g.grupo}</span>
       {g.items.map((m) => <Pestana key={m} activa={medio === m} onClick={() => setMedio(m)}>{m === "inversiones" ? "Inversiones" : MEDIO_LABELS[m]}</Pestana>)}
     </div>
   ))}</>;

@@ -655,7 +655,7 @@ export function LiquidacionForm({
       <div className="flex flex-wrap items-center justify-between gap-4 border-t border-border bg-surface-sunken/50 px-5 py-4">
         <div className="flex flex-wrap items-baseline gap-x-6 gap-y-1">
           <div>
-            <div className="text-[11px] font-medium uppercase tracking-wide text-ink-secondary">
+            <div className="text-[11px] font-medium text-ink-secondary">
               Neto a cobrar
             </div>
             <div className="text-lg font-semibold font-data text-ink-primary">{formatMoneda(neto)}</div>

@@ -31,7 +31,7 @@ export function BotonExcel({ href, titulo }: { href: string; titulo?: string }) 
     <a
       href={href}
       title={titulo ?? "Descarga una planilla con los filtros aplicados."}
-      className="rounded-sm border border-finance px-4 py-2 text-sm text-finance hover:bg-finance-light"
+      className="inline-flex h-8 items-center rounded-md border border-border px-3 text-sm text-ink-primary hover:bg-surface-sunken"
     >
       Exportar a Excel
     </a>

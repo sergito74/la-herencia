@@ -25,7 +25,7 @@ import {
 
 const inputCls = "w-full rounded-md border border-border bg-surface px-2 py-1 text-sm";
 const btnPrimario = "inline-flex items-center justify-center gap-1.5 rounded-md font-medium bg-accion text-white hover:bg-accion-hover disabled:cursor-not-allowed disabled:opacity-60 h-8 px-3 text-sm";
-const btnSecundario = "h-8 rounded-sm border border-finance px-3 text-sm text-finance disabled:opacity-50";
+const btnSecundario = "h-8 rounded-md border border-border px-3 text-sm text-ink-primary disabled:opacity-50";
 
 const ejercicioActual = () => {
   const h = new Date();
@@ -91,7 +91,7 @@ export default function AgendaSanitariaPage() {
   });
 
   return (
-    <div className="space-y-3">
+    <main className="mx-auto max-w-none space-y-3 px-4 py-2">
       <PageHeader titulo="Agenda sanitaria" />
 
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -136,7 +136,7 @@ export default function AgendaSanitariaPage() {
         <DetalleTarea idTarea={detalleId} esAdmin={esAdmin} puedeCargar={puedeCargar} puedeValidar={puedeValidar}
           onCerrar={() => setDetalleId(null)} />
       )}
-    </div>
+    </main>
   );
 }
 

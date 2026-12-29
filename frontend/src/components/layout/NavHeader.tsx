@@ -318,7 +318,7 @@ function NavDropdown({ item, active, peajes, nuevos, revisar = 0 }:
             return (
               <div key={leaf.href}>
               {leaf.grupo && (
-                <p className="mt-1 border-t border-border px-4 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wide text-ink-muted first:mt-0 first:border-t-0">
+                <p className="mt-1 border-t border-border px-4 pb-1 pt-2 text-[11px] font-semibold text-ink-muted first:mt-0 first:border-t-0">
                   {leaf.grupo}
                 </p>
               )}

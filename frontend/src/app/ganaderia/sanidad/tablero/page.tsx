@@ -197,7 +197,7 @@ export default function TableroSanidadPage() {
   const subtitulo = modo === "ganadero" ? `Ejercicio ganadero ${ejercicio}/${String(ejercicio + 1).slice(-2)}` : `Año ${ejercicio}`;
 
   return (
-    <div className="space-y-3">
+    <main className="mx-auto max-w-none space-y-3 px-4 py-2">
       <PageHeader
         titulo={<span>Tablero de Sanidad <span className="text-sm font-normal text-ink-secondary">· {subtitulo}</span></span>}
       >
@@ -241,7 +241,7 @@ export default function TableroSanidadPage() {
         </div>
       </PageHeader>
       {mensajeAvisos && (
-        <div className="rounded-md border border-border bg-surface-sunken px-3 py-1.5 text-xs text-ink-secondary">
+        <div className="text-xs text-ink-secondary">
           {mensajeAvisos}
         </div>
       )}
@@ -329,7 +329,7 @@ export default function TableroSanidadPage() {
               {/* Banda anual por actividad (una fila por actividad × 12 meses). */}
               <section className="space-y-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h2 className="text-base font-semibold">Banda anual por actividad</h2>
+                  <h2 className="text-sm font-semibold">Banda anual por actividad</h2>
                   <Leyenda />
                 </div>
                 {d.banda.length === 0 ? (
@@ -364,7 +364,7 @@ export default function TableroSanidadPage() {
 
               {d.porUbicar.length > 0 && (
                 <section className="space-y-2">
-                  <h2 className="text-base font-semibold">Por ubicar <span className="text-sm font-normal text-ink-secondary">· sin fecha programada</span></h2>
+                  <h2 className="text-sm font-semibold">Por ubicar <span className="text-sm font-normal text-ink-secondary">· sin fecha programada</span></h2>
                   <div className="grid gap-2 sm:grid-cols-2">
                     {d.porUbicar.map((b) => <Tarjeta key={claveBurbuja(b)} b={b} onAbrir={setDetalle} />)}
                   </div>
@@ -408,7 +408,7 @@ export default function TableroSanidadPage() {
           onCerrar={() => setDetalle(null)}
         />
       )}
-    </div>
+    </main>
   );
 }
 
@@ -436,13 +436,12 @@ function ColumnaPanorama({ titulo, pista, items, onAbrir, tono }: {
 }) {
   const visibles = items.slice(0, 4);
   return (
-    <div className={`space-y-2 rounded-md border-l-4 bg-surface p-2 ${TONOS[tono]}`}>
-      <div className="flex items-baseline justify-between gap-2">
-        <h3 className="text-sm font-semibold">{titulo} <span className="text-ink-secondary">({items.length})</span></h3>
-      </div>
-      <p className="text-xs text-ink-secondary">{pista}</p>
-      {items.length === 0 ? <p className="text-xs text-ink-muted">Nada por ahora.</p>
-        : visibles.map((b) => <Tarjeta key={claveBurbuja(b)} b={b} onAbrir={onAbrir} />)}
+    <div className={`space-y-1.5 rounded-md border border-border border-l-2 bg-surface px-2 py-1.5 ${TONOS[tono]}`}>
+      <h3 className="flex items-baseline gap-1.5 text-sm font-semibold">
+        {titulo} <span className="text-ink-secondary">({items.length})</span>
+        <span className="truncate text-xs font-normal text-ink-secondary">{pista}</span>
+      </h3>
+      {visibles.map((b) => <Tarjeta key={claveBurbuja(b)} b={b} onAbrir={onAbrir} />)}
       {items.length > visibles.length && (
         <p className="text-xs text-ink-secondary">y {items.length - visibles.length} más…</p>
       )}
@@ -501,7 +500,7 @@ function ResumenPresupuestoAnual({ resumen }: { resumen: ResumenAnualPresupuesto
   return (
     <section className="space-y-2">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-base font-semibold">
+        <h2 className="text-sm font-semibold">
           Presupuesto y costos del período{" "}
           <span className="text-sm font-normal text-ink-secondary">· Estimado vs. Real por moneda</span>
         </h2>
@@ -542,7 +541,7 @@ function TarjetaAlcancePresupuesto({
   const activas = monedas.filter((m) => totales[m]);
   return (
     <div className="rounded-md border border-border bg-surface p-3 text-sm space-y-2">
-      <h3 className="text-xs font-semibold uppercase tracking-wide text-ink-secondary">{titulo}</h3>
+      <h3 className="text-xs font-semibold text-ink-secondary">{titulo}</h3>
       {activas.length === 0 ? (
         <p className="text-xs text-ink-muted">Sin importes registrados.</p>
       ) : (

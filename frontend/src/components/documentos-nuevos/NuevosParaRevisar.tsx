@@ -187,7 +187,7 @@ export function AvisoNuevosPendientes({ modulos }: { modulos: ModuloAviso[] }) {
   const n = q.data ? modulos.reduce((s, m) => s + Number(q.data[CLAVE_RESUMEN[m]] ?? 0), 0) : 0;
   if (!n) return null;
   return (
-    <p className="mb-2 flex items-center gap-3 rounded-md border-l-2 border-agro bg-agro-light px-3 py-1.5 text-sm text-ink-primary">
+    <p data-aviso className="mb-1.5 flex h-7 items-center gap-2 rounded-md bg-agro-light px-2.5 text-xs text-ink-primary">
       Hay {n} {n === 1 ? "documento nuevo" : "documentos nuevos"} para revisar.
       <Link href={`${pathname}?nuevos=1`} className="font-medium underline">Revisar</Link>
     </p>

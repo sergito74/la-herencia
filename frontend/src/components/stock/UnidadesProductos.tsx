@@ -53,8 +53,8 @@ export function UnidadesProductos() {
   if (data.length === 0) return <EmptyState message="Todas las unidades base están confirmadas." />;
 
   return (
-    <div className="space-y-3">
-      <p className="text-sm text-ink-secondary">
+    <div className="space-y-2">
+      <p className="truncate text-xs text-ink-secondary" title="Cambiar la unidad la confirma; «Confirmar» acepta la propuesta tal cual. Las que se infirieron por tipo (porque solo se remitaron en bolsas o packs) conviene revisarlas.">
         {data.length} productos con la unidad base propuesta según su uso histórico. Cambiar la unidad la confirma; «Confirmar» acepta la propuesta tal cual. Las que se
         infirieron por tipo (porque solo se remitaron en bolsas o packs) conviene revisarlas.
       </p>
@@ -62,7 +62,7 @@ export function UnidadesProductos() {
         <button type="button" disabled={elegidos.length === 0} onClick={() => confirmar(elegidos)} className="inline-flex items-center justify-center gap-1.5 rounded-md font-medium bg-accion text-white hover:bg-accion-hover disabled:cursor-not-allowed disabled:opacity-60 h-8 px-3 text-sm hover:opacity-90">
           Confirmar seleccionados ({elegidos.length})
         </button>
-        <button type="button" onClick={() => confirmar(data.filter((p) => !p.origen?.startsWith("inferida")).map((p) => p.idProducto))} className="rounded-sm border border-finance px-4 py-2 text-sm text-finance hover:bg-finance-light">
+        <button type="button" onClick={() => confirmar(data.filter((p) => !p.origen?.startsWith("inferida")).map((p) => p.idProducto))} className="rounded-md border border-border h-8 px-3 inline-flex items-center text-sm text-ink-primary hover:bg-surface-sunken">
           Confirmar todas las de uso histórico
         </button>
       </div>

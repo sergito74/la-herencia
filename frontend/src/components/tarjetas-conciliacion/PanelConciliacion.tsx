@@ -493,7 +493,7 @@ function ContenidoPanel({
                       setSeleccion(s.idsCompra.map((id) => `C${id}`));
                       setError(null);
                     }}
-                    className="rounded-sm border border-finance px-2 py-0.5 text-xs text-finance hover:bg-finance-light"
+                    className="rounded-md border border-border px-2 py-0.5 text-xs text-ink-primary hover:bg-surface-sunken"
                   >
                     Usar
                   </button>
@@ -624,7 +624,7 @@ function ContenidoPanel({
                         type="button"
                         disabled={seleccion.includes(claveDoc(d))}
                         onClick={() => agregar(d)}
-                        className="rounded-sm border border-finance px-2 py-0.5 text-finance hover:bg-finance-light disabled:opacity-40"
+                        className="rounded-md border border-border px-2 py-0.5 text-ink-primary hover:bg-surface-sunken disabled:opacity-40"
                       >
                         {seleccion.includes(claveDoc(d)) ? "Agregado" : "Agregar"}
                       </button>

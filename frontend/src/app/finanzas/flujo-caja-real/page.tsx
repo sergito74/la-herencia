@@ -43,16 +43,16 @@ export default function FlujoCajaRealPage() {
     <main className="mx-auto max-w-none px-4 py-2">
       <PageHeader titulo="Flujo de caja real" ayuda="Movimientos bancarios reales (BNA + Galicia + Cajas en Efectivo) agregados por período, sin transferencias entre cuentas propias ni movimientos de inversión financiera mezclados en el neto." />
 
-      <div className="flex flex-wrap items-end gap-4">
+      <div className="flex min-h-[2.125rem] flex-wrap items-center gap-3">
         <RangoFechas etiqueta="Período" valor={rango} onChange={setRango} />
-        <div>
-          <span className="mb-1 block text-xs font-medium text-ink-secondary">Ver por</span>
+        <div className="inline-flex items-center gap-1.5">
+          <span className="whitespace-nowrap text-xs font-medium text-ink-secondary">Ver por</span>
           <Segmentos etiqueta="Agrupar por" valor={granularidad} onChange={setGranularidad}
             opciones={[{ id: "mensual", label: "Mes" }, { id: "semanal", label: "Semana" }]} />
         </div>
       </div>
 
-      <div className="mt-3">
+      <div className="mt-2">
         {resumen.isLoading && <LoadingState rows={6} />}
         {resumen.isError && <p className="text-sm text-status-danger">No se pudo cargar el flujo de caja.</p>}
         {resumen.data && (

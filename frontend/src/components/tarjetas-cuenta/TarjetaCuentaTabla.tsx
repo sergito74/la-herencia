@@ -83,7 +83,7 @@ export function TarjetaCuentaTabla({ idTarjeta }: { idTarjeta: number }) {
         ]}
         extras={<a className="text-sm text-finance hover:underline" href={urlExportarCuentaTarjeta(idTarjeta, filtros)}>Exportar a Excel</a>}
         aviso={data.apertura.contactoAnterior ? (
-          <p className="rounded border border-border px-3 py-1.5 text-xs text-ink-secondary">
+          <p data-aviso className="truncate text-xs text-ink-secondary">
             Administración anterior ({data.apertura.contactoAnterior}): los pagos de esa etapa figuran aparte como apertura informativa y no forman parte de este saldo.
           </p>
         ) : undefined}

@@ -7,7 +7,8 @@ import { useState } from "react";
 
 import { SoloLectura } from "@/components/auth/SoloLectura";
 import { ErrorState, LoadingState } from "@/components/ui/States";
-import { formatCantidad, formatFecha, formatMoneda } from "@/lib/format";
+import { formatCantidad, formatFecha, formatMoneda, formatMonto } from "@/lib/format";
+import { TiraIndicadores } from "@/components/ui/TiraIndicadores";
 import { actualizarCotizaciones, fetchCotizaciones, type CotizacionDia } from "@/services/cotizacionesApi";
 
 const DIAS_SEMANA = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
@@ -56,31 +57,15 @@ export function CotizacionesPanel() {
         </SoloLectura>
       </PageHeader>
 
-      {/* Tarjetas de Resumen / Promedios del Mes */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        <div className="rounded-md border border-border bg-surface p-3">
-          <div className="text-xs font-semibold uppercase text-ink-secondary">INMAG Promedio Mensual</div>
-          <div className="mt-1 text-base font-semibold text-agro font-data">
-            {promedioInmag !== null ? `$${promedioInmag.toFixed(3)}` : "—"}
-          </div>
-          <div className="mt-1 text-xs text-ink-secondary">
-            {valoresInmag.length} días con cotización en el mes
-          </div>
-        </div>
-
-        <div className="rounded-md border border-border bg-surface p-3">
-          <div className="text-xs font-semibold uppercase text-ink-secondary">Dólar BNA Promedio Mensual (Billete)</div>
-          <div className="mt-1 text-base font-semibold text-ink-primary font-data">
-            {promedioDolar !== null ? formatMoneda(promedioDolar) : "—"}
-          </div>
-          <div className="mt-1 text-xs text-ink-secondary">
-            Promedio oficial de días hábiles bancarios
-          </div>
-        </div>
+      <div className="max-w-3xl">
+        <TiraIndicadores items={[
+          { titulo: "INMAG promedio del mes", valor: promedioInmag !== null ? `$ ${formatMonto(promedioInmag, 3)}` : "—", pie: `${valoresInmag.length} días con cotización` },
+          { titulo: "Dólar BNA billete, promedio del mes", valor: promedioDolar !== null ? formatMoneda(promedioDolar) : "—", pie: "días hábiles bancarios" },
+        ]} />
       </div>
 
       {act.data && (
-        <div className="rounded-md border border-status-success/40 bg-status-success/10 p-3 text-sm text-status-success">
+        <div className="text-xs text-status-success">
           {act.data.mensaje}
         </div>
       )}
@@ -97,7 +82,7 @@ export function CotizacionesPanel() {
       {data && (
         <div className="overflow-auto max-h-[calc(100vh-7rem)] rounded-md border border-border bg-surface">
           <table className="w-full text-left text-sm">
-            <thead className="sticky top-0 z-10 border-b border-border bg-surface-sunken text-xs font-semibold uppercase text-ink-secondary">
+            <thead className="sticky top-0 z-10 border-b border-border bg-surface-sunken text-xs font-semibold text-ink-secondary">
               <tr>
                 <th className="px-3 py-1.5">Fecha</th>
                 <th className="px-3 py-1.5 text-right">Dólar Billete (Compra)</th>
@@ -139,7 +124,7 @@ export function CotizacionesPanel() {
                       {c.dolarVentaDivisa != null ? formatMoneda(c.dolarVentaDivisa) : "—"}
                     </td>
                     <td className="px-3 py-1.5 text-right font-data font-semibold text-agro tabular-nums">
-                      {c.inmag != null ? `$${c.inmag.toFixed(3)}` : "—"}
+                      {c.inmag != null ? `$ ${formatMonto(c.inmag, 3)}` : "—"}
                     </td>
                     <td className="px-3 py-1.5 text-right font-data tabular-nums">
                       {c.cabezasIngresadas != null && c.cabezasIngresadas > 0

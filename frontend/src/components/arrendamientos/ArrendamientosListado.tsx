@@ -107,7 +107,7 @@ export function ArrendamientosListado() {
 
       {data && data.items.length > 0 && (
         <>
-          <div className="space-y-3">
+          <div className="space-y-2">
             {data.items.map((a) => {
               const cobradas = a.cobros.filter((c) => c.estado?.toLowerCase() === "cobrado").length;
               const isHighlighted = highlightId != null && a.idAlquiler === highlightId;
@@ -115,26 +115,24 @@ export function ArrendamientosListado() {
                 <div
                   key={a.idAlquiler}
                   ref={isHighlighted ? highlightRef : undefined}
-                  className={`rounded-md border p-4 ${
+                  className={`rounded-md border px-3 py-2 ${
                     isHighlighted ? "border-status-warning bg-status-warning-bg" : "border-border bg-surface"
                   }`}
                 >
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <div>
-                      <h3 className="font-semibold text-ink-primary">
-                        Arrendamiento —{" "}
+                    <div className="flex min-w-0 flex-wrap items-baseline gap-x-2">
+                      <h3 className="text-sm font-semibold text-ink-primary">
                         <ContactoLink idContacto={a.idContacto} razonSocial={a.contacto} />
                       </h3>
-                      <p className="text-xs text-ink-muted">Arrendatario</p>
-                      <p className="mt-1 text-sm text-ink-secondary">
-                        {a.inicioPeriodo ?? "—"} a {a.finPeriodo ?? "—"}
+                      <p className="text-xs text-ink-secondary">
+                        {formatFecha(a.inicioPeriodo)} a {formatFecha(a.finPeriodo)}
                         {a.tipoDePago ? ` · ${a.tipoDePago}` : ""}
                         {a.superficieTotal != null ? ` · ${formatCantidad(a.superficieTotal)} ha` : ""}
                       </p>
                     </div>
-                    <div className="text-right">
+                    <div className="flex flex-wrap items-baseline justify-end gap-x-3 text-right">
                       <p className="font-data text-sm text-ink-secondary">
-                        Importe total del contrato:{" "}
+                        Total del contrato:{" "}
                         <span className="font-medium text-ink-primary">
                           {a.importeTotalContrato != null
                             ? formatMoneda(a.importeTotalContrato)
@@ -155,10 +153,10 @@ export function ArrendamientosListado() {
                   </div>
 
                   {a.cobros.length === 0 ? (
-                    <EmptyState message="Sin cobros registrados todavía." />
+                    <p className="mt-0.5 text-xs text-ink-muted">Sin cobros registrados todavía.</p>
                   ) : (
-                    <table className="mt-3 min-w-full divide-y divide-border text-sm">
-                      <thead className="sticky top-[45px] z-10 text-left text-ink-secondary bg-surface">
+                    <table className="mt-1.5 min-w-full divide-y divide-border text-sm">
+                      <thead className="text-left text-ink-secondary">
                         <tr>
                           <th className="px-2 py-1">Cuota</th>
                           <th className="px-2 py-1">Vencimiento</th>

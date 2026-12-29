@@ -78,7 +78,7 @@ export default function CierreGanaderoPage() {
 
   const d = q.data;
   return (
-    <div className="space-y-3">
+    <main className="mx-auto max-w-none space-y-3 px-4 py-2">
       <PageHeader titulo="Valuación al cierre" ayuda={
         "Valor neto de realización del stock propio al 31/03: cabezas × kg × precio de mercado, menos los gastos de venta "
         + "del ejercicio. Los precios se leen del Mercado de Cañuelas y de Entre Surcos y Corrales."}>
@@ -105,7 +105,7 @@ export default function CierreGanaderoPage() {
             {esAdmin && (
               <>
                 <button type="button" disabled={leer.isPending} onClick={() => leer.mutate()}
-                  className="h-8 rounded-sm border border-finance px-3 text-finance hover:bg-finance-light">
+                  className="h-8 rounded-md border border-border px-3 text-ink-primary hover:bg-surface-sunken">
                   {leer.isPending ? "Leyendo precios…" : "Leer precios"}</button>
                 <button type="button" onClick={() => confirmar.mutate()}
                   disabled={confirmar.isPending || d.faltanPrecios.length > 0 || d.vigente?.estado === "Confirmada"}
@@ -144,7 +144,7 @@ export default function CierreGanaderoPage() {
         <CorregirPrecio anio={anio} categoria={corrigiendo} onCerrar={() => setCorrigiendo(null)}
           onListo={() => { setCorrigiendo(null); qc.invalidateQueries({ queryKey: ["ganaderia", "cierre", anio] }); }} />
       )}
-    </div>
+    </main>
   );
 }
 

@@ -50,7 +50,7 @@ export function DocumentoDrawer({ fila, onClose }: { fila: DocumentoFila | null;
         </div>
 
         <section>
-          <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-ink-muted">A dónde fue</h3>
+          <h3 className="mb-2 text-xs font-semibold text-ink-muted">A dónde fue</h3>
           {!fila.destinos.length ? <p className="text-ink-secondary">Este documento no se imputa a costos (impuestos, parte particular o financiero).</p> : (
             <ul className="space-y-2">
               {fila.destinos.map((x) => (
@@ -67,7 +67,7 @@ export function DocumentoDrawer({ fila, onClose }: { fila: DocumentoFila | null;
         </section>
 
         <section>
-          <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-ink-muted">Renglones · cargado en la compra y calculado por el sistema</h3>
+          <h3 className="mb-2 text-xs font-semibold text-ink-muted">Renglones · cargado en la compra y calculado por el sistema</h3>
           {det.isLoading ? <LoadingState rows={3} /> : det.isError ? <ErrorState message="No se pudo leer el detalle." /> : (
             <ul className="divide-y divide-border rounded-md border border-border">
               {d?.lineas.map((l) => {

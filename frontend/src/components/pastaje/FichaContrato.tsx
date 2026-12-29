@@ -89,7 +89,7 @@ export function FichaContrato({ id }: { id: number }) {
         </ul>
       )}
 
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
+      <div className="flex min-h-[2rem] flex-wrap items-center gap-x-6 gap-y-1">
         <KpiCard label="Mes en curso (estimado)" value={pesos(curso?.devengado)} />
         <KpiCard label="Liquidado (neto)" value={pesos(suma("liquidado"))} />
         <KpiCard label="Facturado (neto)" value={pesos(suma("facturado"))} />
@@ -173,7 +173,7 @@ function Condiciones({ c, irLiquidar }: { c: ContratoFicha; irLiquidar: (p: stri
         <h2 className="text-sm font-semibold">Devengado, liquidado, facturado y cobrado por mes</h2>
         <div className="overflow-auto max-h-[calc(100vh-7rem)] rounded-md border border-border">
           <table className="min-w-full text-sm">
-            <thead className="sticky top-0 z-10 bg-surface-sunken text-left text-xs uppercase text-ink-secondary">
+            <thead className="sticky top-0 z-10 bg-surface-sunken text-left text-xs text-ink-secondary">
               <tr>
                 <th className="px-3 py-1.5">Mes</th>
                 <th className="px-3 py-1.5 text-right">Devengado</th>

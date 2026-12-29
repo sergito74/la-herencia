@@ -25,7 +25,7 @@ export function BotonExportarConciliacion({
           ? "Descarga la planilla de conciliaciones con los filtros aplicados (tarjeta y fecha de cierre)."
           : "Descarga la planilla de conciliaciones de todos los resúmenes. Filtrá por tarjeta o fecha de cierre para acotarla."
       }
-      className="rounded-sm border border-finance px-4 py-2 text-sm text-finance hover:bg-finance-light"
+      className="rounded-md border border-border h-8 px-3 inline-flex items-center text-sm text-ink-primary hover:bg-surface-sunken"
     >
       Exportar a Excel
     </a>

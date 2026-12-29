@@ -86,3 +86,8 @@ input[type="date"] {
     cursor: not-allowed;
   }
 }
+
+/* Plantilla 29/12/2026: los importes y las celdas numéricas nunca se parten en dos líneas. */
+@layer base {
+  td.text-right, th.text-right, .font-data { white-space: nowrap; }
+}

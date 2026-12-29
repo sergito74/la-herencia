@@ -46,7 +46,7 @@ export function PlanillaFlujo({ sim, moneda, verPor, abiertas, onAbrir, onCelda 
           {grupos.map((g) => (
             <Fragment key={g}>
               <tr>
-                <th scope="rowgroup" colSpan={cols.length + 1} className="sticky left-0 bg-surface px-3 pb-1 pt-3 text-left text-xs font-semibold uppercase tracking-wide text-ink-secondary">
+                <th scope="rowgroup" colSpan={cols.length + 1} className="sticky left-0 bg-surface px-3 pb-1 pt-3 text-left text-xs font-semibold text-ink-secondary">
                   {ACTIVIDADES[g] ?? g}
                 </th>
               </tr>

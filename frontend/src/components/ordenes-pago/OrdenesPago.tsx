@@ -34,7 +34,7 @@ export function OrdenesPago() {
  const cambio=useMutation({mutationFn:({id,accion}:{id:number;accion:'emitir'|'anular'})=>estadoOP(id,accion),onSuccess:o=>{refrescar();setMensaje(`Orden ${String(o.idOrdenPago).padStart(6,'0')}: ${o.estado.toLowerCase()}.`);}});
  const conciliar=useMutation({mutationFn:conciliarEmitidas,onSuccess:r=>{refrescar();setMensaje(r.pagadas.length?`${r.pagadas.length} órdenes pasaron a pagadas con su débito real.`:'No hay débitos nuevos que coincidan con órdenes emitidas.'+(r.ambiguas.length?` ${r.ambiguas.length} con más de un débito posible: vinculalas desde su recibo.`:''));}});
  const total=tab==='ordenes'?ordenes.data?.total:recibos.data?.total;
- return <main className="mx-auto max-w-[1600px] space-y-3 px-6 py-3">
+ return <main className="mx-auto max-w-none space-y-2 px-4 py-2">
   <PageHeader titulo="Pagos" ayuda="Facturas a pagar por vencimiento, órdenes de pago a proveedores y vinculación de sus recibos."
     pestanas={<Segmentos size="sm" etiqueta="Sección" valor={tab} onChange={(t)=>{setTab(t);setPage(1);}}
       opciones={[{id:'pendientes',label:'Facturas a pagar'},{id:'ordenes',label:'Órdenes de pago'},{id:'recibos',label:'Recibos de proveedores'},{id:'retenciones',label:'Retenciones'}]} />} />

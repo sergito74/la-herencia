@@ -442,19 +442,19 @@ export default function RecuentoInsumosMovilPage() {
             </p>
             <div className="grid grid-cols-3 gap-2 rounded-md bg-surface-sunken/70 p-2.5 text-center">
               <div className="min-w-0">
-                <div className="text-[11px] uppercase tracking-wide text-ink-muted">Faltantes</div>
+                <div className="text-[11px] text-ink-muted">Faltantes</div>
                 <div className="font-data text-base font-semibold text-status-danger">
                   {formatNumero(previa.resumen.faltante)}
                 </div>
               </div>
               <div className="min-w-0">
-                <div className="text-[11px] uppercase tracking-wide text-ink-muted">Sobrantes</div>
+                <div className="text-[11px] text-ink-muted">Sobrantes</div>
                 <div className="font-data text-base font-semibold text-status-warning">
                   {formatNumero(previa.resumen.sobrante)}
                 </div>
               </div>
               <div className="min-w-0">
-                <div className="text-[11px] uppercase tracking-wide text-ink-muted">Iguales</div>
+                <div className="text-[11px] text-ink-muted">Iguales</div>
                 <div className="font-data text-base font-semibold text-status-success">
                   {formatNumero(previa.resumen.sinDiferencia)}
                 </div>
@@ -644,7 +644,7 @@ export default function RecuentoInsumosMovilPage() {
             </label>
 
             <div>
-              <span className="block text-xs font-medium uppercase tracking-wide text-ink-muted">Tipo</span>
+              <span className="block text-xs font-medium text-ink-muted">Tipo</span>
               <div className="-mx-1 mt-1.5 flex gap-1.5 overflow-x-auto px-1 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
                 <button
                   type="button"

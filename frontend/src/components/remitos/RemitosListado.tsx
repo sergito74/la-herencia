@@ -8,7 +8,7 @@ import { useState } from "react";
 import { fetchRemitos, urlExportarRemitos, type FiltrosRemitos, type RemitoListItem } from "@/services/remitosApi";
 import { DataTable, type DataTableColumn } from "@/components/ui/DataTable";
 import { ContactoSelect } from "@/components/ui/ContactoSelect";
-import { filterInputClass } from "@/components/ui/FilterBar";
+import { FilterSubmitButton, filterInputClass } from "@/components/ui/FilterBar";
 import { RangoFechas } from "@/components/ui/RangoFechas";
 import { ErrorState, LoadingState } from "@/components/ui/States";
 import { StatusBadge } from "@/components/ui/StatusBadge";
@@ -68,7 +68,7 @@ const COLUMNAS: DataTableColumn<RemitoListItem>[] = [
       </span>
     ),
   },
-  { key: "productos", header: "Productos", render: (r) => <span className="text-xs">{r.productos || "—"}</span> },
+  { key: "productos", header: "Productos", render: (r) => <span className="block max-w-[26rem] truncate text-xs" title={r.productos || undefined}>{r.productos || "—"}</span> },
   {
     key: "factura",
     header: "Factura",
@@ -110,40 +110,27 @@ export function RemitosListado() {
 
   return (
     <div className="space-y-2">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap gap-1">
-          {ESTADOS.map((e) => (
-            <button
-              key={e.value}
-              type="button"
-              onClick={() => aplicar({ ...form, estado: e.value })}
-              className={`rounded-full border px-3 py-1 text-xs ${
-                aplicados.estado === e.value ? "border-finance bg-accion text-white" : "border-border text-ink-secondary hover:bg-surface-sunken"
-              }`}
-            >
-              {e.label}
-            </button>
-          ))}
-        </div>
-        <div className="flex gap-2">
-          <BotonExcel href={urlExportarRemitos(filtros)} />
-          <Link href="/produccion/remitos/nuevo" className="inline-flex items-center justify-center gap-1.5 rounded-md font-medium bg-accion text-white hover:bg-accion-hover disabled:cursor-not-allowed disabled:opacity-60 h-8 px-3 text-sm hover:opacity-90">
-            + Nuevo remito
-          </Link>
-        </div>
-      </div>
-
-      {/* 19/11/2026 (anatomía de hoja): filtros en una fila, sin etiquetas arriba. */}
-      <form className="flex flex-wrap items-center gap-2" onSubmit={(e) => { e.preventDefault(); aplicar(form); }}>
-        <div className="w-56">
+      {/* 29/12/2026 (plantilla): estado, filtros y acciones en una sola fila. */}
+      <form className="flex min-h-[2.125rem] flex-wrap items-center gap-2" onSubmit={(e) => { e.preventDefault(); aplicar(form); }}>
+        <select className={`${filterInputClass} w-48`} aria-label="Estado" value={aplicados.estado}
+          onChange={(e) => aplicar({ ...form, estado: e.target.value as Form["estado"] })}>
+          {ESTADOS.map((e) => <option key={e.value} value={e.value}>{e.label}</option>)}
+        </select>
+        <div className="w-52">
           <ContactoSelect value={form.idProveedor} razonSocial={form.proveedor} tipoContacto={["Proveedor", "Multiple"]} ariaLabel="Proveedor"
             onChange={(id, nombre) => setForm({ ...form, idProveedor: id, proveedor: nombre })} placeholder="Proveedor…" />
         </div>
-        <input className={`${filterInputClass} w-56`} aria-label="Producto" value={form.producto} onChange={(e) => setForm({ ...form, producto: e.target.value })} placeholder="Producto o principio activo…" />
-        <input className={`${filterInputClass} w-36`} aria-label="Número de remito" value={form.nroRemito} onChange={(e) => setForm({ ...form, nroRemito: e.target.value })} placeholder="N° de remito" />
+        <input className={`${filterInputClass} w-48`} aria-label="Producto" value={form.producto} onChange={(e) => setForm({ ...form, producto: e.target.value })} placeholder="Producto o principio activo…" />
+        <input className={`${filterInputClass} w-32`} aria-label="Número de remito" value={form.nroRemito} onChange={(e) => setForm({ ...form, nroRemito: e.target.value })} placeholder="N° de remito" />
         <RangoFechas etiqueta="" valor={{ desde: form.fechaDesde, hasta: form.fechaHasta }}
           onChange={(r) => aplicar({ ...form, fechaDesde: r.desde, fechaHasta: r.hasta })} />
-        <button type="submit" className="inline-flex items-center justify-center gap-1.5 rounded-md font-medium bg-accion text-white hover:bg-accion-hover disabled:cursor-not-allowed disabled:opacity-60 h-8 px-3 text-sm">Buscar</button>
+        <FilterSubmitButton />
+        <div className="ml-auto flex items-center gap-2">
+          <BotonExcel href={urlExportarRemitos(filtros)} />
+          <Link href="/produccion/remitos/nuevo" className="inline-flex h-8 items-center justify-center gap-1.5 rounded-md bg-accion px-3 text-sm font-medium text-white hover:bg-accion-hover">
+            + Nuevo remito
+          </Link>
+        </div>
       </form>
 
       {isLoading && <LoadingState />}

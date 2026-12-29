@@ -31,13 +31,11 @@ export function EmptyState({ message, detalle, accion, icono = "vacio" }: {
     ok: <path d="m5 12 4.5 4.5L19 7" />,
   }[icono];
   return (
-    <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-border-strong bg-surface px-4 py-4 text-center">
-      <span className={`flex h-9 w-9 items-center justify-center rounded-full ${icono === "ok" ? "bg-status-success-bg text-status-success" : "bg-surface-sunken text-ink-muted"}`}>
-        <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden>{trazo}</svg>
-      </span>
-      <p className="text-sm font-medium text-ink-primary">{message}</p>
-      {detalle && <p className="max-w-md text-sm text-ink-secondary">{detalle}</p>}
-      {accion && <div className="mt-2">{accion}</div>}
+    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-md border border-dashed border-border px-3 py-2 text-sm">
+      <svg viewBox="0 0 24 24" className={`h-4 w-4 shrink-0 ${icono === "ok" ? "text-status-success" : "text-ink-muted"}`} fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden>{trazo}</svg>
+      <p className="font-medium text-ink-primary">{message}</p>
+      {detalle && <p className="text-ink-secondary">{detalle}</p>}
+      {accion && <div className="ml-auto">{accion}</div>}
     </div>
   );
 }

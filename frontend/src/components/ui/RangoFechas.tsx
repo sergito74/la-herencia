@@ -45,8 +45,8 @@ export function RangoFechas({ valor, onChange, etiqueta = "Fechas" }: { valor: R
   const activo = !!(valor.desde || valor.hasta);
 
   return (
-    <div className="relative" ref={caja}>
-      {etiqueta && <span className="mb-1 block text-xs font-medium text-ink-secondary">{etiqueta}</span>}
+    <div className="relative inline-flex items-center gap-1.5" ref={caja}>
+      {etiqueta && <span className="whitespace-nowrap text-xs font-medium text-ink-secondary">{etiqueta}</span>}
       <button type="button" onClick={() => { setLibre(valor); setAbierto((v) => !v); }} aria-haspopup="dialog" aria-expanded={abierto}
         className={`inline-flex items-center gap-2 rounded-md border h-8 px-3 text-sm transition-colors ${activo ? "border-agro/40 bg-agro-light text-agro" : "border-border bg-surface text-ink-primary hover:bg-surface-sunken"}`}>
         <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={1.8} aria-hidden><rect x="3.5" y="5" width="17" height="15" rx="2" /><path d="M3.5 9.5h17M8 3v4M16 3v4" /></svg>

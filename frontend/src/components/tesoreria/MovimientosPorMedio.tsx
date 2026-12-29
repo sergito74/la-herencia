@@ -312,18 +312,18 @@ export function MovimientosPorMedio({
             <p className="font-data text-lg font-semibold">{formatMoneda(Number(abierto.importe ?? (abierto.creditos || -(abierto.debitos ?? 0)) ?? 0))}</p>
             {medio !== "tarjetas" && (
               <section className="space-y-2">
-                <h3 className="text-xs font-semibold uppercase tracking-wide text-ink-muted">Conciliación</h3>
+                <h3 className="text-xs font-semibold text-ink-muted">Conciliación</h3>
                 <ConciliarMovimiento medio={medio} idMovimiento={abierto[idField] as number} />
                 {casoDe(abierto[idField] as number) && <CasoParaDecidir caso={casoDe(abierto[idField] as number)!} detalle />}
               </section>
             )}
             <section className="space-y-2">
-              <h3 className="text-xs font-semibold uppercase tracking-wide text-ink-muted">De dónde viene</h3>
+              <h3 className="text-xs font-semibold text-ink-muted">De dónde viene</h3>
               <ReferenciaOrigen medio={medio} idMovimiento={abierto[idField] as number} />
             </section>
             {medio !== "tarjetas" && (
               <section className="space-y-2">
-                <h3 className="text-xs font-semibold uppercase tracking-wide text-ink-muted">Pase entre cuentas propias</h3>
+                <h3 className="text-xs font-semibold text-ink-muted">Pase entre cuentas propias</h3>
                 <VincularTraspasoInterno medio={medio} idMovimiento={abierto[idField] as number} estadoExterno={abierto.estadoConciliacion} />
               </section>
             )}

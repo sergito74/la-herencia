@@ -179,7 +179,7 @@ export function DataTable<T>({
       <div className={`${fijo ? "" : `overflow-auto ${stickyHeader ? "max-h-[calc(100vh-7rem)] " : ""}`}rounded-md border border-border bg-surface`}>
         <table className={`${fijo ? "w-full table-fixed" : "min-w-full"} divide-y divide-border text-sm`}>
           {fijo && <colgroup>{columns.map((c) => <col key={c.key} className={c.width} />)}</colgroup>}
-          <thead className={`${acento ? `${ACENTO[acento].cabeceraTabla} text-[11px] uppercase tracking-wide` : "bg-surface-sunken"} text-left ${stickyHeader ? `sticky ${fijo ? "top-[53px]" : "top-0"} z-10 shadow-[0_1px_0_var(--color-border,#e5e5e5)]` : ""}`}>
+          <thead className={`${acento ? `${ACENTO[acento].cabeceraTabla} text-[11px]` : "bg-surface-sunken"} text-left ${stickyHeader ? `sticky ${fijo ? "top-[45px]" : "top-0"} z-10 shadow-[0_1px_0_var(--color-border,#e5e5e5)]` : ""}`}>
             <tr>
               {columns.map((col) => {
                 const active = sort?.key === col.key;
@@ -222,9 +222,12 @@ export function DataTable<T>({
                       key={col.key}
                       className={`${fijo ? "px-2" : "px-3"} py-1.5 ${col.align === "right" ? "text-right" : ""} ${
                         col.numeric ? "font-data" : ""
-                      } ${col.numeric && esMontoNegativo(contenido) ? "text-status-danger" : ""} ${col.wrap ? "break-words align-top" : "whitespace-nowrap"} ${fijo ? "align-top" : ""}`}
+                      } ${col.numeric && esMontoNegativo(contenido) ? "text-status-danger" : ""} ${col.wrap ? "break-words align-top" : fijo && !col.numeric ? "truncate" : "whitespace-nowrap"} ${fijo ? "align-top" : ""}`}
+                      title={fijo && !col.wrap && !col.numeric && typeof contenido === "string" ? contenido : undefined}
                     >
-                      {contenido}
+                      {!fijo && !col.wrap && !col.numeric && typeof contenido === "string" && contenido.length > 32
+                        ? <span className="block max-w-[20rem] truncate" title={contenido}>{contenido}</span>
+                        : contenido}
                     </td>
                   ); })}
                   {rowActions && <td className="px-1 py-1 text-right"><MenuFila acciones={rowActions(row)} /></td>}

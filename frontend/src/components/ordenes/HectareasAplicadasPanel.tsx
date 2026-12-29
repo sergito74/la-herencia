@@ -108,7 +108,7 @@ export function HectareasAplicadasPanel({ orden, onGuardada }: { orden: OrdenDet
   return (
     <details className="mt-2 rounded border border-border px-3 py-1" open={editando || undefined}>
       <summary className="flex cursor-pointer select-none items-baseline justify-between py-1">
-        <span className="inline-flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-ink-secondary">
+        <span className="inline-flex items-center gap-2 text-sm font-semibold text-ink-secondary">
           Hectáreas aplicadas
           <span tabIndex={0} className="flex h-4 w-4 cursor-help items-center justify-center rounded-full border border-border text-[10px] font-normal normal-case"
             title="Si se aplicó menos (o más) superficie, cargá el total real de cada cultivo: se reparte entre sus lotes en proporción a lo que tenía cada uno, y el insumo usado se reparte de nuevo entre los cultivos. Las cantidades retiradas y el stock no cambian.">?</span>

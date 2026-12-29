@@ -213,7 +213,7 @@ export function BandejaConciliacion() {
       key: "accion",
       header: "",
       render: (r) => (
-        <button type="button" onClick={() => setAbierta(r.idLineaConsumo)} className="rounded-sm border border-finance px-2 py-0.5 text-xs text-finance hover:bg-finance-light">
+        <button type="button" onClick={() => setAbierta(r.idLineaConsumo)} className="rounded-md border border-border px-2 py-0.5 text-xs text-ink-primary hover:bg-surface-sunken">
           Conciliar
         </button>
       ),

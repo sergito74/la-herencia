@@ -144,7 +144,7 @@ function Simulador() {
     <main className="mx-auto max-w-none px-4 py-2">
       <PageHeader titulo="Simulador" ayuda="Saldo de caja proyectado desde el saldo real de hoy, con lo que ya está comprometido y lo que se supone que va a pasar." />
 
-      <div className="mb-3 flex flex-wrap items-center gap-3">
+      <div className="mb-2 flex flex-wrap items-center gap-3">
         <label className="flex items-center gap-2 text-sm">
           <span className="text-ink-secondary">Escenario</span>
           <select className="rounded-md border border-border bg-surface px-2 py-1 text-sm font-medium" value={idEsc ?? ""}
@@ -193,22 +193,22 @@ function Simulador() {
             { titulo: "Colchón", valor: formatMoneda(usd ? s.colchonUsd : s.colchonUsd * tcHoy, fmt), pie: usd ? undefined : `${formatMoneda(s.colchonUsd, "Dolares")} al dólar de hoy` },
           ]} />
 
-          <div className="mt-4">
+          <div className="mt-2">
             <Tabs idBase="simulador" activa={pestana} onChange={(t) => setParam({ tab: t })} tabs={[
               { id: "resumen", label: "Resumen" }, { id: "plan", label: "Plan de campañas" }, { id: "parametros", label: "Parámetros" },
               { id: "produccion", label: "Producción" }, { id: "ingresos", label: "Ingresos y egresos" }, { id: "supuestos", label: "Supuestos a completar", aviso: cantSupuestos || undefined },
               { id: "financiamiento", label: "Financiamiento" }, { id: "riesgo", label: "Riesgo" }, { id: "inversiones", label: "Inversiones" }, { id: "sensibilidad", label: "Sensibilidad" }, { id: "oportunidades", label: "Oportunidades" }, { id: "planreal", label: "Plan vs. real" }, { id: "pasado", label: "Prueba contra el pasado" }, { id: "escenarios", label: "Escenarios" },
             ]}>
               {pestana === "resumen" && (
-                <div className="space-y-3 pt-3">
-                  <div className="flex flex-wrap items-end gap-3">
-                    <div>
-                      <span className="mb-1 block text-xs font-medium text-ink-secondary">Ver por</span>
+                <div className="space-y-3">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <div className="inline-flex items-center gap-1.5">
+                      <span className="text-xs font-medium text-ink-secondary">Ver por</span>
                       <Segmentos etiqueta="Ver por" valor={verPor} onChange={(v) => setParam({ ver: v })}
                         opciones={[{ id: "campania", label: "Campaña" }, { id: "mes", label: "Mes" }, { id: "semana", label: "Semana" }]} />
                     </div>
-                    <div>
-                      <span className="mb-1 block text-xs font-medium text-ink-secondary">Moneda</span>
+                    <div className="inline-flex items-center gap-1.5">
+                      <span className="text-xs font-medium text-ink-secondary">Moneda</span>
                       <Segmentos etiqueta="Moneda" valor={moneda} onChange={(v) => setParam({ moneda: v })}
                         opciones={[{ id: "ARS", label: "$" }, { id: "USD", label: "us$" }]} />
                     </div>
@@ -225,7 +225,7 @@ function Simulador() {
               )}
 
               {pestana === "parametros" && (
-                <div className="space-y-3 pt-3">
+                <div className="space-y-3">
                   <Segmentos etiqueta="Tema" valor={tema} onChange={(t) => setParam({ tema: t })} opciones={TEMAS} />
                   {params.isLoading && <LoadingState rows={6} />}
                   {params.isError && <ErrorState message="No se pudieron cargar los parámetros." onRetry={() => params.refetch()} />}
@@ -234,9 +234,9 @@ function Simulador() {
               )}
 
               {pestana === "ingresos" && (
-                <div className="space-y-3 pt-3">
-                  <div>
-                    <span className="mb-1 block text-xs font-medium text-ink-secondary">Moneda</span>
+                <div className="space-y-3">
+                  <div className="inline-flex items-center gap-1.5">
+                    <span className="text-xs font-medium text-ink-secondary">Moneda</span>
                     <Segmentos etiqueta="Moneda" valor={moneda} onChange={(v) => setParam({ moneda: v })}
                       opciones={[{ id: "ARS", label: "$" }, { id: "USD", label: "us$" }]} />
                   </div>
