@@ -212,20 +212,8 @@ export function RemuneracionesListado({
 
   return (
     <div className="space-y-3">
-      <FilterBar onSubmit={handleSubmit}>
-        <ContactoSelect
-          label="Empleado"
-          tipoContacto="Empleado"
-          value={empleado.id}
-          razonSocial={empleado.nombre}
-          onChange={(id, nombre) => setEmpleado({ id, nombre })}
-          placeholder="Buscar empleado…"
-        />
-        <FilterSubmitButton />
-      </FilterBar>
-
-      {!mostrarAlta && (
-        <div className="flex items-center gap-3">
+      <FilterBar onSubmit={handleSubmit}
+        acciones={!mostrarAlta && (
           <SoloLectura>
             <Button
               variant="primary"
@@ -237,8 +225,18 @@ export function RemuneracionesListado({
               + Nueva liquidación
             </Button>
           </SoloLectura>
-        </div>
-      )}
+        )}>
+        <ContactoSelect
+          label="Empleado"
+          tipoContacto="Empleado"
+          value={empleado.id}
+          razonSocial={empleado.nombre}
+          onChange={(id, nombre) => setEmpleado({ id, nombre })}
+          placeholder="Buscar empleado…"
+        />
+        <FilterSubmitButton />
+      </FilterBar>
+
 
       {mostrarAlta && (
         <LiquidacionForm

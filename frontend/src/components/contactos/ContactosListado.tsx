@@ -112,7 +112,13 @@ export function ContactosListado() {
 
   return (
     <div className="space-y-3">
-      <FilterBar onSubmit={handleSubmit}>
+      <FilterBar onSubmit={handleSubmit} acciones={<button
+          type="button"
+          onClick={() => setEditing("new")}
+          className="inline-flex items-center justify-center gap-1.5 rounded-md font-medium bg-accion text-white hover:bg-accion-hover disabled:cursor-not-allowed disabled:opacity-60 h-8 px-3 text-sm ml-auto hover:opacity-90"
+        >
+          + Nuevo contacto
+        </button>}>
         <FilterField label="Buscar">
           <input
             className={filterInputClass}
@@ -136,13 +142,6 @@ export function ContactosListado() {
           </select>
         </FilterField>
         <FilterSubmitButton />
-        <button
-          type="button"
-          onClick={() => setEditing("new")}
-          className="inline-flex items-center justify-center gap-1.5 rounded-md font-medium bg-accion text-white hover:bg-accion-hover disabled:cursor-not-allowed disabled:opacity-60 h-8 px-3 text-sm ml-auto hover:opacity-90"
-        >
-          + Nuevo contacto
-        </button>
       </FilterBar>
 
       {!hayFiltro && (

@@ -1,22 +1,29 @@
 /**
- * Contenedor estandarizado para los formularios de filtro repetidos en
- * cada módulo (design/agroux-frontend-redesign.md §4.6). Reemplaza el
- * `<form className="flex gap-2 rounded-lg border ...">` copiado a mano en
- * cada componente de listado.
+ * Barra de filtros (plantilla minimalista 29/12/2026): UNA sola fila de ~34px, sin recuadro, con la etiqueta al
+ * lado del campo, "Buscar" secundario y la acción principal del listado a la derecha (prop `acciones`).
+ * Los selectores de contacto dentro de la barra se acomodan solos (etiqueta en línea, ancho fijo).
  */
 export function FilterBar({
   onSubmit,
+  acciones,
   children,
 }: {
   onSubmit: (e: React.FormEvent) => void;
+  /** Acción principal del listado (ej. "+ Nueva liquidación"), alineada a la derecha en la misma fila. */
+  acciones?: React.ReactNode;
   children: React.ReactNode;
 }) {
   return (
     <form
       onSubmit={onSubmit}
-      className="flex flex-wrap items-end gap-x-3 gap-y-2 rounded-md border border-border bg-surface px-3 py-2"
+      className={
+        "flex min-h-[2.125rem] flex-wrap items-center gap-x-3 gap-y-1.5 " +
+        "[&_.contacto-select]:w-72 [&_.contacto-select]:flex-none [&_.contacto-select]:flex-row [&_.contacto-select]:items-center [&_.contacto-select]:gap-1.5 " +
+        "[&_.contacto-select-label]:whitespace-nowrap [&_.contacto-select-label]:text-xs [&_.contacto-select-label]:font-medium [&_.contacto-select>div]:min-w-0 [&_.contacto-select>div]:flex-1"
+      }
     >
       {children}
+      {acciones && <div className="ml-auto flex items-center gap-2">{acciones}</div>}
     </form>
   );
 }
@@ -29,7 +36,7 @@ export function FilterField({
   children: React.ReactNode;
 }) {
   return (
-    <label className="flex flex-1 min-w-[10rem] flex-col gap-0.5 text-xs text-ink-secondary">
+    <label className="flex flex-none items-center gap-1.5 whitespace-nowrap text-xs font-medium text-ink-secondary [&>input]:w-44 [&>select]:w-auto [&>select]:max-w-[16rem]">
       {label}
       {children}
     </label>
@@ -37,7 +44,7 @@ export function FilterField({
 }
 
 export const filterInputClass =
-  "h-8 rounded-sm border border-border px-2 py-1 text-sm text-ink-primary focus:border-border-strong focus:outline-none";
+  "h-8 rounded-md border border-border bg-surface px-2 py-1 text-sm text-ink-primary focus:border-ink-secondary focus:outline-none focus:ring-2 focus:ring-agro/20";
 
 export function FilterSubmitButton({
   children = "Buscar",
@@ -50,7 +57,7 @@ export function FilterSubmitButton({
   return (
     <button
       type="submit"
-      className={`inline-flex h-8 items-center justify-center rounded-md bg-accion px-3 text-sm font-medium text-white hover:bg-accion-hover ${className}`}
+      className={`inline-flex h-8 items-center justify-center rounded-md border border-border bg-surface px-3 text-sm font-medium text-ink-primary hover:bg-surface-sunken ${className}`}
     >
       {children}
     </button>

@@ -228,12 +228,12 @@ export function AjustesListado() {
 
   return (
     <div className="space-y-3">
-      <div className="flex justify-end gap-2">
+      <FilterBar
+        acciones={<>
         <button type="button" onClick={() => setNuevo(true)} className="inline-flex items-center justify-center gap-1.5 rounded-md font-medium bg-accion text-white hover:bg-accion-hover disabled:cursor-not-allowed disabled:opacity-60 h-8 px-3 text-sm hover:opacity-90">
           + Nuevo ajuste
         </button>
-      </div>
-      <FilterBar
+        </>}
         onSubmit={(e) => {
           e.preventDefault();
           setAplicados(form);

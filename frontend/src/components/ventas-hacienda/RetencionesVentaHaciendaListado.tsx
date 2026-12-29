@@ -74,18 +74,16 @@ export function RetencionesVentaHaciendaListado({ highlightKey }: { highlightKey
 
   return (
     <div className="space-y-3">
-      <div className="flex justify-end">
-        <SoloLectura>
-          <button className="rounded-sm bg-agro px-4 py-2 text-sm text-white hover:opacity-90" onClick={() => setCargar(true)}>
-            + Cargar certificado
-          </button>
-        </SoloLectura>
-      </div>
       <SideDrawer open={cargar} onClose={() => setCargar(false)} title="Cargar certificado de retención" maxWidthClass="max-w-2xl">
         {cargar && <CargaCertificadoRetencion onListo={() => setCargar(false)} />}
       </SideDrawer>
 
-      <FilterBar onSubmit={handleSubmit}>
+      <FilterBar onSubmit={handleSubmit}
+        acciones={<SoloLectura>
+          <button className="inline-flex h-8 items-center rounded-md bg-accion px-3 text-sm font-medium text-white hover:bg-accion-hover" onClick={() => setCargar(true)}>
+            + Cargar certificado
+          </button>
+        </SoloLectura>}>
         <ContactoSelect
           label="Contacto"
           value={contacto.id}

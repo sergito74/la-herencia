@@ -39,13 +39,13 @@ export function PanelControl() {
   const resumen = Object.entries(data.resumenPorCategoria) as [CategoriaControl, number][];
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-end gap-3 text-xs">
-        <label className="flex flex-col">
+      <div className="flex min-h-[2.125rem] flex-wrap items-center gap-x-3 gap-y-1.5 text-sm">
+        <label className="flex items-center gap-1.5 whitespace-nowrap text-xs font-medium text-ink-secondary">
           Tarjeta
           <select
             value={idTarjeta ?? ""}
             onChange={(e) => setIdTarjeta(e.target.value ? Number(e.target.value) : undefined)}
-            className="rounded border border-border px-2 py-1"
+            className="h-8 rounded-md border border-border bg-surface px-2 text-sm text-ink-primary"
           >
             <option value="">Todas</option>
             {tarjetas.data?.tarjetas.map((t) => (
@@ -53,12 +53,12 @@ export function PanelControl() {
             ))}
           </select>
         </label>
-        <label className="flex flex-col">
+        <label className="flex items-center gap-1.5 whitespace-nowrap text-xs font-medium text-ink-secondary">
           Categoría
           <select
             value={categoria ?? ""}
             onChange={(e) => setCategoria((e.target.value || undefined) as CategoriaControl | undefined)}
-            className="rounded border border-border px-2 py-1"
+            className="h-8 rounded-md border border-border bg-surface px-2 text-sm text-ink-primary"
           >
             <option value="">Todas</option>
             {(Object.keys(NOMBRES) as CategoriaControl[]).map((c) => (
@@ -72,7 +72,7 @@ export function PanelControl() {
       <ul className="flex flex-wrap gap-2 text-xs">
         {resumen.length === 0 && <li className="text-status-success">Sin hallazgos.</li>}
         {resumen.map(([c, n]) => (
-          <li key={c} className="rounded border border-border px-2 py-1">{NOMBRES[c] ?? c}: <b>{n}</b></li>
+          <li key={c} className="h-8 rounded-md border border-border bg-surface px-2 text-sm text-ink-primary">{NOMBRES[c] ?? c}: <b>{n}</b></li>
         ))}
       </ul>
 

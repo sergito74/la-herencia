@@ -344,13 +344,13 @@ export function BajasListado() {
           <KpiCard label="Gasto de la página" value={formatMoneda(data.gastoTotal)} tone="danger" />
         </div>
       )}
-      <div className="flex justify-end gap-2">
+      <FilterBar
+        acciones={<>
         <BotonExcel href={urlExportarBajas(filtros)} />
         <button type="button" onClick={() => setNueva(true)} className="inline-flex items-center justify-center gap-1.5 rounded-md font-medium bg-accion text-white hover:bg-accion-hover disabled:cursor-not-allowed disabled:opacity-60 h-8 px-3 text-sm hover:opacity-90">
           + Nueva baja
         </button>
-      </div>
-      <FilterBar
+        </>}
         onSubmit={(e) => {
           e.preventDefault();
           setAplicados(form);

@@ -120,8 +120,8 @@ export function ContactoSelect({
   }
 
   return (
-    <div ref={containerRef} className="relative flex w-full flex-col gap-1">
-      {label && <label className="text-sm text-ink-secondary">{label}</label>}
+    <div ref={containerRef} className="contacto-select relative flex w-full flex-col gap-1">
+      {label && <label className="contacto-select-label text-sm text-ink-secondary">{label}</label>}
       <div className="flex items-center gap-1">
         <input
           className={`${filterInputClass} w-full ${inputClassName ?? ""}`}
