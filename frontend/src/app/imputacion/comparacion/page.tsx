@@ -24,7 +24,7 @@ export default function ComparacionPage() {
   }
 
   return (
-    <main className="mx-auto max-w-none px-6 py-3">
+    <main className="mx-auto max-w-none px-4 py-2">
       <PageHeader titulo="Comparación motor heredado vs. motor nuevo" volver="/imputacion" ayuda="El motor heredado sigue siendo la fuente oficial de Resultado y Costos de Cultivo mientras se valida el motor nuevo." />
 
       <div className="flex items-end gap-2">
@@ -41,7 +41,7 @@ export default function ComparacionPage() {
           type="button"
           onClick={buscar}
           disabled={!idCampania || cargando}
-          className="rounded-md bg-finance font-medium text-white shadow-sm transition-colors hover:bg-finance/90 disabled:opacity-60 px-3 py-1.5 text-sm"
+          className="rounded-md bg-accion font-medium text-white transition-colors hover:bg-accion-hover disabled:opacity-60 px-3 py-1.5 text-sm"
         >
           {cargando ? "Comparando…" : "Comparar"}
         </button>

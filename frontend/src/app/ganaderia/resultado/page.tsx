@@ -50,7 +50,7 @@ export default function ResultadoGanaderoPage() {
   });
 
   return (
-    <main className="mx-auto max-w-none px-6 py-3">
+    <main className="mx-auto max-w-none px-4 py-2">
       <PageHeader titulo="Resultado ganadero"
         ayuda="Ventas de hacienda, pastaje y costos imputados a la ganadería (sanidad, alimentación, forrajes y silo, personal), con el margen bruto, la estructura, el resultado operativo y la conciliación aproximada con el flujo de caja."
         pestanas={

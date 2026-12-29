@@ -49,20 +49,20 @@ export function Tabs<T extends string>({
               else return;
               e.preventDefault();
             }}
-            className={`-mb-px shrink-0 whitespace-nowrap border-b-2 px-4 py-2 text-sm ${
+            className={`-mb-px shrink-0 whitespace-nowrap border-b-2 h-9 px-3 text-sm ${
               t.id === activa ? "border-agro font-semibold text-ink-primary" : "border-transparent text-ink-secondary hover:text-ink-primary"
             }`}
           >
             {t.label}
             {t.aviso ? (
-              <span className="ml-2 rounded-sm bg-status-warning-bg px-1.5 text-xs text-status-warning" aria-label={`${t.aviso} alertas`}>
+              <span className="ml-1.5 rounded-full bg-status-warning-bg px-1.5 text-[11px] text-status-warning" aria-label={`${t.aviso} alertas`}>
                 {t.aviso}
               </span>
             ) : null}
           </button>
         ))}
       </div>
-      <div role="tabpanel" id={`${idBase}-panel`} aria-labelledby={`${idBase}-tab-${activa}`} className="pt-5">
+      <div role="tabpanel" id={`${idBase}-panel`} aria-labelledby={`${idBase}-tab-${activa}`} className="pt-3">
         {children}
       </div>
     </div>

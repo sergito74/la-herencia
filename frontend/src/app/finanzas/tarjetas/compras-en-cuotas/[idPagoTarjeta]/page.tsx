@@ -22,7 +22,7 @@ export default function CompraCuotasDetallePage() {
   });
 
   return (
-    <main className="mx-auto max-w-none px-6 py-3">
+    <main className="mx-auto max-w-none px-4 py-2">
       <button type="button" onClick={() => router.back()} className="text-sm text-finance underline">
         ← Volver a Compras en cuotas
       </button>

@@ -245,7 +245,7 @@ export function LiquidacionForm({
   if (idSalario && cargandoDetalle) {
     return (
       <div
-        className="rounded-xl border border-border bg-surface p-10 text-center text-sm text-ink-secondary shadow-sm"
+        className="rounded-xl border border-border bg-surface p-10 text-center text-sm text-ink-secondary"
         role="status"
       >
         Cargando datos de la liquidación…
@@ -314,7 +314,7 @@ export function LiquidacionForm({
   const periodoId = `${formId}-periodo`;
 
   return (
-    <div className="overflow-hidden rounded-xl border border-border bg-surface shadow-sm">
+    <div className="overflow-hidden rounded-xl border border-border bg-surface">
       {/* Cabecera */}
       <div className="flex items-start justify-between gap-4 border-b border-border bg-surface-sunken/40 px-5 py-4">
         <div>

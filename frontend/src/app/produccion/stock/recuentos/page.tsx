@@ -21,7 +21,7 @@ export default function Page() {
   }
 
   return (
-    <main className="mx-auto max-w-none px-6 py-3">
+    <main className="mx-auto max-w-none px-4 py-2">
       <PageHeader
         titulo="Recuentos de insumos"
         volver="/produccion/stock"
@@ -31,7 +31,7 @@ export default function Page() {
             <button type="button" onClick={() => setSubir(true)} className="rounded-sm border border-finance px-4 py-2 text-sm text-finance hover:bg-finance-light">
               Subir planilla
             </button>
-            <Link href="/produccion/stock/recuento" className="rounded-md bg-finance px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-finance/90">
+            <Link href="/produccion/stock/recuento" className="rounded-md bg-accion px-4 py-2 text-sm font-medium text-white hover:bg-accion-hover">
               + Nuevo recuento
             </Link>
           </div>

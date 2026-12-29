@@ -45,7 +45,7 @@ function Formulario({ trabajo, onGuardado, cerrar }: { trabajo?: Trabajo; onGuar
     <div className="grid gap-3 md:grid-cols-2"><label className="text-sm">Número de recibo<input className={`${input} block w-full`} maxLength={40} value={datos.numeroRecibo ?? ""} onChange={e=>poner("numeroRecibo",e.target.value || null)} /></label>
     <label className="text-sm">Observaciones<input className={`${input} block w-full`} maxLength={1000} value={datos.observaciones ?? ""} onChange={e=>poner("observaciones",e.target.value || null)} /></label></div>
     {error && <p role="alert" className="text-sm text-status-danger">{error}</p>}
-    <div className="flex gap-2"><button disabled={ocupado || !datos.idContacto} className="rounded-md bg-finance font-medium text-white shadow-sm transition-colors hover:bg-finance/90 disabled:opacity-60 px-4 py-2 text-sm">{ocupado ? "Guardando…" : "Guardar trabajo"}</button><button type="button" className={boton} onClick={cerrar}>Cancelar</button></div>
+    <div className="flex gap-2"><button disabled={ocupado || !datos.idContacto} className="rounded-md bg-accion font-medium text-white transition-colors hover:bg-accion-hover disabled:opacity-60 px-4 py-2 text-sm">{ocupado ? "Guardando…" : "Guardar trabajo"}</button><button type="button" className={boton} onClick={cerrar}>Cancelar</button></div>
   </form>;
 }
 
@@ -83,7 +83,7 @@ export function TrabajosEventuales() {
   const [id,setId]=useState<number|null>(null);const [elegidos,setElegidos]=useState<Trabajo[]>([]);const [pagando,setPagando]=useState(false);const [form,setForm]=useState<Trabajo|"nuevo"|null>(null);
   const {data,isLoading,isError,refetch}=useQuery({queryKey:["trabajos-eventuales",filtros],queryFn:()=>listarTrabajos(filtros)});
   const refrescar=()=>{void qc.invalidateQueries({queryKey:["trabajos-eventuales"]});void qc.invalidateQueries({queryKey:["trabajo-eventual"]});};
-  return <main className="mx-auto max-w-none space-y-3 px-6 py-3">
+  return <main className="mx-auto max-w-none space-y-3 px-4 py-2">
     <PageHeader titulo="Trabajos eventuales" ayuda="Labores, jornales, viáticos y su relación con las liquidaciones del personal."><Link className={boton} href={`/personal/remuneraciones${nombre?`?empleado=${encodeURIComponent(nombre)}`:""}`}>Remuneraciones</Link><SoloLectura><button className={boton} onClick={()=>setForm("nuevo")}>Nuevo trabajo</button></SoloLectura></PageHeader>
     {filtros.idSalario && <div className="flex flex-wrap items-center gap-3 rounded border border-border p-3 text-sm"><span>Trabajos vinculados a la liquidación seleccionada.</span><button className="text-finance underline" onClick={()=>setFiltros(f=>({...f,idSalario:undefined,page:1}))}>Ver todos los trabajos del trabajador</button></div>}
     <form className="flex flex-wrap items-center gap-2" onSubmit={e=>{e.preventDefault();setId(null);setFiltros({idContacto:contacto??undefined,desde,hasta,estadoPago:estado,vinculacion,page:1});}}>

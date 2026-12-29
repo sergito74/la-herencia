@@ -6,7 +6,7 @@ import { RemitosSubNav } from "@/components/remitos/RemitosSubNav";
 
 export default function Page() {
   return (
-    <main className="mx-auto max-w-none px-6 py-3">
+    <main className="mx-auto max-w-none px-4 py-2">
       <PageHeader titulo="Facturas de insumos sin remito" volver="/produccion/remitos" pestanas={<RemitosSubNav grupo="remitos" />} />
       <div>
         <FacturasSinRemitoListado />

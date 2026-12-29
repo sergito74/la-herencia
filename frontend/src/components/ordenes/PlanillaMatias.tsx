@@ -35,7 +35,7 @@ function Momentos({ lista }: { lista?: string[] }) {
 
 function Tarjeta({ fecha, estado, tono, momentos, children }: { fecha: string; estado: string; tono: "success" | "warning" | "danger" | "neutral"; momentos?: string[]; children?: React.ReactNode }) {
   const borde = { success: "border-l-status-success", warning: "border-l-status-warning", danger: "border-l-status-danger", neutral: "border-l-border-strong" }[tono];
-  return <article className={`rounded-md border border-border border-l-4 ${borde} bg-surface p-4 shadow-sm`}>
+  return <article className={`rounded-md border border-border border-l-4 ${borde} bg-surface p-4`}>
     <header className="flex flex-wrap items-center justify-between gap-2">
       <div className="space-y-1.5">
         <h3 className="text-sm font-semibold text-ink-primary">Orden de pulverización del {formatFecha(fecha)}</h3>

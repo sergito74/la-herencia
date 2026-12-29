@@ -276,7 +276,7 @@ export function CuentaSocio({ idSocio }: { idSocio: number }) {
                   type="button"
                   disabled={guardando}
                   onClick={confirmarDevolucion}
-                  className="rounded-md bg-finance font-medium text-white shadow-sm transition-colors hover:bg-finance/90 disabled:opacity-60 px-3 py-1.5 text-sm"
+                  className="rounded-md bg-accion font-medium text-white transition-colors hover:bg-accion-hover disabled:opacity-60 px-3 py-1.5 text-sm"
                 >
                   {guardando ? "Guardando…" : "Confirmar"}
                 </button>

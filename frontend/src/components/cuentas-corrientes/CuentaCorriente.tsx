@@ -343,7 +343,7 @@ export function CuentaCorriente() {
                 {selected.idContacto === 119 ? "Exportar cuenta completa" : "Exportar a Excel"}
               </a>
               <button type="button" onClick={() => setSelected(null)}
-                className="h-8 rounded-md bg-finance px-4 text-sm font-medium text-white shadow-sm hover:bg-finance/90">Cambiar contacto</button>
+                className="h-8 rounded-md bg-accion px-4 text-sm font-medium text-white hover:bg-accion-hover">Cambiar contacto</button>
             </>}
             aviso={<AvisoCuentaContacto idContacto={selected.idContacto} />}
             filtros={<RangoFechas etiqueta="" valor={{ desde: fechaDesde, hasta: fechaHasta }}

@@ -68,7 +68,7 @@ export default function PortalPage() {
   const p = portal.data;
 
   return (
-    <main className="mx-auto max-w-none space-y-3 px-6 py-3">
+    <main className="mx-auto max-w-none space-y-3 px-4 py-2">
       {portal.isError && <p className="text-sm text-status-danger">{portal.error.message}</p>}
       {p && (
         <>

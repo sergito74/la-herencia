@@ -109,7 +109,7 @@ export default function CierreGanaderoPage() {
                   {leer.isPending ? "Leyendo precios…" : "Leer precios"}</button>
                 <button type="button" onClick={() => confirmar.mutate()}
                   disabled={confirmar.isPending || d.faltanPrecios.length > 0 || d.vigente?.estado === "Confirmada"}
-                  className="h-8 rounded-sm bg-finance px-3 text-white disabled:opacity-50">Confirmar valuación</button>
+                  className="h-8 rounded-sm bg-accion px-3 text-white disabled:opacity-50">Confirmar valuación</button>
               </>
             )}
           </div>
@@ -177,7 +177,7 @@ function CorregirPrecio({ anio, categoria, onCerrar, onListo }: {
           {sinLectura && <span className="text-ink-secondary">Sin lectura de la página, adjuntá el comprobante del precio.</span>}
         </label>
         {guardar.isError && <p className="text-sm text-danger">{guardar.error instanceof ApiError ? guardar.error.message : "No se pudo guardar."}</p>}
-        <button type="submit" disabled={guardar.isPending || falta} className="h-8 rounded-sm bg-finance px-3 text-sm text-white disabled:opacity-50">Guardar</button>
+        <button type="submit" disabled={guardar.isPending || falta} className="h-8 rounded-sm bg-accion px-3 text-sm text-white disabled:opacity-50">Guardar</button>
       </form>
     </SideDrawer>
   );

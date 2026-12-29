@@ -14,7 +14,7 @@ export default function EditarOrdenPage() {
   const { data: orden, isLoading, isError, refetch } = useQuery({ queryKey: ["orden", id], queryFn: () => fetchOrden(id) });
 
   return (
-    <main className="mx-auto max-w-none px-6 py-3">
+    <main className="mx-auto max-w-none px-4 py-2">
       <PageHeader titulo={`Editar orden N° ${id}`} volver={`/produccion/ordenes/${id}`} />
       <div>
         {isLoading && <LoadingState />}

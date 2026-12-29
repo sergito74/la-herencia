@@ -132,7 +132,7 @@ function Detalle({ d, admin }: { d: DocumentoNuevo; admin: boolean }) {
         )}
         {admin && (
           <button type="button" disabled={revisar.isPending} onClick={() => revisar.mutate()}
-            className="rounded-md bg-finance font-medium text-white shadow-sm transition-colors hover:bg-finance/90 disabled:opacity-60 ml-auto px-3 py-1 text-xs">
+            className="rounded-md bg-accion font-medium text-white transition-colors hover:bg-accion-hover disabled:opacity-60 ml-auto px-3 py-1 text-xs">
             Revisado
           </button>
         )}

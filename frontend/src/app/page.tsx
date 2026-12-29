@@ -28,7 +28,7 @@ function ParaHacerHoy({ pendientes, listo }: { pendientes: Pendiente[]; listo: b
   if (!listo) return <Esqueleto alto="h-56" />;
   const reales = pendientes.filter((p) => !p.error);
   return (
-    <section className="rounded-lg border border-border bg-surface shadow-sm">
+    <section className="rounded-lg border border-border bg-surface">
       <header className="flex items-center justify-between border-b border-border px-5 py-3">
         <h2 className="text-base font-semibold text-ink-primary">Para hacer hoy</h2>
         {reales.length > 0 && <span className="text-sm text-ink-secondary">{reales.length} {reales.length === 1 ? "tema" : "temas"}</span>}
@@ -63,7 +63,7 @@ function ParaHacerHoy({ pendientes, listo }: { pendientes: Pendiente[]; listo: b
 
 function Indicador({ titulo, valor, pie, href, error }: { titulo: string; valor: React.ReactNode; pie?: React.ReactNode; href: string; error?: boolean }) {
   return (
-    <Link href={href} className="rounded-lg border border-border bg-surface p-4 shadow-sm transition hover:border-border-strong hover:shadow">
+    <Link href={href} className="rounded-lg border border-border bg-surface p-4 transition hover:border-border-strong hover:shadow">
       <p className="text-xs font-medium uppercase tracking-wide text-ink-muted">{titulo}</p>
       <p className="mt-1 font-data text-xl font-semibold text-ink-primary">{error ? "—" : valor}</p>
       {pie && <p className="mt-0.5 text-xs text-ink-secondary">{error ? "no se pudo calcular" : pie}</p>}
@@ -96,7 +96,7 @@ function Flujo({ flujo }: { flujo: ResumenInicio["flujo"] }) {
   const datos = Array.isArray(flujo) ? flujo : [];
   const max = Math.max(1, ...datos.map((p) => Math.abs(p.neto)));
   return (
-    <section className="rounded-lg border border-border bg-surface p-4 shadow-sm">
+    <section className="rounded-lg border border-border bg-surface p-4">
       <header className="mb-3 flex items-baseline justify-between">
         <h2 className="text-sm font-semibold text-ink-primary">Flujo de caja · últimos 6 meses</h2>
         <Link href="/finanzas/flujo-caja-real" className="text-xs font-medium text-finance hover:underline">Ver flujo →</Link>
@@ -122,7 +122,7 @@ function Flujo({ flujo }: { flujo: ResumenInicio["flujo"] }) {
 
 function Campania({ c }: { c: ResumenInicio["campania"] }) {
   return (
-    <section className="rounded-lg border border-border bg-surface p-4 shadow-sm">
+    <section className="rounded-lg border border-border bg-surface p-4">
       <header className="mb-3 flex items-baseline justify-between">
         <h2 className="text-sm font-semibold text-ink-primary">Campaña {c?.nombre ?? ""}</h2>
         <Link href="/produccion/planificacion" className="text-xs font-medium text-finance hover:underline">Ver plan →</Link>
@@ -146,7 +146,7 @@ export default function Home() {
   const hoy = new Date().toLocaleDateString("es-AR", { weekday: "long", day: "numeric", month: "long" });
 
   return (
-    <main className="mx-auto max-w-none space-y-4 px-6 py-4">
+    <main className="mx-auto max-w-none space-y-4 px-4 py-2">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-xl font-semibold text-ink-primary">{saludo()}</h1>

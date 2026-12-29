@@ -12,7 +12,7 @@ export default function DetalleResultadoCultivoPage() {
   const idCampania = Number(params.idCampania);
   const idCultivo = Number(params.idCultivo);
   return (
-    <main className="mx-auto max-w-none px-6 py-3">
+    <main className="mx-auto max-w-none px-4 py-2">
       <PageHeader titulo="Resultado de cultivo" volver="/produccion/resultado-cultivo" />
       {Number.isInteger(idCampania) && Number.isInteger(idCultivo)
         ? (

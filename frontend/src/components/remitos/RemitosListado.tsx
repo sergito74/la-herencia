@@ -118,7 +118,7 @@ export function RemitosListado() {
               type="button"
               onClick={() => aplicar({ ...form, estado: e.value })}
               className={`rounded-full border px-3 py-1 text-xs ${
-                aplicados.estado === e.value ? "border-finance bg-finance text-white" : "border-border text-ink-secondary hover:bg-surface-sunken"
+                aplicados.estado === e.value ? "border-finance bg-accion text-white" : "border-border text-ink-secondary hover:bg-surface-sunken"
               }`}
             >
               {e.label}
@@ -127,7 +127,7 @@ export function RemitosListado() {
         </div>
         <div className="flex gap-2">
           <BotonExcel href={urlExportarRemitos(filtros)} />
-          <Link href="/produccion/remitos/nuevo" className="rounded-md bg-finance font-medium text-white shadow-sm transition-colors hover:bg-finance/90 disabled:opacity-60 h-8 px-3 py-1.5 text-sm hover:opacity-90">
+          <Link href="/produccion/remitos/nuevo" className="rounded-md bg-accion font-medium text-white transition-colors hover:bg-accion-hover disabled:opacity-60 h-8 px-3 py-1.5 text-sm hover:opacity-90">
             + Nuevo remito
           </Link>
         </div>
@@ -143,7 +143,7 @@ export function RemitosListado() {
         <input className={`${filterInputClass} w-36`} aria-label="Número de remito" value={form.nroRemito} onChange={(e) => setForm({ ...form, nroRemito: e.target.value })} placeholder="N° de remito" />
         <RangoFechas etiqueta="" valor={{ desde: form.fechaDesde, hasta: form.fechaHasta }}
           onChange={(r) => aplicar({ ...form, fechaDesde: r.desde, fechaHasta: r.hasta })} />
-        <button type="submit" className="h-8 rounded-sm bg-finance px-3 text-sm font-medium text-white hover:bg-finance/90">Buscar</button>
+        <button type="submit" className="h-8 rounded-sm bg-accion px-3 text-sm font-medium text-white hover:bg-accion-hover">Buscar</button>
       </form>
 
       {isLoading && <LoadingState />}

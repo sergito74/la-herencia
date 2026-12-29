@@ -26,7 +26,7 @@ export default function EditarCompraPage() {
   });
 
   return (
-    <main className="mx-auto max-w-none px-6 py-2">
+    <main className="mx-auto max-w-none px-4 py-2">
       <PageHeader titulo={<>Editar compra</>} onVolver={() => router.back()} />
 
       {isLoading && <LoadingState />}

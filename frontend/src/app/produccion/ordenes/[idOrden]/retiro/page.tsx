@@ -29,7 +29,7 @@ function Contenido() {
     <>
       <div className="print:hidden">
         <PageHeader titulo={`Formulario de retiro · Orden N° ${id}`} volver={`/produccion/ordenes/${id}`}>
-          <button type="button" onClick={() => window.print()} className="rounded-md bg-finance font-medium text-white shadow-sm transition-colors hover:bg-finance/90 disabled:opacity-60 px-3 py-1.5 text-sm hover:opacity-90">
+          <button type="button" onClick={() => window.print()} className="rounded-md bg-accion font-medium text-white transition-colors hover:bg-accion-hover disabled:opacity-60 px-3 py-1.5 text-sm hover:opacity-90">
             Imprimir
           </button>
           <a href={urlPdfFormularioRetiro(id)} className="rounded border border-border px-3 py-1.5 text-sm hover:bg-surface-sunken">
@@ -40,7 +40,7 @@ function Contenido() {
           </a>
         </PageHeader>
       </div>
-      <div className="rounded border border-border shadow-sm print:border-0 print:shadow-none">
+      <div className="rounded border border-border print:border-0 print:shadow-none">
         <FormularioRetiroDocumento orden={orden} />
       </div>
     </>
@@ -49,7 +49,7 @@ function Contenido() {
 
 export default function FormularioRetiroPage() {
   return (
-    <main className="mx-auto max-w-none px-6 py-3 print:p-0">
+    <main className="mx-auto max-w-none px-4 py-2 print:p-0">
       <style>{"@page { size: A4 landscape; margin: 10mm; }"}</style>
       <Suspense fallback={null}>
         <Contenido />

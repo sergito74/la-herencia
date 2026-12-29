@@ -260,7 +260,7 @@ export function FormularioAplicacionSanitaria({ tarea, alCerrar }: { tarea?: Tar
             <button
               type="button"
               onClick={cargarOtra}
-              className="min-h-[48px] w-full rounded-md bg-finance px-4 py-3 text-base font-medium text-white"
+              className="min-h-[48px] w-full rounded-md bg-accion px-4 py-3 text-base font-medium text-white"
             >
               Cargar otra aplicación
             </button>
@@ -629,7 +629,7 @@ export function FormularioAplicacionSanitaria({ tarea, alCerrar }: { tarea?: Tar
             <button
               type="submit"
               disabled={!puedeEnviar || guardar.isPending}
-              className="min-h-[48px] w-full rounded-md bg-finance px-4 py-3 text-base font-medium text-white disabled:opacity-50"
+              className="min-h-[48px] w-full rounded-md bg-accion px-4 py-3 text-base font-medium text-white disabled:opacity-50"
             >
               {guardar.isPending ? "Registrando…" : "Registrar aplicación"}
             </button>

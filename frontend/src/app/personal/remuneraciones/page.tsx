@@ -17,7 +17,7 @@ export default function RemuneracionesPage() {
   const empleadoInicial = searchParams.get("empleado");
 
   return (
-    <main className="mx-auto max-w-none px-6 py-3">
+    <main className="mx-auto max-w-none px-4 py-2">
       <PageHeader titulo="Remuneraciones" />
 
       <div className="mt-6 flex gap-2">
@@ -26,7 +26,7 @@ export default function RemuneracionesPage() {
             key={t}
             className={`rounded px-3 py-1.5 text-sm ${
               t === tab
-                ? "bg-finance text-white"
+                ? "bg-accion text-white"
                 : "border border-border text-ink-primary hover:bg-surface-sunken"
             }`}
             onClick={() => setTab(t)}

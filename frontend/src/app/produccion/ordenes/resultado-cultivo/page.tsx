@@ -7,7 +7,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 /** Costos por cultivo / campaña: formato y cálculos del formulario FrmCostos de Access. */
 export default function CostoCultivoPage() {
   return (
-    <main className="mx-auto max-w-none px-6 py-3">
+    <main className="mx-auto max-w-none px-4 py-2">
       <PageHeader titulo="Costo por cultivo"
         ayuda="Igual que el formulario Costos de Access: costos directos por concepto, en pesos y dólares, totales y por hectárea. Clic en un concepto para ver sus comprobantes."
         pestanas={<RemitosSubNav grupo="costos" />} />

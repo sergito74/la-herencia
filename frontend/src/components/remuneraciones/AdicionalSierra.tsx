@@ -335,7 +335,7 @@ export function AdicionalSierra({
           </Button>
         </div>
         {abierto && (
-          <div className="mt-4 rounded-xl border border-border bg-surface p-4 shadow-sm">
+          <div className="mt-4 rounded-xl border border-border bg-surface p-4">
             {contenido}
           </div>
         )}

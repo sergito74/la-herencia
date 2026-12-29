@@ -74,7 +74,7 @@ export function RangoFechas({ valor, onChange, etiqueta = "Fechas" }: { valor: R
               <input type="date" aria-label="Hasta" className="min-w-0 flex-1 rounded-md border border-border px-2 py-1 text-sm" value={libre.hasta} onChange={(e) => setLibre((l) => ({ ...l, hasta: e.target.value }))} />
             </div>
             <div className="mt-2 flex justify-end px-1">
-              <button type="button" onClick={() => elegir(libre)} className="rounded-md bg-finance px-3 py-1 text-xs font-medium text-white hover:bg-finance/90">Aplicar</button>
+              <button type="button" onClick={() => elegir(libre)} className="rounded-md bg-accion px-3 py-1 text-xs font-medium text-white hover:bg-accion-hover">Aplicar</button>
             </div>
           </div>
         </div>

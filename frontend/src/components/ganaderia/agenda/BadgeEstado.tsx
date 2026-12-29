@@ -12,7 +12,7 @@ const ETIQUETAS: Record<EstadoTarea, string> = {
 const CLASES: Record<EstadoTarea, string> = {
   prevista: "border-border bg-surface-sunken text-ink-secondary",
   validada: "border-finance bg-surface text-finance",
-  aprobada: "border-finance bg-finance text-white",
+  aprobada: "border-finance bg-accion text-white",
   hecha: "border-status-success bg-status-success-bg text-status-success",
   reprogramada: "border-warning bg-warning-light text-warning",
   pendiente: "border-danger bg-surface text-danger",

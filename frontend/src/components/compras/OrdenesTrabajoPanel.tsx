@@ -181,7 +181,7 @@ export function OrdenesTrabajoPanel({ idCompra }: { idCompra: number }) {
                   type="button"
                   onClick={() => guardar.mutate()}
                   disabled={!cambio || guardar.isPending}
-                  className="rounded-md bg-finance font-medium text-white shadow-sm transition-colors hover:bg-finance/90 disabled:opacity-60 px-3 py-1 text-xs"
+                  className="rounded-md bg-accion font-medium text-white transition-colors hover:bg-accion-hover disabled:opacity-60 px-3 py-1 text-xs"
                 >
                   {guardar.isPending ? "Guardando…" : "Guardar órdenes"}
                 </button>

@@ -135,7 +135,7 @@ export function EncabezadoCuenta({ titulo, acento, ayuda, saldos = [], accionPri
         <div className="flex flex-wrap items-stretch gap-2">
           {saldos.map((s) => (
             <div key={s.etiqueta} title={s.nota}
-              className={`rounded-md bg-surface px-3 py-1 shadow-sm ring-1 ring-border ${s.principal ? "min-w-[13rem]" : "min-w-[9rem]"}`}>
+              className={`rounded-md bg-surface px-3 py-1 ring-1 ring-border ${s.principal ? "min-w-[13rem]" : "min-w-[9rem]"}`}>
               <div className="flex items-center gap-1 text-[11px] font-medium uppercase tracking-wide text-ink-secondary">
                 {s.etiqueta}
                 {s.nota && <span aria-label={s.nota} className={`cursor-help ${a.texto}`}>ⓘ</span>}
@@ -151,7 +151,7 @@ export function EncabezadoCuenta({ titulo, acento, ayuda, saldos = [], accionPri
           {extras}
           {!lectura && accionPrincipal && (
             <button type="button" onClick={accionPrincipal.onClick}
-              className="h-8 rounded-md bg-finance px-4 text-sm font-medium text-white shadow-sm hover:bg-finance/90">
+              className="h-8 rounded-md bg-accion px-4 text-sm font-medium text-white hover:bg-accion-hover">
               {accionPrincipal.label}
             </button>
           )}

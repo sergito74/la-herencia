@@ -7,7 +7,7 @@ import { TarjetasSubNav } from "@/components/tarjetas/TarjetasSubNav";
 
 export default function TarjetasPage() {
   return (
-    <main className="mx-auto max-w-none px-6 py-3">
+    <main className="mx-auto max-w-none px-4 py-2">
       <PageHeader titulo="Tarjetas" />
       <div>
         <TarjetasSubNav />

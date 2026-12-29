@@ -3,14 +3,14 @@
 @tailwind utilities;
 
 :root {
-  --color-bg: #f8f9f6;
+  --color-bg: #fafafa;
   --color-surface: #ffffff;
-  --color-border: #e3e0d6;
+  --color-border: #e4e4e7;
 }
 
 body {
   background-color: var(--color-bg);
-  color: #2b2a25;
+  color: #18181b;
   font-family: "Inter", system-ui, sans-serif;
 }
 

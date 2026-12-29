@@ -26,7 +26,7 @@ export default function NuevaCompraPage({ searchParams }: { searchParams: Params
     documentoOriginal: uno(searchParams.documentoOriginal),
   };
   return (
-    <main className="mx-auto max-w-none px-6 py-3">
+    <main className="mx-auto max-w-none px-4 py-2">
       <PageHeader titulo="Nueva compra" volver="/compras" ayuda="Factura, nota de crédito o débito de un proveedor: cabecera, renglones con su imputación y forma de pago." />
       <div>
         <CompraForm mode="alta" prefill={prefill} />

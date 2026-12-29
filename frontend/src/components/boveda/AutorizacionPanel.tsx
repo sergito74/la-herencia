@@ -45,7 +45,7 @@ export function AutorizacionPanel({ portal }: { portal: Portal }) {
             className="block rounded-md border border-border px-2 py-1 text-sm" /></label>
           <label className="flex-1 text-xs">Fuente (opcional)<input maxLength={300} value={fuente} onChange={(e) => setFuente(e.target.value)}
             className="block w-full rounded-md border border-border px-2 py-1 text-sm" /></label>
-          <button type="submit" disabled={alta.isPending} className="rounded-md bg-finance font-medium text-white shadow-sm transition-colors hover:bg-finance/90 disabled:opacity-60 px-3 py-1 text-xs">Registrar</button>
+          <button type="submit" disabled={alta.isPending} className="rounded-md bg-accion font-medium text-white transition-colors hover:bg-accion-hover disabled:opacity-60 px-3 py-1 text-xs">Registrar</button>
           <button type="button" className="text-xs underline" onClick={() => setAbierto(false)}>Cancelar</button>
           {alta.isError && <span className="text-xs text-status-danger">{alta.error.message}</span>}
         </form>

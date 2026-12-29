@@ -11,7 +11,7 @@ export default function PlanificacionAgricolaPage() {
   const { data: catalogos } = useQuery({ queryKey: ["ordenes", "catalogos"], queryFn: fetchCatalogosOrdenes });
 
   return (
-    <main className="mx-auto max-w-none px-6 py-3">
+    <main className="mx-auto max-w-none px-4 py-2">
       <PageHeader titulo="Planificación agrícola" ayuda="Qué cultivo va en cada lote, campaña por campaña. Las órdenes de trabajo la usan para sugerir los lotes." />
       <div>
         {catalogos ? (

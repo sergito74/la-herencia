@@ -78,7 +78,7 @@ export function ProgramacionPanel({ portal }: { portal: Portal }) {
             <input type="time" required className={`${inputCls} block`} value={hora} onChange={(e) => setHora(e.target.value)} />
           </label>
         )}
-        <button type="submit" disabled={guardar.isPending} className="rounded-md bg-finance font-medium text-white shadow-sm transition-colors hover:bg-finance/90 disabled:opacity-60 px-3 py-1.5 text-xs">
+        <button type="submit" disabled={guardar.isPending} className="rounded-md bg-accion font-medium text-white transition-colors hover:bg-accion-hover disabled:opacity-60 px-3 py-1.5 text-xs">
           Guardar programación
         </button>
         <button type="button" disabled={correr.isPending || portal.enCurso || portal.enCola || !!portal.motivoNoSincroniza}

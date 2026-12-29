@@ -121,7 +121,7 @@ export function PagoProveedorSocioForm({ idSocio, onListo }: { idSocio: number; 
         {MEDIOS.map((m) => <option key={m} value={m}>{m}</option>)}</select></label>
       {guardar.error && <p role="alert" className="text-sm text-status-danger">{guardar.error.message || "No se pudo guardar."}</p>}
       <div className="flex justify-end">
-        <button type="submit" disabled={guardar.isPending} className="rounded-md bg-finance font-medium text-white shadow-sm transition-colors hover:bg-finance/90 disabled:opacity-60 px-4 py-2 text-sm">{guardar.isPending ? "Guardando…" : "Guardar pago"}</button>
+        <button type="submit" disabled={guardar.isPending} className="rounded-md bg-accion font-medium text-white transition-colors hover:bg-accion-hover disabled:opacity-60 px-4 py-2 text-sm">{guardar.isPending ? "Guardando…" : "Guardar pago"}</button>
       </div>
     </form>
   );

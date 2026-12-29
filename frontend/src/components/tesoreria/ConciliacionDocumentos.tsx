@@ -150,7 +150,7 @@ export function ConciliacionDocumentos({medio,idMovimiento,estado,onSaved}: {
       </div>}
       {motivo!=="PaseCaja" && <label className="block">Detalle {motivo==="Otro" && "(obligatorio)"}<textarea className="block w-full rounded border border-border p-2" value={detalle} maxLength={255} onChange={e=>setDetalle(e.target.value)}/></label>}
     </div>}
-    <button type="button" className="rounded-md bg-finance font-medium text-white shadow-sm transition-colors hover:bg-finance/90 disabled:opacity-60 px-3 py-2"
+    <button type="button" className="rounded-md bg-accion font-medium text-white transition-colors hover:bg-accion-hover disabled:opacity-60 px-3 py-2"
       disabled={guardando || !pendiente || (!sinDocumento && (!seleccion.length || !preview.data || !!preview.error || preview.isFetching)) || ((aceptar || sinDocumento) && (motivo==="Otro" || motivo==="PaseCaja") && !detalle.trim())}
       onClick={()=>guardar()}>{guardando ? "Guardando…" : sinDocumento ? "Confirmar sin documento" : "Confirmar conciliación"}</button>
   </div>;

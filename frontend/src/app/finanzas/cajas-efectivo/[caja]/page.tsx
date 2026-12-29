@@ -27,7 +27,7 @@ export default function CajaEfectivoPage({ params }: { params: { caja: string } 
     ? "Solo movimientos vinculados con Giamigli; la administración del Condominio sigue en su propio sistema. El neto no es el efectivo ni la deuda del Condominio (ver Cuenta)."
     : "Pagos, cobros, aportes y retiros de socios, traspasos y arqueos. Un movimiento mal cargado se anula y se vuelve a cargar con «Corregir».";
   return (
-    <main className="mx-auto max-w-none px-6 py-2">
+    <main className="mx-auto max-w-none px-4 py-2">
       <Suspense><CajaEfectivo key={caja} caja={caja as CajaSlug} titulo={TITULOS[caja as CajaSlug]} ayuda={ayuda} /></Suspense>
     </main>
   );

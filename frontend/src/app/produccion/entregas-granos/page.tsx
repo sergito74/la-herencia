@@ -54,7 +54,7 @@ export default function EntregasGranosPage() {
   const ocupado = cambiar.isPending || confirmar.isPending || quitar.isPending;
 
   return (
-    <main className="mx-auto max-w-none px-6 py-3">
+    <main className="mx-auto max-w-none px-4 py-2">
       <PageHeader titulo="Entregas de granos"
         ayuda="Descargas que informan los portales de Cargill, Guazzaroni y Lartirigoyen desde la campaña 2026/27. Cada una ya suma en la cosecha con los kilos del portal. Para revisar quedan solo las que el portal no deja imputar solas: soja (primera o segunda), grano sin cultivo y entregas sin mermas informadas. Las entregas a silo y a Bayá Casal se siguen cargando a mano.">
         <Segmentos etiqueta="Entregas" valor={vista} onChange={setVista} size="sm"

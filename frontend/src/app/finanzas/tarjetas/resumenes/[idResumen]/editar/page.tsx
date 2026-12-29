@@ -23,7 +23,7 @@ export default function EditarResumenPage() {
   });
 
   return (
-    <main className="mx-auto max-w-none px-6 py-3">
+    <main className="mx-auto max-w-none px-4 py-2">
       <PageHeader titulo={<>Editar resumen</>} onVolver={() => returnParam ? router.push(retorno) : router.back()} />
 
       {isLoading && <LoadingState />}

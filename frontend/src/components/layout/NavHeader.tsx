@@ -293,10 +293,10 @@ function NavDropdown({ item, active, peajes, nuevos, revisar = 0 }:
     <div className="relative" onMouseEnter={() => setOpen(true)} onMouseLeave={() => setOpen(false)}>
       <button
         type="button"
-        className={`flex items-center gap-1.5 rounded-md shrink-0 whitespace-nowrap px-2 py-2 text-sm transition-colors min-[2200px]:gap-2 min-[2200px]:px-2.5 ${
+        className={`flex items-center gap-1.5 rounded-md shrink-0 whitespace-nowrap px-2 py-1.5 text-sm font-medium transition-colors min-[2200px]:gap-2 min-[2200px]:px-2.5 ${
           active
-            ? "bg-finance-light font-medium text-finance"
-            : "text-ink-secondary hover:bg-surface-sunken hover:text-ink-primary"
+            ? "bg-nav-activo text-white"
+            : "text-nav-item hover:bg-nav-activo hover:text-white"
         }`}
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
@@ -395,19 +395,19 @@ export function NavHeader() {
       : NAV_ITEMS.filter((item) => !item.soloAdmin || rol === "Administrador");
 
   return (
-    <header className="sticky top-0 z-40 border-b border-border bg-surface shadow-sm print:hidden">
+    <header className="sticky top-0 z-40 border-b border-nav-borde bg-nav print:hidden">
       {/* Una sola franja en escritorio (pedido 2026-09-17); en pantallas angostas (celular 360 px, 052 T084/T085)
           envuelve sin generar scroll horizontal. */}
-      <div className="flex w-full flex-wrap items-center justify-between gap-2 px-3 py-2 sm:px-6 lg:flex-nowrap lg:gap-3 lg:px-4 min-[1440px]:px-6">
+      <div className="flex min-h-[2.75rem] w-full flex-wrap items-center justify-between gap-2 px-3 py-1 sm:px-4 lg:flex-nowrap lg:gap-3">
         <div className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:w-auto sm:flex-1 sm:gap-4 lg:flex-nowrap">
           <Link
             href={esMenuReducido ? "/ganaderia/sanidad/aplicar" : "/"}
-            className="flex shrink-0 items-center gap-2 font-semibold text-ink-primary"
+            className="flex shrink-0 items-center gap-2 text-sm font-semibold text-white"
           >
-            <span className="flex h-7 w-7 items-center justify-center rounded-md bg-agro text-sm text-white">
+            <span className="flex h-6 w-6 items-center justify-center rounded-md bg-agro text-[11px] text-white">
               LH
             </span>
-            <span className="lg:hidden min-[1440px]:inline">La Herencia</span>
+            <span className="lg:hidden min-[1600px]:inline">La Herencia</span>
           </Link>
           {/* 18/11/2026: sin el selector "próximamente" (solo en pantallas muy anchas) y con menos relleno, la navegación no pisa el bloque derecho (Bóveda quedaba debajo del selector). */}
           <button
@@ -415,7 +415,7 @@ export function NavHeader() {
             onClick={() => setMenuAbierto((v) => !v)}
             aria-expanded={menuAbierto}
             aria-label={menuAbierto ? "Cerrar menú" : "Abrir menú"}
-            className="ml-auto flex h-10 w-10 items-center justify-center rounded-md text-ink-secondary hover:bg-surface-sunken sm:hidden"
+            className="ml-auto flex h-10 w-10 items-center justify-center rounded-md text-nav-item hover:bg-nav-activo hover:text-white sm:hidden"
           >
             <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden>
               {menuAbierto ? <path d="M6 6l12 12M18 6L6 18" /> : <path d="M4 7h16M4 12h16M4 17h16" />}
@@ -428,7 +428,7 @@ export function NavHeader() {
                   <span
                     key={item.href}
                     title={item.disabledTitle}
-                    className="flex cursor-not-allowed items-center gap-2 rounded-md px-3 py-2 text-sm text-ink-muted"
+                    className="flex cursor-not-allowed items-center gap-2 rounded-md px-3 py-1.5 text-sm text-nav-borde"
                   >
                     <Icon>{item.icon}</Icon>
                     {item.label}
@@ -454,10 +454,10 @@ export function NavHeader() {
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-2 py-2 text-sm font-medium transition-colors min-[2200px]:px-2.5 ${
+                  className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-2 py-1.5 text-sm font-medium transition-colors min-[2200px]:px-2.5 ${
                     active
-                      ? "bg-finance-light text-finance"
-                      : "text-ink-secondary hover:bg-surface-sunken hover:text-ink-primary"
+                      ? "bg-nav-activo text-white"
+                      : "text-nav-item hover:bg-nav-activo hover:text-white"
                   }`}
                 >
                   <Icon className="h-4 w-4 sm:hidden min-[2200px]:block">{item.icon}</Icon>
@@ -476,51 +476,60 @@ export function NavHeader() {
               onClick={() => window.dispatchEvent(new Event("abrir-busqueda"))}
               title="Buscar en todo el sistema (Ctrl+K)"
               aria-label="Buscar (Ctrl+K)"
-              className="inline-flex items-center gap-2 rounded-md p-1.5 text-ink-muted hover:bg-surface-sunken hover:text-ink-secondary min-[2200px]:border min-[2200px]:border-border min-[2200px]:bg-surface-sunken/60 min-[2200px]:px-2.5 min-[2200px]:py-1 min-[2200px]:text-xs"
+              className="inline-flex h-7 items-center gap-2 rounded-md p-1.5 text-nav-item hover:text-white xl:w-52 xl:border xl:border-nav-borde xl:px-2.5 xl:text-xs"
             >
               <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={1.8} aria-hidden><circle cx="11" cy="11" r="6" /><path d="m20 20-4.5-4.5" /></svg>
-              <span className="hidden min-[2200px]:inline">Buscar <kbd className="rounded border border-border bg-surface px-1 font-sans">Ctrl K</kbd></span>
+              <span className="hidden flex-1 items-center justify-between xl:flex">Buscar… <kbd className="rounded border border-nav-borde px-1 font-sans text-[10px]">Ctrl K</kbd></span>
             </button>
           )}
           {usuario && (
-            <div className="flex items-center gap-2">
-              <span
-                title={`${usuario.nombre ?? usuario.usuario} (${usuario.rol})`}
-                className="max-w-[110px] truncate text-sm text-ink-secondary sm:max-w-[90px] min-[1440px]:max-w-none"
-              >
-                {usuario.nombre ?? usuario.usuario}
-              </span>
-              {version.angosta && (
-                <button
-                  type="button"
-                  onClick={() => version.setCompleta(!version.completa)}
-                  className="rounded-md border border-border px-2.5 py-1 text-xs text-ink-secondary"
-                >
-                  {version.completa ? "Versión celular" : "Versión completa"}
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={handleLogout}
-                title="Cerrar sesión"
-                className="rounded-md border border-border px-2.5 py-1 text-xs text-ink-secondary hover:bg-surface-sunken sm:px-3"
-              >
-                Cerrar sesión
-              </button>
-              {rol === "Administrador" && !version.angosta && (
-                <button
-                  type="button"
-                  onClick={handleCerrarSistema}
-                  title="Cierra el sistema en esta PC"
-                  className="rounded-md border border-border px-2.5 py-1 text-xs text-ink-secondary hover:bg-surface-sunken sm:px-3"
-                >
-                  Cerrar sistema
-                </button>
-              )}
-            </div>
+            <MenuUsuario
+              nombre={usuario.nombre ?? usuario.usuario}
+              rol={usuario.rol}
+              versionCelular={version.angosta ? { completa: version.completa, cambiar: () => version.setCompleta(!version.completa) } : undefined}
+              onSalir={handleLogout}
+              onCerrarSistema={rol === "Administrador" && !version.angosta ? handleCerrarSistema : undefined}
+            />
           )}
         </div>
       </div>
     </header>
+  );
+}
+
+/** Usuario como círculo con iniciales y menú (plantilla minimalista 29/12/2026). */
+function MenuUsuario({ nombre, rol, versionCelular, onSalir, onCerrarSistema }: {
+  nombre: string;
+  rol: string;
+  versionCelular?: { completa: boolean; cambiar: () => void };
+  onSalir: () => void;
+  onCerrarSistema?: () => void;
+}) {
+  const [abierto, setAbierto] = useState(false);
+  const iniciales = nombre.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]?.toUpperCase()).join("") || "?";
+  const item = "block w-full px-3 py-1.5 text-left text-sm text-ink-primary hover:bg-surface-sunken";
+  return (
+    <div className="relative" onMouseLeave={() => setAbierto(false)}>
+      <button type="button" onClick={() => setAbierto((v) => !v)} aria-expanded={abierto} title={`${nombre} (${rol})`}
+        className="flex h-7 w-7 items-center justify-center rounded-full bg-agro text-[11px] font-semibold text-white ring-1 ring-nav-borde hover:ring-white/40">
+        {iniciales}
+      </button>
+      {abierto && (
+        <div className="absolute right-0 top-full z-50 min-w-[12rem] pt-1">
+          <div className="rounded-md border border-border bg-surface py-1 shadow-lg">
+            <p className="border-b border-border px-3 pb-1.5 pt-1 text-sm font-medium text-ink-primary">
+              {nombre}<span className="block text-xs font-normal text-ink-secondary">{rol}</span>
+            </p>
+            {versionCelular && (
+              <button type="button" className={item} onClick={versionCelular.cambiar}>
+                {versionCelular.completa ? "Versión celular" : "Versión completa"}
+              </button>
+            )}
+            <button type="button" className={item} onClick={onSalir}>Cerrar sesión</button>
+            {onCerrarSistema && <button type="button" className={item} onClick={onCerrarSistema}>Cerrar sistema</button>}
+          </div>
+        </div>
+      )}
+    </div>
   );
 }

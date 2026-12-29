@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 
 /** Botón del sistema (design/agroux-frontend-redesign.md, regla 18/11/2026):
- * - primary: la acción principal de la pantalla, siempre azul finanzas (una por zona);
+ * - primary: la acción principal de la pantalla, grafito (paleta B 29/12/2026, una por zona);
  * - secondary: acciones comunes, con borde;
  * - ghost: acciones de bajo peso dentro de tablas o tarjetas;
  * - danger: acciones que borran o anulan.
@@ -11,14 +11,14 @@ export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
 export type ButtonSize = "sm" | "md";
 
 const BASE = "inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors " +
-  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-finance/40 disabled:cursor-not-allowed disabled:opacity-60";
+  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-agro/40 disabled:cursor-not-allowed disabled:opacity-60";
 const VARIANTES: Record<ButtonVariant, string> = {
-  primary: "bg-finance text-white shadow-sm hover:bg-finance/90",
+  primary: "bg-accion text-white hover:bg-accion-hover",
   secondary: "border border-border bg-surface text-ink-primary hover:bg-surface-sunken",
-  ghost: "text-finance hover:bg-finance-light",
+  ghost: "text-agro hover:bg-agro-light",
   danger: "border border-status-danger/40 bg-surface text-status-danger hover:bg-status-danger-bg",
 };
-const TAMANIOS: Record<ButtonSize, string> = { sm: "px-2.5 py-1 text-xs", md: "px-3.5 py-2 text-sm" };
+const TAMANIOS: Record<ButtonSize, string> = { sm: "h-7 px-2.5 text-xs", md: "h-8 px-3 text-sm" };
 
 export function buttonClass(variant: ButtonVariant = "secondary", size: ButtonSize = "md", extra = ""): string {
   return `${BASE} ${VARIANTES[variant]} ${TAMANIOS[size]} ${extra}`.trim();

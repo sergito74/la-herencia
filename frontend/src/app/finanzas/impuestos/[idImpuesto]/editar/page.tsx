@@ -18,7 +18,7 @@ export default function EditarBoletaPage() {
   });
 
   return (
-    <main className="mx-auto max-w-none px-6 py-3">
+    <main className="mx-auto max-w-none px-4 py-2">
       <PageHeader titulo={`Editar boleta #${idImpuesto}`} volver="/finanzas/impuestos" />
       {isLoading && <LoadingState />}
       {isError && <ErrorState message="No se pudo cargar la boleta." onRetry={() => refetch()} />}

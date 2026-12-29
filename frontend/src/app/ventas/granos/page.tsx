@@ -13,7 +13,7 @@ export const metadata = {
 
 export default function VentasGranosPage() {
   return (
-    <main className="mx-auto max-w-none px-6 py-3">
+    <main className="mx-auto max-w-none px-4 py-2">
       <Suspense fallback={null}>
         <NuevosParaRevisar modulo="granos" />
       </Suspense>
@@ -21,7 +21,7 @@ export default function VentasGranosPage() {
         <SoloLectura>
           <Link
             href="/ventas/granos/nueva"
-            className="rounded-md bg-finance font-medium text-white shadow-sm transition-colors hover:bg-finance/90 disabled:opacity-60 px-3 py-1 text-sm hover:opacity-90"
+            className="rounded-md bg-accion font-medium text-white transition-colors hover:bg-accion-hover disabled:opacity-60 px-3 py-1 text-sm hover:opacity-90"
           >
             + Nueva venta de granos
           </Link>

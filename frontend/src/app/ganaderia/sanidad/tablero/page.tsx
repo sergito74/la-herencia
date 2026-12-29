@@ -268,7 +268,7 @@ export default function TableroSanidadPage() {
                           type="button"
                           disabled={pedidoMut.isPending}
                           onClick={() => pedirDesdeAviso(a)}
-                          className="h-7 rounded-sm bg-finance px-2.5 text-xs font-medium text-white disabled:opacity-50"
+                          className="h-7 rounded-sm bg-accion px-2.5 text-xs font-medium text-white disabled:opacity-50"
                         >
                           {pedidoMut.isPending ? "Armando…" : "Generar pedido"}
                         </button>
@@ -800,7 +800,7 @@ function DetalleDrawer({
                 type="button"
                 disabled={pidiendo}
                 onClick={() => onGenerarPedido(presupuestoJornada)}
-                className="h-7 rounded-sm bg-finance px-2.5 text-xs font-medium text-white disabled:opacity-50"
+                className="h-7 rounded-sm bg-accion px-2.5 text-xs font-medium text-white disabled:opacity-50"
               >
                 {pidiendo ? "Armando…" : "Generar pedido manual"}
               </button>
@@ -811,7 +811,7 @@ function DetalleDrawer({
         {burbuja.idTarea > 0 && (
           <div className="border-t border-border pt-3">
             <Link href={`/ganaderia/sanidad/agenda?tarea=${burbuja.idTarea}`}
-              className="inline-block h-8 rounded-sm bg-finance px-3 text-sm leading-8 text-white">
+              className="inline-block h-8 rounded-sm bg-accion px-3 text-sm leading-8 text-white">
               {permiteCerrar ? "Registrar lo hecho" : "Ver en la agenda"}
             </Link>
           </div>

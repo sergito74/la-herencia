@@ -26,7 +26,7 @@ export default function ConfiguracionGanaderaPage() {
     queryFn: () => apiGet<{ secciones: { seccion: string; titulo: string }[] }>("/api/ganaderia/configuracion") });
   const [actual, setActual] = useState("categorias");
   return (
-    <main className="mx-auto max-w-none px-6 py-3">
+    <main className="mx-auto max-w-none px-4 py-2">
       <PageHeader titulo="Configuración ganadera"
         ayuda="Parámetros que usan el resultado, el stock y la valuación. Al guardar se recalcula el resultado." />
       <div className="flex gap-4">
@@ -72,7 +72,7 @@ function SeccionTabla({ nombre }: { nombre: string }) {
         </div>
         {s.alta && (
           <SoloLectura>
-            <button type="button" onClick={() => setEditando("nueva")} className="rounded-md bg-finance px-2.5 py-1 text-sm text-white hover:opacity-90">Agregar</button>
+            <button type="button" onClick={() => setEditando("nueva")} className="rounded-md bg-accion px-2.5 py-1 text-sm text-white hover:opacity-90">Agregar</button>
           </SoloLectura>
         )}
       </div>
@@ -145,7 +145,7 @@ function Formulario({ seccion, fila, onClose }: { seccion: Seccion; fila: Fila |
       })}
       {error && <p className="mb-2 text-sm text-status-danger">{error}</p>}
       <button type="button" disabled={m.isPending} onClick={() => m.mutate()}
-        className="rounded-md bg-finance px-3 py-1.5 text-sm text-white disabled:opacity-50">Guardar</button>
+        className="rounded-md bg-accion px-3 py-1.5 text-sm text-white disabled:opacity-50">Guardar</button>
     </SideDrawer>
   );
 }

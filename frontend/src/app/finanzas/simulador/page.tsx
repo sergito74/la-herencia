@@ -141,7 +141,7 @@ function Simulador() {
   const cantSupuestos = supuestos.data?.length ?? 0;
 
   return (
-    <main className="mx-auto max-w-none px-6 py-3">
+    <main className="mx-auto max-w-none px-4 py-2">
       <PageHeader titulo="Simulador" ayuda="Saldo de caja proyectado desde el saldo real de hoy, con lo que ya está comprometido y lo que se supone que va a pasar." />
 
       <div className="mb-3 flex flex-wrap items-center gap-3">

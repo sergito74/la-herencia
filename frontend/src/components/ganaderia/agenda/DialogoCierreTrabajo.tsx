@@ -10,7 +10,7 @@ import { ApiError } from "@/services/apiClient";
 import { cerrarTareaTrabajo, fetchFacturasVeterinario, type TareaAgenda } from "@/services/ganaderiaApi";
 
 const inputCls = "w-full rounded-md border border-border bg-surface px-2 py-1 text-sm";
-const btnPrimario = "h-8 rounded-sm bg-finance px-3 text-sm text-white disabled:opacity-50";
+const btnPrimario = "h-8 rounded-sm bg-accion px-3 text-sm text-white disabled:opacity-50";
 const btnSecundario = "h-8 rounded-sm border border-finance px-3 text-sm text-finance disabled:opacity-50";
 
 type ObservadoEditable = {

@@ -49,7 +49,7 @@ export default function LoginPage() {
     <main className="flex min-h-screen items-center justify-center bg-background px-4">
       <form
         onSubmit={handleSubmit}
-        className="w-full max-w-sm rounded-lg border border-border bg-surface p-8 shadow-sm"
+        className="w-full max-w-sm rounded-lg border border-border bg-surface p-8"
       >
         <div className="mb-6 flex items-center gap-2 text-ink-primary">
           <span className="flex h-8 w-8 items-center justify-center rounded-md bg-agro text-sm text-white">
@@ -89,7 +89,7 @@ export default function LoginPage() {
         <button
           type="submit"
           disabled={enviando}
-          className="rounded-md bg-finance font-medium text-white shadow-sm transition-colors hover:bg-finance/90 disabled:opacity-60 w-full px-3 py-2 text-sm"
+          className="rounded-md bg-accion font-medium text-white transition-colors hover:bg-accion-hover disabled:opacity-60 w-full px-3 py-2 text-sm"
         >
           {enviando ? "Ingresando..." : "Ingresar"}
         </button>

@@ -40,7 +40,7 @@ export function RemitosSubNav({ grupo }: { grupo?: GrupoProduccion }) {
         return (
           <Link key={t.href} href={t.href} aria-current={activo ? "page" : undefined}
             className={`rounded-md px-2 py-0.5 text-[13px] font-medium transition-colors ${
-              activo ? "bg-surface text-finance shadow-sm ring-1 ring-border" : "text-ink-secondary hover:bg-surface/70 hover:text-ink-primary"
+              activo ? "bg-surface text-finance ring-1 ring-border" : "text-ink-secondary hover:bg-surface/70 hover:text-ink-primary"
             }`}>
             {t.label}
           </Link>

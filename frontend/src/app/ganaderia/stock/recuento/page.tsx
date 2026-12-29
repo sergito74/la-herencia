@@ -282,7 +282,7 @@ export default function RecuentoPage() {
             <button
               type="button"
               onClick={cargarOtro}
-              className="min-h-[48px] w-full rounded-md bg-finance px-4 py-3 text-base font-medium text-white"
+              className="min-h-[48px] w-full rounded-md bg-accion px-4 py-3 text-base font-medium text-white"
             >
               Cargar otro recuento
             </button>
@@ -435,7 +435,7 @@ export default function RecuentoPage() {
               type="button"
               disabled={guardar.isPending || establecimiento == null || (hayDiferencia && !obs.trim())}
               onClick={() => guardar.mutate()}
-              className="min-h-[48px] w-full rounded-md bg-finance px-4 py-3 text-base font-medium text-white disabled:opacity-50"
+              className="min-h-[48px] w-full rounded-md bg-accion px-4 py-3 text-base font-medium text-white disabled:opacity-50"
             >
               {guardar.isPending ? "Guardando…" : "Guardar recuento"}
             </button>

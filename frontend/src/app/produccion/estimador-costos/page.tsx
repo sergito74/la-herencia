@@ -38,7 +38,7 @@ export default function EstimadorCostosPage() {
   const borrar = useMutation({ mutationFn: borrarFoto, onSuccess: () => qc.invalidateQueries({ queryKey: ["estimador", "fotos"] }) });
 
   return (
-    <main className="mx-auto max-w-none px-6 py-3">
+    <main className="mx-auto max-w-none px-4 py-2">
       <PageHeader titulo="Estimador de costo de implantación" ayuda="Solo cultivos en curso (campaña vigente, sin cosechar). Foto a una fecha: lo hecho y valuado, lo hecho sin factura y lo que falta, estimado con las campañas anteriores. En dólares, para pedir la cotización del seguro." />
       <div className="mb-4 flex flex-wrap items-end gap-3 text-sm">
         <label className="flex flex-col">Cultivo

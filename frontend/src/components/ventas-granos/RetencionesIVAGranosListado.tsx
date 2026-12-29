@@ -95,7 +95,7 @@ function CargarCertificado({ cerrar }: { cerrar: () => void }) {
           className="mt-1 rounded-md border border-border px-3 py-1 text-sm disabled:opacity-50">{lector.isPending ? "Leyendo…" : "Leer PDF"}</button>
         {lector.isError && <p className="text-sm text-status-danger">{lector.error.message}</p>}
       </div>
-      <button type="submit" disabled={alta.isPending} className="rounded-md bg-finance px-3 py-1 text-sm text-white disabled:opacity-50">Guardar</button>
+      <button type="submit" disabled={alta.isPending} className="rounded-md bg-accion px-3 py-1 text-sm text-white disabled:opacity-50">Guardar</button>
       <button type="button" onClick={cerrar} className="rounded-md border border-border px-3 py-1 text-sm">Cancelar</button>
       {alta.isError && <p className="w-full text-sm text-status-danger">{alta.error.message}</p>}
     </form>
@@ -125,7 +125,7 @@ export function RetencionesIVAGranosListado() {
           {data.resumen.cantidadVencidos > 0 && ` (${data.resumen.cantidadVencidos})`}
         </span>
         <SoloLectura>
-          <button type="button" onClick={() => setCargando(true)} className="rounded-md bg-finance px-3 py-1 text-sm text-white">
+          <button type="button" onClick={() => setCargando(true)} className="rounded-md bg-accion px-3 py-1 text-sm text-white">
             Cargar certificado
           </button>
         </SoloLectura>

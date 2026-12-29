@@ -28,7 +28,7 @@ const ejercicioActual = () => {
   return h.getMonth() >= 3 ? h.getFullYear() : h.getFullYear() - 1;
 };
 const inputCls = "w-full rounded-md border border-border bg-surface px-2 py-1 text-sm";
-const btnPrimario = "h-8 rounded-sm bg-finance px-3 text-sm text-white disabled:opacity-50";
+const btnPrimario = "h-8 rounded-sm bg-accion px-3 text-sm text-white disabled:opacity-50";
 const btnSecundario = "h-8 rounded-sm border border-finance px-3 text-sm text-finance disabled:opacity-50";
 type TabId = "productos" | "frascos" | "planreq" | "aplicaciones" | "trabajos" | "observados" | "actas" | "avisos";
 
@@ -1477,9 +1477,9 @@ function ImportarActa({ ejercicio, onCerrar }: { ejercicio: number; onCerrar: ()
     <SideDrawer open title="Cargar acta de vacunación" onClose={onCerrar}>
       <div className="space-y-3">
         <div className="flex gap-1 text-sm">
-          <button type="button" className={`rounded-sm px-3 py-1 ${modo === "excel" ? "bg-finance text-white" : "border border-border"}`}
+          <button type="button" className={`rounded-sm px-3 py-1 ${modo === "excel" ? "bg-accion text-white" : "border border-border"}`}
             onClick={() => { if (modo !== "excel") { setModo("excel"); invalidarPreview(); } }}>Excel</button>
-          <button type="button" className={`rounded-sm px-3 py-1 ${modo === "manual" ? "bg-finance text-white" : "border border-border"}`}
+          <button type="button" className={`rounded-sm px-3 py-1 ${modo === "manual" ? "bg-accion text-white" : "border border-border"}`}
             onClick={() => { if (modo !== "manual") { setModo("manual"); invalidarPreview(); } }}>PDF / foto escaneada</button>
         </div>
         <p className="text-sm text-ink-secondary">

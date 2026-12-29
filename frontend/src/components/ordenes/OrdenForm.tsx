@@ -415,7 +415,7 @@ export function OrdenForm({ orden }: { orden?: OrdenDetalle }) {
             ))}
           </ul>
           <div className="mt-2 flex gap-2">
-            <button type="button" onClick={() => guardar(true)} className="rounded-md bg-finance font-medium text-white shadow-sm transition-colors hover:bg-finance/90 disabled:opacity-60 px-3 py-1.5 text-sm">
+            <button type="button" onClick={() => guardar(true)} className="rounded-md bg-accion font-medium text-white transition-colors hover:bg-accion-hover disabled:opacity-60 px-3 py-1.5 text-sm">
               Confirmar igual
             </button>
             <button type="button" onClick={() => setAdvertencias(null)} className="rounded border border-border px-3 py-1.5 text-sm">

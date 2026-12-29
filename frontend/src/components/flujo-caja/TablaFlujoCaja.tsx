@@ -73,7 +73,7 @@ export function TablaFlujoCaja({
         })}
       </div>
 
-      <div className="overflow-auto max-h-[calc(100vh-7rem)] rounded-lg border border-border bg-surface shadow-sm">
+      <div className="overflow-auto max-h-[calc(100vh-7rem)] rounded-lg border border-border bg-surface">
         <table className="w-full text-sm">
           <thead className="sticky top-0 z-10 bg-surface-sunken">
             <tr className="text-left text-xs text-ink-secondary">

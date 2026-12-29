@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>La Herencia · Plantilla minimalista</title>
+<style>
+:root{--bg:#F8F9F6;--surface:#fff;--sunken:#F1F0EA;--border:#E3E0D6;--strong:#C9C4B4;--ink:#2B2A25;--ink2:#6B6858;--muted:#9C977F;
+--agro:#2F5233;--agrol:#E7EEE3;--fin:#3E5C76;--finl:#E6EBF0;--ok:#3F7D45;--okb:#E4F0E5;--warn:#B5792A;--warnb:#FBEEDC;--bad:#B23A2E;--badb:#F7E3E0}
+*{box-sizing:border-box}body{margin:0;font:14px/1.45 Inter,system-ui,Segoe UI,sans-serif;color:var(--ink);background:#E9E7DF}
+.slide{max-width:1180px;margin:28px auto;background:var(--bg);border-radius:12px;box-shadow:0 2px 12px #0001;overflow:hidden}
+.slide>.cab{padding:18px 28px;border-bottom:1px solid var(--border);background:var(--surface)}
+.slide>.cab h2{margin:0;font-size:18px}.slide>.cab p{margin:4px 0 0;color:var(--ink2)}
+.cuerpo{padding:22px 28px}
+.portada{padding:70px 56px;background:var(--agro);color:#fff}.portada h1{font-size:40px;margin:0 0 10px}.portada p{font-size:17px;opacity:.85;margin:0}
+.grid{display:grid;gap:16px}.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:repeat(3,1fr)}
+.tarjeta{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:14px}
+.tarjeta h3{margin:0 0 6px;font-size:14px}.tarjeta p,.tarjeta li{color:var(--ink2);font-size:13px}
+.num{font-variant-numeric:tabular-nums}.neg{color:var(--bad)}
+.rot{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:0 0 6px}
+/* app */
+.app{border:1px solid var(--strong);border-radius:8px;overflow:hidden;background:var(--bg)}
+.nav{height:44px;display:flex;align-items:center;gap:4px;padding:0 12px;background:var(--surface);border-bottom:1px solid var(--border)}
+.logo{width:24px;height:24px;border-radius:6px;background:var(--agro);margin-right:8px}
+.nav a{padding:5px 9px;border-radius:6px;color:var(--ink2);font-size:13px;text-decoration:none}.nav a.on{background:var(--agrol);color:var(--agro);font-weight:600}
+.buscar{margin-left:auto;width:210px;height:28px;border:1px solid var(--border);border-radius:6px;display:flex;align-items:center;padding:0 8px;color:var(--muted);font-size:12px;justify-content:space-between}
+.kbd{border:1px solid var(--border);border-radius:4px;padding:0 4px;font-size:10px}
+.av{width:28px;height:28px;border-radius:50%;background:var(--fin);color:#fff;font-size:11px;display:flex;align-items:center;justify-content:center;margin-left:8px;font-weight:600}
+.page{padding:10px 16px 0}
+.ph{height:36px;display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.back{width:26px;height:26px;border-radius:6px;display:flex;align-items:center;justify-content:center;color:var(--ink2)}
+.ph h1{font-size:15px;margin:0;font-weight:600;white-space:nowrap}
+.q{width:17px;height:17px;border:1px solid var(--border);border-radius:50%;font-size:10px;display:flex;align-items:center;justify-content:center;color:var(--ink2)}
+.tabs{display:flex;gap:2px;margin-left:8px;height:36px;align-items:stretch}
+.tabs span{padding:0 10px;display:flex;align-items:center;font-size:13px;color:var(--ink2);border-bottom:2px solid transparent}
+.tabs span.on{border-color:var(--agro);color:var(--ink);font-weight:600}
+.cnt{margin-left:5px;background:var(--sunken);border-radius:9px;padding:0 6px;font-size:11px}
+.der{margin-left:auto;display:flex;gap:6px;align-items:center}
+.btn{height:30px;padding:0 12px;border-radius:6px;border:1px solid var(--border);background:var(--surface);font-size:13px;display:inline-flex;align-items:center;gap:6px;color:var(--ink);font-weight:500}
+.btn.p{background:var(--fin);border-color:var(--fin);color:#fff}.btn.g{border-color:transparent;color:var(--fin);background:none}
+.btn.d{color:var(--bad);border-color:#B23A2E66}.btn.sm{height:26px;padding:0 9px;font-size:12px}.btn.i{width:30px;padding:0;justify-content:center}
+.filtros{height:34px;display:flex;gap:6px;align-items:center;margin-bottom:8px}
+.inp{height:30px;border:1px solid var(--border);border-radius:6px;background:var(--surface);padding:0 9px;font-size:13px;display:flex;align-items:center;color:var(--muted)}
+.chip{height:26px;border-radius:13px;background:var(--finl);color:var(--fin);font-size:12px;padding:0 10px;display:flex;align-items:center;gap:6px}
+.chip.v{background:none;border:1px dashed var(--strong);color:var(--ink2)}
+.kpis{display:flex;border:1px solid var(--border);border-radius:8px;background:var(--surface);margin-bottom:8px}
+.kpis div{flex:1;padding:7px 12px;border-left:1px solid var(--border)}.kpis div:first-child{border:0}
+.kpis small{display:block;font-size:11px;color:var(--ink2)}.kpis b{font-size:15px;font-variant-numeric:tabular-nums}
+table{width:100%;border-collapse:collapse;background:var(--surface);font-size:13px}
+.tw{border:1px solid var(--border);border-radius:8px;overflow:hidden}
+th{height:30px;background:var(--sunken);text-align:left;font-size:12px;font-weight:500;color:var(--ink2);padding:0 10px}
+td{height:32px;padding:0 10px;border-top:1px solid #E3E0D699}tr:hover td{background:#FAFAF7}
+td.r,th.r{text-align:right;font-variant-numeric:tabular-nums}
+tfoot td{font-weight:600;background:var(--sunken)}
+.badge{height:20px;display:inline-flex;align-items:center;padding:0 7px;border-radius:4px;font-size:11px;font-weight:500}
+.b-ok{background:var(--okb);color:var(--ok)}.b-w{background:var(--warnb);color:var(--warn)}.b-n{background:var(--sunken);color:var(--ink2)}.b-bad{background:var(--badb);color:var(--bad)}
+.sec{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:12px;margin-bottom:10px}
+.sec h4{margin:0 0 8px;font-size:13px;display:flex;gap:6px;align-items:center}
+.campos{display:grid;grid-template-columns:repeat(4,1fr);gap:10px 14px}
+.campo label{display:block;font-size:12px;font-weight:500;color:var(--ink2);margin-bottom:3px}
+.campo .inp{color:var(--ink)}
+.pie{height:50px;border-top:1px solid var(--border);background:var(--surface);display:flex;align-items:center;padding:0 16px;gap:8px;margin-top:10px}
+.pie .est{color:var(--warn);font-size:12px;display:flex;align-items:center;gap:6px}.dot{width:7px;height:7px;border-radius:50%;background:var(--warn)}
+.callout{border-left:3px solid var(--warn);background:var(--warnb);padding:6px 10px;font-size:12px;border-radius:4px;display:flex;justify-content:space-between}
+.medida{font-size:11px;color:var(--bad);font-weight:600}
+.cmp{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.antes .nav{height:56px}.antes .ph{height:auto;display:block}.antes .ph h1{font-size:22px;margin:6px 0}
+.parr{color:var(--ink2);font-size:13px;margin:0 0 8px}
+.regla{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--ink2)}
+.bar{background:var(--fin);height:12px;border-radius:3px}
+ul.tok{margin:0;padding-left:16px}ul.tok li{margin:3px 0}
+code{background:var(--sunken);padding:0 4px;border-radius:3px;font-size:12px}
+.tel{width:300px;border:8px solid #222;border-radius:28px;overflow:hidden;background:var(--bg)}
+.tel .nav{height:46px}
+.fila2{padding:8px 12px;border-bottom:1px solid var(--border);background:var(--surface);display:flex;justify-content:space-between}
+.fila2 small{color:var(--ink2);display:block;font-size:12px}
+</style>
+</head>
+<body>
+
+<section class="slide"><div class="portada">
+<p style="opacity:.7;font-size:13px;letter-spacing:.1em">LA HERENCIA · DISEÑO</p>
+<h1>Plantilla minimalista</h1>
+<p>Menos encabezado, más espacio de trabajo. Una sola anatomía para todas las pantallas y formularios.</p>
+<p style="margin-top:26px;font-size:13px">Propuesta de los agentes de diseño visual, UX y frontend · 29/12/2026</p>
+</div></section>
+
+<section class="slide"><div class="cab"><h2>1 · Qué hacen las plataformas actuales</h2><p>Patrones comunes en Linear, Stripe, Notion, Attio, Vercel, Shopify Polaris, Atlassian y GitHub.</p></div>
+<div class="cuerpo grid g3">
+<div class="tarjeta"><h3>Título y acciones en una línea</h3><p>Stripe, Linear y Polaris: título chico (14–16px), pestañas pegadas y acciones a la derecha. Nada de subtítulos ni textos explicativos.</p></div>
+<div class="tarjeta"><h3>Bordes, no sombras</h3><p>Vercel, Primer, Linear: separaciones con bordes de 1px suaves. La sombra queda solo para menús y ventanas flotantes.</p></div>
+<div class="tarjeta"><h3>Una acción principal</h3><p>Polaris y Stripe: un único botón destacado. Exportar, PDF, imprimir van a un menú <b>⋯</b>.</p></div>
+<div class="tarjeta"><h3>Controles de 32px</h3><p>Atlassian y Primer: botones y campos de 28/32px, filas de tabla de 32px (densidad "compacta").</p></div>
+<div class="tarjeta"><h3>Filtros como chips</h3><p>Linear, Notion, Attio: una fila de filtros activos ("Proveedor: X ✕") y un "+ Filtro". Los vacíos no ocupan lugar.</p></div>
+<div class="tarjeta"><h3>Barra fija de guardado</h3><p>Shopify y Stripe: en formularios, Guardar/Cancelar quedan fijos abajo con el estado "Cambios sin guardar".</p></div>
+</div></section>
+
+<section class="slide"><div class="cab"><h2>2 · Antes y después</h2><p>Lo que no es contenido (barra + encabezado + filtros) baja de ~200px a un máximo de 130px: 3 a 5 filas más de tabla en una notebook.</p></div>
+<div class="cuerpo cmp">
+<div><p class="rot">Antes</p><div class="app antes">
+<div class="nav" style="flex-wrap:wrap"><span class="logo"></span><b style="font-size:13px">La Herencia</b><a>Compras</a><a class="on">Producción</a><a>Ventas</a><a>Finanzas</a><a>Ganadería</a><a>Personal</a><a>Informes</a><span class="btn sm" style="margin-left:auto">Salir</span></div>
+<div class="page"><p style="margin:6px 0;color:var(--fin);font-size:13px">← Volver a remitos</p>
+<div class="ph"><h1>Nuevo remito</h1><p class="parr">Cargá los productos recibidos. El precio provisorio se toma del portal hasta que llegue la factura.</p></div>
+<div class="sec" style="padding:16px"><h4 style="font-size:15px">Datos del remito</h4><p class="parr">Proveedor, fecha y número.</p><div class="campos"><div class="campo"><label>Proveedor</label><div class="inp" style="height:36px">Bayá Casal</div></div><div class="campo"><label>Fecha</label><div class="inp" style="height:36px">22/12/2026</div></div></div></div>
+<div class="sec" style="padding:16px"><h4 style="font-size:15px">Productos</h4><p class="parr">…</p></div>
+</div></div><p class="medida">≈ 210px antes del primer campo</p></div>
+<div><p class="rot">Después</p><div class="app">
+<div class="nav"><span class="logo"></span><a>Compras</a><a class="on">Producción</a><a>Ventas</a><a>Finanzas</a><a>Más ▾</a><span class="buscar">Buscar… <span class="kbd">Ctrl K</span></span><span class="av">SG</span></div>
+<div class="page"><div class="ph"><span class="back">←</span><h1>Nuevo remito</h1><span class="q" title="Cargá los productos recibidos…">?</span></div>
+<div class="sec"><h4>Datos del remito</h4><div class="campos"><div class="campo"><label>Proveedor</label><div class="inp">Bayá Casal</div></div><div class="campo"><label>Fecha</label><div class="inp">22/12/2026</div></div><div class="campo"><label>Número</label><div class="inp">0012-00045871</div></div><div class="campo"><label>Campaña</label><div class="inp">2026/27</div></div></div></div>
+<div class="sec"><h4>Productos</h4><div class="campos"><div class="campo"><label>Producto</label><div class="inp">Glifosato 66,2%</div></div><div class="campo"><label>Cantidad</label><div class="inp">400</div></div></div></div>
+</div></div><p class="medida" style="color:var(--ok)">≈ 96px antes del primer campo · la ayuda queda en el "?"</p></div>
+</div></section>
+
+<section class="slide"><div class="cab"><h2>3 · Anatomía de un listado</h2><p>De arriba a abajo: barra global 44px · encabezado 36px · filtros 34px · indicadores (opcional) · tabla de filas de 32px con totales al pie.</p></div>
+<div class="cuerpo"><div class="app">
+<div class="nav"><span class="logo"></span><a>Compras</a><a class="on">Producción</a><a>Ventas</a><a>Finanzas</a><a>Ganadería</a><a>Personal</a><a>Más ▾</a><span class="buscar">Buscar pantallas, contactos… <span class="kbd">Ctrl K</span></span><span class="av">SG</span></div>
+<div class="page">
+<div class="ph"><h1>Existencias de insumos</h1><span class="q">?</span>
+<div class="tabs"><span class="on">Existencias</span><span>Bajas</span><span>Ajustes</span><span>Recuentos<span class="cnt">6</span></span><span>Unidades</span><span>Pendientes<span class="cnt">2</span></span></div>
+<div class="der"><span class="btn p">+ Nuevo recuento</span><span class="btn i">⋯</span></div></div>
+<div class="filtros"><span class="inp" style="width:220px">🔍 Buscar producto</span><span class="chip">Tipo: Herbicida ✕</span><span class="chip">Con existencia ✕</span><span class="chip v">+ Filtro</span><span style="margin-left:auto;color:var(--ink2);font-size:12px">32 productos</span></div>
+<div class="kpis"><div><small>Productos</small><b>32</b></div><div><small>Con existencia</small><b>27</b></div><div><small>Sin existencia</small><b>5</b></div><div><small>Pendientes de carga</small><b style="color:var(--warn)">2</b></div></div>
+<div class="tw"><table><thead><tr><th>Producto</th><th>Principio activo</th><th>Tipo</th><th class="r">Existencia</th><th>Unidad</th><th>Estado</th></tr></thead>
+<tbody><tr><td>Glifosato 66,2%</td><td>Glifosato</td><td>Herbicida</td><td class="r">1.240,00</td><td>l</td><td><span class="badge b-ok">Al día</span></td></tr>
+<tr><td>Atrazina 90%</td><td>Atrazina</td><td>Herbicida</td><td class="r">320,50</td><td>kg</td><td><span class="badge b-ok">Al día</span></td></tr>
+<tr><td>Solomon</td><td>Tiametoxam + lambdacialotrina</td><td>Insecticida</td><td class="r">13,00</td><td>l</td><td><span class="badge b-w">Recontar</span></td></tr>
+<tr><td>Aceite metilado</td><td>—</td><td>Coadyuvante</td><td class="r neg">−4,00</td><td>l</td><td><span class="badge b-bad">Negativo</span></td></tr>
+<tr><td>Flumeyt</td><td>Flumetsulam</td><td>Herbicida</td><td class="r">2,00</td><td>u</td><td><span class="badge b-n">Sin costo</span></td></tr></tbody>
+<tfoot><tr><td colspan="3">5 de 32</td><td class="r">1.571,50</td><td colspan="2"></td></tr></tfoot></table></div>
+<p style="height:12px"></p></div></div>
+<div class="grid g3" style="margin-top:14px">
+<div class="regla"><span class="bar" style="width:44px"></span> Barra global 44px, sin sombra, nunca en 2 filas</div>
+<div class="regla"><span class="bar" style="width:36px"></span> Encabezado 36px: título + ? + pestañas + 1 acción + ⋯</div>
+<div class="regla"><span class="bar" style="width:34px"></span> Filtros 34px: buscador + chips activos + "+ Filtro"</div>
+</div></div></section>
+
+<section class="slide"><div class="cab"><h2>4 · Anatomía de un formulario</h2><p>Secciones con borde fino y título chico; ayuda en "?"; campos de 30px en grilla de 4; Guardar/Cancelar fijos abajo.</p></div>
+<div class="cuerpo"><div class="app">
+<div class="nav"><span class="logo"></span><a class="on">Compras</a><a>Producción</a><a>Ventas</a><a>Finanzas</a><a>Más ▾</a><span class="buscar">Buscar… <span class="kbd">Ctrl K</span></span><span class="av">SG</span></div>
+<div class="page">
+<div class="ph"><span class="back">←</span><h1>Factura A 0003-00012457 · Agronación</h1><span class="badge b-w">Impaga</span><div class="der"><span class="btn i">⋯</span></div></div>
+<div class="sec"><h4>Comprobante <span class="q">?</span></h4><div class="campos">
+<div class="campo"><label>Proveedor</label><div class="inp">Agronación SA</div></div><div class="campo"><label>Fecha</label><div class="inp">18/12/2026</div></div>
+<div class="campo"><label>Condición</label><div class="inp">A plazo · 30 días</div></div><div class="campo"><label>Moneda</label><div class="inp">us$ · TC 1.452,50</div></div></div></div>
+<div class="sec"><h4>Renglones</h4><div class="tw"><table><thead><tr><th>Producto / servicio</th><th>Imputación</th><th class="r">Cantidad</th><th class="r">Precio</th><th class="r">Importe</th></tr></thead>
+<tbody><tr><td>Glifosato 66,2%</td><td>General</td><td class="r">400,00</td><td class="r">us$ 3,90</td><td class="r">us$ 1.560,00</td></tr>
+<tr><td>Atrazina 90%</td><td>General</td><td class="r">100,00</td><td class="r">us$ 6,20</td><td class="r">us$ 620,00</td></tr></tbody>
+<tfoot><tr><td colspan="4">Total</td><td class="r">us$ 2.637,80</td></tr></tfoot></table></div>
+<p style="margin:8px 0 0"><span class="btn g sm">+ Agregar renglón</span></p></div>
+<div class="sec" style="color:var(--ink2);font-size:13px">▸ <b style="color:var(--ink)">Documentos relacionados</b> (2) &nbsp; ▸ <b style="color:var(--ink)">Observaciones</b> &nbsp;<span style="font-size:12px">— secciones secundarias plegadas</span></div>
+</div>
+<div class="pie"><span class="est"><span class="dot"></span>Cambios sin guardar</span><div class="der"><span class="btn">Cancelar</span><span class="btn p">Guardar <span class="kbd" style="border-color:#fff6;color:#fff">Ctrl S</span></span></div></div>
+</div></div></section>
+
+<section class="slide"><div class="cab"><h2>5 · Elementos del sistema</h2><p>Todos los componentes con su medida. Una sola escala de 4px.</p></div>
+<div class="cuerpo grid g2">
+<div class="tarjeta"><p class="rot">Botones · 30px (chicos 26px)</p>
+<p><span class="btn p">Guardar</span> <span class="btn">Exportar</span> <span class="btn g">Ver detalle</span> <span class="btn d">Anular</span> <span class="btn i">⋯</span></p>
+<p><span class="btn p sm">+ Nuevo</span> <span class="btn sm">Filtrar</span> <span class="btn g sm">+ Renglón</span></p>
+<p style="font-size:12px">Una sola acción azul por pantalla. El resto, borde o texto. Lo poco usado va al ⋯.</p></div>
+<div class="tarjeta"><p class="rot">Campos · 30px</p><div class="campos" style="grid-template-columns:1fr 1fr">
+<div class="campo"><label>Texto</label><div class="inp" style="color:var(--ink)">Bayá Casal</div></div>
+<div class="campo"><label>Importe</label><div class="inp num" style="color:var(--ink);justify-content:flex-end">$ 1.887.329,75</div></div>
+<div class="campo"><label>Selección</label><div class="inp" style="color:var(--ink);justify-content:space-between">Soja 26/27 <span>▾</span></div></div>
+<div class="campo"><label>Con error</label><div class="inp" style="border-color:var(--bad)">—</div><small style="color:var(--bad);font-size:11px">Falta la fecha</small></div></div></div>
+<div class="tarjeta"><p class="rot">Estados · 20px</p><p><span class="badge b-ok">Pagada</span> <span class="badge b-w">Impaga</span> <span class="badge b-bad">Vencida</span> <span class="badge b-n">Anulada</span></p>
+<p class="rot" style="margin-top:12px">Montos</p><p class="num">$ 1.887.329,75 &nbsp; us$ 2.637,80 &nbsp; <span class="neg">−$ 966.654,20</span></p>
+<p style="font-size:12px">Negativos con signo y en rojo. Miles con punto, decimales con coma.</p></div>
+<div class="tarjeta"><p class="rot">Avisos · una línea</p><div class="callout"><span>Faltan 2 remitos sin factura de Bayá Casal.</span><span>✕</span></div>
+<p class="rot" style="margin-top:12px">Pestañas · 36px</p><div class="tabs" style="margin:0;border-bottom:1px solid var(--border)"><span class="on">General</span><span>Renglones<span class="cnt">4</span></span><span>Pagos</span></div></div>
+<div class="tarjeta"><p class="rot">Filtros</p><div class="filtros" style="margin:0"><span class="inp">01/07/2026 – 30/06/2027</span><span class="chip">Moneda: us$ ✕</span><span class="chip v">+ Filtro</span></div></div>
+<div class="tarjeta"><p class="rot">Indicadores · 48px, en tira</p><div class="kpis" style="margin:0"><div><small>Saldo</small><b class="neg">−$ 412.300,00</b></div><div><small>Vencido</small><b>$ 0,00</b></div><div><small>A vencer</small><b>$ 1.204.000,00</b></div></div></div>
+</div></section>
+
+<section class="slide"><div class="cab"><h2>6 · En el teléfono</h2><p>Mismo sistema, adaptado: menú en cajón, filtros en un botón, tablas como lista de 2 líneas, Guardar a todo el ancho.</p></div>
+<div class="cuerpo" style="display:flex;gap:30px;align-items:flex-start">
+<div class="tel"><div class="nav"><span style="font-size:18px">☰</span><b style="font-size:14px;margin-left:8px">Recuento insumos</b><span style="margin-left:auto">🔍</span><span class="av">SG</span></div>
+<div class="page" style="padding:8px"><div class="filtros"><span class="inp" style="flex:1">Buscar</span><span class="btn sm">Filtros (1)</span></div></div>
+<div class="fila2"><div>Glifosato 66,2%<small>Herbicida · l</small></div><b class="num">1.240,00</b></div>
+<div class="fila2"><div>Atrazina 90%<small>Herbicida · kg</small></div><b class="num">320,50</b></div>
+<div class="fila2"><div>Aceite metilado<small>Coadyuvante · l</small></div><b class="num neg">−4,00</b></div>
+<div class="pie" style="margin:0"><span class="btn p" style="flex:1;justify-content:center;height:44px">Guardar recuento</span></div></div>
+<div class="tarjeta" style="flex:1"><h3>Reglas para teléfono</h3><ul class="tok">
+<li>Barra de 46px: ☰ · título · buscar · usuario.</li><li>Encabezado: ← · título · ⋯ (la acción entra en el ⋯ o queda abajo).</li>
+<li>Pestañas con scroll horizontal.</li><li>Filtros en un botón "Filtros (n)" que abre una hoja desde abajo.</li>
+<li>Tablas → lista de 2 líneas: dato principal + monto a la derecha.</li><li>Botones de 44px para el dedo.</li></ul></div>
+</div></section>
+
+<section class="slide"><div class="cab"><h2>7 · Qué se cambia en el sistema</h2><p>Relevamiento de las 89 pantallas. Casi todo se resuelve en componentes compartidos.</p></div>
+<div class="cuerpo grid g2">
+<div class="tarjeta"><h3>Componentes compartidos (llegan a todas las pantallas)</h3><ul class="tok">
+<li><b>Barra global</b>: 44px fija, sin sombra, "Más ▾", buscador Ctrl K visible, usuario en un círculo.</li>
+<li><b>Encabezado</b>: 36px fijo en una línea, título 15px, menú ⋯.</li>
+<li><b>Pestañas</b>: 20px menos de espacio muerto bajo la fila.</li>
+<li><b>Secciones de formulario</b>: sin sombra, ayuda en "?", menos relleno.</li>
+<li><b>Botones y campos</b>: 30px. <b>Tablas</b>: filas de 32px, cabecera fija.</li>
+<li><b>Nuevo</b>: barra fija Guardar/Cancelar, menú ⋯, filtros como chips.</li></ul></div>
+<div class="tarjeta"><h3>Pantallas a corregir una por una (11)</h3><ul class="tok">
+<li>"Volver a…" en fila propia: nuevo remito, editar remito, nueva venta de granos, nueva venta de hacienda, nuevo resumen de tarjeta.</li>
+<li>Encabezado propio: compras en cuotas, resumen de tarjeta, detalle de remito.</li>
+<li>Títulos/cifras grandes: inicio, cotizaciones, estimador de costos.</li>
+<li>15 listados con separaciones de 24px → 12px.</li>
+<li>Títulos de 20px dentro de formularios y montos de 24px en paneles → tamaño normal.</li></ul>
+<p style="font-size:12px">No se toca la estructura de menús aprobada ni los documentos imprimibles.</p></div>
+</div></section>
+
+</body>
+</html>

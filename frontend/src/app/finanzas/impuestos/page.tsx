@@ -28,7 +28,7 @@ export default function ImpuestosPage() {
   const highlightKey = highlight ? Number(highlight) : undefined;
 
   return (
-    <main className="mx-auto max-w-none px-6 py-3">
+    <main className="mx-auto max-w-none px-4 py-2">
       <Suspense fallback={null}>
         <NuevosParaRevisar modulo="impuestos" />
       </Suspense>
@@ -40,7 +40,7 @@ export default function ImpuestosPage() {
             key={t}
             className={`rounded px-3 py-1.5 text-sm ${
               t === tab
-                ? "bg-finance text-white"
+                ? "bg-accion text-white"
                 : "border border-border text-ink-primary hover:bg-surface-sunken"
             }`}
             onClick={() => setTab(t)}

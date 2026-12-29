@@ -52,14 +52,14 @@ export function OrdenesListado() {
       <div className="flex flex-wrap items-center gap-1.5 text-sm">
         {ESTADOS.map((e) => (
           <button key={e.value} type="button" onClick={() => cambiar({ estado: e.value })}
-            className={`rounded-full border px-2.5 py-0.5 ${filtros.estado === e.value ? "border-finance bg-finance text-white" : "border-border hover:bg-surface-sunken"}`}>
+            className={`rounded-full border px-2.5 py-0.5 ${filtros.estado === e.value ? "border-finance bg-accion text-white" : "border-border hover:bg-surface-sunken"}`}>
             {e.label}
           </button>
         ))}
         {ultimas.length > 0 && <span className="mx-1 h-4 w-px bg-border" aria-hidden />}
         {ultimas.map((c) => (
           <button key={c.idCampania} type="button" onClick={() => cambiar({ idCampania: filtros.idCampania === c.idCampania ? null : c.idCampania })}
-            className={`rounded-full border px-2.5 py-0.5 ${filtros.idCampania === c.idCampania ? "border-finance bg-finance text-white" : "border-border hover:bg-surface-sunken"}`}>
+            className={`rounded-full border px-2.5 py-0.5 ${filtros.idCampania === c.idCampania ? "border-finance bg-accion text-white" : "border-border hover:bg-surface-sunken"}`}>
             {c.nombre}
           </button>
         ))}
@@ -241,7 +241,7 @@ function DetalleRapido({ idOrden }: { idOrden: number }) {
       )}
       {o.observaciones && <p className="rounded bg-surface-sunken p-2 text-xs">{o.observaciones}</p>}
       <div className="flex gap-2 pt-1">
-        <Link href={`/produccion/ordenes/${o.idOrden}`} className="rounded-md bg-finance font-medium text-white shadow-sm transition-colors hover:bg-finance/90 disabled:opacity-60 px-3 py-1.5">Ver orden completa</Link>
+        <Link href={`/produccion/ordenes/${o.idOrden}`} className="rounded-md bg-accion font-medium text-white transition-colors hover:bg-accion-hover disabled:opacity-60 px-3 py-1.5">Ver orden completa</Link>
         {o.editable && <Link href={`/produccion/ordenes/${o.idOrden}/editar`} className="rounded border border-border px-3 py-1.5 hover:bg-surface-sunken">Editar</Link>}
       </div>
     </div>

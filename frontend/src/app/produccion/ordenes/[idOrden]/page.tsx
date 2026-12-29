@@ -96,7 +96,7 @@ export default function DetalleOrdenPage() {
   if (isError || !orden) return <ErrorState message="No se pudo cargar la orden." onRetry={refetch} />;
 
   return (
-    <main className="mx-auto max-w-none px-6 py-3">
+    <main className="mx-auto max-w-none px-4 py-2">
       <PageHeader
         titulo={<span className="inline-flex items-center gap-2">Orden N° {orden.idOrden} <BadgeEstadoOrden estado={orden.estado} parcial={orden.ejecucionParcial} /></span>}
         volver="/produccion/ordenes"
@@ -107,7 +107,7 @@ export default function DetalleOrdenPage() {
             </Link>
           )}
           {orden.estado === "Planificada" && (
-            <button type="button" onClick={() => setEjecutando(true)} className="rounded-md bg-finance font-medium text-white shadow-sm transition-colors hover:bg-finance/90 disabled:opacity-60 px-3 py-1.5 text-sm">
+            <button type="button" onClick={() => setEjecutando(true)} className="rounded-md bg-accion font-medium text-white transition-colors hover:bg-accion-hover disabled:opacity-60 px-3 py-1.5 text-sm">
               {orden.ejecucionParcial ? "Marcar ejecutada completa" : "Marcar ejecutada"}
             </button>
           )}
@@ -166,7 +166,7 @@ export default function DetalleOrdenPage() {
             <input type="date" className="mt-1 block w-full rounded border border-border px-2 py-1" value={fechaEjecucionCorregida} onChange={(e) => setFechaEjecucionCorregida(e.target.value)} />
           </label>
           <div className="flex gap-2">
-            <button type="button" onClick={confirmarCorreccionFecha} disabled={!fechaEjecucionCorregida} className="rounded-md bg-finance font-medium text-white shadow-sm transition-colors hover:bg-finance/90 disabled:opacity-60 px-3 py-1.5 text-sm">
+            <button type="button" onClick={confirmarCorreccionFecha} disabled={!fechaEjecucionCorregida} className="rounded-md bg-accion font-medium text-white transition-colors hover:bg-accion-hover disabled:opacity-60 px-3 py-1.5 text-sm">
               Guardar corrección
             </button>
             <button type="button" onClick={() => setCorrigiendoFecha(false)} className="rounded border border-border px-3 py-1.5 text-sm">
@@ -183,7 +183,7 @@ export default function DetalleOrdenPage() {
             <input type="date" className="mt-1 block w-full rounded border border-border px-2 py-1" value={fechaEjecucion} onChange={(e) => setFechaEjecucion(e.target.value)} />
           </label>
           <div className="flex gap-2">
-            <button type="button" onClick={confirmarEjecucion} disabled={!fechaEjecucion} className="rounded-md bg-finance font-medium text-white shadow-sm transition-colors hover:bg-finance/90 disabled:opacity-60 px-3 py-1.5 text-sm">
+            <button type="button" onClick={confirmarEjecucion} disabled={!fechaEjecucion} className="rounded-md bg-accion font-medium text-white transition-colors hover:bg-accion-hover disabled:opacity-60 px-3 py-1.5 text-sm">
               Confirmar ejecución
             </button>
             <button type="button" onClick={() => setEjecutando(false)} className="rounded border border-border px-3 py-1.5 text-sm">
@@ -280,7 +280,7 @@ export default function DetalleOrdenPage() {
               Costo por hectárea
               <NumberInput className="mt-1 block w-28 rounded border border-border px-2 py-1 text-right" value={costoMaquinaria} onChange={setCostoMaquinaria} />
             </label>
-            <button type="button" onClick={guardarMaquinaria} disabled={!costoMaquinaria || !descMaquinaria.trim()} className="rounded-md bg-finance font-medium text-white shadow-sm transition-colors hover:bg-finance/90 disabled:opacity-60 px-3 py-1.5 text-sm">
+            <button type="button" onClick={guardarMaquinaria} disabled={!costoMaquinaria || !descMaquinaria.trim()} className="rounded-md bg-accion font-medium text-white transition-colors hover:bg-accion-hover disabled:opacity-60 px-3 py-1.5 text-sm">
               Agregar
             </button>
           </div>

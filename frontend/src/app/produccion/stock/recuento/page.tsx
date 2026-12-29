@@ -376,7 +376,7 @@ export default function RecuentoInsumosMovilPage() {
           </p>
           <div className="flex gap-2">
             <button type="button" onClick={() => setRecuperado(null)}
-              className="min-h-[44px] flex-1 rounded-md bg-finance px-3 py-2 font-medium text-white">
+              className="min-h-[44px] flex-1 rounded-md bg-accion px-3 py-2 font-medium text-white">
               Seguir con este
             </button>
             <button type="button"
@@ -415,7 +415,7 @@ export default function RecuentoInsumosMovilPage() {
             <button
               type="button"
               onClick={reiniciar}
-              className="min-h-[48px] w-full rounded-md bg-finance px-4 py-3 text-base font-medium text-white"
+              className="min-h-[48px] w-full rounded-md bg-accion px-4 py-3 text-base font-medium text-white"
             >
               Cargar otro recuento
             </button>
@@ -597,7 +597,7 @@ export default function RecuentoInsumosMovilPage() {
                 type="button"
                 disabled={!vistaPreviaVigente || !motivo.trim() || previewEnCurso || confirmarMut.isPending}
                 onClick={lanzarConfirmar}
-                className="min-h-[48px] w-full rounded-md bg-finance px-4 py-3 text-base font-medium text-white disabled:opacity-50"
+                className="min-h-[48px] w-full rounded-md bg-accion px-4 py-3 text-base font-medium text-white disabled:opacity-50"
               >
                 {confirmarMut.isPending ? "Confirmando…" : "Confirmar recuento"}
               </button>
@@ -819,7 +819,7 @@ export default function RecuentoInsumosMovilPage() {
               type="button"
               disabled={renglonesContados.length === 0 || previewEnCurso || confirmarMut.isPending}
               onClick={lanzarPrevia}
-              className="min-h-[48px] w-full rounded-md bg-finance px-4 py-3 text-base font-medium text-white disabled:opacity-50"
+              className="min-h-[48px] w-full rounded-md bg-accion px-4 py-3 text-base font-medium text-white disabled:opacity-50"
             >
               {previewEnCurso
                 ? "Calculando diferencias…"

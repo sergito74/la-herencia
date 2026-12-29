@@ -359,7 +359,7 @@ export function ResumenForm({
           <button
             type="submit"
             disabled={isSaving || leyendoPdf || eliminando || lockError != null}
-            className="rounded-md bg-finance font-medium text-white shadow-sm transition-colors hover:bg-finance/90 disabled:opacity-60 px-3 py-1.5 text-xs hover:opacity-90"
+            className="rounded-md bg-accion font-medium text-white transition-colors hover:bg-accion-hover disabled:opacity-60 px-3 py-1.5 text-xs hover:opacity-90"
           >
             {isSaving ? "Guardando…" : "Guardar"}
           </button>

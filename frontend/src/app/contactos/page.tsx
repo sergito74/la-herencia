@@ -7,7 +7,7 @@ export const metadata = {
 
 export default function ContactosPage() {
   return (
-    <main className="mx-auto max-w-none px-6 py-3">
+    <main className="mx-auto max-w-none px-4 py-2">
       <PageHeader titulo="Contactos" ayuda="Clientes, proveedores, compradores, consignatarios, empleados e instituciones — base de datos maestra usada por Compras, Ventas, Finanzas y Personal." />
       <div className="mt-3">
         <ContactosListado />

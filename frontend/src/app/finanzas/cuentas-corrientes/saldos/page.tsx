@@ -6,7 +6,7 @@ export const metadata = {
 
 export default function SaldosCuentasCorrientesPage() {
   return (
-    <main className="mx-auto max-w-none px-6 py-2">
+    <main className="mx-auto max-w-none px-4 py-2">
       <SaldosListado />
     </main>
   );

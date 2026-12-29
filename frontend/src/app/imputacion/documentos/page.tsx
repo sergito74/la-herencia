@@ -120,7 +120,7 @@ function Pagina() {
   ];
 
   return (
-    <main className="mx-auto max-w-none space-y-2 px-6 py-3">
+    <main className="mx-auto max-w-none space-y-2 px-4 py-2">
       <PageHeader titulo="Imputación de compras" ayuda="A dónde fue cada compra: Adm. General u otro centro de costos, ganadería, un cultivo y campaña, o el stock. Hacé clic en una fila para ver el detalle. El costo de los cultivos está en Producción › Costo por cultivo.">
         <div className="ml-auto"><MasAcciones exportar={exportar} /></div>
       </PageHeader>

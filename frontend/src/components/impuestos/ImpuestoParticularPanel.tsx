@@ -187,7 +187,7 @@ export function ImpuestoParticularPanel({ idImpuesto, soloLectura = false }: { i
           <label className="flex flex-col">Partida (opcional)
             <input className="w-36 rounded border px-2 py-1" value={partida} onChange={(e) => setPartida(e.target.value)} />
           </label>
-          <button type="submit" disabled={crear.isPending} className="rounded-md bg-finance font-medium text-white shadow-sm transition-colors hover:bg-finance/90 disabled:opacity-60 px-3 py-1">
+          <button type="submit" disabled={crear.isPending} className="rounded-md bg-accion font-medium text-white transition-colors hover:bg-accion-hover disabled:opacity-60 px-3 py-1">
             Cargar a socio
           </button>
         </form>

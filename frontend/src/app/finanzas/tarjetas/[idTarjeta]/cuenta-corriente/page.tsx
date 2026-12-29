@@ -7,7 +7,7 @@ import { TarjetaCuentaTabla } from "@/components/tarjetas-cuenta/TarjetaCuentaTa
 export default function TarjetaCuentaCorrientePage() {
   const params = useParams<{ idTarjeta: string }>();
   return (
-    <main className="mx-auto max-w-none px-6 py-3">
+    <main className="mx-auto max-w-none px-4 py-2">
       <TarjetaCuentaTabla idTarjeta={Number(params.idTarjeta)} />
     </main>
   );

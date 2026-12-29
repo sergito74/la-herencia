@@ -8,7 +8,7 @@ export const metadata = {
 
 export default function CuentasCorrientesPage() {
   return (
-    <main className="mx-auto max-w-none px-6 py-2">
+    <main className="mx-auto max-w-none px-4 py-2">
       <Suspense fallback={null}>
         <NuevosParaRevisar modulo="cuentas_corrientes" />
       </Suspense>

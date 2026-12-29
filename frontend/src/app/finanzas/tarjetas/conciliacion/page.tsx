@@ -6,7 +6,7 @@ import { TarjetasSubNav } from "@/components/tarjetas/TarjetasSubNav";
 
 export default function ConciliacionPage() {
   return (
-    <main className="mx-auto max-w-none px-6 py-3">
+    <main className="mx-auto max-w-none px-4 py-2">
       <PageHeader titulo="Conciliación de consumos" volver="/finanzas/tarjetas" />
       <div>
         <TarjetasSubNav />

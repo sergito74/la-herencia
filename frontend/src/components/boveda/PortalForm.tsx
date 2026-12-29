@@ -152,7 +152,7 @@ export function PortalForm({
       {error && <p className="text-sm text-status-danger">{error}</p>}
       <div className="flex gap-2">
         <button type="submit" disabled={enviando}
-          className="rounded-md bg-finance font-medium text-white shadow-sm transition-colors hover:bg-finance/90 disabled:opacity-60 px-4 py-1.5 text-sm">
+          className="rounded-md bg-accion font-medium text-white transition-colors hover:bg-accion-hover disabled:opacity-60 px-4 py-1.5 text-sm">
           {enviando ? "Guardando…" : "Guardar"}
         </button>
         <button type="button" onClick={onCancel} className="rounded-md border border-border px-4 py-1.5 text-sm">

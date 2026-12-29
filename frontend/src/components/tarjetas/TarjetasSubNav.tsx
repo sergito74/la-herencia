@@ -28,7 +28,7 @@ export function TarjetasSubNav() {
             key={t.href}
             href={t.href}
             className={`rounded px-3 py-1.5 text-sm ${
-              activo ? "bg-finance text-white" : "border border-border text-ink-primary hover:bg-surface-sunken"
+              activo ? "bg-accion text-white" : "border border-border text-ink-primary hover:bg-surface-sunken"
             }`}
           >
             {t.label}

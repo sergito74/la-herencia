@@ -71,13 +71,13 @@ export default function StockHaciendaPage() {
   const movs = qm.data?.items ?? [];
 
   return (
-    <main className="mx-auto max-w-none px-6 py-3">
+    <main className="mx-auto max-w-none px-4 py-2">
       <PageHeader titulo="Stock de hacienda"
         ayuda="Existencia por categoría a la fecha elegida: el último recuento del campo más los movimientos posteriores. Las ventas descuentan solas desde Ventas de hacienda.">
         <SoloLectura>
           <div className="flex gap-2">
             <Link href="/ganaderia/stock/recuento" className="rounded-md border border-border px-2.5 py-1 text-sm hover:bg-surface-sunken">Cargar recuento</Link>
-            <button type="button" onClick={() => setNuevo(true)} className="rounded-md bg-finance px-2.5 py-1 text-sm text-white hover:opacity-90">
+            <button type="button" onClick={() => setNuevo(true)} className="rounded-md bg-accion px-2.5 py-1 text-sm text-white hover:opacity-90">
               Registrar movimiento
             </button>
           </div>
@@ -254,7 +254,7 @@ function NuevoMovimiento({ onClose }: { onClose: () => void }) {
           </div>
         ) : (
           <button type="button" disabled={!valido || guardar.isPending} onClick={() => guardar.mutate(false)}
-            className="rounded-md bg-finance px-3 py-1.5 text-white disabled:opacity-50">{guardar.isPending ? "Guardando…" : "Guardar"}</button>
+            className="rounded-md bg-accion px-3 py-1.5 text-white disabled:opacity-50">{guardar.isPending ? "Guardando…" : "Guardar"}</button>
         )}
       </div>
     </SideDrawer>
@@ -351,7 +351,7 @@ function ConsumoReserva({ reserva, onClose }: { reserva: ReservaForrajera; onClo
       </label>
       {error && <p className="mb-2 text-sm text-status-danger">{error}</p>}
       <button type="button" disabled={!pct || pct <= 0 || pct > resto || m.isPending} onClick={() => m.mutate()}
-        className="rounded-md bg-finance px-3 py-1.5 text-sm text-white disabled:opacity-50">Registrar</button>
+        className="rounded-md bg-accion px-3 py-1.5 text-sm text-white disabled:opacity-50">Registrar</button>
     </SideDrawer>
   );
 }

@@ -25,7 +25,7 @@ function Tarjeta({ href, acento, titulo, valor, nota, pie, accion }: {
 }) {
   const a = ACENTO[acento];
   return (
-    <article className={`group relative rounded-md border border-border border-l-4 ${a.borde} bg-surface shadow-sm transition-shadow hover:shadow-md`}>
+    <article className={`group relative rounded-md border border-border border-l-4 ${a.borde} bg-surface transition-shadow hover:shadow-md`}>
       <Link href={href} className="absolute inset-0 z-0" aria-label={titulo} />
       <div className={`flex items-center justify-between rounded-tr-md ${a.fondo} px-3 py-1.5`}>
         <h3 className={`text-[11px] font-semibold uppercase tracking-wide ${a.texto}`}>{titulo}</h3>

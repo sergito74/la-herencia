@@ -129,7 +129,7 @@ export function ExistenciasListado() {
           <select className={filterInputClass} aria-label="Mostrar" value={form.estado} onChange={(e) => setForm({ ...form, estado: e.target.value })}>
             {ESTADOS.map((e) => <option key={e.value} value={e.value}>{e.label}</option>)}
           </select>
-          <button type="submit" className="h-8 rounded-sm bg-finance px-3 text-sm font-medium text-white hover:bg-finance/90">Buscar</button>
+          <button type="submit" className="h-8 rounded-sm bg-accion px-3 text-sm font-medium text-white hover:bg-accion-hover">Buscar</button>
         </form>
         <div className="ml-auto flex gap-2">
           <a href={urlRecuentoFisico(filtros)} title="Planilla imprimible para contar el stock en el campo, con los filtros aplicados."

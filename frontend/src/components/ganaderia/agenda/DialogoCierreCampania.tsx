@@ -52,7 +52,7 @@ export function DialogoCierreCampania({ tarea, onCerrar }: { tarea: TareaAgenda;
           <p>Primero registrá el acta en <Link className="text-finance underline" href="/ganaderia/sanidad">Sanidad</Link>.</p>}
         {seleccionada && <p>Fecha efectiva según el acta · {formatFecha(seleccionada.fecha)}</p>}
         {guardar.error && <p role="alert" className="text-danger">{guardar.error.message}</p>}
-        <button className="rounded-md bg-finance px-4 py-2 text-white disabled:opacity-50"
+        <button className="rounded-md bg-accion px-4 py-2 text-white disabled:opacity-50"
           disabled={!seleccionada || !desde || !hasta || !programada || guardar.isPending}>Cerrar campaña</button>
       </form>
     </SideDrawer>

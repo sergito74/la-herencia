@@ -89,7 +89,7 @@ export default function BovedaPage() {
   const todasMarcadas = sincronizables.length > 0 && sincronizables.every((p) => seleccion.has(p.idPortal));
 
   return (
-    <main className="mx-auto max-w-none space-y-3 px-6 py-3">
+    <main className="mx-auto max-w-none space-y-3 px-4 py-2">
       <PageHeader titulo="Bóveda de portales" ayuda="Accesos a los portales de organismos, proveedores y clientes, con las contraseñas cifradas. Las cuentas con sincronización automática bajan facturas y resúmenes a la carpeta de Compras; las demás solo guardan el acceso.">
         {!alta && (
           <button type="button" onClick={() => { crear.reset(); setAlta(true); }}
@@ -131,7 +131,7 @@ export default function BovedaPage() {
         <div className="flex flex-wrap items-center gap-2">
           <button type="button" disabled={seleccion.size === 0 || lanzar.isPending}
             onClick={() => lanzar.mutate([...seleccion])}
-            className="rounded-md bg-finance font-medium text-white shadow-sm transition-colors hover:bg-finance/90 disabled:opacity-60 px-4 py-1.5 text-sm">
+            className="rounded-md bg-accion font-medium text-white transition-colors hover:bg-accion-hover disabled:opacity-60 px-4 py-1.5 text-sm">
             Sincronizar seleccionadas{seleccion.size ? ` (${seleccion.size})` : ""}
           </button>
           <button type="button" disabled={sincronizables.length === 0 || lanzar.isPending}

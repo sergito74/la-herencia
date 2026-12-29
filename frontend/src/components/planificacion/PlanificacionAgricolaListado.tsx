@@ -135,7 +135,7 @@ export function PlanificacionAgricolaListado({
         <div role="tablist" aria-label="Vista" className="ml-auto flex rounded-lg border border-border bg-surface-sunken/70 p-1">
           {(["grilla", "plano"] as const).map((v) => (
             <button key={v} type="button" role="tab" aria-selected={vista === v} onClick={() => setVista(v)}
-              className={`rounded px-3 py-1 ${vista === v ? "bg-surface font-medium text-finance shadow-sm ring-1 ring-border" : "text-ink-secondary hover:text-ink-primary"}`}>
+              className={`rounded px-3 py-1 ${vista === v ? "bg-surface font-medium text-finance ring-1 ring-border" : "text-ink-secondary hover:text-ink-primary"}`}>
               {v === "grilla" ? "Grilla" : "Plano"}
             </button>
           ))}
@@ -252,7 +252,7 @@ function PanelCelda({ celda, lotes, cultivos, campanias, items, onClose, onCrear
           {delAnio.length === 0 && <p className="mt-2 text-status-warning">Esta campaña no existe todavía en el sistema.</p>}
           <div className="mt-3 flex justify-end">
             <button type="button" disabled={guardando || !idLote || !idCampania || !idCultivo}
-              className="rounded-md bg-finance font-medium text-white shadow-sm transition-colors hover:bg-finance/90 disabled:opacity-60 px-3 py-1.5"
+              className="rounded-md bg-accion font-medium text-white transition-colors hover:bg-accion-hover disabled:opacity-60 px-3 py-1.5"
               onClick={async () => { setGuardando(true); await onCrear({ idLote: idLote!, idCultivo: idCultivo!, idCampania: idCampania! }); setIdCultivo(null); setGuardando(false); }}>
               Asignar
             </button>
@@ -287,7 +287,7 @@ function TotalesCampanias({ anios, totales }: { anios: number[]; totales: Map<nu
         const lista = [...(totales.get(a) ?? new Map<string, number>()).entries()].sort((x, y) => y[1] - x[1]);
         const total = lista.reduce((t, [, ha]) => t + ha, 0);
         return (
-          <div key={a} className="rounded-md border border-border bg-surface p-3 shadow-sm">
+          <div key={a} className="rounded-md border border-border bg-surface p-3">
             <div className="flex items-baseline justify-between">
               <span className="text-sm font-semibold">{etiquetaAnio(a)}</span>
               <span className="text-xs text-ink-secondary">{formatCantidad(total)} ha</span>

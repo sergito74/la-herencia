@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>La Herencia · Propuestas de paleta</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:14px/1.45 Inter,system-ui,Segoe UI,sans-serif;background:#E7E7E4;color:#222}
+.slide{max-width:1240px;margin:26px auto;background:#fff;border-radius:12px;box-shadow:0 2px 12px #0001;overflow:hidden}
+.cab{padding:18px 28px;border-bottom:1px solid #e5e5e5}.cab h2{margin:0;font-size:18px}.cab p{margin:4px 0 0;color:#666}
+.cuerpo{padding:20px 28px}
+table.ref{width:100%;border-collapse:collapse;font-size:13px}table.ref td,table.ref th{padding:7px 8px;border-bottom:1px solid #eee;text-align:left;vertical-align:middle}
+.sw{display:inline-block;width:22px;height:22px;border-radius:5px;border:1px solid #0002;vertical-align:middle;margin-right:2px}
+.tres{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+/* mock con variables */
+.mock{--r:8px;border-radius:10px;overflow:hidden;border:1px solid var(--border);background:var(--bg);color:var(--ink);font-size:12.5px}
+.mock .nav{height:40px;display:flex;align-items:center;gap:2px;padding:0 10px;background:var(--navbg);border-bottom:1px solid var(--border)}
+.mock .logo{width:20px;height:20px;border-radius:5px;background:var(--brand);margin-right:6px}
+.mock .nav a{padding:4px 7px;border-radius:5px;color:var(--navink)}.mock .nav a.on{background:var(--navon);color:var(--navonink);font-weight:600}
+.mock .bus{margin-left:auto;width:90px;height:24px;border:1px solid var(--navborder);border-radius:5px;color:var(--muted);font-size:11px;padding:3px 6px}
+.mock .page{padding:8px 12px 12px}
+.mock .ph{display:flex;align-items:center;gap:8px;height:32px;margin-bottom:6px}.mock h1{font-size:14px;margin:0}
+.mock .tabs{display:flex;margin-left:6px;height:32px}.mock .tabs span{padding:0 7px;display:flex;align-items:center;color:var(--ink2);border-bottom:2px solid transparent}
+.mock .tabs span.on{border-color:var(--accent);color:var(--ink);font-weight:600}
+.mock .btn{height:26px;padding:0 10px;border-radius:6px;display:inline-flex;align-items:center;font-weight:500;border:1px solid var(--border);background:var(--surface);color:var(--ink)}
+.mock .btn.p{background:var(--primary);border-color:var(--primary);color:var(--onprimary)}
+.mock .btn.g{background:none;border-color:transparent;color:var(--link)}
+.mock .der{margin-left:auto;display:flex;gap:5px}
+.mock .chip{height:22px;border-radius:11px;padding:0 8px;display:inline-flex;align-items:center;background:var(--accentl);color:var(--accentink);font-size:11px;margin-right:4px}
+.mock .kp{display:flex;border:1px solid var(--border);border-radius:var(--r);background:var(--surface);margin:6px 0}
+.mock .kp div{flex:1;padding:5px 9px;border-left:1px solid var(--border)}.mock .kp div:first-child{border:0}
+.mock .kp small{display:block;color:var(--ink2);font-size:10.5px}.mock .kp b{font-variant-numeric:tabular-nums}
+.mock table{width:100%;border-collapse:collapse;background:var(--surface);border:1px solid var(--border)}
+.mock th{background:var(--sunken);color:var(--ink2);font-weight:500;text-align:left;padding:5px 7px;font-size:11.5px}
+.mock td{padding:5px 7px;border-top:1px solid var(--border)}.mock .r{text-align:right;font-variant-numeric:tabular-nums}
+.mock .neg{color:var(--bad)}.mock a.l{color:var(--link);text-decoration:none}
+.mock .b{display:inline-block;padding:1px 6px;border-radius:4px;font-size:10.5px;font-weight:500}
+.ok{background:var(--okb);color:var(--ok)}.wa{background:var(--wab);color:var(--wa)}.ba{background:var(--badb);color:var(--bad)}.ne{background:var(--sunken);color:var(--ink2)}
+.mock .tag{font-size:10.5px;padding:1px 6px;border-radius:4px}
+.t-agro{background:var(--agrol);color:var(--agro)}.t-gan{background:var(--ganl);color:var(--gan)}.t-fin{background:var(--finl);color:var(--fin)}
+.mock .pie{display:flex;justify-content:flex-end;gap:6px;padding:7px 12px;border-top:1px solid var(--border);background:var(--surface)}
+.prop h3{margin:0 0 2px;font-size:16px}.prop .sub{color:#666;font-size:12.5px;margin:0 0 10px;min-height:36px}
+.swl{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0;font-size:11px;color:#555}.swl span{display:flex;align-items:center;gap:4px}
+.prop ul{margin:6px 0 0;padding-left:16px;font-size:12.5px;color:#444}.prop li{margin:3px 0}
+.pro{color:#2a7a3a}.con{color:#a33}
+/* PROPUESTA A — Tierra refinada (Notion/Polaris cálido) */
+.A{--bg:#F7F6F3;--surface:#FFFFFF;--sunken:#F0EEE8;--border:#E4E1D8;--ink:#2B2A25;--ink2:#6B6858;--muted:#9C977F;
+--navbg:#FFFFFF;--navink:#6B6858;--navon:#E7EEE3;--navonink:#2F5233;--navborder:#E4E1D8;--brand:#2F5233;
+--primary:#2F5233;--onprimary:#fff;--accent:#2F5233;--accentl:#E7EEE3;--accentink:#2F5233;--link:#3E5C76;
+--ok:#3F7D45;--okb:#E4F0E5;--wa:#A86B1F;--wab:#FBEEDC;--bad:#B23A2E;--badb:#F7E3E0;
+--agro:#2F5233;--agrol:#E7EEE3;--gan:#8A5A2B;--ganl:#F3E7D8;--fin:#3E5C76;--finl:#E6EBF0}
+/* PROPUESTA B — Grafito + verde campo (Vercel/Linear/Primer) */
+.B{--bg:#FAFAFA;--surface:#FFFFFF;--sunken:#F4F4F5;--border:#E4E4E7;--ink:#18181B;--ink2:#52525B;--muted:#A1A1AA;
+--navbg:#18181B;--navink:#A1A1AA;--navon:#27272A;--navonink:#FFFFFF;--navborder:#3F3F46;--brand:#16A34A;
+--primary:#18181B;--onprimary:#fff;--accent:#15803D;--accentl:#DCFCE7;--accentink:#166534;--link:#15803D;
+--ok:#15803D;--okb:#DCFCE7;--wa:#B45309;--wab:#FEF3C7;--bad:#DC2626;--badb:#FEE2E2;
+--agro:#15803D;--agrol:#DCFCE7;--gan:#B45309;--ganl:#FEF3C7;--fin:#2563EB;--finl:#DBEAFE}
+/* PROPUESTA C — Pizarra + azul campo (Stripe/Atlassian) */
+.C{--bg:#F6F8FA;--surface:#FFFFFF;--sunken:#EEF2F6;--border:#DFE4EA;--ink:#0F1F2E;--ink2:#526171;--muted:#8B98A6;
+--navbg:#FFFFFF;--navink:#526171;--navon:#E8EEFB;--navonink:#1D4ED8;--navborder:#DFE4EA;--brand:#1D4ED8;
+--primary:#1D4ED8;--onprimary:#fff;--accent:#1D4ED8;--accentl:#E8EEFB;--accentink:#1D4ED8;--link:#1D4ED8;
+--ok:#0F7B4F;--okb:#DDF5EA;--wa:#B4580A;--wab:#FDF0E1;--bad:#C8322B;--badb:#FCE6E4;
+--agro:#2F6B3A;--agrol:#E3F1E5;--gan:#8A5A2B;--ganl:#F3E7D8;--fin:#1D4ED8;--finl:#E8EEFB}
+</style></head><body>
+
+<section class="slide"><div class="cab"><h2>1 · Paletas de los sistemas modernos</h2><p>Lo que tienen en común: base neutra casi blanca, texto casi negro, UN solo color de acento saturado y colores de estado apagados.</p></div>
+<div class="cuerpo"><table class="ref">
+<tr><th>Sistema</th><th>Neutros</th><th>Acento / acción</th><th>Rasgo de impacto</th></tr>
+<tr><td><b>Stripe</b></td><td><span class="sw" style="background:#F6F9FC"></span><span class="sw" style="background:#0A2540"></span></td><td><span class="sw" style="background:#635BFF"></span> violeta "blurple"</td><td>Acento muy saturado sobre azul pizarra: se reconoce al instante, transmite "finanzas confiables".</td></tr>
+<tr><td><b>Linear</b></td><td><span class="sw" style="background:#F4F5F8"></span><span class="sw" style="background:#08090A"></span></td><td><span class="sw" style="background:#5E6AD2"></span> índigo</td><td>Casi monocromo; el color aparece solo en lo activo. Sensación de calma y precisión.</td></tr>
+<tr><td><b>Vercel (Geist)</b></td><td><span class="sw" style="background:#FAFAFA"></span><span class="sw" style="background:#000"></span></td><td><span class="sw" style="background:#000"></span> negro · <span class="sw" style="background:#0070F3"></span> enlaces</td><td>Botón principal negro: máximo contraste sin "colorinche". El color queda para estados.</td></tr>
+<tr><td><b>Notion</b></td><td><span class="sw" style="background:#F7F6F3"></span><span class="sw" style="background:#37352F"></span></td><td><span class="sw" style="background:#2383E2"></span> azul</td><td>Neutros cálidos (beige/gris tibio): amable para trabajar muchas horas.</td></tr>
+<tr><td><b>GitHub Primer</b></td><td><span class="sw" style="background:#F6F8FA"></span><span class="sw" style="background:#1F2328"></span></td><td><span class="sw" style="background:#1F883D"></span> verde · <span class="sw" style="background:#0969DA"></span> enlaces</td><td>Verde = acción de confirmar, azul = navegar. Roles de color muy claros.</td></tr>
+<tr><td><b>Shopify Polaris</b></td><td><span class="sw" style="background:#F1F1F1"></span><span class="sw" style="background:#303030"></span></td><td><span class="sw" style="background:#303030"></span> grafito</td><td>Pasó de verde a botones grafito en 2023: el contenido manda, la interfaz se retira.</td></tr>
+<tr><td><b>Atlassian</b></td><td><span class="sw" style="background:#F7F8F9"></span><span class="sw" style="background:#172B4D"></span></td><td><span class="sw" style="background:#0C66E4"></span> azul</td><td>Azul institucional y una escala semántica muy completa (éxito/aviso/error/info).</td></tr>
+</table>
+<p style="font-size:13px;color:#555;margin-top:12px"><b>Tendencia 2024-2026:</b> menos color en la interfaz (botón principal oscuro o un único acento), neutros con temperatura (fríos en Stripe/Linear, cálidos en Notion), estados en tonos apagados con fondo pastel, y modo oscuro previsto desde la paleta. Hoy La Herencia usa 3 acentos (verde agro, marrón ganadería, azul finanzas) más el azul en botones: es lo que más "ruido" agrega.</p>
+</div></section>
+
+<section class="slide"><div class="cab"><h2>2 · Tres propuestas aplicadas a la plantilla</h2><p>La misma pantalla (Existencias de insumos) con cada paleta. Los montos negativos siguen en rojo con signo.</p></div>
+<div class="cuerpo tres" id="props"></div></section>
+
+<section class="slide"><div class="cab"><h2>3 · Recomendación de los agentes</h2></div>
+<div class="cuerpo" style="font-size:14px">
+<p><b>A · Tierra refinada</b> es la de menor riesgo y la más identitaria (campo, cálida, cansa poco la vista). <b>B</b> es la más moderna y de mayor contraste (estilo Vercel/Linear). <b>C</b> es la más "financiera" y legible para tablas largas (estilo Stripe/Atlassian).</p>
+<p>Recomendamos <b>A</b> si se quiere mantener la identidad actual y solo ordenarla; <b>B</b> si se busca un salto visual claro. Cualquiera de las tres usa un solo color de acción y deja los colores de módulo (agro, ganadería, finanzas) solo para etiquetas.</p>
+</div></section>
+
+<template id="mock"><div class="mock">
+<div class="nav"><span class="logo"></span><a>Compras</a><a class="on">Producción</a><a>Ventas</a><a>Finanzas</a><span class="bus">Buscar… Ctrl K</span></div>
+<div class="page"><div class="ph"><h1>Existencias</h1><div class="tabs"><span class="on">Existencias</span><span>Ajustes</span><span>Recuentos</span></div><div class="der"><span class="btn p">+ Recuento</span><span class="btn">⋯</span></div></div>
+<div><span class="chip">Tipo: Herbicida ✕</span><span class="chip">Con existencia ✕</span><a class="l" style="font-size:11px">+ Filtro</a></div>
+<div class="kp"><div><small>Productos</small><b>32</b></div><div><small>Sin existencia</small><b>5</b></div><div><small>Saldo cta.</small><b class="neg">−$ 412.300,00</b></div></div>
+<table><tr><th>Producto</th><th>Módulo</th><th class="r">Existencia</th><th>Estado</th></tr>
+<tr><td><a class="l">Glifosato 66,2%</a></td><td><span class="tag t-agro">Agro</span></td><td class="r">1.240,00</td><td><span class="b ok">Al día</span></td></tr>
+<tr><td>Ivermectina 1%</td><td><span class="tag t-gan">Ganadería</span></td><td class="r">12,00</td><td><span class="b wa">Recontar</span></td></tr>
+<tr><td>Aceite metilado</td><td><span class="tag t-agro">Agro</span></td><td class="r neg">−4,00</td><td><span class="b ba">Negativo</span></td></tr>
+<tr><td>Seguro integral</td><td><span class="tag t-fin">Finanzas</span></td><td class="r">1,00</td><td><span class="b ne">Anulado</span></td></tr></table></div>
+<div class="pie"><span class="btn g">Ver detalle</span><span class="btn">Cancelar</span><span class="btn p">Guardar</span></div></div></template>
+
+<script>
+const P=[
+ {c:'A',t:'A · Tierra refinada',s:'Base Notion/Polaris cálida. Conserva la identidad actual: el verde campo pasa a ser el único color de acción.',
+  sw:[['#F7F6F3','fondo'],['#2B2A25','texto'],['#2F5233','acción'],['#3E5C76','enlaces'],['#B23A2E','negativo']],
+  pro:['Continuidad: nadie se pierde.','Cálida, descansa la vista en jornadas largas.','Verde = campo, identidad propia.'],
+  con:['Menos "salto" visual.','El verde oscuro sobre beige tiene menos brillo que B o C.']},
+ {c:'B',t:'B · Grafito + verde campo',s:'Base Vercel/Linear/Primer. Barra superior oscura, botón principal grafito, verde vivo solo para lo activo y lo positivo.',
+  sw:[['#FAFAFA','fondo'],['#18181B','texto/acción'],['#15803D','acento'],['#2563EB','finanzas'],['#DC2626','negativo']],
+  pro:['La más moderna y de mayor contraste.','Barra oscura separa navegación de trabajo.','Los colores de estado resaltan más.'],
+  con:['Cambio grande respecto de hoy.','Más fría, menos "campo".']},
+ {c:'C',t:'C · Pizarra + azul',s:'Base Stripe/Atlassian. Neutros fríos azulados y un azul intenso único para acción, enlaces y pestaña activa.',
+  sw:[['#F6F8FA','fondo'],['#0F1F2E','texto'],['#1D4ED8','acción'],['#2F6B3A','agro'],['#C8322B','negativo']],
+  pro:['Muy legible en tablas y números.','Lenguaje "financiero" reconocible.','Un solo color de interacción: cero dudas.'],
+  con:['Pierde el tono de campo.','Se parece a muchos sistemas genéricos.']}];
+const tpl=document.getElementById('mock').innerHTML, cont=document.getElementById('props');
+P.forEach(p=>{cont.insertAdjacentHTML('beforeend',`<div class="prop"><h3>${p.t}</h3><p class="sub">${p.s}</p>
+<div class="${p.c}">${tpl}</div>
+<div class="swl">${p.sw.map(x=>`<span><i class="sw" style="background:${x[0]}"></i>${x[1]} ${x[0]}</span>`).join('')}</div>
+<ul>${p.pro.map(x=>`<li class="pro">${x}</li>`).join('')}${p.con.map(x=>`<li class="con">${x}</li>`).join('')}</ul></div>`)});
+</script>
+</body></html>

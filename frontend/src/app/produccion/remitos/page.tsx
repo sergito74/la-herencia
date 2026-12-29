@@ -9,7 +9,7 @@ import { RemitosSubNav } from "@/components/remitos/RemitosSubNav";
 
 export default function RemitosPage() {
   return (
-    <main className="mx-auto max-w-none px-6 py-3">
+    <main className="mx-auto max-w-none px-4 py-2">
       <PageHeader titulo="Remitos" pestanas={<RemitosSubNav grupo="remitos" />} />
       <Suspense fallback={null}>
         <NuevosParaRevisar modulo="remitos" />

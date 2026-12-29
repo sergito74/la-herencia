@@ -6,7 +6,7 @@ import { RemitosSubNav } from "@/components/remitos/RemitosSubNav";
 
 export default function Page() {
   return (
-    <main className="mx-auto max-w-none px-6 py-3">
+    <main className="mx-auto max-w-none px-4 py-2">
       <PageHeader titulo="Pendientes de carga" volver="/produccion/stock" pestanas={<RemitosSubNav grupo="existencias" />} />
       <div>
         <ControlCierre />

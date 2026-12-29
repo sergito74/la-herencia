@@ -305,7 +305,7 @@ export function ConciliarMovimiento({
                     type="button"
                     disabled={!idContacto || importe <= 0}
                     onClick={() => setConfirmando(true)}
-                    className="rounded-md bg-finance font-medium text-white shadow-sm transition-colors hover:bg-finance/90 disabled:opacity-60 px-2 py-1 text-xs"
+                    className="rounded-md bg-accion font-medium text-white transition-colors hover:bg-accion-hover disabled:opacity-60 px-2 py-1 text-xs"
                   >
                     Continuar
                   </button>
@@ -332,7 +332,7 @@ export function ConciliarMovimiento({
                     type="button"
                     disabled={guardando}
                     onClick={confirmar}
-                    className="rounded-md bg-finance font-medium text-white shadow-sm transition-colors hover:bg-finance/90 disabled:opacity-60 px-2 py-1"
+                    className="rounded-md bg-accion font-medium text-white transition-colors hover:bg-accion-hover disabled:opacity-60 px-2 py-1"
                   >
                     {guardando ? "Guardando…" : "Confirmar"}
                   </button>

@@ -53,7 +53,7 @@ export function CredencialPanel({ portal }: { portal: Portal }) {
           <input type="password" autoComplete="new-password" maxLength={200} value={nueva} placeholder="Nueva contraseña"
             onChange={(e) => setNueva(e.target.value)} className="rounded-md border border-border px-2 py-1 text-sm" />
           <button type="submit" disabled={!nueva || cambio.isPending}
-            className="rounded-md bg-finance font-medium text-white shadow-sm transition-colors hover:bg-finance/90 disabled:opacity-60 px-3 py-1 text-xs">Guardar</button>
+            className="rounded-md bg-accion font-medium text-white transition-colors hover:bg-accion-hover disabled:opacity-60 px-3 py-1 text-xs">Guardar</button>
           <button type="button" className="text-xs underline" onClick={() => { setAbierto(false); setNueva(""); }}>Cancelar</button>
           {cambio.isError && <span className="text-xs text-status-danger">{cambio.error.message}</span>}
         </form>

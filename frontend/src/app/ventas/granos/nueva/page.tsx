@@ -20,7 +20,7 @@ export default function NuevaVentaGranosPage({ searchParams }: { searchParams: P
     documentoOriginal: uno(searchParams.documentoOriginal),
   };
   return (
-    <main className="mx-auto max-w-none px-6 py-3">
+    <main className="mx-auto max-w-none px-4 py-2">
       <BackLink href="/ventas/granos">Volver a Ventas de granos</BackLink>
       <div className="mt-2">
         <VentaGranosForm mode="alta" prefill={prefill} />

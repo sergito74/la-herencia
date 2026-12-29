@@ -39,7 +39,7 @@ export default function DescargaPeajesPage() {
   const puedeDescargar = usuario?.rol !== "Lectura";
 
   return (
-    <main className="mx-auto max-w-none space-y-3 px-6 py-3">
+    <main className="mx-auto max-w-none space-y-3 px-4 py-2">
       <PageHeader titulo="Descarga de peajes" volver="/compras"
         ayuda="Las facturas se cargan solas en Compras cuando lo leído cierra al centavo con el total impreso; si no, quedan pendientes con el motivo.">
         {usuario?.rol === "Administrador" && (
@@ -47,7 +47,7 @@ export default function DescargaPeajesPage() {
         )}
         {puedeDescargar && (
           <button type="button" disabled={enCurso || descargar.isPending} onClick={() => descargar.mutate()}
-            className="rounded-md bg-finance font-medium text-white shadow-sm transition-colors hover:bg-finance/90 disabled:opacity-60 shrink-0 px-3 py-1 text-sm">
+            className="rounded-md bg-accion font-medium text-white transition-colors hover:bg-accion-hover disabled:opacity-60 shrink-0 px-3 py-1 text-sm">
             {enCurso ? "Descargando…" : "Descargar ahora"}
           </button>
         )}

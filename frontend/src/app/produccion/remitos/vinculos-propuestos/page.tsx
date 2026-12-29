@@ -6,7 +6,7 @@ import { VinculosPropuestosListado } from "@/components/remitos/VinculosPropuest
 
 export default function Page() {
   return (
-    <main className="mx-auto max-w-none px-6 py-3">
+    <main className="mx-auto max-w-none px-4 py-2">
       <PageHeader titulo="Vínculos remito ↔ factura propuestos" volver="/produccion/remitos" pestanas={<RemitosSubNav grupo="remitos" />} />
       <div>
         <VinculosPropuestosListado />

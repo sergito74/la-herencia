@@ -48,7 +48,7 @@ export default function TesoreriaPage() {
   const extras = <><ListadosEstudio modo="chip" /><CargaExtracto /></>;
 
   return (
-    <main className="mx-auto max-w-none px-6 py-2">
+    <main className="mx-auto max-w-none px-4 py-2">
       <Suspense fallback={null}>
         <NuevosParaRevisar modulo="tesoreria" />
       </Suspense>
