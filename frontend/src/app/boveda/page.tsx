@@ -173,7 +173,7 @@ export default function BovedaPage() {
       {portales.isError && <p className="text-sm text-status-danger">No se pudieron leer los portales: {portales.error.message}</p>}
       <div className="rounded-md border border-border bg-surface">
         <table className="min-w-full text-sm">
-          <thead className="sticky top-[45px] z-10 bg-surface-sunken text-left text-xs text-ink-secondary">
+          <thead className="sticky top-[var(--sticky-top,45px)] z-10 bg-surface-sunken text-left text-xs text-ink-secondary">
             <tr>
               <th className="w-8 px-3 py-1.5">
                 <input type="checkbox" aria-label="Seleccionar todas las sincronizables" checked={todasMarcadas}

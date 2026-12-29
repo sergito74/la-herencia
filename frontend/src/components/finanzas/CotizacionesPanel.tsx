@@ -82,7 +82,7 @@ export function CotizacionesPanel() {
       {data && (
         <div className="rounded-md border border-border bg-surface">
           <table className="w-full text-left text-sm">
-            <thead className="sticky top-[45px] z-10 border-b border-border bg-surface-sunken text-xs font-semibold text-ink-secondary">
+            <thead className="sticky top-[var(--sticky-top,45px)] z-10 border-b border-border bg-surface-sunken text-xs font-semibold text-ink-secondary">
               <tr>
                 <th className="px-3 py-1.5">Fecha</th>
                 <th className="px-3 py-1.5 text-right">Dólar Billete (Compra)</th>

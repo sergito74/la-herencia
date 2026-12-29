@@ -76,7 +76,7 @@ export function TablaFlujoCaja({
 
       <div className="rounded-lg border border-border bg-surface">
         <table className="w-full text-sm">
-          <thead className="sticky top-[45px] z-10 bg-surface-sunken">
+          <thead className="sticky top-[var(--sticky-top,45px)] z-10 bg-surface-sunken">
             <tr className="text-left text-xs text-ink-secondary">
               <th className="px-3 py-1.5">Período</th>
               {cuentas.map((c) => (
@@ -130,7 +130,7 @@ export function TablaFlujoCaja({
         <h3 className="text-sm font-semibold">Movimientos internos (no suman al neto)</h3>
         <NotaLinea className="mt-1">{"Transferencias entre cuentas propias e inversiones financieras (FIMA) — se muestran aparte para no confundir un movimiento de plata propia con un ingreso o egreso real del negocio."}</NotaLinea>
         <table className="mt-2 w-full text-sm">
-          <thead className="sticky top-[45px] z-10 bg-surface">
+          <thead className="sticky top-[var(--sticky-top,45px)] z-10 bg-surface">
             <tr className="text-left text-xs text-ink-secondary">
               <th className="py-1 pr-4">Período</th>
               <th className="px-2 py-1 text-right">Total interno</th>

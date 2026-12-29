@@ -163,7 +163,7 @@ function BajaForm({ abierto, onClose, onCreada }: { abierto: boolean; onClose: (
       </div>
 
       <table className="mt-3 w-full text-xs">
-        <thead className="sticky top-[45px] z-10 text-left text-ink-secondary bg-surface">
+        <thead className="sticky top-[var(--sticky-top,45px)] z-10 text-left text-ink-secondary bg-surface">
           <tr>
             <th className="py-1 pr-2">Producto</th>
             <th className="w-24 pr-2">Cantidad</th>

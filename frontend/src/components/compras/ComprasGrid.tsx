@@ -375,7 +375,7 @@ export function ComprasGrid({
       </div>
       <div className="rounded-md border border-border">
         <table className="min-w-full divide-y divide-border text-xs">
-          <thead className="sticky top-[45px] z-10 bg-surface-sunken text-left">
+          <thead className="sticky top-[var(--sticky-top,45px)] z-10 bg-surface-sunken text-left">
             <tr>
               {[
                 "Cantidad",

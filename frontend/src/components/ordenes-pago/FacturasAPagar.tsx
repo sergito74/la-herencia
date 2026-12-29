@@ -119,7 +119,7 @@ export function FacturasAPagar({ idContacto, crearOrden }: { idContacto: number 
     <section className="rounded-md border border-border bg-surface">
       <table className="w-full table-fixed text-xs leading-tight">
         <colgroup><col className="w-7" /><col className="w-36" /><col className="w-44" /><col /><col className="w-20" /><col className="w-36" /><col className="w-28" /><col className="w-32" /></colgroup>
-        <thead className="sticky top-[45px] z-10 bg-surface-sunken"><tr>
+        <thead className="sticky top-[var(--sticky-top,45px)] z-10 bg-surface-sunken"><tr>
           <th className="p-1"></th><th className="p-1 text-left">Vencimiento</th><th className="p-1 text-left">Proveedor</th><th className="p-1 text-left">Documento</th>
           <th className="p-1 text-left">Fecha</th><th className="p-1 text-right">Saldo</th><th className="p-1 text-right whitespace-nowrap">En otras órdenes</th><th className="p-1 text-right">Disponible</th>
         </tr></thead>
@@ -150,7 +150,7 @@ export function FacturasAPagar({ idContacto, crearOrden }: { idContacto: number 
     </section>
     {!!camino.data?.length && <section className="rounded-md border border-border bg-surface" aria-label="Pagos hechos que esperan el banco">
       <h3 className="p-3 font-medium">Pagados, esperando el resumen del banco</h3>
-      <table className="w-full text-xs leading-tight"><thead className="sticky top-[45px] z-10 bg-surface-sunken"><tr>
+      <table className="w-full text-xs leading-tight"><thead className="sticky top-[var(--sticky-top,45px)] z-10 bg-surface-sunken"><tr>
         <th className="px-2 py-1.5 text-left">Proveedor</th><th className="text-left">Pago</th><th className="text-left">Fecha</th><th className="text-left">Débito previsto</th><th className="text-left">Concepto</th><th className="px-2 py-1.5 text-right">Importe</th>
       </tr></thead><tbody>
         {camino.data.map((c, i) => <tr key={i} className="border-t">

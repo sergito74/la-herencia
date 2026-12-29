@@ -202,7 +202,7 @@ export function HectareasAplicadasPanel({ orden, onGuardada }: { orden: OrdenDet
         <div>
           <h3 className="text-sm font-medium">Insumo usado por cultivo (incluye el ajuste del recuento)</h3>
           <table className="mt-1 text-sm">
-            <thead className="sticky top-[45px] z-10 bg-surface">
+            <thead className="sticky top-[var(--sticky-top,45px)] z-10 bg-surface">
               <tr className="text-left text-ink-secondary">
                 <th className="pr-6 font-normal">Insumo</th>
                 {cultivos.map((c) => <th key={c} className="pr-4 text-right font-normal"><CultivoChip cultivo={c} /></th>)}

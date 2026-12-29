@@ -101,7 +101,7 @@ export function OrdenesListado() {
         <>
           <div className="rounded-md border border-border">
             <table className="w-full text-sm">
-              <thead className="sticky top-[45px] z-10 bg-surface-sunken text-left text-xs text-ink-secondary">
+              <thead className="sticky top-[var(--sticky-top,45px)] z-10 bg-surface-sunken text-left text-xs text-ink-secondary">
                 <tr>
                   <th className="px-2 py-1.5 font-medium">Fecha</th>
                   <th className="px-2 py-1.5 text-right font-medium">N°</th>

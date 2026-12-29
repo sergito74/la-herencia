@@ -79,7 +79,7 @@ export function ArcaSubcuentas({fechaDesde, fechaHasta}: {fechaDesde: string; fe
         <span>{d.total} movimientos del período</span>
       </div>
       <div className="rounded border border-border">
-        <table className="w-full text-sm"><thead className="sticky top-[45px] z-10 bg-surface-sunken"><tr>
+        <table className="w-full text-sm"><thead className="sticky top-[var(--sticky-top,45px)] z-10 bg-surface-sunken"><tr>
           {['Fecha','Concepto / documento','Subcuenta','Débitos','Créditos','Saldo','Origen',''].map((h,i) => <th key={i} className="px-2 py-1.5 text-left">{h}</th>)}
         </tr></thead><tbody>{d.items.map(m => <tr key={`${m.origen}-${m.idOrigen}`} className="border-t border-border align-top">
           <td className="whitespace-nowrap px-2 py-1.5">{formatFecha(m.fecha)}</td>

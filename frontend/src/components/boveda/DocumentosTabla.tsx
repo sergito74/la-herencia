@@ -27,7 +27,7 @@ export function DocumentosTabla({ documentos, vacio, conPortal = false }: { docu
   }
   return (
     <table className="w-full text-sm">
-      <thead className="sticky top-[45px] z-10 bg-surface">
+      <thead className="sticky top-[var(--sticky-top,45px)] z-10 bg-surface">
         <tr className="border-b border-border text-left text-xs text-ink-muted">
           <th className="py-1.5 pr-3">Fecha</th>
           {conPortal && <th className="py-1.5 pr-3">Portal</th>}

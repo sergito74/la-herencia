@@ -146,7 +146,7 @@ export function RecuentosListado({ onAnulado }: { onAnulado: () => void }) {
       <h2 className="text-sm font-medium">Recuentos físicos</h2>
       <div className="rounded-md border border-border">
         <table className="min-w-full divide-y divide-border text-xs">
-          <thead className="sticky top-[45px] z-10 bg-surface-sunken text-left">
+          <thead className="sticky top-[var(--sticky-top,45px)] z-10 bg-surface-sunken text-left">
             <tr>
               {["Fecha", "Motivo", "Productos contados", "Con diferencia", "Ajustes en órdenes", "Sin imputar", ""].map((h) => (
                 <th key={h} className="whitespace-nowrap px-1.5 py-1 font-medium text-ink-secondary">

@@ -26,7 +26,7 @@ export function TarjetasSaldos() {
         </p>
       )}
       <table className="w-full text-sm">
-        <thead className="sticky top-[45px] z-10 bg-surface">
+        <thead className="sticky top-[var(--sticky-top,45px)] z-10 bg-surface">
           <tr className="text-left text-xs text-ink-secondary">
             <th className="py-1">Tarjeta</th>
             <th className="text-right">Deuda</th>

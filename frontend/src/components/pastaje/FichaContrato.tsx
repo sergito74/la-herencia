@@ -173,7 +173,7 @@ function Condiciones({ c, irLiquidar }: { c: ContratoFicha; irLiquidar: (p: stri
         <h2 className="text-sm font-semibold">Devengado, liquidado, facturado y cobrado por mes</h2>
         <div className="rounded-md border border-border">
           <table className="min-w-full text-sm">
-            <thead className="sticky top-[45px] z-10 bg-surface-sunken text-left text-xs text-ink-secondary">
+            <thead className="sticky top-[var(--sticky-top,45px)] z-10 bg-surface-sunken text-left text-xs text-ink-secondary">
               <tr>
                 <th className="px-3 py-1.5">Mes</th>
                 <th className="px-3 py-1.5 text-right">Devengado</th>

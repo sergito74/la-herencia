@@ -85,6 +85,12 @@ MEDIR = r"""
     return filas.size > 1;
   }).length;
   // segunda barra de desplazamiento vertical dentro de la página (una sola barra: la de la página)
+  // Cabecera fija que tapa el primer renglón (sticky con un desplazamiento que no corresponde a su contenedor).
+  const cabeceraTapa = [...document.querySelectorAll('table')].filter(t => {
+    const h = t.querySelector('thead'), f = t.querySelector('tbody tr');
+    if (!h || !f || getComputedStyle(h).position !== 'sticky') return false;
+    return h.getBoundingClientRect().bottom - f.getBoundingClientRect().top > 2;
+  }).length;
   const dobleScroll = [...main.querySelectorAll('*')].filter(e => {
     if (e.closest('[role=dialog], [role=listbox], [role=menu], aside')) return false;
     const oy = getComputedStyle(e).overflowY;
@@ -98,7 +104,7 @@ MEDIR = r"""
     cromo: primero ? Math.round(r(primero).top + window.scrollY) : null,
     aviso: [...main.querySelectorAll('[data-aviso]')].reduce((t, e) => t + r(e).height + 6, 0),
     primero: primero ? primero.tagName + '.' + (primero.className||'').toString().slice(0, 40) : null,
-    recuadros, partidos, desbordes, fechasIso, sinMargen, margenX, tablasCortadas, filtrosAltos, dobleScroll, mayus, textosLargos: textos,
+    recuadros, partidos, desbordes, fechasIso, sinMargen, margenX, tablasCortadas, filtrosAltos, dobleScroll, cabeceraTapa, mayus, textosLargos: textos,
     scrollX: document.documentElement.scrollWidth > window.innerWidth + 2,
   };
 }
@@ -196,11 +202,11 @@ def main() -> None:
     malos = [r for r in resultados if not exceptuada(r) and (
         (r["cromo"] or 0) > limite(r) or r["recuadros"] or r["partidos"] or r["desbordes"] or r["fechasIso"] or r["sinMargen"]
         or (r["margenX"] is not None and not 14 <= r["margenX"] <= 18)
-        or (r["nav"] or 0) > 46 or r["scrollX"] or r["tablasCortadas"] or r["dobleScroll"] or (r["filtrosAltos"] and not re.search(r"/(nueva|nuevo|editar)$", r["ruta"])) or r["mayus"] or r["textosLargos"])]
+        or (r["nav"] or 0) > 46 or r["scrollX"] or r["tablasCortadas"] or r["dobleScroll"] or r["cabeceraTapa"] or (r["filtrosAltos"] and not re.search(r"/(nueva|nuevo|editar)$", r["ruta"])) or r["mayus"] or r["textosLargos"])]
     (SALIDA / "resultado.json").write_text(json.dumps(resultados, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"\nPANTALLAS {len(resultados)} · FUERA DE ESPECIFICACIÓN {len(malos)}")
     for r in malos:
-        print(f"  {r['ruta']}: cromo={r['cromo']} nav={r['nav']} recuadros={r['recuadros'][:2]} partidos={r["partidos"]} desbordes={r["desbordes"]} iso={r["fechasIso"]} sinMargen={r["sinMargen"]} x={r["margenX"]} cortadas={r["tablasCortadas"]} filtros={r["filtrosAltos"]} scroll2={r["dobleScroll"]} "
+        print(f"  {r['ruta']}: cromo={r['cromo']} nav={r['nav']} recuadros={r['recuadros'][:2]} partidos={r["partidos"]} desbordes={r["desbordes"]} iso={r["fechasIso"]} sinMargen={r["sinMargen"]} x={r["margenX"]} cortadas={r["tablasCortadas"]} filtros={r["filtrosAltos"]} scroll2={r["dobleScroll"]} tapa={r["cabeceraTapa"]} "
               f"mayus={r['mayus']} textos={r['textosLargos']} scrollX={r['scrollX']}")
     def patron(d):
         return "^" + re.sub(r"\\\[[^/]+?\\\]", r"[^/]+", re.escape(d)) + "$"

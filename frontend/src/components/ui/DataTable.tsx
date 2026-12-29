@@ -179,7 +179,7 @@ export function DataTable<T>({
       <div className="rounded-md border border-border bg-surface">
         <table className={`${fijo ? "w-full table-fixed" : "min-w-full"} divide-y divide-border text-sm`}>
           {fijo && <colgroup>{columns.map((c) => <col key={c.key} className={c.width} />)}</colgroup>}
-          <thead className={`${acento ? `${ACENTO[acento].cabeceraTabla} text-[11px]` : "bg-surface-sunken"} text-left ${stickyHeader ? `sticky top-[45px] z-10 shadow-[0_1px_0_var(--color-border,#e5e5e5)]` : ""}`}>
+          <thead className={`${acento ? `${ACENTO[acento].cabeceraTabla} text-[11px]` : "bg-surface-sunken"} text-left ${stickyHeader ? `sticky top-[var(--sticky-top,45px)] z-10 shadow-[0_1px_0_var(--color-border,#e5e5e5)]` : ""}`}>
             <tr>
               {columns.map((col) => {
                 const active = sort?.key === col.key;
