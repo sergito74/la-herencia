@@ -23,16 +23,16 @@ export function SelectorCultivoCampania({ idCultivo, idCampania, onCultivo, onCa
   const { data: campanias } = useQuery({
     queryKey: ["access-campanias", idCultivo], queryFn: () => fetchCampaniasDeCultivo(idCultivo as number), enabled: idCultivo !== null,
   });
-  const sel = "ml-2 rounded-sm border border-border bg-surface px-2 py-1 text-sm";
+  const sel = "ml-1.5 h-8 rounded-md border border-border bg-surface px-2 text-sm text-ink-primary";
   return (
-    <div className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-md border border-border bg-surface-sunken px-3 py-2 text-sm">
-      <label className="font-medium">Cultivo
+    <div className="flex min-h-[2.125rem] flex-wrap items-center gap-x-4 gap-y-1.5 text-sm">
+      <label className="text-xs font-medium text-ink-secondary">Cultivo
         <select className={sel} value={idCultivo ?? ""} onChange={(e) => { onCultivo(Number(e.target.value) || null); onCampania(null); }}>
           <option value="">Elegí…</option>
           {catalogos?.cultivos.filter((c) => !/sin cultivo/i.test(c.nombre)).map((c) => <option key={c.idCultivo} value={c.idCultivo}>{c.nombre}</option>)}
         </select>
       </label>
-      <label className="font-medium">Campaña
+      <label className="text-xs font-medium text-ink-secondary">Campaña
         <select className={sel} value={idCampania ?? ""} disabled={!idCultivo} onChange={(e) => onCampania(Number(e.target.value) || null)}>
           <option value="">Elegí…</option>
           {campanias?.map((c) => <option key={c.idCampania} value={c.idCampania}>{c.campania}</option>)}

@@ -80,11 +80,13 @@ export function FacturasAPagar({ idContacto, crearOrden }: { idContacto: number 
   }
 
   return <section className="space-y-3" aria-label="Facturas a pagar">
-    <div className="rounded-md border border-border bg-surface px-3 py-2 flex flex-wrap items-center gap-3">
+    <div className="flex min-h-[2.125rem] flex-wrap items-center gap-x-3 gap-y-1.5">
       <input aria-label="Buscar" className={`${campo} h-8 w-64 py-0`} value={buscar} placeholder="Buscar proveedor o número" onChange={e => setBuscar(e.target.value)} />
-      <label className="text-sm"><input type="checkbox" checked={soloVencidas} onChange={e => setSoloVencidas(e.target.checked)} /> Solo vencidas</label>
-      <label className="text-sm"><input type="checkbox" checked={verTodas} onChange={e => setVerTodas(e.target.checked)} /> <span title="Ver también lo que no se paga en plata: tarjeta, débitos del banco y canjes de granos">Incluir tarjeta, débitos y canjes</span></label>
-      <button className={campo} disabled={q.isFetching} onClick={recalcular}>{q.isFetching ? 'Calculando…' : 'Recalcular'}</button>
+      <label className="flex items-center gap-1.5 text-sm"><input type="checkbox" checked={soloVencidas} onChange={e => setSoloVencidas(e.target.checked)} /> Solo vencidas</label>
+      <label className="flex items-center gap-1.5 text-sm"><input type="checkbox" checked={verTodas} onChange={e => setVerTodas(e.target.checked)} /> <span title="Ver también lo que no se paga en plata: tarjeta, débitos del banco y canjes de granos">Incluir tarjeta, débitos y canjes</span></label>
+      <Segmentos<'lista' | 'mes'> size="sm" etiqueta="Ver" valor={vista} onChange={setVista}
+        opciones={[{ id: 'lista', label: 'Documentos' }, { id: 'mes', label: 'Por mes' }]} />
+      <button className="inline-flex h-8 items-center rounded-md border border-border bg-surface px-3 text-sm font-medium hover:bg-surface-sunken" disabled={q.isFetching} onClick={recalcular}>{q.isFetching ? 'Calculando…' : 'Recalcular'}</button>
       <p className="ml-auto text-sm"><strong>{filas.length}</strong> facturas · Total {formatMoneda(total)} · <span className="text-status-danger">Vencido {formatMoneda(vencido)}</span></p>
     </div>
     <TiraIndicadores items={PLAZOS.map(p => {
@@ -93,8 +95,6 @@ export function FacturasAPagar({ idContacto, crearOrden }: { idContacto: number 
       return { titulo: p.titulo, valor: formatMoneda(pesos), pie: usd ? `incluye ${formatMoneda(usd, 'Dolares')}` : undefined,
         aviso: p.id === 'vencido' && pesos > 0, activo: plazo === p.id, onClick: () => { setVista('lista'); setPlazo(plazo === p.id ? null : p.id); } };
     })} />
-    <Segmentos<'lista' | 'mes'> size="sm" etiqueta="Ver" valor={vista} onChange={setVista}
-      opciones={[{ id: 'lista', label: 'Documentos' }, { id: 'mes', label: 'Por mes' }]} />
     {vista === 'mes' && <section className="overflow-auto rounded-md border border-border bg-surface" aria-label="A pagar por mes">
       <table className="w-full text-xs leading-tight"><thead className="bg-surface-sunken"><tr>
         <th className="px-2 py-1.5 text-left">Mes</th><th className="px-2 py-1.5 text-right">Documentos y pagos</th><th className="px-2 py-1.5 text-right">A pagar</th><th className="px-2 py-1.5 text-right">Acumulado</th>
@@ -121,14 +121,14 @@ export function FacturasAPagar({ idContacto, crearOrden }: { idContacto: number 
         <colgroup><col className="w-7" /><col className="w-28" /><col className="w-44" /><col /><col className="w-20" /><col className="w-28" /><col className="w-24" /><col className="w-28" /></colgroup>
         <thead className="sticky top-0 z-10 bg-surface-sunken"><tr>
           <th className="p-1"></th><th className="p-1 text-left">Vencimiento</th><th className="p-1 text-left">Proveedor</th><th className="p-1 text-left">Documento</th>
-          <th className="p-1 text-left">Fecha</th><th className="p-1 text-right">Saldo</th><th className="p-1 text-right">En otras órdenes</th><th className="p-1 text-right">Disponible</th>
+          <th className="p-1 text-left">Fecha</th><th className="p-1 text-right">Saldo</th><th className="p-1 text-right whitespace-nowrap">En otras órdenes</th><th className="p-1 text-right">Disponible</th>
         </tr></thead>
         <tbody>
           {filas.map((f, i) => {
             const tildada = sel?.idContacto === f.idContacto && f.idCompra in sel.facturas;
             return <tr key={`${f.origen ?? "Compras"}-${f.idCompra}-${i}`} className={`border-t ${tildada ? 'bg-status-success-bg' : ''}`}>
               <td className="p-1 align-top"><input type="checkbox" aria-label={`Seleccionar ${f.numero ?? 'factura'} de ${f.proveedor ?? ''}`} disabled={(f.origen ?? 'Compras') !== 'Compras' || f.disponible <= 0} checked={!!tildada} onChange={e => tildar(f, e.target.checked)} /></td>
-              <td className={`p-1 align-top ${f.diasVencida > 0 ? 'text-status-danger font-medium' : ''}`}>{formatFecha(f.vencimiento)}<span className="block text-[11px] text-ink-secondary">{f.condicion === 'Contado' ? 'Contado' : 'A plazo'}</span><CuotasInfo f={f} />{f.diasVencida > 0 && <span className="block text-[11px]">vencida hace {f.diasVencida} días</span>}</td>
+              <td className={`p-1 align-top whitespace-nowrap ${f.diasVencida > 0 ? 'text-status-danger font-medium' : ''}`}>{formatFecha(f.vencimiento)}<span className="ml-1.5 text-[11px] text-ink-secondary">{f.condicion === 'Contado' ? 'Contado' : 'A plazo'}</span><CuotasInfo f={f} />{f.diasVencida > 0 && <span className="ml-1.5 text-[11px]">vencida hace {f.diasVencida} días</span>}</td>
               <td className="p-1 align-top break-words">{f.proveedor}
                 {f.estado === 'tarjeta' && <span className="block text-[11px] text-ink-secondary">Se paga con tarjeta: queda saldada al cargar el resumen</span>}
                 {f.estado === 'canje' && <span className="block text-[11px] text-status-success">Canje de granos{f.canjeGrano && f.canjeGrano !== 'Granos' ? ` (${f.canjeGrano}${f.campaniaCanje ? ' ' + f.campaniaCanje : ''})` : ''}{f.contratoCanje ? ` · contrato ${f.contratoCanje}` : ''}: se paga con granos</span>}
