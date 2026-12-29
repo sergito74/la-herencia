@@ -73,7 +73,7 @@ export function RetencionesVentaHaciendaListado({ highlightKey }: { highlightKey
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <div className="flex justify-end">
         <SoloLectura>
           <button className="rounded-sm bg-agro px-4 py-2 text-sm text-white hover:opacity-90" onClick={() => setCargar(true)}>

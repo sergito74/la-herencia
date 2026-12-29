@@ -49,7 +49,7 @@ export function PlanCampanias({ idEsc, esBase, puedeEditar, onCambio }: { idEsc:
   const res = (c: string) => p.resumen.find((r) => r.campania === c)!;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-3">
       {esBase && <p className="text-sm text-ink-secondary">En el Base se ve la rotación de cada lote. Para cambiar cultivos u objetivos, creá un escenario desde el Base.</p>}
       {p.avisos.length > 0 && (
         <ul className="space-y-1 rounded border border-status-warning/40 bg-status-warning/5 px-3 py-2 text-sm">

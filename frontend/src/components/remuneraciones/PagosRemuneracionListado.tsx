@@ -38,7 +38,7 @@ export function PagosRemuneracionListado() {
   });
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <p className="rounded-sm border border-status-warning bg-status-warning-bg px-3 py-2 text-sm text-status-warning">
         Los pagos no están vinculados a liquidaciones ni empleados individuales en el
         sistema origen.

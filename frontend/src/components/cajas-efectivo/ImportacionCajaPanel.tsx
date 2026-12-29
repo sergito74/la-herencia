@@ -23,7 +23,7 @@ export function ImportacionCajaPanel() {
     setDecisiones(prev => ({ ...prev, [id]: { ...(prev[id] ?? { idFila: id, accion: "pendiente" }), ...patch } }));
   }
   const seleccionada = lote?.filas.find(f => f.idFila === clasificar);
-  return <SoloLectura><section className="space-y-4 rounded border border-border p-4"><h3 className="font-semibold">Convivencia con la planilla</h3><p>Importar identifica las filas y propone vínculos. Ningún archivo original se modifica. Las coincidencias dudosas se revisan antes de crear movimientos.</p>
+  return <SoloLectura><section className="space-y-3 rounded border border-border p-4"><h3 className="font-semibold">Convivencia con la planilla</h3><p>Importar identifica las filas y propone vínculos. Ningún archivo original se modifica. Las coincidencias dudosas se revisan antes de crear movimientos.</p>
     <form className="flex flex-wrap items-end gap-3" onSubmit={e => { e.preventDefault(); preview.mutate(); }}>
       <label>Libro<select className="block rounded border border-border p-2" value={libro} onChange={e => setLibro(e.target.value)}><option value="CajasGiamigli">Cajas Giamigli</option><option value="CondominioLSC">Caja Condominio (exportación XLSX sin macros)</option></select></label>
       <label>Corte<input className="block rounded border border-border p-2" type="date" required value={fecha} onChange={e => setFecha(e.target.value)} /></label>

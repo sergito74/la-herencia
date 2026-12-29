@@ -59,7 +59,7 @@ export function BitacoraHacienda({ contrato }: { contrato: ContratoFicha }) {
   const b = q.data!;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm">
           <span className="text-ink-secondary">Cabezas vigentes hoy: </span>

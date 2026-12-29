@@ -52,7 +52,7 @@ export function Riesgo({ idEsc, esBase, puedeEditar, onCambio }: { idEsc: number
   const lotesDe = (camp: string, cultivo?: string) => r.lotes.filter((l) => l.cultivos[camp] && (!cultivo || l.cultivos[camp] === cultivo));
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-3">
       {esBase && <p className="text-sm text-ink-secondary">El Base no tiene eventos de riesgo. Para simular un granizo, una sequía o una inundación, creá un escenario desde el Base.</p>}
 
       <section>

@@ -40,7 +40,7 @@ export function Inversiones({ idEsc, esBase, puedeEditar, onCambio }: { idEsc: n
   const totalExcluidas = r.excluidas.reduce((a, x) => a + x.ars, 0);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-3">
       {esBase && <p className="text-sm text-ink-secondary">El Base no tiene inversiones. Para simular una compra grande, creá un escenario desde el Base.</p>}
       <section>
         <div className="mb-2 flex items-center justify-between">

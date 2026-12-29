@@ -89,7 +89,7 @@ export function ImpuestosListado({ highlightKey }: { highlightKey?: number }) {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <FilterBar onSubmit={handleSubmit}>
         <ContactoSelect
           label="Organismo"

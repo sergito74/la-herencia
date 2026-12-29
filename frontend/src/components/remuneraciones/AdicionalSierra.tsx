@@ -144,7 +144,7 @@ export function AdicionalSierra({
   }
 
   const contenido = (
-    <div className="space-y-4">
+    <div className="space-y-3">
       {isLoading ? (
         <p className="py-2 text-xs text-ink-secondary">Calculando adicional…</p>
       ) : isError || !d ? (

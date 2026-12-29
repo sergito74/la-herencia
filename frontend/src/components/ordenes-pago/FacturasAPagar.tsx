@@ -80,7 +80,7 @@ export function FacturasAPagar({ idContacto, crearOrden }: { idContacto: number 
   }
 
   return <section className="space-y-3" aria-label="Facturas a pagar">
-    <div className="rounded border bg-white px-3 py-2 flex flex-wrap items-center gap-3">
+    <div className="rounded-md border border-border bg-surface px-3 py-2 flex flex-wrap items-center gap-3">
       <input aria-label="Buscar" className={`${campo} h-8 w-64 py-0`} value={buscar} placeholder="Buscar proveedor o número" onChange={e => setBuscar(e.target.value)} />
       <label className="text-sm"><input type="checkbox" checked={soloVencidas} onChange={e => setSoloVencidas(e.target.checked)} /> Solo vencidas</label>
       <label className="text-sm"><input type="checkbox" checked={verTodas} onChange={e => setVerTodas(e.target.checked)} /> <span title="Ver también lo que no se paga en plata: tarjeta, débitos del banco y canjes de granos">Incluir tarjeta, débitos y canjes</span></label>
@@ -95,7 +95,7 @@ export function FacturasAPagar({ idContacto, crearOrden }: { idContacto: number 
     })} />
     <Segmentos<'lista' | 'mes'> size="sm" etiqueta="Ver" valor={vista} onChange={setVista}
       opciones={[{ id: 'lista', label: 'Documentos' }, { id: 'mes', label: 'Por mes' }]} />
-    {vista === 'mes' && <section className="overflow-auto rounded border bg-white" aria-label="A pagar por mes">
+    {vista === 'mes' && <section className="overflow-auto rounded-md border border-border bg-surface" aria-label="A pagar por mes">
       <table className="w-full text-xs leading-tight"><thead className="bg-surface-sunken"><tr>
         <th className="p-2 text-left">Mes</th><th className="p-2 text-right">Documentos y pagos</th><th className="p-2 text-right">A pagar</th><th className="p-2 text-right">Acumulado</th>
       </tr></thead><tbody>
@@ -116,7 +116,7 @@ export function FacturasAPagar({ idContacto, crearOrden }: { idContacto: number 
     </div>}
     {q.isLoading && <p>Calculando las facturas a pagar de todas las cuentas…</p>}
     {q.isError && <p role="alert" className="text-status-danger">{q.error.message}</p>}
-    <section className="overflow-auto max-h-[calc(100vh-7rem)] rounded border bg-white">
+    <section className="overflow-auto max-h-[calc(100vh-7rem)] rounded-md border border-border bg-surface">
       <table className="w-full table-fixed text-xs leading-tight">
         <colgroup><col className="w-7" /><col className="w-28" /><col className="w-44" /><col /><col className="w-20" /><col className="w-28" /><col className="w-24" /><col className="w-28" /></colgroup>
         <thead className="sticky top-0 z-10 bg-surface-sunken"><tr>
@@ -146,9 +146,9 @@ export function FacturasAPagar({ idContacto, crearOrden }: { idContacto: number 
           })}
         </tbody>
       </table>
-      {!q.isLoading && filas.length === 0 && <p className="p-6 text-ink-secondary">No hay facturas a pagar con estos filtros.</p>}
+      {!q.isLoading && filas.length === 0 && <p className="p-3 text-ink-secondary">No hay facturas a pagar con estos filtros.</p>}
     </section>
-    {!!camino.data?.length && <section className="rounded border bg-white" aria-label="Pagos hechos que esperan el banco">
+    {!!camino.data?.length && <section className="rounded-md border border-border bg-surface" aria-label="Pagos hechos que esperan el banco">
       <h3 className="p-3 font-medium">Pagados, esperando el resumen del banco</h3>
       <table className="w-full text-xs leading-tight"><thead className="sticky top-[53px] z-10 bg-surface-sunken"><tr>
         <th className="p-2 text-left">Proveedor</th><th className="text-left">Pago</th><th className="text-left">Fecha</th><th className="text-left">Débito previsto</th><th className="text-left">Concepto</th><th className="p-2 text-right">Importe</th>

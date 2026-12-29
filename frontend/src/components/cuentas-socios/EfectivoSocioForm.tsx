@@ -10,7 +10,7 @@ export function EfectivoSocioForm({ idSocio, onListo }: { idSocio: number; onLis
   const [caja, setCaja] = useState<CajaSlug>("giamigli-sa");
   const [tipo, setTipo] = useState<TipoOperacionCaja>("aporte");
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <div className="grid grid-cols-2 gap-3 text-sm">
         <label>Caja
           <select className="mt-1 block w-full rounded-sm border border-border bg-surface px-3 py-2" value={caja} onChange={(e) => setCaja(e.target.value as CajaSlug)}>

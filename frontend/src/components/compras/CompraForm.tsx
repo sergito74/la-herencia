@@ -1,5 +1,6 @@
 "use client";
 
+import { BarraGuardar } from "@/components/ui/PageHeader";
 import { seleccionarArchivo } from "@/services/documentosApi";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
@@ -328,6 +329,7 @@ export function CompraForm({
     conceptos.resGral4169;
   const importePesificado = moneda === "Dolares" && tipoDeCambio ? importeTotal * tipoDeCambio : null;
 
+  const formRef = useRef<HTMLFormElement>(null);
   const lockIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const [forzandoLock, setForzandoLock] = useState(false);
 
@@ -516,6 +518,7 @@ export function CompraForm({
 
   return (
     <form
+      ref={formRef}
       onSubmit={handleSubmit}
       className="flex flex-col gap-1.5"
       style={{ height: "calc(100vh - 8rem)" }}
@@ -794,35 +797,26 @@ export function CompraForm({
             )}
           </div>
 
-          <div className="flex items-center gap-2">
-            {mode === "edicion" && (
-              <button
-                type="button"
-                onClick={handleEliminar}
-                disabled={eliminando || isSaving || lockError != null}
-                title={lockError ?? "Eliminar esta compra (ej. cargada por error). No se puede deshacer."}
-                className="rounded-sm border border-status-danger px-3 py-1.5 text-xs text-status-danger hover:bg-status-danger-bg disabled:opacity-40"
-              >
-                {eliminando ? "Eliminando…" : "Eliminar compra"}
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={() => router.push("/compras")}
-              className="rounded-sm border border-border px-3 py-1.5 text-xs text-ink-secondary hover:text-ink-primary"
-            >
-              Cancelar
-            </button>
-            <button
-              type="submit"
-              disabled={isSaving || eliminando || lockError != null}
-              className="rounded-md bg-accion font-medium text-white transition-colors hover:bg-accion-hover disabled:opacity-60 px-3 py-1.5 text-xs hover:opacity-90"
-            >
-              {isSaving ? "Guardando…" : "Guardar"}
-            </button>
-          </div>
         </div>
       </div>
+      <BarraGuardar
+        onGuardar={() => formRef.current?.requestSubmit()}
+        onCancelar={() => router.push("/compras")}
+        guardando={isSaving}
+        deshabilitado={eliminando || lockError != null}
+      >
+        {mode === "edicion" && (
+          <button
+            type="button"
+            onClick={handleEliminar}
+            disabled={eliminando || isSaving || lockError != null}
+            title={lockError ?? "Eliminar esta compra (ej. cargada por error). No se puede deshacer."}
+            className="inline-flex h-8 items-center rounded-md border border-status-danger px-3 text-sm text-status-danger hover:bg-status-danger-bg disabled:opacity-40"
+          >
+            {eliminando ? "Eliminando…" : "Eliminar compra"}
+          </button>
+        )}
+      </BarraGuardar>
     </form>
   );
 }

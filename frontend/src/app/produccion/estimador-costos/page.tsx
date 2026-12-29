@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 
 import { InformeEstimador } from "@/components/estimador-costos/InformeEstimador";
+import { buttonClass } from "@/components/ui/Button";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { formatFecha, formatNumero } from "@/lib/format";
 import {
@@ -40,7 +41,7 @@ export default function EstimadorCostosPage() {
   return (
     <main className="mx-auto max-w-none px-4 py-2">
       <PageHeader titulo="Estimador de costo de implantación" ayuda="Solo cultivos en curso (campaña vigente, sin cosechar). Foto a una fecha: lo hecho y valuado, lo hecho sin factura y lo que falta, estimado con las campañas anteriores. En dólares, para pedir la cotización del seguro." />
-      <div className="mb-4 flex flex-wrap items-end gap-3 text-sm">
+      <div className="mb-3 flex flex-wrap items-end gap-3 text-sm">
         <label className="flex flex-col">Cultivo
           <select className="rounded border border-border px-2 py-1" value={idCultivo ?? ""} onChange={(e) => { setIdCultivo(e.target.value ? Number(e.target.value) : null); setIdCampania(null); }}>
             <option value="">Elegir…</option>
@@ -61,23 +62,23 @@ export default function EstimadorCostosPage() {
           Sumar aplicaciones que dependen del año
         </label>
         {listo && (
-          <a href={urlInforme(params)} target="_blank" rel="noopener noreferrer" className="rounded bg-emerald-700 px-3 py-1.5 text-white hover:bg-emerald-800">
+          <a href={urlInforme(params)} target="_blank" rel="noopener noreferrer" className={buttonClass("primary")}>
             Ver informe en pestaña nueva
           </a>
         )}
         {listo && (
-          <a href={urlAseguradora(params)} className="rounded border border-emerald-700 px-3 py-1.5 text-emerald-800 hover:bg-emerald-50">
+          <a href={urlAseguradora(params)} className={buttonClass("secondary")}>
             Versión para aseguradora (PDF)
           </a>
         )}
       </div>
 
       {listo && (
-        <section className="mb-4 rounded border border-border p-3 text-sm">
+        <section className="mb-3 rounded border border-border bg-surface p-3 text-sm">
           <div className="mb-2 flex flex-wrap items-center gap-2">
             <span className="font-semibold">Fotos guardadas</span>
             <input className="min-w-64 flex-1 rounded border border-border px-2 py-1" placeholder="Comentario (opcional), ej.: enviada a la aseguradora" value={comentario} onChange={(e) => setComentario(e.target.value)} />
-            <button type="button" className="rounded bg-emerald-700 px-3 py-1 text-white disabled:opacity-50" disabled={guardar.isPending || !informe.data} onClick={() => guardar.mutate()}>
+            <button type="button" className={buttonClass("primary", "sm")} disabled={guardar.isPending || !informe.data} onClick={() => guardar.mutate()}>
               Guardar esta foto
             </button>
           </div>
@@ -85,17 +86,17 @@ export default function EstimadorCostosPage() {
             <ul className="space-y-1">{fotos.data.map((f) => (
               <li key={f.idFoto} className="flex flex-wrap items-center gap-3">
                 <span>Foto al {formatFecha(f.fechaCorte)}: us$ {formatNumero(f.total, { min: 2, max: 2 })}</span>
-                <span className="text-muted">{f.usuario ?? ""} · {formatFecha(f.fechaGuardado)}{f.comentario ? ` · ${f.comentario}` : ""}</span>
-                <a className="text-emerald-800 underline" href={urlInforme({ idFoto: f.idFoto })} target="_blank" rel="noopener noreferrer">Abrir informe</a>
-                <button type="button" className="text-red-700 underline" onClick={() => { if (confirm("¿Borrar esta foto guardada?")) borrar.mutate(f.idFoto); }}>Borrar</button>
+                <span className="text-ink-secondary">{f.usuario ?? ""} · {formatFecha(f.fechaGuardado)}{f.comentario ? ` · ${f.comentario}` : ""}</span>
+                <a className="text-finance underline" href={urlInforme({ idFoto: f.idFoto })} target="_blank" rel="noopener noreferrer">Abrir informe</a>
+                <button type="button" className="text-status-danger underline" onClick={() => { if (confirm("¿Borrar esta foto guardada?")) borrar.mutate(f.idFoto); }}>Borrar</button>
               </li>))}</ul>
-          ) : <p className="text-muted">Todavía no hay fotos guardadas de este cultivo y campaña.</p>}
+          ) : <p className="text-ink-secondary">Todavía no hay fotos guardadas de este cultivo y campaña.</p>}
         </section>
       )}
 
       {informe.isLoading && <p className="text-sm">Calculando (la primera vez tarda unos segundos)…</p>}
-      {informe.isError && <p className="text-sm text-red-700">{(informe.error as Error).message}</p>}
-      {informe.data && <div className="bg-slate-100 py-4"><InformeEstimador informe={informe.data} /></div>}
+      {informe.isError && <p className="text-sm text-status-danger">{(informe.error as Error).message}</p>}
+      {informe.data && <div className="bg-surface-sunken py-3"><InformeEstimador informe={informe.data} /></div>}
     </main>
   );
 }

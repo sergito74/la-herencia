@@ -1,5 +1,5 @@
 import { ResumenForm } from "@/components/tarjetas-resumenes/ResumenForm";
-import { BackLink } from "@/components/ui/BackLink";
+import { PageHeader } from "@/components/ui/PageHeader";
 
 export const metadata = {
   title: "Nuevo resumen de tarjeta",
@@ -8,7 +8,7 @@ export const metadata = {
 export default function NuevoResumenPage() {
   return (
     <main className="mx-auto max-w-none px-4 py-2">
-      <BackLink href="/finanzas/tarjetas/resumenes">Volver a Resúmenes</BackLink>
+      <PageHeader titulo="Nuevo resumen de tarjeta" volver="/finanzas/tarjetas/resumenes" />
       <div className="mt-2">
         <ResumenForm mode="alta" />
       </div>

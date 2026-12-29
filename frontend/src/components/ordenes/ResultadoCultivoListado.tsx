@@ -25,7 +25,7 @@ export function ResultadoCultivoListado() {
   });
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <div className="flex flex-wrap items-end gap-3">
         <label className="text-sm">
           Cultivo

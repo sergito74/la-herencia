@@ -308,8 +308,8 @@ export function MovimientosPorMedio({
         <SideDrawer open onClose={() => setAbierto(null)} maxWidthClass="max-w-2xl"
           title={String(abierto.concepto ?? abierto.descripcion ?? abierto.detalle ?? "Movimiento")}
           subtitulo={`${formatFecha(abierto.fechaHora ?? abierto.fecha)}${abierto.contacto ? ` · ${abierto.contacto}` : ""}`}>
-          <div className="space-y-5 text-sm">
-            <p className="font-data text-2xl font-semibold">{formatMoneda(Number(abierto.importe ?? (abierto.creditos || -(abierto.debitos ?? 0)) ?? 0))}</p>
+          <div className="space-y-3 text-sm">
+            <p className="font-data text-lg font-semibold">{formatMoneda(Number(abierto.importe ?? (abierto.creditos || -(abierto.debitos ?? 0)) ?? 0))}</p>
             {medio !== "tarjetas" && (
               <section className="space-y-2">
                 <h3 className="text-xs font-semibold uppercase tracking-wide text-ink-muted">Conciliación</h3>

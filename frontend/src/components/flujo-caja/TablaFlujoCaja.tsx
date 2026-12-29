@@ -59,7 +59,7 @@ export function TablaFlujoCaja({
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2 text-xs">
         <span className="text-ink-secondary">Movimientos cargados hasta:</span>
         {ultimaCarga.map((u) => {

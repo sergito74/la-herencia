@@ -220,7 +220,7 @@ function PanelCelda({ celda, lotes, cultivos, campanias, items, onClose, onCrear
 
   return (
     <SideDrawer open onClose={onClose} title={`Lote ${nombre} · campaña ${etiquetaAnio(celda.anio)}`}>
-      <div className="space-y-5 text-sm">
+      <div className="space-y-3 text-sm">
         <section>
           <h3 className="mb-2 font-medium">Asignado en esta campaña</h3>
           {asignados.length === 0 && <p className="text-ink-secondary">Nada asignado.</p>}

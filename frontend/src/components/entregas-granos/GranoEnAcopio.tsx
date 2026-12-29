@@ -75,9 +75,9 @@ export function GranoEnAcopio({ opciones }: { opciones: OpcionesImputacion | und
       ) : q.isError ? (
         <p className="text-sm text-danger">No se pudo calcular el grano en acopio.</p>
       ) : filas.length === 0 ? (
-        <p className="rounded border bg-white p-4 text-sm">No hay entregas ni liquidaciones en esta campaña.</p>
+        <p className="rounded border border-border bg-surface p-3 text-sm">No hay entregas ni liquidaciones en esta campaña.</p>
       ) : (
-        <div className="overflow-x-auto rounded border bg-white">
+        <div className="overflow-x-auto rounded border border-border bg-surface">
           <table className="w-full text-sm">
             <thead className="bg-surface-sunken/70 text-left text-xs text-ink-secondary">
               <tr>

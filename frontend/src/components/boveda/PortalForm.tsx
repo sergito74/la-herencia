@@ -87,7 +87,7 @@ export function PortalForm({
   }
 
   return (
-    <form onSubmit={enviar} className="space-y-4 rounded-md border border-border bg-surface p-4" autoComplete="off">
+    <form onSubmit={enviar} className="space-y-3 rounded-md border border-border bg-surface p-4" autoComplete="off">
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
         <label className="text-sm">
           Nombre del portal

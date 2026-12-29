@@ -123,7 +123,7 @@ export function VinculosPropuestosListado() {
   if (isError) return <ErrorState message="No se pudieron cargar los vínculos propuestos." onRetry={() => refetch()} />;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <p className="text-sm text-ink-secondary">
         Remitos que coinciden con cada factura de insumos: mismo proveedor, mismo producto o principio activo y la
         misma cantidad. Revisá y grabá los que estén bien; con el vínculo, el costo de la factura sigue al insumo hasta

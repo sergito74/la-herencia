@@ -86,7 +86,7 @@ export function ArrendamientosListado() {
   const totalPages = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <FilterBar onSubmit={handleSubmit}>
         <ContactoSelect
           label="Contacto"
@@ -107,7 +107,7 @@ export function ArrendamientosListado() {
 
       {data && data.items.length > 0 && (
         <>
-          <div className="space-y-4">
+          <div className="space-y-3">
             {data.items.map((a) => {
               const cobradas = a.cobros.filter((c) => c.estado?.toLowerCase() === "cobrado").length;
               const isHighlighted = highlightId != null && a.idAlquiler === highlightId;

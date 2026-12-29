@@ -24,6 +24,8 @@ import { formatFecha, formatMoneda } from "@/lib/format";
 import { filterInputClass } from "@/components/ui/FilterBar";
 import { ErrorState, LoadingState } from "@/components/ui/States";
 import { useToast } from "@/components/ui/Toast";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { ButtonLink } from "@/components/ui/Button";
 
 function Semaforo({ ok, label }: { ok: boolean; label: string }) {
   return (
@@ -228,26 +230,23 @@ export default function ResumenDetallePage() {
 
   return (
     <main className="mx-auto max-w-none px-4 py-2">
-      <button type="button" onClick={() => returnParam ? router.push(retorno) : router.back()} className="text-sm text-finance underline">
-        ← Volver
-      </button>
+      <PageHeader
+        titulo={data ? `Resumen ${data.codigo} — ${data.tarjeta}` : "Resumen de tarjeta"}
+        onVolver={() => returnParam ? router.push(retorno) : router.back()}
+        estado={data ? <Semaforo ok={conciliado} label={estadoLabel} /> : undefined}
+      >
+        {data && (
+          <ButtonLink href={conRetornoResumenes(`/finanzas/tarjetas/resumenes/${idResumen}/editar`, retorno)} variant="secondary">
+            Editar
+          </ButtonLink>
+        )}
+      </PageHeader>
 
       {isLoading && <LoadingState />}
       {isError && <ErrorState message="Ocurrió un error al cargar el resumen." onRetry={() => refetch()} />}
 
       {data && (
         <div className="mt-2 space-y-3">
-          <div className="flex items-center justify-between">
-            <h1 className="text-base font-semibold">
-              Resumen {data.codigo} — {data.tarjeta}
-            </h1>
-            <div className="flex items-center gap-3">
-              <Semaforo ok={conciliado} label={estadoLabel} />
-              <Link href={conRetornoResumenes(`/finanzas/tarjetas/resumenes/${idResumen}/editar`, retorno)} className="text-sm text-finance underline">
-                Editar
-              </Link>
-            </div>
-          </div>
           <p className="text-xs text-ink-secondary">
             Cierre: {formatFecha(data.fechaCierre)} · Vencimiento: {formatFecha(data.fechaVencimiento)}
           </p>

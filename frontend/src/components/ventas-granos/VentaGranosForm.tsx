@@ -24,6 +24,7 @@ import { ContactoSelect } from "@/components/ui/ContactoSelect";
 import { MoneyInput } from "@/components/ui/MoneyInput";
 import { filterInputClass } from "@/components/ui/FilterBar";
 import { useToast } from "@/components/ui/Toast";
+import { BarraGuardar } from "@/components/ui/PageHeader";
 import { AjustesEditor } from "@/components/ventas-granos/AjustesEditor";
 import { DeduccionesEditor } from "@/components/ventas-granos/DeduccionesEditor";
 import { NumberInput } from "@/components/ui/NumberInput";
@@ -58,6 +59,7 @@ export function VentaGranosForm({
   prefill?: { idConsignatario?: number | null; consignatario?: string | null; fecha?: string; numeroDocumento?: string; documentoOriginal?: string };
 }) {
   const router = useRouter();
+  const formRef = useRef<HTMLFormElement>(null);
   const { showToast } = useToast();
 
   const { data: filtros } = useQuery({
@@ -273,7 +275,7 @@ export function VentaGranosForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-2" suppressHydrationWarning>
+    <form ref={formRef} onSubmit={handleSubmit} className="flex flex-col gap-2" suppressHydrationWarning>
       {lockError && (
         <div className="flex shrink-0 items-center justify-between gap-2 rounded-sm border border-status-danger bg-status-danger-bg px-2 py-1 text-xs text-status-danger">
           <span>{lockError}</span>
@@ -496,8 +498,14 @@ export function VentaGranosForm({
         </div>
       </div>
 
-      <div className="flex justify-between gap-2">
-        {mode === "edicion" ? (
+      <BarraGuardar
+        onGuardar={() => formRef.current?.requestSubmit()}
+        cancelarHref="/ventas/granos"
+        guardando={isSaving}
+        deshabilitado={eliminando || lockError != null}
+        textoGuardar="Guardar"
+      >
+        {mode === "edicion" && (
           <button
             type="button"
             onClick={handleEliminar}
@@ -507,26 +515,8 @@ export function VentaGranosForm({
           >
             {eliminando ? "Eliminando…" : "Eliminar venta"}
           </button>
-        ) : (
-          <span />
         )}
-        <div className="flex justify-end gap-2">
-          <button
-            type="button"
-            onClick={() => router.push("/ventas/granos")}
-            className="rounded-sm border border-border px-3 py-1.5 text-xs text-ink-secondary hover:text-ink-primary"
-          >
-            Cancelar
-          </button>
-          <button
-            type="submit"
-            disabled={isSaving || eliminando || lockError != null}
-            className="rounded-md bg-accion font-medium text-white transition-colors hover:bg-accion-hover disabled:opacity-60 px-3 py-1.5 text-xs hover:opacity-90"
-          >
-            {isSaving ? "Guardando…" : "Guardar"}
-          </button>
-        </div>
-      </div>
+      </BarraGuardar>
     </form>
   );
 }

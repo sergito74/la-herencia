@@ -26,7 +26,7 @@ function ResumenCuenta({ s }: { s: SaldoContacto }) {
     queryFn: () => fetchMovimientos(s.idContacto, { page: 1, pageSize: 12, sortBy: "fecha", sortDir: "desc" }),
   });
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <div className="rounded-lg bg-surface-sunken/60 p-3">
         <p className="text-xs text-ink-secondary">Saldo</p>
         <p className="text-lg font-semibold"><Saldo valor={s.saldoParcial} /></p>

@@ -8,7 +8,7 @@ import { anticiposLiquidaciones, vincularAnticipoLiquidaciones, pagarLiquidacion
   transferenciasLiquidaciones, type PagoCajaLiquidacion, type PagoSocioLiquidacion, type PreviewPagoLiquidacion,
   type Remuneracion } from "@/services/remuneracionesApi";
 
-const input = "rounded border border-border bg-white px-2 py-1.5 text-sm";
+const input = "rounded border border-border bg-surface px-2 py-1.5 text-sm";
 const boton = "rounded border border-border px-3 py-1.5 text-sm hover:bg-surface-sunken disabled:opacity-50";
 const CAJAS = [["giamigli-sa", "Giamigli SA"], ["campo-chica", "Caja chica"]] as const;
 const NOMBRE_CAJA: Record<string, string> = Object.fromEntries(CAJAS);
@@ -40,7 +40,7 @@ export function PagoLiquidaciones({ liquidaciones, onListo, cancelar }: { liquid
     finally { setOcupado(false); }
   }
 
-  return <section className="space-y-3 rounded-lg border border-border bg-surface p-4 text-sm">
+  return <section className="space-y-3 rounded-lg border border-border bg-surface p-3 text-sm">
     <div className="flex flex-wrap items-baseline justify-between gap-2">
       <h2 className="text-base font-semibold">
         Pagar {liquidaciones.length === 1 ? "1 liquidación" : `${liquidaciones.length} liquidaciones`} de {liquidaciones[0].empleado} · falta {formatMoneda(falta)}

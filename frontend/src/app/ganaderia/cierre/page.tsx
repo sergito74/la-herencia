@@ -78,7 +78,7 @@ export default function CierreGanaderoPage() {
 
   const d = q.data;
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <PageHeader titulo="Valuación al cierre" ayuda={
         "Valor neto de realización del stock propio al 31/03: cabezas × kg × precio de mercado, menos los gastos de venta "
         + "del ejercicio. Los precios se leen del Mercado de Cañuelas y de Entre Surcos y Corrales."}>

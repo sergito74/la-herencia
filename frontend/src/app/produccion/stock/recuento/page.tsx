@@ -396,7 +396,7 @@ export default function RecuentoInsumosMovilPage() {
           onRetry={() => existenciasQ.refetch()}
         />
       ) : resultado ? (
-        <section className="space-y-4 rounded-lg border border-status-success bg-status-success-bg p-4">
+        <section className="space-y-3 rounded-lg border border-status-success bg-status-success-bg p-4">
           <div className="space-y-1">
             <h2 className="text-base font-semibold text-status-success">Recuento confirmado</h2>
             <p className="text-sm text-ink-primary">
@@ -431,7 +431,7 @@ export default function RecuentoInsumosMovilPage() {
         </section>
       ) : previa ? (
         /* Paso 2: Vista previa vigente (con snapshot congelado) + motivo obligatorio para confirmar */
-        <div className="space-y-4">
+        <div className="space-y-3">
           <section className="space-y-2 rounded-lg border border-border bg-surface p-3">
             <div className="flex items-baseline justify-between gap-2">
               <h2 className="text-base font-semibold text-ink-primary">Vista previa del recuento</h2>
@@ -614,7 +614,7 @@ export default function RecuentoInsumosMovilPage() {
         </div>
       ) : (
         /* Paso 1: Carga de cantidades por producto */
-        <div className="space-y-4">
+        <div className="space-y-3">
           <section className="space-y-3 rounded-lg border border-border bg-surface p-3">
             <label className="block text-sm font-medium text-ink-primary">
               Fecha del recuento

@@ -29,7 +29,7 @@ export function DialogoCierreCampania({ tarea, onCerrar }: { tarea: TareaAgenda;
 
   return (
     <SideDrawer open title="Cerrar campaña oficial" maxWidthClass="max-w-2xl" onClose={onCerrar}>
-      <form className="space-y-4" onSubmit={(event) => { event.preventDefault(); guardar.mutate(); }}>
+      <form className="space-y-3" onSubmit={(event) => { event.preventDefault(); guardar.mutate(); }}>
         <div className="grid gap-3 sm:grid-cols-2">
           <label>Inicio de la ventana oficial
             <input className={campo} type="date" required value={desde} onChange={(e) => setDesde(e.target.value)} />

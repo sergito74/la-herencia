@@ -211,7 +211,7 @@ export function RemuneracionesListado({
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <FilterBar onSubmit={handleSubmit}>
         <ContactoSelect
           label="Empleado"

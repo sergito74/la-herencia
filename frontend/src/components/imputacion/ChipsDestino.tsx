@@ -4,7 +4,7 @@ import type { DestinoDoc, Familia } from "@/services/imputacionDocumentosApi";
 /** Color neutro por familia de destino; nunca rojo (auditoría de diseño 18/11/2026). */
 export const COLOR_FAMILIA: Record<Familia, string> = {
   agricultura: "border-agro/30 bg-agro-light text-agro",
-  ganaderia: "border-amber-300/50 bg-amber-50 text-amber-800",
+  ganaderia: "border-livestock/30 bg-livestock-light text-livestock",
   administracion: "border-border bg-surface-sunken text-ink-secondary",
   stock: "border-finance/30 bg-finance-light text-finance",
   aviso: "border-status-warning/40 bg-status-warning-bg text-status-warning",

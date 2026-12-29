@@ -16,10 +16,10 @@ export function InformeEstimador({ informe }: { informe: Informe }) {
   const e = informe.encabezado;
   const r = informe.resumen;
   return (
-    <article className="mx-auto max-w-[210mm] bg-white p-8 text-[13px] text-slate-800 shadow print:p-0 print:shadow-none">
-      <header className="mb-5 rounded-md bg-emerald-800 px-5 py-4 text-white">
+    <article className="mx-auto max-w-[210mm] bg-white p-4 text-[13px] text-slate-800 shadow print:p-0 print:shadow-none">
+      <header className="mb-3 rounded-md bg-emerald-800 px-4 py-2 text-white print:mb-5 print:px-5 print:py-4">
         <p className="text-xs uppercase tracking-wider opacity-80">{e.establecimiento}</p>
-        <h1 className="text-xl font-semibold">{e.titulo} — {e.cultivo} {e.campania}</h1>
+        <h2 className="text-sm font-semibold print:text-xl">{e.titulo} — {e.cultivo} {e.campania}</h2>
         <p className="mt-1 text-xs opacity-90">
           Foto al {e.fechaCorte} · {ha(e.superficie)} ha {e.baseSuperficie}
           {e.cotizacion ? ` · Dólar BNA $ ${formatNumero(e.cotizacion, { min: 2, max: 2 })} (${e.fechaCotizacion})` : ""} · Emitido {e.emitido}
@@ -27,7 +27,7 @@ export function InformeEstimador({ informe }: { informe: Informe }) {
         {!e.asegurable && <p className="mt-1 text-xs font-semibold">Cultivo que no se asegura: estimación para flujo de caja.</p>}
       </header>
 
-      <section className="mb-6 grid grid-cols-4 gap-3">
+      <section className="mb-3 print:mb-6 grid grid-cols-4 gap-3">
         <div className="rounded-md border-2 border-emerald-700 p-3">
           <p className="text-xs text-slate-500">Costo total de implantación</p>
           <p className="text-lg font-bold">{usd(r.total)}</p>
@@ -43,7 +43,7 @@ export function InformeEstimador({ informe }: { informe: Informe }) {
       </section>
 
       <h2 className="mb-2 border-b border-emerald-700 pb-1 font-semibold text-emerald-900">Avance contra la plantilla del cultivo</h2>
-      <table className="mb-6 w-full border-collapse text-xs">
+      <table className="mb-3 print:mb-6 w-full border-collapse text-xs">
         <thead><tr className="bg-slate-100 text-left">
           <th className="p-1">Etapa</th><th className="p-1">Momento</th><th className="p-1">Tipo</th><th className="p-1">Estado</th>
           <th className="p-1 text-right">Ha hechas</th><th className="p-1 text-right">Ha faltan</th><th className="p-1">Evidencia</th>
@@ -60,7 +60,7 @@ export function InformeEstimador({ informe }: { informe: Informe }) {
 
       {informe.fueraDePlantilla.length > 0 && (<>
         <h3 className="mb-1 text-xs font-semibold">Trabajos fuera de la plantilla (su costo ya está en lo hecho)</h3>
-        <ul className="mb-6 list-disc pl-5 text-xs">{informe.fueraDePlantilla.map((f) => (
+        <ul className="mb-3 print:mb-6 list-disc pl-5 text-xs">{informe.fueraDePlantilla.map((f) => (
           <li key={f.orden}>Orden {f.orden} del {f.fecha}: {f.labor}, {ha(f.superficie)} ha, {usd(f.costo)}</li>))}</ul>
       </>)}
 
@@ -71,8 +71,8 @@ export function InformeEstimador({ informe }: { informe: Informe }) {
         <TablaCostos filas={informe.informativos} />
       </>)}
 
-      <h2 className="mb-2 mt-6 border-b border-emerald-700 pb-1 font-semibold text-emerald-900">Pendiente estimado</h2>
-      <table className="mb-6 w-full border-collapse text-xs">
+      <h2 className="mb-2 mt-3 print:mt-6 border-b border-emerald-700 pb-1 font-semibold text-emerald-900">Pendiente estimado</h2>
+      <table className="mb-3 print:mb-6 w-full border-collapse text-xs">
         <thead><tr className="bg-slate-100 text-left">
           <th className="p-1">Etapa</th><th className="p-1 text-right">Ha</th><th className="p-1 text-right">us$/ha</th><th className="p-1 text-right">us$</th><th className="p-1">Cómo se estimó</th>
         </tr></thead>

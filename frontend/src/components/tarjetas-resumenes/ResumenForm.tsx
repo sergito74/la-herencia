@@ -1,5 +1,6 @@
 "use client";
 
+import { BarraGuardar } from "@/components/ui/PageHeader";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter, useSearchParams } from "next/navigation";
 
@@ -104,6 +105,7 @@ export function ResumenForm({
   const [lockToken] = useState(() => generarUuid());
   const [lockError, setLockError] = useState<string | null>(null);
   const [forzandoLock, setForzandoLock] = useState(false);
+  const formRef = useRef<HTMLFormElement>(null);
   const lockIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const totalCalculado =
@@ -243,7 +245,7 @@ export function ResumenForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-2" suppressHydrationWarning>
+    <form ref={formRef} onSubmit={handleSubmit} className="flex flex-col gap-2" suppressHydrationWarning>
       {mode === "alta" && (
         <fieldset disabled={isSaving || leyendoPdf} className="rounded-md border border-border p-2">
           <label className={labelCompacto}>
@@ -334,37 +336,24 @@ export function ResumenForm({
         <p className="font-data text-sm font-semibold text-ink-primary">Total calculado: {formatMoneda(totalCalculado)}</p>
       </div>
 
-      <div className="flex justify-between gap-2">
-        {mode === "edicion" ? (
+      <BarraGuardar
+        onGuardar={() => formRef.current?.requestSubmit()}
+        onCancelar={() => router.push(retorno)}
+        guardando={isSaving}
+        deshabilitado={leyendoPdf || eliminando || lockError != null}
+      >
+        {mode === "edicion" && (
           <button
             type="button"
             onClick={handleEliminar}
             disabled={eliminando || isSaving || lockError != null}
             title={lockError ?? "Eliminar este resumen. No se puede deshacer."}
-            className="rounded-sm border border-status-danger px-3 py-1.5 text-xs text-status-danger hover:bg-status-danger-bg disabled:opacity-40"
+            className="inline-flex h-8 items-center rounded-md border border-status-danger px-3 text-sm text-status-danger hover:bg-status-danger-bg disabled:opacity-40"
           >
             {eliminando ? "Eliminando…" : "Eliminar resumen"}
           </button>
-        ) : (
-          <span />
         )}
-        <div className="flex justify-end gap-2">
-          <button
-            type="button"
-            onClick={() => router.push(retorno)}
-            className="rounded-sm border border-border px-3 py-1.5 text-xs text-ink-secondary hover:text-ink-primary"
-          >
-            Cancelar
-          </button>
-          <button
-            type="submit"
-            disabled={isSaving || leyendoPdf || eliminando || lockError != null}
-            className="rounded-md bg-accion font-medium text-white transition-colors hover:bg-accion-hover disabled:opacity-60 px-3 py-1.5 text-xs hover:opacity-90"
-          >
-            {isSaving ? "Guardando…" : "Guardar"}
-          </button>
-        </div>
-      </div>
+      </BarraGuardar>
       </fieldset>
     </form>
   );

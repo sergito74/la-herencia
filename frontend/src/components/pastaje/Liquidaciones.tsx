@@ -62,7 +62,7 @@ export function Liquidaciones({ contrato, periodoInicial }: { contrato: Contrato
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-3">
       <div className="flex flex-wrap items-end gap-3">
         <label className="text-sm">
           Mes a liquidar

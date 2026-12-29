@@ -195,7 +195,7 @@ export function VentasGranosListado() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-3">
       <FilterBar onSubmit={handleSubmit}>
         <div className="w-64">
           <ContactoSelect

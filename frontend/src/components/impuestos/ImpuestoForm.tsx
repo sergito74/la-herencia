@@ -2,7 +2,8 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { BarraGuardar } from "@/components/ui/PageHeader";
 
 import { ArchivoVinculado } from "@/components/ui/ArchivoVinculado";
 import { filterInputClass } from "@/components/ui/FilterBar";
@@ -34,6 +35,7 @@ function mensaje(err: unknown): string {
  */
 export function ImpuestoForm({ inicial }: { inicial?: ImpuestoDetalle }) {
   const router = useRouter();
+  const formRef = useRef<HTMLFormElement>(null);
   const queryClient = useQueryClient();
   const { showToast } = useToast();
   const { data: catalogo, isLoading, isError, refetch } = useQuery({
@@ -96,7 +98,7 @@ export function ImpuestoForm({ inicial }: { inicial?: ImpuestoDetalle }) {
   if (isError || !catalogo) return <ErrorState message="No se pudo cargar el catálogo de impuestos." onRetry={() => refetch()} />;
 
   return (
-    <form onSubmit={enviar} className="max-w-3xl space-y-4 rounded-md border border-border bg-surface p-4">
+    <form ref={formRef} onSubmit={enviar} className="max-w-3xl space-y-3 rounded-md border border-border bg-surface p-4">
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <label className={label}>
           Organismo
@@ -159,14 +161,12 @@ export function ImpuestoForm({ inicial }: { inicial?: ImpuestoDetalle }) {
 
       {error && <p className="text-sm text-status-danger">{error}</p>}
 
-      <div className="flex items-center gap-3">
-        <button
-          type="submit"
-          disabled={guardar.isPending}
-          className="rounded-md bg-accion font-medium text-white transition-colors hover:bg-accion-hover disabled:opacity-60 px-4 py-1.5 text-sm"
-        >
-          {guardar.isPending ? "Guardando…" : inicial ? "Guardar cambios" : "Cargar boleta"}
-        </button>
+      <BarraGuardar
+        onGuardar={() => formRef.current?.requestSubmit()}
+        cancelarHref="/finanzas/impuestos"
+        guardando={guardar.isPending}
+        textoGuardar={inicial ? "Guardar cambios" : "Cargar boleta"}
+      >
         {inicial && (
           <button
             type="button"
@@ -174,12 +174,12 @@ export function ImpuestoForm({ inicial }: { inicial?: ImpuestoDetalle }) {
             onClick={() => {
               if (window.confirm("¿Eliminar esta boleta? No se puede deshacer.")) borrar.mutate();
             }}
-            className="text-sm text-status-danger underline"
+            className="inline-flex h-8 items-center rounded-md border border-status-danger px-3 text-sm text-status-danger hover:bg-status-danger-bg disabled:opacity-40"
           >
             Eliminar boleta
           </button>
         )}
-      </div>
+      </BarraGuardar>
     </form>
   );
 }

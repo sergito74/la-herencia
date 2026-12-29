@@ -26,7 +26,7 @@ export function Oportunidades({ idSim, onIrASupuestos }: { idSim: number; onIrAS
   if (q.isError) return <ErrorState message="No se pudieron calcular las oportunidades." onRetry={() => q.refetch()} />;
   const ops = q.data?.oportunidades ?? [];
   return (
-    <div className="space-y-6">
+    <div className="space-y-3">
       <p className="text-sm">
         Cada alternativa se compara contra este escenario. El resultado es antes de Ganancias, por campaña según cuándo entra o sale la plata;
         el saldo mínimo ya incluye los impuestos. Positivo es mejor que el escenario. Importes en us$.

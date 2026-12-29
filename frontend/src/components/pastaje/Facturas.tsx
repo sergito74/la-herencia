@@ -43,7 +43,7 @@ export function Facturas({ contrato }: { contrato: ContratoFicha }) {
   const sinFactura = confirmadas.filter((l) => l.tipo === "mensual" && !lista.some((c) => c.idLiquidacion === l.id && c.tipo === "factura" && c.estado === "vigente"));
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-ink-secondary">
           Facturas emitidas en ARCA. Se cargan desde el PDF; las correcciones van con ND/NC vinculadas, sin tocar la factura.
@@ -178,8 +178,8 @@ function CargaComprobante({ contrato, liqs, comps, onListo }: { contrato: Contra
   const listo = leido && (leido.tipo === "factura" ? idLiq : idAsoc) && (difs.length === 0 || acepto);
 
   return (
-    <div className="space-y-4">
-      <ol className="list-decimal space-y-4 pl-5 text-sm">
+    <div className="space-y-3">
+      <ol className="list-decimal space-y-3 pl-5 text-sm">
         <li>
           <ArchivoVinculado label="PDF del comprobante (ARCA)" value={ruta} onChange={(r) => { setRuta(r); setLeido(null); }} inputClassName={inputCls} />
           <button className={`${btnSecundario} mt-2`} disabled={!ruta || leer.isPending} onClick={() => leer.mutate()}>

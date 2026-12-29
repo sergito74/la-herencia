@@ -9,7 +9,7 @@ import { formatFecha, formatMoneda } from "@/lib/format";
 import { pagarTrabajoCaja, pagarTrabajoSocio, previsualizarPagoTrabajo, quitarPagoTrabajo,
   type PagoCajaInput, type PagoSocioInput, type PreviewPagoTrabajo, type Trabajo } from "@/services/trabajosEventualesApi";
 
-const input = "rounded border border-border bg-white px-2 py-1.5 text-sm";
+const input = "rounded border border-border bg-surface px-2 py-1.5 text-sm";
 const boton = "rounded border border-border px-3 py-1.5 text-sm hover:bg-surface-sunken disabled:opacity-50";
 const CAJAS = [["giamigli-sa", "Giamigli SA"], ["campo-chica", "Caja chica"], ["condominio-lsc", "Condominio LSC"]] as const;
 const NOMBRE_CAJA: Record<string, string> = Object.fromEntries(CAJAS);

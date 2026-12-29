@@ -87,7 +87,7 @@ export function SociosListado() {
   const cot = data?.socios[0]?.actualizada;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       {isLoading && <LoadingState />}
       {isError && <ErrorState message="Ocurrió un error al obtener los socios." onRetry={() => refetch()} />}
 

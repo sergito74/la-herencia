@@ -18,7 +18,7 @@ export function Produccion({ parametros, rodeo }: { parametros: ParametroSim[]; 
   const td = "whitespace-nowrap px-3 py-1 text-right tabular-nums";
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-3">
       <section>
         <h2 className="mb-2 text-sm font-semibold">Agricultura</h2>
         <div className="overflow-auto rounded border border-border">

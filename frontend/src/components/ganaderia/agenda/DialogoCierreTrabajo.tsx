@@ -88,7 +88,7 @@ export function DialogoCierreTrabajo({ tarea, onCerrar }: { tarea: TareaAgenda; 
 
   return (
     <SideDrawer open title={`Cerrar: ${tarea.titulo}`} maxWidthClass="max-w-2xl" onClose={onCerrar}>
-      <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); setMensaje(null); guardar.mutate(); }}>
+      <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); setMensaje(null); guardar.mutate(); }}>
         {esDestete ? (
           <div className="space-y-3">
             <label className="block text-sm">Fecha del destete

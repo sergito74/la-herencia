@@ -50,7 +50,7 @@ export function Financiamiento({ idSim, idEsc, esBase, puedeEditar, onCambio }: 
   const sinLineas = lin.data && !lin.data.lineas.length;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-3">
       <section>
         <h2 className="mb-2 text-sm font-semibold">Cómo cubrir el quiebre</h2>
         {fin.isLoading && <LoadingState rows={4} />}

@@ -200,8 +200,8 @@ function Simulador() {
               { id: "financiamiento", label: "Financiamiento" }, { id: "riesgo", label: "Riesgo" }, { id: "inversiones", label: "Inversiones" }, { id: "sensibilidad", label: "Sensibilidad" }, { id: "oportunidades", label: "Oportunidades" }, { id: "planreal", label: "Plan vs. real" }, { id: "pasado", label: "Prueba contra el pasado" }, { id: "escenarios", label: "Escenarios" },
             ]}>
               {pestana === "resumen" && (
-                <div className="space-y-4 pt-3">
-                  <div className="flex flex-wrap items-end gap-6">
+                <div className="space-y-3 pt-3">
+                  <div className="flex flex-wrap items-end gap-3">
                     <div>
                       <span className="mb-1 block text-xs font-medium text-ink-secondary">Ver por</span>
                       <Segmentos etiqueta="Ver por" valor={verPor} onChange={(v) => setParam({ ver: v })}

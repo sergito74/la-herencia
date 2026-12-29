@@ -94,8 +94,8 @@ export function ImpuestoParticularPanel({ idImpuesto, soloLectura = false }: { i
   const pedirMotivo = (titulo: string) => window.prompt(titulo)?.trim() || null;
 
   return (
-    <section className="mt-8 rounded border p-4">
-      <h2 className="mb-2 text-lg font-semibold">A cargo de socio</h2>
+    <section className="mt-3 rounded border p-4">
+      <h2 className="mb-2 text-base font-semibold">A cargo de socio</h2>
       <p className="mb-3 text-sm text-ink-secondary">
         Importe ${formatMonto(Number(data.importe))} · a cargo de socios ${formatMonto(Number(data.aCargoDeSocios))} · parte empresa $
         {formatMonto(Number(data.parteEmpresa))}

@@ -4,6 +4,8 @@ import { useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 
+import { buttonClass } from "@/components/ui/Button";
+import { PageHeader } from "@/components/ui/PageHeader";
 import { InformeEstimador } from "@/components/estimador-costos/InformeEstimador";
 import { fetchInforme, urlAseguradora, urlDescarga, type ParametrosInforme } from "@/services/estimadorCostosApi";
 
@@ -20,14 +22,20 @@ function Contenido() {
   const p = parametros(useSearchParams());
   const q = useQuery({ queryKey: ["estimador", "informe", p], queryFn: () => fetchInforme(p) });
   return (
-    <main className="min-h-screen bg-slate-200 py-6 print:bg-white print:py-0">
-      <div className="mx-auto mb-3 flex max-w-[210mm] justify-end gap-2 print:hidden">
-        <a href={urlDescarga("pdf", p)} className="rounded bg-emerald-700 px-3 py-1.5 text-sm text-white hover:bg-emerald-800">Descargar PDF</a>
-        <a href={urlDescarga("xlsx", p)} className="rounded border border-emerald-700 bg-white px-3 py-1.5 text-sm text-emerald-800 hover:bg-emerald-50">Descargar Excel</a>
-        <a href={urlAseguradora(p)} className="rounded border border-emerald-700 bg-white px-3 py-1.5 text-sm text-emerald-800 hover:bg-emerald-50">Versión para aseguradora</a>
+    <main className="min-h-screen bg-surface-sunken px-4 py-2 print:bg-white print:p-0">
+      <div className="mx-auto max-w-[210mm] print:hidden">
+        <PageHeader
+          titulo="Informe de costo de implantación"
+          mas={[
+            { label: "Descargar Excel", href: urlDescarga("xlsx", p) },
+            { label: "Versión para aseguradora", href: urlAseguradora(p) },
+          ]}
+        >
+          <a href={urlDescarga("pdf", p)} className={buttonClass("primary")}>Descargar PDF</a>
+        </PageHeader>
       </div>
       {q.isLoading && <p className="text-center text-sm">Armando el informe…</p>}
-      {q.isError && <p className="text-center text-sm text-red-700">{(q.error as Error).message}</p>}
+      {q.isError && <p className="text-center text-sm text-status-danger">{(q.error as Error).message}</p>}
       {q.data && <InformeEstimador informe={q.data} />}
     </main>
   );

@@ -128,7 +128,7 @@ export function BarraGuardar({ onGuardar, onCancelar, cancelarHref, guardando, d
   }, [onGuardar, guardando, deshabilitado]);
   const sec = "inline-flex h-8 items-center rounded-md border border-border bg-surface px-3 text-sm font-medium text-ink-primary hover:bg-surface-sunken";
   return (
-    <div className="sticky bottom-0 z-20 -mx-4 mt-3 flex min-h-[3rem] items-center gap-2 border-t border-border bg-surface/95 px-4 py-2 backdrop-blur print:hidden"
+    <div className="sticky bottom-0 z-20 -mx-4 mt-3 flex min-h-[3rem] shrink-0 items-center gap-2 border-t border-border bg-surface/95 px-4 py-2 backdrop-blur print:hidden"
       style={{ paddingBottom: "max(0.5rem, env(safe-area-inset-bottom))" }}>
       <div className="min-w-0 flex-1 truncate text-xs text-ink-secondary">{estado}</div>
       {children}

@@ -8,7 +8,7 @@ import { formatFecha, formatMoneda } from "@/lib/format";
 import { pagarVariosCaja, pagarVariosSocio, previsualizarPagoVarios,
   type PagoCajaInput, type PagoSocioInput, type PreviewPagoTrabajo, type Trabajo } from "@/services/trabajosEventualesApi";
 
-const input = "rounded border border-border bg-white px-2 py-1.5 text-sm";
+const input = "rounded border border-border bg-surface px-2 py-1.5 text-sm";
 const boton = "rounded border border-border px-3 py-1.5 text-sm hover:bg-surface-sunken disabled:opacity-50";
 const CAJAS = [["giamigli-sa", "Giamigli SA"], ["campo-chica", "Caja chica"], ["condominio-lsc", "Condominio LSC"]] as const;
 const NOMBRE_CAJA: Record<string, string> = Object.fromEntries(CAJAS);
@@ -39,7 +39,7 @@ export function PagoVarios({ trabajos, onListo, cancelar }: { trabajos: Trabajo[
     finally { setOcupado(false); }
   }
 
-  return <section className="space-y-3 rounded-lg border border-border bg-surface p-4 text-sm">
+  return <section className="space-y-3 rounded-lg border border-border bg-surface p-3 text-sm">
     <div className="flex flex-wrap items-baseline justify-between gap-2">
       <h2 className="text-base font-semibold">
         Pagar {trabajos.length === 1 ? "1 trabajo" : `${trabajos.length} trabajos`} de {trabajos[0].trabajador} · falta {formatMoneda(falta)}

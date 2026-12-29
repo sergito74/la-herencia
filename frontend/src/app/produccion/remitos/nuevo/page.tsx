@@ -3,13 +3,13 @@
 import { Suspense } from "react";
 
 import { RemitoForm } from "@/components/remitos/RemitoForm";
-import { BackLink } from "@/components/ui/BackLink";
+import { PageHeader } from "@/components/ui/PageHeader";
 
 export default function NuevoRemitoPage() {
   return (
     <main className="mx-auto max-w-none px-4 py-2">
-      <BackLink href="/produccion/remitos">Volver a Remitos</BackLink>
-      <div className="mt-2">
+      <PageHeader titulo="Nuevo remito" volver="/produccion/remitos" />
+      <div>
         <Suspense fallback={null}>
           <RemitoForm />
         </Suspense>

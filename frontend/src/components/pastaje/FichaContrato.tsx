@@ -137,10 +137,10 @@ function Condiciones({ c, irLiquidar }: { c: ContratoFicha; irLiquidar: (p: stri
     ["Contrato escrito", c.archivoContrato ?? "Sin contrato escrito"],
   ];
   return (
-    <div className="grid gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+    <div className="grid gap-3 xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
       <section className="space-y-3">
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-semibold">Condiciones del acuerdo</h2>
+          <h2 className="text-sm font-semibold">Condiciones del acuerdo</h2>
           {c.estado === "vigente" && (
             <SoloLectura>
               <div className="flex gap-2">
@@ -170,7 +170,7 @@ function Condiciones({ c, irLiquidar }: { c: ContratoFicha; irLiquidar: (p: stri
       </section>
 
       <section className="space-y-3">
-        <h2 className="text-lg font-semibold">Devengado, liquidado, facturado y cobrado por mes</h2>
+        <h2 className="text-sm font-semibold">Devengado, liquidado, facturado y cobrado por mes</h2>
         <div className="overflow-auto max-h-[calc(100vh-7rem)] rounded-md border border-border">
           <table className="min-w-full text-sm">
             <thead className="sticky top-0 z-10 bg-surface-muted text-left text-xs uppercase text-ink-secondary">
@@ -215,7 +215,7 @@ function Condiciones({ c, irLiquidar }: { c: ContratoFicha; irLiquidar: (p: stri
           </table>
         </div>
         <p className="text-xs text-ink-secondary">
-          Importes netos de IVA. El mes en curso se estima con la hacienda y el INMAG hasta hoy. <Link className="underline" href="/ventas/pastaje">Volver a contratos</Link>
+          Importes netos de IVA. El mes en curso se estima con la hacienda y el INMAG hasta hoy.
         </p>
       </section>
 

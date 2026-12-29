@@ -90,7 +90,7 @@ export default function AgendaSanitariaPage() {
   });
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <PageHeader titulo="Agenda sanitaria" />
 
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -374,7 +374,7 @@ function DetalleTarea({ idTarea, esAdmin, puedeCargar, puedeValidar, onCerrar }:
       {q.isLoading ? <LoadingState />
         : q.isError || !t ? <ErrorState message="No se pudo cargar la tarea." onRetry={() => q.refetch()} />
         : (
-          <div className="space-y-4">
+          <div className="space-y-3">
             <div className="flex items-center justify-between gap-2">
               <BadgeEstado estado={t.estado} atrasada={t.atrasada} />
               {t.anulado && <span className="text-xs font-medium text-danger">Anulada</span>}

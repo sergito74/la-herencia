@@ -3,6 +3,7 @@ import { Saldo } from "@/components/ui/Saldo";
 import { CuotasInfo, cuotasPendientes, esAdelanto } from './CuotasInfo';
 import { useEffect, useRef, useState } from 'react';
 import { useMutation,useQuery } from '@tanstack/react-query';
+import { Ayuda, BarraGuardar } from '@/components/ui/PageHeader';
 import { ContactoSelect } from '@/components/ui/ContactoSelect';
 import { formatFecha,formatMoneda,formatNumero,numeroAEdicionLocal,normalizarNumeroPegado,parseNumeroLocal,formatearImporteTipeado,cursorTrasFormatear } from '@/lib/format';
 import { certificadoRetencion,facturasOP,guardarOP,proponerRetencion,regimenesRetencion,type OrdenOP,type MedioOP,type PropuestaRetencion } from '@/services/ordenesPagoApi';
@@ -59,6 +60,7 @@ export function FormularioOrdenPago({orden,inicial,cerrar,guardado}:{orden?:Orde
  const diferencia=Math.round((total-retencion-medios.reduce((a,b)=>a+b.importe,0))*100)/100;
  // Sugerencia del pago: al abrir una orden nueva marca si la cuota 1 es un adelanto.
  const sugerido=useRef(false);
+ const formRef=useRef<HTMLFormElement>(null);
  useEffect(()=>{if(orden||sugerido.current||!q.data)return;sugerido.current=true;
   setAdelantos(x=>{const n={...x};q.data!.filter(f=>f.idCompra in seleccion).forEach(f=>{n[f.idCompra]=esAdelanto(f);});return n;});
  // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -88,10 +90,10 @@ export function FormularioOrdenPago({orden,inicial,cerrar,guardado}:{orden?:Orde
    importe:Math.round(((i===n-1?saldo-cuota*(n-1):cuota)-(i===idx?retencion:0))*100)/100})));};
  const guardar=useMutation({mutationFn:()=>guardarOP({idContacto:contacto!,fecha,fechaPago:pago,moneda:'ARS',observaciones:nota,
    facturas:facturasBody(),medios,retenciones:(propuesta?.lineas??[]).filter(l=>!l.diferida).map(({diferida:_d,...l})=>l),version:orden?.version},orden?.idOrdenPago),onSuccess:guardado});
- return <section className="rounded-xl border bg-white p-5 space-y-4" aria-label="Confeccionar orden de pago">
-  <h2 className="text-xl font-semibold">{orden?'Editar borrador':'Nueva orden de pago'}</h2>
-  <p className="text-sm text-ink-secondary">Importes en pesos; las facturas en dólares se pasan a pesos al tipo de cambio de la factura. La orden prepara el pago; no envía dinero ni cancela facturas.</p>
-  <form className="space-y-4" onSubmit={e=>{e.preventDefault();guardar.mutate();}}>
+ return <section className="rounded-md border border-border bg-surface p-3 space-y-3" aria-label="Confeccionar orden de pago">
+  <div className="flex items-center gap-2"><h2 className="text-base font-semibold">{orden?'Editar borrador':'Nueva orden de pago'}</h2>
+  <Ayuda texto="Importes en pesos; las facturas en dólares se pasan a pesos al tipo de cambio de la factura. La orden prepara el pago; no envía dinero ni cancela facturas."/></div>
+  <form ref={formRef} className="space-y-3" onSubmit={e=>{e.preventDefault();guardar.mutate();}}>
    <ContactoSelect value={contacto} razonSocial={nombre} label="Proveedor" onChange={(id,n)=>{setContacto(id);setNombre(n);cambiarSeleccion({});}}/>
    <div className="flex flex-wrap gap-4"><label>Fecha <input required aria-label="Fecha de orden" className={campo} type="date" value={fecha} onChange={e=>setFecha(e.target.value)}/></label>
    <label>Pago previsto <input required aria-label="Fecha de pago prevista" className={campo} type="date" value={pago} onChange={e=>{setPago(e.target.value);setPropuesta(null);}}/></label></div>
@@ -142,7 +144,8 @@ export function FormularioOrdenPago({orden,inicial,cerrar,guardado}:{orden?:Orde
    </div>}
    <label className="block">Observaciones<textarea aria-label="Observaciones" className={`${campo} block w-full`} maxLength={1000} value={nota} onChange={e=>setNota(e.target.value)}/></label>
    {guardar.isError&&<p role="alert" className="text-status-danger">{guardar.error.message}</p>}
-   <div className="flex gap-3"><button className={boton} disabled={guardar.isPending||!contacto||total<=0||!propuesta||diferencia!==0}>Guardar borrador</button><button type="button" className={campo} onClick={cerrar}>Cancelar</button></div>
+   <BarraGuardar onGuardar={()=>formRef.current?.requestSubmit()} onCancelar={cerrar} guardando={guardar.isPending}
+    deshabilitado={!contacto||total<=0||!propuesta||diferencia!==0} textoGuardar="Guardar borrador"/>
   </form>
  </section>;
 }

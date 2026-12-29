@@ -234,7 +234,7 @@ export function FormularioAplicacionSanitaria({ tarea, alCerrar }: { tarea?: Tar
           }}
         />
       ) : resultado ? (
-        <section className="space-y-4 rounded-lg border border-status-success bg-status-success-bg p-4">
+        <section className="space-y-3 rounded-lg border border-status-success bg-status-success-bg p-4">
           <div className="space-y-1">
             <h2 className="text-base font-semibold text-status-success">Aplicación registrada</h2>
             <p className="text-sm text-ink-primary break-words">
@@ -274,7 +274,7 @@ export function FormularioAplicacionSanitaria({ tarea, alCerrar }: { tarea?: Tar
         </section>
       ) : (
         <form
-          className="space-y-4"
+          className="space-y-3"
           onSubmit={(e) => {
             e.preventDefault();
             if (puedeEnviar && !guardar.isPending) guardar.mutate(false);

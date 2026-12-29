@@ -28,7 +28,7 @@ export function CargaExtracto() {
       </Button>
       <SideDrawer open={abierto} onClose={cerrar} maxWidthClass="max-w-4xl" title="Cargar extracto"
         subtitulo="PDF del resumen o Excel del home banking (Nación o Galicia). Primero ves qué se carga; no se graba nada hasta confirmar.">
-        <div className="space-y-4">
+        <div className="space-y-3">
           <div className="flex items-center gap-3">
             <input ref={input} type="file" accept=".pdf,.xls,.xlsx" className="hidden" onChange={(e) => setArchivo(e.target.files?.[0] ?? null)} />
             <Button onClick={() => input.current?.click()}>{archivo ? "Elegir otro archivo" : "Elegir archivo"}</Button>

@@ -25,7 +25,7 @@ export function DetalleCelda({ sim, eleccion, moneda, puedeEditar, onGuardar, gu
   const sup = celda.lineas.filter((l) => l.capa === "S");
 
   return (
-    <div className="space-y-4 px-4 py-3 text-sm">
+    <div className="space-y-3 px-4 py-3 text-sm">
       <div className="flex items-baseline justify-between">
         <span className="text-ink-secondary">Total</span>
         <span className="text-lg font-semibold tabular-nums">{formatMoneda(celda.valor, fmt)}</span>

@@ -33,7 +33,7 @@ export function PlanoLotes({ anio, items, onLote }: {
 
   return (
     <div className="grid gap-4 lg:grid-cols-[1fr_16rem]">
-      <div className="relative overflow-hidden rounded-md border border-border bg-white">
+      <div className="relative overflow-hidden rounded-md border border-border bg-surface">
         <svg viewBox={`60 120 ${ANCHO - 100} ${ALTO - 260}`} className="block h-auto w-full" role="img" aria-label="Plano de lotes">
           <defs>
             {LOTES_PLANO.map((l) => {
@@ -80,7 +80,7 @@ export function PlanoLotes({ anio, items, onLote }: {
         </svg>
       </div>
 
-      <aside className="space-y-4 text-sm">
+      <aside className="space-y-3 text-sm">
         <div className="min-h-[7rem] rounded-md border border-border bg-surface p-3">
           {info ? (
             <>

@@ -45,7 +45,7 @@ export function ArcaSubcuentas({fechaDesde, fechaHasta}: {fechaDesde: string; fe
   }
   function elegir(clave: string) { setSubcuenta(clave); setPage(1); }
   const nombres = Object.fromEntries((d?.resumen ?? []).map(r => [r.clave, r.nombre]));
-  return <section aria-label="Subcuentas de ARCA" className="space-y-4">
+  return <section aria-label="Subcuentas de ARCA" className="space-y-3">
     <div className="flex gap-4" aria-label="Vista de ARCA">
       <button type="button" aria-pressed={vista === 'mayor'} onClick={() => setVista('mayor')} className="rounded border border-border px-3 py-2">Mayor financiero</button>
       <button type="button" aria-pressed={vista === 'fiscal'} onClick={() => setVista('fiscal')} className="rounded border border-border px-3 py-2">Cuenta fiscal SCT</button>
@@ -89,7 +89,7 @@ export function ArcaSubcuentas({fechaDesde, fechaHasta}: {fechaDesde: string; fe
           <td className="whitespace-nowrap p-2 text-right">{monto(m.deuda)}</td><td className="whitespace-nowrap p-2 text-right">{monto(m.credito)}</td><td className="whitespace-nowrap p-2 text-right">{monto(m.saldo)}</td>
           <td className="p-2">{origenHref(m) ? <Link className="text-finance underline" href={origenHref(m)!}>{m.origen} #{m.idOrigen}</Link> : `${m.origen} #${m.idOrigen}`}</td>
           <td className="p-2"><SoloLectura><button type="button" className="text-finance underline" onClick={() => abrir(m)}>Clasificar / repartir</button></SoloLectura></td>
-        </tr>)}{d.items.length === 0 && <tr><td colSpan={8} className="p-6 text-center">Sin movimientos para este período y subcuenta.</td></tr>}</tbody></table>
+        </tr>)}{d.items.length === 0 && <tr><td colSpan={8} className="p-3 text-center">Sin movimientos para este período y subcuenta.</td></tr>}</tbody></table>
       </div>
       <div className="flex items-center gap-4">
         <button type="button" disabled={page <= 1} onClick={() => setPage(page-1)} className="disabled:opacity-40">Anterior</button>
@@ -99,7 +99,7 @@ export function ArcaSubcuentas({fechaDesde, fechaHasta}: {fechaDesde: string; fe
     </>}
     </>}
     {editando && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" role="dialog" aria-modal="true" aria-labelledby="arca-editar">
-      <div className="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded bg-surface p-6 shadow-xl">
+      <div className="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded bg-surface p-4 shadow-xl">
         <h3 id="arca-editar" className="text-lg font-semibold">Clasificar / repartir movimiento</h3>
         <p className="my-3 text-sm">{editando.origen} #{editando.idOrigen} · {formatFecha(editando.fecha)} · {editando.detalle}</p>
         <p className="mb-3 text-sm">Importes originales: débitos {monto(editando.deudaOriginal)} · créditos {monto(editando.creditoOriginal)}. El reparto debe conservar ambos totales.</p>

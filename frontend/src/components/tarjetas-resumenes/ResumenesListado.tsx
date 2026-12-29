@@ -173,7 +173,7 @@ export function ResumenesListado() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-3">
       <FilterBar onSubmit={handleSubmit}>
         <FilterField label="Tarjeta">
           <select className={filterInputClass} value={idTarjeta} onChange={(e) => setIdTarjeta(e.target.value)}>

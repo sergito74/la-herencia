@@ -338,7 +338,7 @@ export function BajasListado() {
   ];
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       {data && (
         <div className="grid gap-3 sm:grid-cols-3">
           <KpiCard label="Bajas (con estos filtros)" value={formatCantidad(data.total)} />

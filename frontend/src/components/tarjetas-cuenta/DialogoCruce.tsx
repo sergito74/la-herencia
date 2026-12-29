@@ -148,7 +148,7 @@ function Historial() {
 /** Sugerencias de cruce, aprobación con visto bueno e historial (034, US4/US5). */
 export function PanelCruces() {
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <Sugerencias tipo="devolucion-debito" />
       <Sugerencias tipo="consumo-devolucion" />
       <Historial />

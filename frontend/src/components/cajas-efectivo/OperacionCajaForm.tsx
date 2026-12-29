@@ -123,7 +123,7 @@ export function OperacionCajaForm({ caja, initial, onSaved, onPrepared }: {
   function setAplicado(key: string, value: number) {
     const next = { ...seleccion, [key]: value }; setSeleccion(next); setImporte(Object.values(next).reduce((a, b) => a + b, 0));
   }
-  return <form className="space-y-4" onSubmit={e => { e.preventDefault(); revisar.mutate(); }}>
+  return <form className="space-y-3" onSubmit={e => { e.preventDefault(); revisar.mutate(); }}>
     {onPrepared && <h3 className="font-semibold">Clasificar fila de planilla — {nombresCaja[caja]}</h3>}
     {usd && <p>Importes y saldo en US$ billete. Los aportes y retiros a cuenta del socio se registran íntegramente en dólares, sin kg INMAG.</p>}
     <div className="grid gap-3 md:grid-cols-3">

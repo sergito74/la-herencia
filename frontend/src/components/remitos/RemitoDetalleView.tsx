@@ -18,6 +18,7 @@ import { formatCantidad, formatMoneda, formatFecha } from "@/lib/format";
 import { filterInputClass } from "@/components/ui/FilterBar";
 import { ErrorState, LoadingState } from "@/components/ui/States";
 import { StatusBadge } from "@/components/ui/StatusBadge";
+import { PageHeader } from "@/components/ui/PageHeader";
 import { useToast } from "@/components/ui/Toast";
 import { BadgeFactura, BadgeRenglones } from "@/components/remitos/EstadosRemito";
 import { VinculacionPanel } from "@/components/remitos/VinculacionPanel";
@@ -77,43 +78,39 @@ export function RemitoDetalleView({ idRemito }: { idRemito: number }) {
   const urlArchivo = data.archivo ? urlParaAbrirDocumento(data.archivo, "", urlDocumentoLocal) : null;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
+      <PageHeader
+        titulo={<>Remito {data.nroRemito} <span className="font-normal text-ink-secondary">· {formatFecha(data.fecha)}</span></>}
+        volver="/produccion/remitos"
+        mas={data.anulado ? undefined : [
+          { label: "Editar", href: `/produccion/remitos/${idRemito}/editar` },
+          { label: "Anular", onClick: () => setAnulando(true), peligro: true },
+        ]}
+      >
+        {!data.anulado && (
+          <button type="button" onClick={() => setVinculando(true)} className="inline-flex h-8 items-center rounded-md bg-accion px-3 text-sm font-medium text-white transition-colors hover:bg-accion-hover">
+            Vincular con facturas
+          </button>
+        )}
+      </PageHeader>
       {data.anulado && (
         <div className="rounded-md border border-status-danger bg-status-danger-bg p-3 text-sm text-status-danger">
           Remito anulado — {data.motivoAnulacion}. Su entrada no suma al stock.
         </div>
       )}
-      <div className="flex flex-wrap items-start justify-between gap-3 rounded-md border border-border bg-surface p-4">
-        <div className="space-y-1 text-sm">
-          <div className="text-lg font-semibold">
-            Remito {data.nroRemito} <span className="text-sm font-normal text-ink-secondary">· {formatFecha(data.fecha)}</span>
-          </div>
-          <div>{data.proveedor}</div>
-          <div className="flex flex-wrap items-center gap-2 text-xs text-ink-secondary">
-            {establecimiento && <span>{establecimiento}</span>}
-            <BadgeFactura estado={data.estadoFactura} />
-            <BadgeRenglones estado={data.estadoRenglones} />
-            {data.revisarDuplicado && <StatusBadge label="Duplicado a revisar" tone="warning" />}
-          </div>
-          {data.observaciones && <div className="text-xs text-ink-secondary">{data.observaciones}</div>}
-          {urlArchivo && (
-            <a href={urlArchivo} target="_blank" rel="noreferrer" className="text-xs text-finance underline">
-              Abrir foto o PDF del remito
-            </a>
-          )}
+      <div className="space-y-1 rounded-md border border-border bg-surface p-3 text-sm">
+        <div className="font-medium">{data.proveedor}</div>
+        <div className="flex flex-wrap items-center gap-2 text-xs text-ink-secondary">
+          {establecimiento && <span>{establecimiento}</span>}
+          <BadgeFactura estado={data.estadoFactura} />
+          <BadgeRenglones estado={data.estadoRenglones} />
+          {data.revisarDuplicado && <StatusBadge label="Duplicado a revisar" tone="warning" />}
         </div>
-        {!data.anulado && (
-          <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={() => setVinculando(true)} className="rounded-md bg-accion font-medium text-white transition-colors hover:bg-accion-hover disabled:opacity-60 px-4 py-2 text-sm hover:opacity-90">
-              Vincular con facturas
-            </button>
-            <Link href={`/produccion/remitos/${idRemito}/editar`} className="rounded-sm border border-finance px-4 py-2 text-sm text-finance hover:bg-finance-light">
-              Editar
-            </Link>
-            <button type="button" onClick={() => setAnulando(true)} className="rounded-sm border border-border px-4 py-2 text-sm text-status-danger hover:bg-surface-sunken">
-              Anular
-            </button>
-          </div>
+        {data.observaciones && <div className="text-xs text-ink-secondary">{data.observaciones}</div>}
+        {urlArchivo && (
+          <a href={urlArchivo} target="_blank" rel="noreferrer" className="text-xs text-finance underline">
+            Abrir foto o PDF del remito
+          </a>
         )}
       </div>
 

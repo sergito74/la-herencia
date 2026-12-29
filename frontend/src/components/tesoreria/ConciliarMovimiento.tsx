@@ -206,7 +206,7 @@ export function ConciliarMovimiento({
               className="m-auto w-[min(42rem,94vw)] max-h-[90vh] overflow-y-auto space-y-3 rounded-md border border-border bg-surface p-5 text-left text-ink-primary shadow-lg backdrop:bg-black/40"
             >
               <div className="flex items-center justify-between gap-4">
-                <h2 className="text-lg font-semibold">Conciliación del movimiento</h2>
+                <h2 className="text-base font-semibold">Conciliación del movimiento</h2>
                 <button type="button" className="text-sm text-finance underline" onClick={() => setAbierto(false)}>Cerrar</button>
               </div>
               <ConciliacionDocumentos medio={medio} idMovimiento={idMovimiento} estado={estado} onSaved={refrescar}/>
@@ -259,7 +259,7 @@ export function ConciliarMovimiento({
             className="m-auto w-[min(42rem,94vw)] max-h-[90vh] overflow-y-auto space-y-3 rounded-md border border-border bg-surface p-5 text-left text-ink-primary shadow-lg backdrop:bg-black/40"
           >
             <div className="flex items-center justify-between gap-4">
-              <h2 className="text-lg font-semibold">Conciliar movimiento</h2>
+              <h2 className="text-base font-semibold">Conciliar movimiento</h2>
               <button type="button" className="text-sm text-finance underline" onClick={() => setAbierto(false)}>Cerrar</button>
             </div>
             <div className="flex gap-3 border-b border-border pb-2">

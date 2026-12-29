@@ -1,5 +1,7 @@
 "use client";
 
+import { PageHeader } from "@/components/ui/PageHeader";
+import { Button } from "@/components/ui/Button";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
@@ -36,42 +38,29 @@ export function CotizacionesPanel() {
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <h1 className="text-lg font-semibold leading-tight text-ink-primary">Cotizaciones — Dólar BNA e Índice INMAG</h1>
-          <span tabIndex={0} title="Series históricas oficiales utilizadas para la valuación de cuentas de socios, pastaje y operaciones."
-            className="flex h-5 w-5 cursor-help items-center justify-center rounded-full border border-border text-[11px] text-ink-secondary">?</span>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-3">
-          <label className="flex items-center gap-2 text-sm font-medium text-ink-primary">
-            Mes:
-            <input
-              type="month"
-              className="rounded-sm border border-border bg-surface px-2 py-1 text-sm text-ink-primary"
-              value={periodo}
-              onChange={(e) => setPeriodo(e.target.value)}
-            />
-          </label>
-
-          <SoloLectura>
-            <button
-              type="button"
-              disabled={act.isPending}
-              onClick={() => act.mutate()}
-              className="rounded-md bg-accion font-medium text-white transition-colors hover:bg-accion-hover disabled:opacity-60 px-3 py-1.5 text-sm hover:opacity-90"
-            >
-              {act.isPending ? "Sincronizando…" : "Actualizar ahora"}
-            </button>
-          </SoloLectura>
-        </div>
-      </div>
+      <PageHeader titulo="Cotizaciones — Dólar BNA e Índice INMAG"
+        ayuda="Series históricas oficiales utilizadas para la valuación de cuentas de socios, pastaje y operaciones.">
+        <label className="flex items-center gap-2 text-sm text-ink-secondary">
+          Mes
+          <input
+            type="month"
+            className="h-8 rounded-md border border-border bg-surface px-2 text-sm text-ink-primary"
+            value={periodo}
+            onChange={(e) => setPeriodo(e.target.value)}
+          />
+        </label>
+        <SoloLectura>
+          <Button variant="primary" disabled={act.isPending} onClick={() => act.mutate()}>
+            {act.isPending ? "Sincronizando…" : "Actualizar ahora"}
+          </Button>
+        </SoloLectura>
+      </PageHeader>
 
       {/* Tarjetas de Resumen / Promedios del Mes */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <div className="rounded-md border border-border bg-surface p-4 shadow-xs">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="rounded-md border border-border bg-surface p-3 shadow-xs">
           <div className="text-xs font-semibold uppercase text-ink-secondary">INMAG Promedio Mensual</div>
-          <div className="mt-1 text-2xl font-bold text-agro font-data">
+          <div className="mt-1 text-base font-semibold text-agro font-data">
             {promedioInmag !== null ? `$${promedioInmag.toFixed(3)}` : "—"}
           </div>
           <div className="mt-1 text-xs text-ink-secondary">
@@ -79,9 +68,9 @@ export function CotizacionesPanel() {
           </div>
         </div>
 
-        <div className="rounded-md border border-border bg-surface p-4 shadow-xs">
+        <div className="rounded-md border border-border bg-surface p-3 shadow-xs">
           <div className="text-xs font-semibold uppercase text-ink-secondary">Dólar BNA Promedio Mensual (Billete)</div>
-          <div className="mt-1 text-2xl font-bold text-ink-primary font-data">
+          <div className="mt-1 text-base font-semibold text-ink-primary font-data">
             {promedioDolar !== null ? formatMoneda(promedioDolar) : "—"}
           </div>
           <div className="mt-1 text-xs text-ink-secondary">

@@ -42,9 +42,9 @@ export function DocumentoDrawer({ fila, onClose }: { fila: DocumentoFila | null;
     <SideDrawer open onClose={onClose} maxWidthClass="max-w-2xl" verCompleto={`/compras/${fila.idCompra}/editar`}
       title={`${fila.tipoDocumento ?? "Documento"} ${fila.numeroDocumento ?? ""} · ${fila.proveedor ?? ""}`}
       subtitulo={<span className="flex items-center gap-2">{formatFecha(fila.fecha)} <StatusBadge label={fila.estadoTexto} tone={TONO_ESTADO[fila.estado]} /></span>}>
-      <div className="space-y-5 text-sm">
+      <div className="space-y-3 text-sm">
         <div>
-          <p className="font-data text-2xl font-semibold text-ink-primary">{formatMoneda(fila.importe)}</p>
+          <p className="font-data text-lg font-semibold text-ink-primary">{formatMoneda(fila.importe)}</p>
           <p className="text-xs text-ink-secondary">imputado a costos{moneda === "Dolares" ? " (en pesos, al tipo de cambio del comprobante)" : ""}</p>
           {fila.motivo && <p className="mt-2 rounded-md bg-status-warning-bg px-3 py-2 text-status-warning">{fila.motivo}</p>}
         </div>

@@ -21,7 +21,7 @@ export function Backtest({ puedeEditar }: { puedeEditar: boolean }) {
   const d = q.data;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-3">
         <p className="text-sm text-ink-secondary">
           Se corre el simulador como si fuera el 01/07/2025: con el saldo real de ese día, los parámetros que salen de la historia anterior,

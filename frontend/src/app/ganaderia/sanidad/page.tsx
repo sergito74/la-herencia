@@ -117,7 +117,7 @@ export default function SanidadPage() {
   ];
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <PageHeader titulo="Sanidad animal" ayuda={
         "Plan sanitario, frascos y aplicaciones que descuentan el stock de insumos (centro Ganadería), trabajos del "
         + "veterinario, animales observados y actas de vacunación. Las aplicaciones a hacienda de terceros no "
@@ -180,7 +180,7 @@ function TabPlanRequerimiento({ ejercicio, esAdmin }: { ejercicio: number; esAdm
   ];
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-3">
       <div className="space-y-3">
         <p className="text-sm text-ink-secondary">
           Ejercicio {d.ejercicio}{d.campania ? ` · campaña de ${d.campania}` : ""}. Dosis necesarias = cabezas propias ×
@@ -317,7 +317,7 @@ function EditorPlanSanitario({
 
   return (
     <SideDrawer open title={`Editar plan sanitario (${plan.ejercicio})`} maxWidthClass="max-w-2xl" onClose={onCerrar}>
-      <form className="space-y-5" onSubmit={(e) => { e.preventDefault(); guardar.mutate(); }}>
+      <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); guardar.mutate(); }}>
         <section className="space-y-2">
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-semibold">Campañas oficiales</h3>
@@ -660,7 +660,7 @@ function TabAplicaciones({ puedeRegistrar, esAdmin }: { puedeRegistrar: boolean;
   ];
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-3">
       <div className="space-y-3">
         <p className="text-sm text-ink-secondary">
           Registrar una aplicación descuenta las dosis del frasco y da de baja el stock del insumo en el centro

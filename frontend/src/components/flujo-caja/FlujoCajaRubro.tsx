@@ -68,7 +68,7 @@ export function FlujoCajaRubro({ centroCosto }: { centroCosto?: string } = {}) {
     v == null ? "—" : formatMoneda(v, moneda === "USD" ? "Dolares" : "Pesos");
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <FilterBar
         onSubmit={(e) => {
           e.preventDefault();

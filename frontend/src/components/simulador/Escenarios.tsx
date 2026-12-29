@@ -28,7 +28,7 @@ export function Escenarios({ escenarios, actual, onElegir }: { escenarios: Escen
     esBase || b === undefined ? null : <div className="text-[11px] text-ink-secondary">{v - b >= 0 ? "+ " : "- "}{formatMoneda(Math.abs(v - b), "Dolares")} contra el Base</div>;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-3">
       <section>
         <h2 className="mb-2 text-sm font-semibold">Escenarios</h2>
         <p className="mb-2 text-xs text-ink-secondary">Importes en us$, para comparar escenarios sin el efecto de la suba del dólar.</p>

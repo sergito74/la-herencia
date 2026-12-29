@@ -13,7 +13,7 @@ export function CompraPanel({ idCompra }: { idCompra: number }) {
   const neto = c.lineas.reduce((s, l) => s + (l.cantidad ?? 0) * (l.precioUnitario ?? 0), 0);
   const iva = c.lineas.reduce((s, l) => s + (l.cantidad ?? 0) * (l.precioUnitario ?? 0) * ((l.iva ?? 0) / 100), 0);
   return (
-    <div className="space-y-4 text-sm">
+    <div className="space-y-3 text-sm">
       <dl className="grid grid-cols-2 gap-x-4 gap-y-2 rounded-lg bg-surface-sunken/60 p-3">
         <div><dt className="text-xs text-ink-secondary">Proveedor</dt><dd className="font-medium">{c.proveedor?.razonSocial ?? "—"}</dd></div>
         <div><dt className="text-xs text-ink-secondary">Fecha</dt><dd>{formatFecha(c.fecha)}</dd></div>

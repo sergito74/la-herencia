@@ -17,7 +17,7 @@ export function ArcaFiscal() {
   const id = seleccion ?? lista.data?.items[0]?.id;
   const detalle = useQuery({queryKey: ['arca-fiscal-detalle', id], queryFn: () => fetchDetalleFiscalArca(id!), enabled: id !== undefined});
   const d = detalle.data;
-  return <section aria-label="Cuenta fiscal SCT" className="space-y-4">
+  return <section aria-label="Cuenta fiscal SCT" className="space-y-3">
     <h3 className="text-lg font-semibold">Cuenta fiscal del SCT</h3>
     <p className="text-sm text-ink-secondary">Extractos del organismo a su fecha de consulta. Los saldos se leen por concepto y período; no se suman entre períodos ni al mayor financiero.</p>
     <p className="text-sm text-ink-secondary">El corte financiero de la cuenta no filtra estos extractos: pueden incluir presentaciones, pagos o compensaciones posteriores.</p>

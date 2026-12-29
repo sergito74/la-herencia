@@ -90,7 +90,7 @@ export function ContratoForm({ contrato, onListo }: { contrato?: ContratoFicha; 
 
   return (
     <form
-      className="space-y-4"
+      className="space-y-3"
       onSubmit={(e) => {
         e.preventDefault();
         guardar.mutate();
@@ -206,7 +206,7 @@ export function ContratoForm({ contrato, onListo }: { contrato?: ContratoFicha; 
 
       <details className="rounded-sm border border-border p-3" open={!!contrato}>
         <summary className="cursor-pointer text-sm font-semibold">Cláusulas, contrato escrito y carpeta (opcional)</summary>
-        <div className="mt-3 space-y-4">
+        <div className="mt-3 space-y-3">
 
       {(
         [

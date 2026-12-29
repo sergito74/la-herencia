@@ -344,7 +344,7 @@ export function LiquidacionForm({
       </div>
 
       {/* Cuerpo */}
-      <div className="space-y-5 p-5">
+      <div className="space-y-3 p-3">
         {/* Carga directa desde PDF (solo alta nueva) */}
         {!idSalario && (
           <section aria-label="Cargar recibo de sueldo desde PDF">
@@ -659,7 +659,7 @@ export function LiquidacionForm({
             <div className="text-[11px] font-medium uppercase tracking-wide text-ink-secondary">
               Neto a cobrar
             </div>
-            <div className="text-2xl font-bold tabular-nums text-ink">{formatMoneda(neto)}</div>
+            <div className="text-lg font-semibold font-data text-ink">{formatMoneda(neto)}</div>
           </div>
           <div className="flex items-center gap-3 text-xs text-ink-secondary">
             <span>

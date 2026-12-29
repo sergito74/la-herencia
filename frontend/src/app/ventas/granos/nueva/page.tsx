@@ -1,5 +1,5 @@
 import { VentaGranosForm } from "@/components/ventas-granos/VentaGranosForm";
-import { BackLink } from "@/components/ui/BackLink";
+import { PageHeader } from "@/components/ui/PageHeader";
 
 export const metadata = {
   title: "Nueva venta de granos",
@@ -21,8 +21,8 @@ export default function NuevaVentaGranosPage({ searchParams }: { searchParams: P
   };
   return (
     <main className="mx-auto max-w-none px-4 py-2">
-      <BackLink href="/ventas/granos">Volver a Ventas de granos</BackLink>
-      <div className="mt-2">
+      <PageHeader titulo="Nueva venta de granos" volver="/ventas/granos" />
+      <div>
         <VentaGranosForm mode="alta" prefill={prefill} />
       </div>
     </main>

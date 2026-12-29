@@ -1,13 +1,13 @@
 "use client";
 import { NumberInput } from "@/components/ui/NumberInput";
 import { MoneyInput } from "@/components/ui/MoneyInput";
-import { PageHeader } from "@/components/ui/PageHeader";
+import { BarraGuardar, PageHeader } from "@/components/ui/PageHeader";
 import { SideDrawer } from "@/components/ui/SideDrawer";
 import { RangoFechas } from "@/components/ui/RangoFechas";
 import { TiraIndicadores } from "@/components/ui/TiraIndicadores";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ContactoSelect } from "@/components/ui/ContactoSelect";
 import { SoloLectura } from "@/components/auth/SoloLectura";
@@ -17,7 +17,7 @@ import { PagoVarios } from "./PagoVarios";
 import { listarTrabajos, obtenerTrabajo, guardarTrabajo, liquidacionesTrabajo, vincularTrabajo, desvincularTrabajo,
   type Trabajo, type TrabajoInput, type Filtros } from "@/services/trabajosEventualesApi";
 
-const input = "rounded border border-border bg-white px-2 py-1.5 text-sm";
+const input = "rounded border border-border bg-surface px-2 py-1.5 text-sm";
 const boton = "rounded border border-border px-3 py-1.5 text-sm hover:bg-surface-sunken disabled:opacity-50";
 const errorTexto = (e: unknown) => e instanceof Error ? e.message : "No se pudo completar la operación";
 
@@ -26,12 +26,13 @@ function Formulario({ trabajo, onGuardado, cerrar }: { trabajo?: Trabajo; onGuar
     dias: 1, jornal: 0, viaticos: 0, redondeo: 0, estadoPago: "Pendiente", numeroRecibo: null, observaciones: null });
   const [nombre, setNombre] = useState(trabajo?.trabajador ?? "");
   const [error, setError] = useState(""); const [ocupado, setOcupado] = useState(false);
+  const formRef = useRef<HTMLFormElement>(null);
   const poner = <K extends keyof TrabajoInput>(campo: K, valor: TrabajoInput[K]) => setDatos(d => ({ ...d, [campo]: valor }));
   async function guardar(e: React.FormEvent) { e.preventDefault(); setOcupado(true); setError("");
     try { onGuardado(await guardarTrabajo(datos, trabajo?.idTrabajo)); } catch(e) { setError(errorTexto(e)); } finally { setOcupado(false); }
   }
-  return <form onSubmit={guardar} className="space-y-4 rounded-lg border border-border bg-surface p-5">
-    <h2 className="text-lg font-semibold">{trabajo ? "Editar trabajo" : "Nuevo trabajo eventual"}</h2>
+  return <form ref={formRef} onSubmit={guardar} className="space-y-3 rounded-lg border border-border bg-surface p-3">
+    <h2 className="text-sm font-semibold">{trabajo ? "Editar trabajo" : "Nuevo trabajo eventual"}</h2>
     <div className="grid gap-3 md:grid-cols-3">
       <ContactoSelect label="Trabajador" tipoContacto="Empleado" value={datos.idContacto || null} razonSocial={nombre}
         onChange={(id,n) => { poner("idContacto", id ?? 0); setNombre(n ?? ""); }} />
@@ -45,7 +46,7 @@ function Formulario({ trabajo, onGuardado, cerrar }: { trabajo?: Trabajo; onGuar
     <div className="grid gap-3 md:grid-cols-2"><label className="text-sm">Número de recibo<input className={`${input} block w-full`} maxLength={40} value={datos.numeroRecibo ?? ""} onChange={e=>poner("numeroRecibo",e.target.value || null)} /></label>
     <label className="text-sm">Observaciones<input className={`${input} block w-full`} maxLength={1000} value={datos.observaciones ?? ""} onChange={e=>poner("observaciones",e.target.value || null)} /></label></div>
     {error && <p role="alert" className="text-sm text-status-danger">{error}</p>}
-    <div className="flex gap-2"><button disabled={ocupado || !datos.idContacto} className="rounded-md bg-accion font-medium text-white transition-colors hover:bg-accion-hover disabled:opacity-60 px-4 py-2 text-sm">{ocupado ? "Guardando…" : "Guardar trabajo"}</button><button type="button" className={boton} onClick={cerrar}>Cancelar</button></div>
+    <BarraGuardar onGuardar={() => formRef.current?.requestSubmit()} onCancelar={cerrar} guardando={ocupado} deshabilitado={!datos.idContacto} textoGuardar="Guardar trabajo" />
   </form>;
 }
 
@@ -56,8 +57,8 @@ function Detalle({ id, onEditar, onCambio, salarioInicial }: { id: number; onEdi
   const { data:liqs }=useQuery({queryKey:["liquidaciones-trabajo",id],queryFn:()=>liquidacionesTrabajo(id)});
   async function actuar(fn:()=>Promise<unknown>) {setOcupado(true);setError("");try {await fn(); await qc.invalidateQueries({queryKey:["trabajo-eventual",id]});await qc.invalidateQueries({queryKey:["liquidaciones-trabajo",id]});onCambio();setImporte("");}catch(e){setError(errorTexto(e));}finally{setOcupado(false);}}
   if(isLoading)return <p>Cargando detalle…</p>; if(isError||!t)return <p role="alert">No se pudo cargar el trabajo.</p>;
-  return <section className="space-y-4 rounded-lg border border-border bg-surface p-5">
-    <div className="flex flex-wrap justify-between gap-2"><div><h2 className="text-lg font-semibold">{t.trabajador} · {formatFecha(t.fecha)}</h2><p>{t.descripcion}</p></div><SoloLectura><button className={boton} onClick={()=>onEditar(t)}>Editar trabajo</button></SoloLectura></div>
+  return <section className="space-y-3 rounded-lg border border-border bg-surface p-3">
+    <div className="flex flex-wrap justify-between gap-2"><div><h2 className="text-sm font-semibold">{t.trabajador} · {formatFecha(t.fecha)}</h2><p>{t.descripcion}</p></div><SoloLectura><button className={boton} onClick={()=>onEditar(t)}>Editar trabajo</button></SoloLectura></div>
     <p className="text-sm">{t.dias} días × {formatMoneda(t.jornal)} · Viáticos {formatMoneda(t.viaticos)}{t.redondeo ? ` · Redondeo ${formatMoneda(t.redondeo)}` : ""}</p>
     <div className="flex flex-wrap gap-6 text-sm"><span>Total <strong>{formatMoneda(t.total)}</strong></span><span>Incluido en liquidaciones <strong>{formatMoneda(t.vinculado)}</strong></span><span>Sin vincular <strong>{formatMoneda(t.sinVincular)}</strong></span></div>
     <p className="text-sm text-ink-secondary">{t.estadoPago}{t.origen && !t.pagos?.length ? " según la planilla" : ""}{t.numeroRecibo ? ` · Recibo ${t.numeroRecibo}` : ""}{t.observaciones ? ` · ${t.observaciones}` : ""}</p>
@@ -100,7 +101,7 @@ export function TrabajosEventuales() {
     {elegidos.length>0 && !pagando && <SoloLectura><div className="flex flex-wrap items-center gap-3 rounded border border-border bg-surface-sunken p-3 text-sm"><span>{elegidos.length} {elegidos.length===1?"trabajo elegido":"trabajos elegidos"} de {elegidos[0].trabajador} · falta pagar {formatMoneda(elegidos.reduce((s,e)=>s+Math.max(0,e.total-(e.pagado??0)),0))}</span><button className={boton} onClick={()=>setPagando(true)}>Pagar con un solo pago</button><button className="text-finance underline" onClick={()=>setElegidos([])}>Quitar selección</button></div></SoloLectura>}
     {pagando && elegidos.length>0 && <SoloLectura><PagoVarios key={elegidos.map(e=>e.idTrabajo).join("-")} trabajos={[...elegidos].sort((a,b)=>a.fecha.localeCompare(b.fecha))} cancelar={()=>setPagando(false)} onListo={()=>{setPagando(false);setElegidos([]);refrescar();}} /></SoloLectura>}
     {isLoading ? <p>Cargando trabajos…</p> : isError ? <p role="alert">No se pudieron cargar los trabajos. <button className="underline" onClick={()=>refetch()}>Reintentar</button></p> : data && <>
-      <div className="overflow-auto max-h-[calc(100vh-7rem)] rounded-lg border border-border"><table className="w-full text-sm"><thead className="sticky top-0 z-10 bg-surface-sunken"><tr>{["","Fecha","Trabajador / labor","Días","Jornal","Viáticos","Total","Liquidado","Pago / recibo",""] .map((h,i)=><th key={i} className="p-3 text-left">{h}</th>)}</tr></thead><tbody>{data.items.map(t=><tr key={t.idTrabajo} onClick={e=>{if(!(e.target as HTMLElement).closest("a,button,input,label"))setId(t.idTrabajo);}} className={`cursor-pointer border-t border-border hover:bg-surface-sunken ${id===t.idTrabajo?"bg-finance-light":""}`}><td className="p-3">{t.estadoPago!=="Pagado" && <SoloLectura><input type="checkbox" aria-label={`Elegir el trabajo del ${formatFecha(t.fecha)} para pagar`} disabled={elegidos.length>0 && elegidos[0].idContacto!==t.idContacto} checked={elegidos.some(e=>e.idTrabajo===t.idTrabajo)} onChange={e=>{setPagando(false);setElegidos(l=>e.target.checked?[...l,t]:l.filter(x=>x.idTrabajo!==t.idTrabajo));}} /></SoloLectura>}</td><td className="whitespace-nowrap p-3">{formatFecha(t.fecha)}</td><td className="p-3"><strong>{t.trabajador}</strong><div className="text-xs text-ink-secondary">{t.descripcion}</div></td><td className="p-3 text-right font-data">{formatCantidad(t.dias)}</td><td className="whitespace-nowrap p-3">{formatMoneda(t.jornal)}</td><td className="whitespace-nowrap p-3">{formatMoneda(t.viaticos)}</td><td className="whitespace-nowrap p-3 font-medium">{formatMoneda(t.total)}</td><td className="whitespace-nowrap p-3">{formatMoneda(t.vinculado)}</td><td className="p-3">{t.estadoPago}{t.numeroRecibo ? ` · ${t.numeroRecibo}` : ""}</td><td className="p-3 text-right text-ink-muted" aria-hidden>›</td></tr>)}</tbody></table>{!data.items.length && <p className="p-6 text-ink-secondary">No hay trabajos para estos filtros.</p>}</div>
+      <div className="overflow-auto max-h-[calc(100vh-7rem)] rounded-lg border border-border"><table className="w-full text-sm"><thead className="sticky top-0 z-10 bg-surface-sunken"><tr>{["","Fecha","Trabajador / labor","Días","Jornal","Viáticos","Total","Liquidado","Pago / recibo",""] .map((h,i)=><th key={i} className="p-3 text-left">{h}</th>)}</tr></thead><tbody>{data.items.map(t=><tr key={t.idTrabajo} onClick={e=>{if(!(e.target as HTMLElement).closest("a,button,input,label"))setId(t.idTrabajo);}} className={`cursor-pointer border-t border-border hover:bg-surface-sunken ${id===t.idTrabajo?"bg-finance-light":""}`}><td className="p-3">{t.estadoPago!=="Pagado" && <SoloLectura><input type="checkbox" aria-label={`Elegir el trabajo del ${formatFecha(t.fecha)} para pagar`} disabled={elegidos.length>0 && elegidos[0].idContacto!==t.idContacto} checked={elegidos.some(e=>e.idTrabajo===t.idTrabajo)} onChange={e=>{setPagando(false);setElegidos(l=>e.target.checked?[...l,t]:l.filter(x=>x.idTrabajo!==t.idTrabajo));}} /></SoloLectura>}</td><td className="whitespace-nowrap p-3">{formatFecha(t.fecha)}</td><td className="p-3"><strong>{t.trabajador}</strong><div className="text-xs text-ink-secondary">{t.descripcion}</div></td><td className="p-3 text-right font-data">{formatCantidad(t.dias)}</td><td className="whitespace-nowrap p-3">{formatMoneda(t.jornal)}</td><td className="whitespace-nowrap p-3">{formatMoneda(t.viaticos)}</td><td className="whitespace-nowrap p-3 font-medium">{formatMoneda(t.total)}</td><td className="whitespace-nowrap p-3">{formatMoneda(t.vinculado)}</td><td className="p-3">{t.estadoPago}{t.numeroRecibo ? ` · ${t.numeroRecibo}` : ""}</td><td className="p-3 text-right text-ink-muted" aria-hidden>›</td></tr>)}</tbody></table>{!data.items.length && <p className="p-4 text-ink-secondary">No hay trabajos para estos filtros.</p>}</div>
       <div className="flex items-center gap-3 text-sm"><span>{data.total} trabajos · Página {filtros.page??1}</span><button className={boton} disabled={(filtros.page??1)<=1} onClick={()=>setFiltros(f=>({...f,page:(f.page??1)-1}))}>Anterior</button><button className={boton} disabled={(filtros.page??1)*50>=data.total} onClick={()=>setFiltros(f=>({...f,page:(f.page??1)+1}))}>Siguiente</button></div>
     </>}
 

@@ -27,7 +27,7 @@ export function CasosARevisar() {
   });
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       {isLoading && <LoadingState />}
       {isError && <ErrorState message="Ocurrió un error al obtener los casos a revisar." onRetry={() => refetch()} />}
 

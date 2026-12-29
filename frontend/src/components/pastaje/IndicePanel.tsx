@@ -43,7 +43,7 @@ export function IndicePanel({ periodoInicial }: { periodoInicial?: string }) {
   const promedio = valores.length ? valores.reduce((a, b) => a + b, 0) / valores.length : null;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <label className="text-sm">
           Mes

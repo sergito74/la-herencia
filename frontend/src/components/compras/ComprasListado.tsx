@@ -255,7 +255,7 @@ export function ComprasListado() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-3">
       <FilterBar onSubmit={handleSubmit}>
         <div className="flex w-full items-end gap-3">
           <div className="w-64">

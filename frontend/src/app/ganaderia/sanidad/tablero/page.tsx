@@ -196,7 +196,7 @@ export default function TableroSanidadPage() {
   const subtitulo = modo === "ganadero" ? `Ejercicio ganadero ${ejercicio}/${String(ejercicio + 1).slice(-2)}` : `Año ${ejercicio}`;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <PageHeader
         titulo={<span>Tablero de Sanidad <span className="text-sm font-normal text-ink-secondary">· {subtitulo}</span></span>}
       >
@@ -250,7 +250,7 @@ export default function TableroSanidadPage() {
         : (() => {
           const d = q.data;
           return (
-            <div className="space-y-5">
+            <div className="space-y-3">
               {d.avisos.length > 0 && (
                 <ul className="space-y-2">
                   {d.avisos.map((a, i) => (

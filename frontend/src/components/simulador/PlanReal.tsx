@@ -30,7 +30,7 @@ export function PlanReal({ idEsc }: { idEsc: number }) {
   if (sims.isError) return <ErrorState message="No se pudieron cargar las simulaciones." onRetry={() => sims.refetch()} />;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <label className="flex flex-wrap items-center gap-2 text-sm">
         <span className="text-ink-secondary">Comparar lo que proyectó la simulación del</span>
         <select className="rounded-md border border-border bg-surface px-2 py-1 text-sm" value={idSim ?? ""} onChange={(e) => setElegida(Number(e.target.value))}>

@@ -79,7 +79,7 @@ export function ImputacionRenglonesPanel({ idCompra }: { idCompra: number }) {
           {abierto ? "Cerrar" : "Ver renglones"}
         </button>
       </section>
-      <Flotante ancla={cajaRef} abierto={!!(abierto)} maxAlto={384} className="rounded border border-border bg-white p-2 shadow-lg">
+      <Flotante ancla={cajaRef} abierto={!!(abierto)} maxAlto={384} className="rounded border border-border bg-surface p-2 shadow-lg">
 <div>
           <ul className="divide-y text-xs">
             {renglones.map((r) => (

@@ -5,7 +5,7 @@ import type { ComparacionCampaniaOut } from "@/services/imputacionApi";
 export function ComparacionCultivoCampania({ comparacion }: { comparacion: ComparacionCampaniaOut }) {
   return (
     <div className="rounded-md border border-border p-4">
-      <h2 className="text-lg font-medium">{comparacion.campania ?? `Campaña ${comparacion.idCampania}`}</h2>
+      <h2 className="text-base font-medium">{comparacion.campania ?? `Campaña ${comparacion.idCampania}`}</h2>
       {comparacion.comparacionParcial && (
         <p className="mt-1 text-sm text-status-warning">
           Comparación parcial — todavía hay ${comparacion.costoNuevo.totalPendiente.toLocaleString("es-AR")} en propuestas

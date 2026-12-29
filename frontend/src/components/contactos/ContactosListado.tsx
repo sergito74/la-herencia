@@ -111,7 +111,7 @@ export function ContactosListado() {
   ];
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <FilterBar onSubmit={handleSubmit}>
         <FilterField label="Buscar">
           <input

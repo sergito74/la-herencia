@@ -33,7 +33,7 @@ export function ControlDrawer({ open, onClose }: { open: boolean; onClose: () =>
   return (
     <SideDrawer open onClose={onClose} maxWidthClass="max-w-2xl" title="Control de costos"
       subtitulo={hora ? `Último control: ${hora}` : "Controlando…"}>
-      <div className="space-y-4 text-sm">
+      <div className="space-y-3 text-sm">
         <div className="flex items-center justify-between gap-3">
           <p className="text-ink-secondary">{data.problemas.length ? "Mientras esto no se resuelva, el costo de algún cultivo puede no ser exacto." : "Todo cierra."}</p>
           <Button size="sm" disabled={data.controlando || controlar.isPending} onClick={() => controlar.mutate()}>

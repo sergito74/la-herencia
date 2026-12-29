@@ -33,7 +33,7 @@ export function ConsolidadoCampaniaView({
 
   return (
     <section aria-label={`Resultado de la campaña ${datos.campania}`}>
-      <h2 className="text-lg font-semibold">Campaña {datos.campania}</h2>
+      <h2 className="text-sm font-semibold">Campaña {datos.campania}</h2>
       {datos.otrosIngresos && datos.otrosIngresos.length > 0 && (
         <div className="mt-4 rounded border border-border bg-surface p-4">
           <h3 className="font-medium">Otros ingresos</h3>

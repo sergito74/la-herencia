@@ -102,7 +102,7 @@ function Aceptados() {
   const filas = q.data ?? [];
   if (!filas.length) return null;
   return (
-    <details className="rounded border bg-white text-sm">
+    <details className="rounded border border-border bg-surface text-sm">
       <summary className="cursor-pointer p-3 font-medium">Revisados y aceptados ({filas.length})</summary>
       <ul className="divide-y">
         {filas.map((a) => (
@@ -137,18 +137,18 @@ export function ControlCierre() {
   if (!remitos.length && !usados.length && !sinCosto.length && !sobre.length && !ajenos.length) {
     return (
       <div className="space-y-3">
-        <p className="rounded border bg-white p-4 text-sm">No hay nada pendiente de carga.</p>
+        <p className="rounded border border-border bg-surface p-3 text-sm">No hay nada pendiente de carga.</p>
         <Aceptados />
       </div>
     );
   }
   return (
-    <div className="space-y-6">
+    <div className="space-y-3">
       {remitos.length > 0 && (
         <section className="space-y-2">
           <h2 className="text-base font-semibold">Facturas que faltan cargar</h2>
           <p className="text-sm text-ink-secondary">Llegó la mercadería y no hay factura. Cargala y vinculala al remito.</p>
-          <ul className="divide-y rounded border bg-white text-sm">
+          <ul className="divide-y divide-border rounded border border-border bg-surface text-sm">
             {remitos.map((r) => (
               <li key={r.idRemito} className="flex flex-wrap items-center justify-between gap-2 p-3">
                 <span>
@@ -169,7 +169,7 @@ export function ControlCierre() {
         <section className="space-y-2">
           <h2 className="text-base font-semibold">Insumos usados sin remito de entrada</h2>
           <p className="text-sm text-ink-secondary">Una orden usó un producto que nunca entró al galpón: falta el remito o la orden tiene otro producto.</p>
-          <ul className="divide-y rounded border bg-white text-sm">
+          <ul className="divide-y divide-border rounded border border-border bg-surface text-sm">
             {usados.flatMap((u) =>
               u.ordenes.map((o) => (
                 <li key={`${u.idProducto}-${o.idOrdenTrabajo}`} className="flex flex-wrap items-center justify-between gap-2 p-3">
@@ -192,7 +192,7 @@ export function ControlCierre() {
             El remito está vinculado a una factura de otro proveedor, a una nota de débito o crédito, o a un renglón que no se imputa. Cambiá el vínculo a la
             factura de compra de ese remito.
           </p>
-          <ul className="divide-y rounded border bg-white text-sm">
+          <ul className="divide-y divide-border rounded border border-border bg-surface text-sm">
             {ajenos.map((v) => (
               <li key={`${v.idRemito}-${v.idCompra}`} className="flex flex-wrap items-center justify-between gap-2 p-3">
                 <span>
@@ -213,7 +213,7 @@ export function ControlCierre() {
         <section className="space-y-2">
           <h2 className="text-base font-semibold">Facturas vinculadas por más de lo facturado</h2>
           <p className="text-sm text-ink-secondary">Un renglón de factura está vinculado a remitos por más cantidad de la que tiene: esa mercadería se costearía dos veces.</p>
-          <ul className="divide-y rounded border bg-white text-sm">
+          <ul className="divide-y divide-border rounded border border-border bg-surface text-sm">
             {sobre.map((f) => (
               <li key={`${f.idCompra}-${f.renglon}`} className="flex flex-wrap items-center justify-between gap-2 p-3">
                 <span>
@@ -235,7 +235,7 @@ export function ControlCierre() {
             Las órdenes usaron mercadería de un remito que no tiene factura: ese consumo no llega con costo a los cultivos. Se resuelve cargando y vinculando la
             factura del remito (ver arriba).
           </p>
-          <ul className="divide-y rounded border bg-white text-sm">
+          <ul className="divide-y divide-border rounded border border-border bg-surface text-sm">
             {sinCosto.map((c) => (
               <li key={c.idProducto} className="flex flex-wrap items-center justify-between gap-2 p-3">
                 <span><strong>{c.producto}</strong>: {formatCantidad(c.cantidad)} {c.unidad ?? ""} sin costo</span>

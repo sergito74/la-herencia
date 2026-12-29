@@ -32,7 +32,7 @@ function Tarjeta({ href, acento, titulo, valor, nota, pie, accion }: {
         {accion && <div className="relative z-10">{accion}</div>}
       </div>
       <div className="px-3 py-2">
-        <p className={`font-data text-xl font-semibold ${esMontoNegativo(valor) ? "text-status-danger" : "text-ink-primary"}`}>{valor}</p>
+        <p className={`font-data text-lg font-semibold ${esMontoNegativo(valor) ? "text-status-danger" : "text-ink-primary"}`}>{valor}</p>
         {nota && <p className="text-xs text-ink-secondary">{nota}</p>}
         {pie && <p className="font-data mt-1 text-xs text-ink-muted">{pie}</p>}
       </div>
@@ -58,7 +58,7 @@ export function CajasResumen() {
   return (
     <div>
       <EncabezadoCuenta titulo="Cajas y cuentas de socios" acento="caja" ayuda={AYUDA} />
-      <div className="space-y-4">
+      <div className="space-y-3">
         <section>
           <h2 className="mb-2 text-[11px] font-medium uppercase tracking-wide text-ink-muted">Cajas de efectivo</h2>
           <div className="grid gap-3 md:grid-cols-3">

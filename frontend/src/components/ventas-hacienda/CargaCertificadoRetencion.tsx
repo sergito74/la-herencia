@@ -76,7 +76,7 @@ export function CargaCertificadoRetencion({ onListo }: { onListo: () => void }) 
   const listo = !esIva && !deGranos && fecha && numero && importe > 0 && contacto.id != null && sinAplicar >= -0.005 && !leido?.yaCargado;
 
   return (
-    <div className="space-y-4 text-sm">
+    <div className="space-y-3 text-sm">
       <div>
         <ArchivoVinculado label="PDF del certificado" value={ruta} onChange={(r) => { setRuta(r); setLeido(null); }} inputClassName={inputCls} />
         <button className={`${btnSecundario} mt-2`} disabled={!ruta || leer.isPending} onClick={() => leer.mutate()}>

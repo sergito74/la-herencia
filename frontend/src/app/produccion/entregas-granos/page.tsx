@@ -71,9 +71,9 @@ export default function EntregasGranosPage() {
       ) : lista.isError ? (
         <p className="text-sm text-danger">No se pudieron traer las entregas.</p>
       ) : filas.length === 0 ? (
-        <p className="rounded border bg-white p-4 text-sm">{vista === "nueva" ? "No hay entregas para revisar: las leídas de los portales quedaron confirmadas." : "Todavía no se leyeron entregas."}</p>
+        <p className="rounded border border-border bg-surface p-3 text-sm">{vista === "nueva" ? "No hay entregas para revisar: las leídas de los portales quedaron confirmadas." : "Todavía no se leyeron entregas."}</p>
       ) : (
-        <div className="overflow-x-auto rounded border bg-white">
+        <div className="overflow-x-auto rounded border border-border bg-surface">
           <table className="w-full text-sm">
             <thead className="bg-surface-sunken/70 text-left text-xs text-ink-secondary">
               <tr>

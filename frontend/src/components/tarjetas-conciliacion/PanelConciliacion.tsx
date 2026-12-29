@@ -358,7 +358,7 @@ function ContenidoPanel({
             {formatFecha(linea.fechaCompra)} · {linea.detalle ?? "—"}
             {linea.nroDocumento && ` · doc. ${linea.nroDocumento}`}
           </div>
-          <div className="mt-2 font-data text-xl font-semibold">{formatMoneda(linea.importe)}</div>
+          <div className="mt-2 font-data text-lg font-semibold">{formatMoneda(linea.importe)}</div>
           {data.vinculos.length > 0 && (
             <div className="mt-1 text-xs text-ink-secondary">
               Vinculado {formatMoneda(data.totalImputado)} de {formatMoneda(linea.importe)} — resta{" "}

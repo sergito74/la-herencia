@@ -15,7 +15,7 @@ export default function ControlTarjetasPage() {
       <div className="mt-3">
         <PanelControl />
       </div>
-      <div className="mt-8">
+      <div className="mt-3">
         <PanelCruces />
       </div>
     </main>

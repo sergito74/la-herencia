@@ -13,7 +13,7 @@ export function ComprasConRevision({ listado }: { listado: ReactNode }) {
   const params = useSearchParams();
   if (params.get("nuevos") !== "1") return <><AvisoNuevosPendientes modulos={["compras", "sin_clasificar"]} />{listado}</>;
   return (
-    <div className="space-y-6">
+    <div className="space-y-3">
       <Link href="/compras" className="text-sm text-finance hover:underline">← Ir al listado de compras</Link>
       <RevisionComprasEnFormulario />
       <NuevosParaRevisar modulo="sin_clasificar" />

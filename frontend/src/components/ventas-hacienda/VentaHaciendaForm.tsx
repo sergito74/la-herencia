@@ -28,6 +28,7 @@ import { ContactoSelect } from "@/components/ui/ContactoSelect";
 import { MoneyInput } from "@/components/ui/MoneyInput";
 import { filterInputClass } from "@/components/ui/FilterBar";
 import { useToast } from "@/components/ui/Toast";
+import { BarraGuardar } from "@/components/ui/PageHeader";
 import {
   VentaHaciendaGrid,
   FILA_VACIA_HACIENDA,
@@ -77,6 +78,7 @@ export function VentaHaciendaForm({
   consignatarioNombreInicial?: string | null;
 }) {
   const router = useRouter();
+  const formRef = useRef<HTMLFormElement>(null);
   const queryClient = useQueryClient();
   const { showToast } = useToast();
 
@@ -392,7 +394,7 @@ export function VentaHaciendaForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-2" suppressHydrationWarning>
+    <form ref={formRef} onSubmit={handleSubmit} className="flex flex-col gap-2" suppressHydrationWarning>
       {lockError && (
         <div className="flex shrink-0 items-center justify-between gap-2 rounded-sm border border-status-danger bg-status-danger-bg px-2 py-1 text-xs text-status-danger">
           <span>{lockError}</span>
@@ -610,8 +612,14 @@ export function VentaHaciendaForm({
           </div>
         )}
 
-        <div className="flex justify-between gap-2">
-          {mode === "edicion" ? (
+        <BarraGuardar
+          onGuardar={() => formRef.current?.requestSubmit()}
+          cancelarHref="/ventas/hacienda"
+          guardando={isSaving}
+          deshabilitado={eliminando || lockError != null}
+          textoGuardar={carencia ? (carencia.soloDesconocida ? "Confirmar venta con aviso" : "Confirmar venta en retiro") : "Guardar"}
+        >
+          {mode === "edicion" && (
             <button
               type="button"
               onClick={handleEliminar}
@@ -621,32 +629,8 @@ export function VentaHaciendaForm({
             >
               {eliminando ? "Eliminando…" : "Eliminar venta"}
             </button>
-          ) : (
-            <span />
           )}
-          <div className="flex justify-end gap-2">
-            <button
-              type="button"
-              onClick={() => router.push("/ventas/hacienda")}
-              className="rounded-sm border border-border px-3 py-1.5 text-xs text-ink-secondary hover:text-ink-primary"
-            >
-              Cancelar
-            </button>
-            <button
-              type="submit"
-              disabled={isSaving || eliminando || lockError != null}
-              className="rounded-md bg-accion font-medium text-white transition-colors hover:bg-accion-hover disabled:opacity-60 px-3 py-1.5 text-xs hover:opacity-90"
-            >
-              {isSaving
-                ? "Guardando…"
-                : carencia
-                  ? carencia.soloDesconocida
-                    ? "Confirmar venta con aviso"
-                    : "Confirmar venta en retiro"
-                  : "Guardar"}
-            </button>
-          </div>
-        </div>
+        </BarraGuardar>
       </div>
     </form>
   );

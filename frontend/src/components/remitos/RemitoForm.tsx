@@ -23,6 +23,7 @@ import { filterInputClass } from "@/components/ui/FilterBar";
 import { NumberInput } from "@/components/ui/NumberInput";
 import { ErrorState, LoadingState } from "@/components/ui/States";
 import { useToast } from "@/components/ui/Toast";
+import { BarraGuardar } from "@/components/ui/PageHeader";
 import { ProductoSelect } from "@/components/remitos/ProductoSelect";
 
 interface Renglon {
@@ -60,6 +61,7 @@ const rellenar = (filas: Renglon[]) => [...filas, ...Array.from({ length: Math.m
 export function RemitoForm({ idRemito }: { idRemito?: number }) {
   const edicion = idRemito != null;
   const router = useRouter();
+  const formRef = useRef<HTMLFormElement>(null);
   const search = useSearchParams();
   const { showToast } = useToast();
 
@@ -225,6 +227,7 @@ export function RemitoForm({ idRemito }: { idRemito?: number }) {
 
   return (
     <form
+      ref={formRef}
       className="flex flex-col gap-2"
       style={{ height: "calc(100vh - 8rem)" }}
       onSubmit={(e) => {
@@ -409,23 +412,19 @@ export function RemitoForm({ idRemito }: { idRemito?: number }) {
             </div>
           </div>
         )}
-        <div className="flex items-center justify-between gap-2 rounded-md border border-border bg-surface-sunken p-2 text-xs">
-          <span className="text-ink-secondary">
+        <BarraGuardar
+          onGuardar={() => formRef.current?.requestSubmit()}
+          onCancelar={() => router.back()}
+          guardando={guardando}
+          textoGuardar={edicion ? "Guardar cambios" : "Guardar remito"}
+          estado={<>
             {edicion
               ? "Los renglones consumidos o vinculados a una factura quedan congelados; para corregirlos, anular el remito y cargar uno nuevo. "
               : "Al guardar, los productos suman al stock. El costo sale de la factura que se vincule después. "}
             Renglones cargados: <span className="font-data text-ink-primary">{renglones.filter(filaIniciada).length}</span>
             {error && <span className="ml-3 text-status-danger">{error}</span>}
-          </span>
-          <div className="flex gap-2">
-            <button type="button" onClick={() => router.back()} className="rounded-sm border border-border px-3 py-1.5 text-xs text-ink-secondary hover:text-ink-primary">
-              Cancelar
-            </button>
-            <button type="submit" disabled={guardando} className="rounded-md bg-accion font-medium text-white transition-colors hover:bg-accion-hover disabled:opacity-60 px-3 py-1.5 text-xs hover:opacity-90">
-              {guardando ? "Guardando…" : edicion ? "Guardar cambios" : "Guardar remito"}
-            </button>
-          </div>
-        </div>
+          </>}
+        />
       </div>
     </form>
   );

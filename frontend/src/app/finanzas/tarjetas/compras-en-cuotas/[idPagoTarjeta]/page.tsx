@@ -7,6 +7,7 @@ import { useQuery } from "@tanstack/react-query";
 import { fetchCompraDetalle } from "@/services/tarjetasCuotasApi";
 import { formatFecha, formatMoneda } from "@/lib/format";
 import { ErrorState, LoadingState } from "@/components/ui/States";
+import { PageHeader } from "@/components/ui/PageHeader";
 
 /** Solo lectura desde 2026-09-19 (feedback del usuario, punto 5) — la
  * estructura real es obsoleta (sin uso desde 2015), se conserva como
@@ -23,18 +24,16 @@ export default function CompraCuotasDetallePage() {
 
   return (
     <main className="mx-auto max-w-none px-4 py-2">
-      <button type="button" onClick={() => router.back()} className="text-sm text-finance underline">
-        ← Volver a Compras en cuotas
-      </button>
+      <PageHeader
+        titulo={data ? `Compra en cuotas — ${data.contacto ?? "—"} (comprobante ${data.nroComprobante})` : "Compra en cuotas"}
+        onVolver={() => router.back()}
+      />
 
       {isLoading && <LoadingState />}
       {isError && <ErrorState message="Ocurrió un error al cargar la compra." onRetry={() => refetch()} />}
 
       {data && (
         <div className="mt-2 space-y-3">
-          <h1 className="text-base font-semibold">
-            Compra en cuotas — {data.contacto ?? "—"} (comprobante {data.nroComprobante})
-          </h1>
           <p className="text-xs text-ink-secondary">
             Fecha: {formatFecha(data.fecha)} · {data.cantidadCuotas} cuotas · Total: {formatMoneda(data.importeTotal)}
           </p>

@@ -226,7 +226,7 @@ export function AjustesListado() {
   ];
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <div className="flex justify-end gap-2">
         <button type="button" onClick={() => setNuevo(true)} className="rounded-md bg-accion font-medium text-white transition-colors hover:bg-accion-hover disabled:opacity-60 px-4 py-2 text-sm hover:opacity-90">
           + Nuevo ajuste

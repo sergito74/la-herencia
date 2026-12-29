@@ -2,6 +2,7 @@
 
 import { Button } from "@/components/ui/Button";
 import { campoClass, FormSection } from "@/components/ui/FormSection";
+import { BarraGuardar } from "@/components/ui/PageHeader";
 
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
@@ -221,7 +222,7 @@ export function OrdenForm({ orden }: { orden?: OrdenDetalle }) {
 
   return (
     <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_18rem]">
-    <div className="space-y-4">
+    <div className="space-y-3">
       <FormSection titulo="Datos de la orden">
       <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-[10rem_1fr_1.5fr_auto]">
         <label className="block text-sm">
@@ -425,11 +426,16 @@ export function OrdenForm({ orden }: { orden?: OrdenDetalle }) {
         </div>
       )}
 
-      <Button variant="primary" className="mt-3 w-full" onClick={() => guardar(false)} disabled={guardando}>
-        {guardando ? "Guardando…" : orden ? "Guardar cambios" : "Planificar orden"}
-      </Button>
       </FormSection>
     </aside>
+    <div className="lg:col-span-2">
+      <BarraGuardar
+        onGuardar={() => guardar(false)}
+        onCancelar={() => router.back()}
+        guardando={guardando}
+        textoGuardar={orden ? "Guardar cambios" : "Planificar orden"}
+      />
+    </div>
     </div>
   );
 }

@@ -83,7 +83,7 @@ export function ConciliacionHistorica() {
   const [vista, setVista] = useState<"aplicaciones" | "saldos">("aplicaciones");
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <div className="flex gap-2 border-b border-border">
         <button
           type="button"
@@ -116,7 +116,7 @@ function VistaAplicaciones() {
   });
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <label className="flex items-center gap-2 text-sm">
         <input
           type="checkbox"
@@ -203,7 +203,7 @@ function VistaSaldos() {
   });
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <label className="flex items-center gap-2 text-sm">
         <input
           type="checkbox"
@@ -256,7 +256,7 @@ function DetalleContactoPanel({ idContacto, onCerrar }: { idContacto: number; on
       {isError && <ErrorState message="Ocurrió un error al obtener el detalle." onRetry={() => refetch()} />}
 
       {data && (
-        <div className="mt-3 space-y-4 text-sm">
+        <div className="mt-3 space-y-3 text-sm">
           <div>
             <h3 className="font-medium text-ink-secondary">
               Aplicaciones automáticas ({data.aplicaciones.length})

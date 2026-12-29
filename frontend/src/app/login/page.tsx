@@ -51,7 +51,7 @@ export default function LoginPage() {
         onSubmit={handleSubmit}
         className="w-full max-w-sm rounded-lg border border-border bg-surface p-8"
       >
-        <div className="mb-6 flex items-center gap-2 text-ink-primary">
+        <div className="mb-4 flex items-center gap-2 text-ink-primary">
           <span className="flex h-8 w-8 items-center justify-center rounded-md bg-agro text-sm text-white">
             LH
           </span>

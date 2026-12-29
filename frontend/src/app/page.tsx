@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 
+import { useAuth } from "@/components/auth/AuthContext";
 import { SoloLectura } from "@/components/auth/SoloLectura";
+import { PageHeader } from "@/components/ui/PageHeader";
 import { ButtonLink } from "@/components/ui/Button";
 import { CultivoChip } from "@/components/cultivos/CultivoChip";
 import { formatCantidad, formatFecha, formatMoneda } from "@/lib/format";
@@ -143,29 +145,29 @@ function Campania({ c }: { c: ResumenInicio["campania"] }) {
 export default function Home() {
   const { data } = useQuery({ queryKey: ["inicio"], queryFn: () => fetchInicio(), refetchInterval: (q) => (q.state.data?.listo ? 5 * 60_000 : 4_000) });
   const d: ResumenInicio = data ?? { listo: false, actualizando: true };
+  const puedeEscribir = useAuth().usuario?.rol !== "Lectura";
   const hoy = new Date().toLocaleDateString("es-AR", { weekday: "long", day: "numeric", month: "long" });
 
   return (
-    <main className="mx-auto max-w-none space-y-4 px-4 py-2">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-semibold text-ink-primary">{saludo()}</h1>
-          <p className="text-sm text-ink-secondary first-letter:uppercase">{hoy}{d.calculado ? ` · actualizado ${d.calculado.slice(11, 16)} h` : ""}{d.actualizando && d.listo ? " · actualizando…" : ""}</p>
-        </div>
+    <main className="mx-auto max-w-none space-y-3 px-4 py-2">
+      <PageHeader
+        titulo={saludo()}
+        estado={<span className="text-xs text-ink-secondary first-letter:uppercase">{hoy}{d.calculado ? ` · actualizado ${d.calculado.slice(11, 16)} h` : ""}{d.actualizando && d.listo ? " · actualizando…" : ""}</span>}
+        mas={puedeEscribir ? [
+          { label: "+ Nueva orden", href: "/produccion/ordenes/nuevo" },
+          { label: "Movimiento de caja", href: "/finanzas/cajas" },
+          { label: "Trabajo eventual", href: "/personal/trabajos-eventuales" },
+          { label: "Leer planilla de Matías", href: "/produccion/ordenes" },
+        ] : undefined}
+      >
         <SoloLectura>
-          <div className="flex flex-wrap gap-2">
-            <ButtonLink href="/compras/nueva" variant="primary">+ Nueva compra</ButtonLink>
-            <ButtonLink href="/produccion/ordenes/nuevo">+ Nueva orden</ButtonLink>
-            <ButtonLink href="/finanzas/cajas">Movimiento de caja</ButtonLink>
-            <ButtonLink href="/personal/trabajos-eventuales">Trabajo eventual</ButtonLink>
-            <ButtonLink href="/produccion/ordenes">Leer planilla de Matías</ButtonLink>
-          </div>
+          <ButtonLink href="/compras/nueva" variant="primary">+ Nueva compra</ButtonLink>
         </SoloLectura>
-      </header>
+      </PageHeader>
 
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+      <div className="grid gap-3 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <ParaHacerHoy pendientes={d.pendientes ?? []} listo={d.listo} />
-        <div className="space-y-4">
+        <div className="space-y-3">
           {d.listo ? <Flujo flujo={d.flujo} /> : <Esqueleto alto="h-48" />}
           {d.listo ? <Campania c={d.campania} /> : <Esqueleto alto="h-40" />}
         </div>
