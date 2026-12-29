@@ -29,7 +29,7 @@ export function ResultadoCultivoListado() {
       <div className="flex flex-wrap items-end gap-3">
         <label className="text-sm">
           Cultivo
-          <select className="mt-1 block rounded border border-border px-2 py-1.5" value={idCultivo ?? ""} onChange={(e) => setIdCultivo(Number(e.target.value) || null)}>
+          <select className="mt-1 block rounded-md border border-border px-2 py-1" value={idCultivo ?? ""} onChange={(e) => setIdCultivo(Number(e.target.value) || null)}>
             <option value="">Todos</option>
             {catalogos?.cultivos.map((c) => (
               <option key={c.idCultivo} value={c.idCultivo}>
@@ -40,7 +40,7 @@ export function ResultadoCultivoListado() {
         </label>
         <label className="text-sm">
           Campaña
-          <select className="mt-1 block rounded border border-border px-2 py-1.5" value={idCampania ?? ""} onChange={(e) => setIdCampania(Number(e.target.value) || null)}>
+          <select className="mt-1 block rounded-md border border-border px-2 py-1" value={idCampania ?? ""} onChange={(e) => setIdCampania(Number(e.target.value) || null)}>
             <option value="">Todas</option>
             {catalogos?.campanias.map((c) => (
               <option key={c.idCampania} value={c.idCampania}>
@@ -62,7 +62,7 @@ export function ResultadoCultivoListado() {
       {data && data.porCultivoCampania.length === 0 && <EmptyState message="No hay costo de órdenes de trabajo con estos filtros." />}
       {data && data.porCultivoCampania.length > 0 && (
         <table className="w-full text-sm">
-          <thead className="sticky top-[53px] z-10 bg-surface">
+          <thead className="sticky top-[45px] z-10 bg-surface">
             <tr className="border-b border-border text-left text-ink-secondary">
               <th className="py-1">Cultivo</th>
               <th className="py-1">Campaña</th>
@@ -93,7 +93,7 @@ export function ResultadoCultivoListado() {
         <div className="mt-3">
           <h2 className="mb-2 text-sm font-medium">Costo total de la campaña (motor de costeo heredado)</h2>
           <table className="w-full text-sm">
-            <thead className="sticky top-[53px] z-10 bg-surface">
+            <thead className="sticky top-[45px] z-10 bg-surface">
               <tr className="border-b border-border text-left text-ink-secondary">
                 <th className="py-1">Campaña</th>
                 <th className="py-1 text-right">Costo total ($)</th>

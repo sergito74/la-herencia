@@ -277,7 +277,7 @@ export function ConciliarMovimiento({
                         key={c.idCompra}
                         type="button"
                         disabled={c.idContacto == null}
-                        className="block w-full rounded border border-border px-2 py-1 text-left text-xs hover:bg-surface disabled:opacity-50"
+                        className="inline-flex h-7 items-center rounded-md px-2.5 text-xs block w-full border border-border text-left hover:bg-surface disabled:opacity-50"
                         onClick={() => usarCandidata(c.idContacto, c.proveedor, c.importe)}
                       >
                         Compra {c.numeroDocumento ?? "—"} — {c.proveedor ?? "—"}

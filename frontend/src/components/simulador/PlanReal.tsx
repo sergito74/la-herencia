@@ -68,7 +68,7 @@ export function MesesPlanReal({ meses }: { meses: PlanVsReal["meses"] }) {
               <div className="overflow-auto rounded border border-border">
                 <table className="min-w-full text-sm">
                   <thead className="bg-surface-sunken"><tr>
-                    <th scope="col" className="border-b border-border px-3 py-2 text-left font-medium">Bloque</th>
+                    <th scope="col" className="border-b border-border px-3 py-1.5 text-left font-medium">Bloque</th>
                     <th scope="col" className={th}>Proyectado</th><th scope="col" className={th}>Real</th><th scope="col" className={th}>Diferencia</th>
                   </tr></thead>
                   <tbody>
@@ -87,7 +87,7 @@ export function MesesPlanReal({ meses }: { meses: PlanVsReal["meses"] }) {
                           </tr>
                           {ver && (
                             <tr className="border-b border-border bg-surface-sunken/50">
-                              <td colSpan={4} className="px-3 py-2">
+                              <td colSpan={4} className="px-3 py-1.5">
                                 <div className="grid gap-4 text-xs sm:grid-cols-2">
                                   <div><div className="mb-1 font-medium">Proyectado</div>
                                     {f.rubrosPlan.length ? f.rubrosPlan.map((r) => <div key={r.rubro} className="flex justify-between gap-3"><span>{r.rubro}</span><span className="tabular-nums">{formatMoneda(r.ars, "Pesos")}</span></div>) : <div className="text-ink-secondary">Nada</div>}

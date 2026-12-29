@@ -1,5 +1,6 @@
 "use client";
 
+import { NotaLinea } from "@/components/ui/NotaLinea";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 
@@ -60,10 +61,7 @@ export function CargaExtractoPdf({ archivoExterno }: { archivoExterno?: File | n
     <section className="rounded-md border border-border bg-surface p-4">
       {!archivoExterno && <>
       <h3 className="text-sm font-semibold text-ink-primary">Cargar resumen bancario en PDF (Galicia / Banco Nación)</h3>
-      <p className="mt-1 text-xs text-ink-secondary">
-        Elegí el PDF del resumen: primero se muestra lo que se va a cargar, sin grabar nada. Lo que ya estaba cargado
-        no se repite.
-      </p>
+      <NotaLinea className="mt-1">{"Elegí el PDF del resumen: primero se muestra lo que se va a cargar, sin grabar nada. Lo que ya estaba cargado no se repite."}</NotaLinea>
       <input type="file" accept=".pdf,application/pdf" className="mt-3 text-sm" onChange={elegir} />
       </>}
 

@@ -43,19 +43,19 @@ export default function EstimadorCostosPage() {
       <PageHeader titulo="Estimador de costo de implantación" ayuda="Solo cultivos en curso (campaña vigente, sin cosechar). Foto a una fecha: lo hecho y valuado, lo hecho sin factura y lo que falta, estimado con las campañas anteriores. En dólares, para pedir la cotización del seguro." />
       <div className="mb-3 flex flex-wrap items-end gap-3 text-sm">
         <label className="flex flex-col">Cultivo
-          <select className="rounded border border-border px-2 py-1" value={idCultivo ?? ""} onChange={(e) => { setIdCultivo(e.target.value ? Number(e.target.value) : null); setIdCampania(null); }}>
+          <select className="rounded-md border border-border px-2 py-1" value={idCultivo ?? ""} onChange={(e) => { setIdCultivo(e.target.value ? Number(e.target.value) : null); setIdCampania(null); }}>
             <option value="">Elegir…</option>
             {cultivos.data?.map((c) => <option key={c.idCultivo} value={c.idCultivo}>{c.cultivo}{c.asegurable ? "" : " (no se asegura)"}</option>)}
           </select>
         </label>
         <label className="flex flex-col">Campaña
-          <select className="rounded border border-border px-2 py-1" value={idCampania ?? ""} disabled={!idCultivo} onChange={(e) => setIdCampania(e.target.value ? Number(e.target.value) : null)}>
+          <select className="rounded-md border border-border px-2 py-1" value={idCampania ?? ""} disabled={!idCultivo} onChange={(e) => setIdCampania(e.target.value ? Number(e.target.value) : null)}>
             <option value="">Elegir…</option>
             {campanias.data?.map((c) => <option key={c.idCampania} value={c.idCampania}>{c.campania}</option>)}
           </select>
         </label>
         <label className="flex flex-col">Fecha de la foto
-          <input type="date" className="rounded border border-border px-2 py-1" value={fechaCorte} max={hoy()} onChange={(e) => setFechaCorte(e.target.value)} />
+          <input type="date" className="rounded-md border border-border px-2 py-1" value={fechaCorte} max={hoy()} onChange={(e) => setFechaCorte(e.target.value)} />
         </label>
         <label className="flex items-center gap-2 pb-1">
           <input type="checkbox" checked={incluirCondicionales} onChange={(e) => setIncluirCondicionales(e.target.checked)} />
@@ -77,7 +77,7 @@ export default function EstimadorCostosPage() {
         <section className="mb-3 rounded border border-border bg-surface p-3 text-sm">
           <div className="mb-2 flex flex-wrap items-center gap-2">
             <span className="font-semibold">Fotos guardadas</span>
-            <input className="min-w-64 flex-1 rounded border border-border px-2 py-1" placeholder="Comentario (opcional), ej.: enviada a la aseguradora" value={comentario} onChange={(e) => setComentario(e.target.value)} />
+            <input className="min-w-64 flex-1 rounded-md border border-border px-2 py-1" placeholder="Comentario (opcional), ej.: enviada a la aseguradora" value={comentario} onChange={(e) => setComentario(e.target.value)} />
             <button type="button" className={buttonClass("primary", "sm")} disabled={guardar.isPending || !informe.data} onClick={() => guardar.mutate()}>
               Guardar esta foto
             </button>

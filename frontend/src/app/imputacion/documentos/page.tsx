@@ -160,7 +160,7 @@ function Pagina() {
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="mr-1 text-xs font-medium text-ink-secondary">Destino</span>
             <button type="button" onClick={() => setDestino("")}
-              className={`rounded-full border px-2 py-0.5 text-xs ${!destino ? "border-finance bg-finance-light text-finance" : "border-border text-ink-secondary hover:bg-surface-sunken"}`}>Todos</button>
+              className={`rounded-full border px-2 py-0.5 text-xs ${!destino ? "border-border bg-surface text-ink-primary ring-1 ring-border" : "border-border text-ink-secondary hover:bg-surface-sunken"}`}>Todos</button>
             {d.porDestino.slice(0, 10).map((x) => (
               <button key={x.clave} type="button" onClick={() => setDestino(destino === x.clave ? "" : x.clave)}
                 className={`rounded-full ${destino === x.clave ? "ring-2 ring-finance/50" : "opacity-90 hover:opacity-100"}`} title={`${x.cantidad} documentos · ${formatMoneda(x.importe)}`}>
@@ -179,7 +179,7 @@ function Pagina() {
       </section>
 
       {corridasElegidas.length > 0 && (
-        <div className="sticky top-16 z-10 flex items-center justify-between rounded-lg border border-finance/40 bg-finance-light px-4 py-2 text-sm">
+        <div className="sticky top-[45px] z-10 flex items-center justify-between rounded-lg border border-agro/40 bg-agro-light px-3 py-1.5 text-sm">
           <span>{elegidos.size} documento{elegidos.size === 1 ? "" : "s"} elegido{elegidos.size === 1 ? "" : "s"}</span>
           <span className="flex gap-2">
             <Button size="sm" variant="ghost" onClick={() => setElegidos(new Set())}>Cancelar</Button>
@@ -220,7 +220,7 @@ function TablaGrupo({ filas, total, titulo, onElegir }: { filas: { k: string; no
     <div className="overflow-hidden rounded-lg border border-border bg-surface">
       <table className="w-full text-sm">
         <thead className="bg-surface-sunken text-left text-xs text-ink-secondary">
-          <tr><th className="px-3 py-2">{titulo}</th><th className="px-3 py-2 text-right">Documentos</th><th className="px-3 py-2 text-right">Importe</th><th className="px-3 py-2 text-right">%</th></tr>
+          <tr><th className="px-3 py-1.5">{titulo}</th><th className="px-3 py-1.5 text-right">Documentos</th><th className="px-3 py-1.5 text-right">Importe</th><th className="px-3 py-1.5 text-right">%</th></tr>
         </thead>
         <tbody className="divide-y divide-border">
           {filas.map((f) => (
@@ -232,7 +232,7 @@ function TablaGrupo({ filas, total, titulo, onElegir }: { filas: { k: string; no
             </tr>
           ))}
         </tbody>
-        <tfoot className="border-t border-border font-medium"><tr><td className="px-3 py-2">Total</td><td /><td className="px-3 py-2 text-right font-data"><Saldo valor={total} /></td><td /></tr></tfoot>
+        <tfoot className="border-t border-border font-medium"><tr><td className="px-3 py-1.5">Total</td><td /><td className="px-3 py-1.5 text-right font-data"><Saldo valor={total} /></td><td /></tr></tfoot>
       </table>
     </div>
   );

@@ -1,5 +1,6 @@
 "use client";
 
+import { NotaLinea } from "@/components/ui/NotaLinea";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { Button } from "@/components/ui/Button";
@@ -23,10 +24,7 @@ export function Backtest({ puedeEditar }: { puedeEditar: boolean }) {
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-3">
-        <p className="text-sm text-ink-secondary">
-          Se corre el simulador como si fuera el 01/07/2025: con el saldo real de ese día, los parámetros que salen de la historia anterior,
-          el rodeo de ese momento y el dólar que hubo. Después se compara mes a mes con lo que pasó. No tiene los compromisos de ese momento.
-        </p>
+        <NotaLinea>{"Se corre el simulador como si fuera el 01/07/2025: con el saldo real de ese día, los parámetros que salen de la historia anterior, el rodeo de ese momento y el dólar que hubo. Después se compara mes a mes con lo que pasó. No tiene los compromisos de ese momento."}</NotaLinea>
         {puedeEditar && <Button variant={d ? "secondary" : "primary"} disabled={correr.isPending} onClick={() => correr.mutate()}>{d ? "Volver a calcular" : "Calcular la prueba"}</Button>}
       </div>
       {correr.isError && <p className="text-sm text-status-danger">No se pudo correr la prueba.</p>}
@@ -41,7 +39,7 @@ export function Backtest({ puedeEditar }: { puedeEditar: boolean }) {
             <div className="overflow-auto rounded border border-border">
               <table className="min-w-full text-sm">
                 <thead className="bg-surface-sunken"><tr>
-                  <th scope="col" className="border-b border-border px-3 py-2 text-left font-medium">Mes</th>
+                  <th scope="col" className="border-b border-border px-3 py-1.5 text-left font-medium">Mes</th>
                   <th scope="col" className={th}>Proyectado</th><th scope="col" className={th}>Real</th><th scope="col" className={th}>Diferencia</th>
                 </tr></thead>
                 <tbody>

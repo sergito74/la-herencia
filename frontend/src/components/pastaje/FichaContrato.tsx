@@ -173,30 +173,30 @@ function Condiciones({ c, irLiquidar }: { c: ContratoFicha; irLiquidar: (p: stri
         <h2 className="text-sm font-semibold">Devengado, liquidado, facturado y cobrado por mes</h2>
         <div className="overflow-auto max-h-[calc(100vh-7rem)] rounded-md border border-border">
           <table className="min-w-full text-sm">
-            <thead className="sticky top-0 z-10 bg-surface-muted text-left text-xs uppercase text-ink-secondary">
+            <thead className="sticky top-0 z-10 bg-surface-sunken text-left text-xs uppercase text-ink-secondary">
               <tr>
-                <th className="px-3 py-2">Mes</th>
-                <th className="px-3 py-2 text-right">Devengado</th>
-                <th className="px-3 py-2 text-right">Liquidado</th>
-                <th className="px-3 py-2 text-right">Facturado</th>
-                <th className="px-3 py-2 text-right">Cobrado</th>
-                <th className="px-3 py-2 text-right">Saldo</th>
-                <th className="px-3 py-2">Estado</th>
+                <th className="px-3 py-1.5">Mes</th>
+                <th className="px-3 py-1.5 text-right">Devengado</th>
+                <th className="px-3 py-1.5 text-right">Liquidado</th>
+                <th className="px-3 py-1.5 text-right">Facturado</th>
+                <th className="px-3 py-1.5 text-right">Cobrado</th>
+                <th className="px-3 py-1.5 text-right">Saldo</th>
+                <th className="px-3 py-1.5">Estado</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
               {c.meses.map((m) => (
                 <tr key={m.periodo}>
-                  <td className="px-3 py-2 capitalize">{mesTexto(m.periodo)}</td>
-                  <td className="font-data px-3 py-2 text-right tabular-nums">{pesos(m.devengado)}</td>
-                  <td className="font-data px-3 py-2 text-right tabular-nums">
+                  <td className="px-3 py-1.5 capitalize">{mesTexto(m.periodo)}</td>
+                  <td className="font-data px-3 py-1.5 text-right tabular-nums">{pesos(m.devengado)}</td>
+                  <td className="font-data px-3 py-1.5 text-right tabular-nums">
                     {pesos(m.liquidado)}
                     {m.diferencia && <span className="block text-xs text-status-danger">dif. {pesos(m.diferencia)}</span>}
                   </td>
-                  <td className="font-data px-3 py-2 text-right tabular-nums">{pesos(m.facturado)}</td>
-                  <td className="font-data px-3 py-2 text-right tabular-nums">{pesos(m.cobrado)}</td>
-                  <td className="font-data px-3 py-2 text-right tabular-nums">{pesos(m.saldo)}</td>
-                  <td className="px-3 py-2">
+                  <td className="font-data px-3 py-1.5 text-right tabular-nums">{pesos(m.facturado)}</td>
+                  <td className="font-data px-3 py-1.5 text-right tabular-nums">{pesos(m.cobrado)}</td>
+                  <td className="font-data px-3 py-1.5 text-right tabular-nums">{pesos(m.saldo)}</td>
+                  <td className="px-3 py-1.5">
                     <StatusBadge label={m.estado} tone={tonoEstadoMes(m.estado)} />
                     {m.conjuntaCon && (
                       <Link className="ml-2 text-xs underline" href={`/ventas/pastaje/${m.conjuntaCon}?tab=liquidaciones&periodo=${m.periodo.slice(0, 7)}`}>

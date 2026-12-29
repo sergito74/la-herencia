@@ -95,7 +95,7 @@ export function CultivoCampaniaLotesSelector({
     <div className="space-y-2">
       <div className="flex flex-wrap items-center gap-2">
         <label className="block text-sm">
-          <select aria-label="Cultivo" className="rounded border border-border px-2 py-1" value={nuevoCultivo ?? ""} onChange={(e) => setNuevoCultivo(Number(e.target.value) || null)}>
+          <select aria-label="Cultivo" className="rounded-md border border-border px-2 py-1" value={nuevoCultivo ?? ""} onChange={(e) => setNuevoCultivo(Number(e.target.value) || null)}>
             <option value="">Cultivo…</option>
             {cultivos.map((c) => (
               <option key={c.idCultivo} value={c.idCultivo}>
@@ -105,7 +105,7 @@ export function CultivoCampaniaLotesSelector({
           </select>
         </label>
         <label className="block text-sm">
-          <select aria-label="Campaña" className="rounded border border-border px-2 py-1" value={nuevaCampania ?? ""} onChange={(e) => setNuevaCampania(Number(e.target.value) || null)}>
+          <select aria-label="Campaña" className="rounded-md border border-border px-2 py-1" value={nuevaCampania ?? ""} onChange={(e) => setNuevaCampania(Number(e.target.value) || null)}>
             <option value="">Campaña…</option>
             {campanias.map((c) => (
               <option key={c.idCampania} value={c.idCampania}>
@@ -118,7 +118,7 @@ export function CultivoCampaniaLotesSelector({
           type="button"
           onClick={agregarGrupo}
           disabled={!nuevoCultivo || !nuevaCampania}
-          className="rounded border border-border px-3 py-1 text-sm hover:bg-surface-sunken disabled:opacity-50"
+          className="inline-flex h-8 items-center rounded-md px-3 text-sm border border-border hover:bg-surface-sunken disabled:opacity-50"
         >
           + Agregar
         </button>

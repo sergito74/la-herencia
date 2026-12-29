@@ -1,5 +1,6 @@
 "use client";
 
+import { NotaLinea } from "@/components/ui/NotaLinea";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
@@ -124,16 +125,12 @@ export function VinculosPropuestosListado() {
 
   return (
     <div className="space-y-3">
-      <p className="text-sm text-ink-secondary">
-        Remitos que coinciden con cada factura de insumos: mismo proveedor, mismo producto o principio activo y la
-        misma cantidad. Revisá y grabá los que estén bien; con el vínculo, el costo de la factura sigue al insumo hasta
-        la orden que lo usa.
-      </p>
+      <NotaLinea>{"Remitos que coinciden con cada factura de insumos: mismo proveedor, mismo producto o principio activo y la misma cantidad. Revisá y grabá los que estén bien; con el vínculo, el costo de la factura sigue al insumo hasta la orden que lo usa."}</NotaLinea>
       <SoloLectura>
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            className="rounded border border-border px-4 py-2 text-sm"
+            className="inline-flex h-8 items-center rounded-md px-3 text-sm border border-border"
             onClick={() => setElegidos(todos ? new Set() : new Set(conRemito.map(clave)))}
           >
             {todos ? "Quitar todos" : "Elegir todos"}
@@ -148,7 +145,7 @@ export function VinculosPropuestosListado() {
           </button>
           <button
             type="button"
-            className="rounded border border-border px-4 py-2 text-sm disabled:opacity-50"
+            className="inline-flex h-8 items-center rounded-md px-3 text-sm border border-border disabled:opacity-50"
             disabled={trabajando || elegidos.size === 0}
             onClick={descartar}
           >

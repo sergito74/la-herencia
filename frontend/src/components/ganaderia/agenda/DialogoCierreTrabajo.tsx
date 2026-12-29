@@ -164,7 +164,7 @@ export function DialogoCierreTrabajo({ tarea, onCerrar }: { tarea: TareaAgenda; 
                 <label className="block text-xs">CUIG
                   <input className={inputCls} value={o.cuig}
                     onChange={(e) => setObservados((os) => os.map((x) => x.clave === o.clave ? { ...x, cuig: e.target.value } : x))} /></label>
-                <button type="button" aria-label="Quitar observado" className="h-8 px-2 text-sm text-danger"
+                <button type="button" aria-label="Quitar observado" className="h-8 px-2 text-sm text-status-danger"
                   onClick={() => setObservados((os) => os.filter((x) => x.clave !== o.clave))}>×</button>
               </div>
               <label className="block text-xs">Motivo
@@ -183,7 +183,7 @@ export function DialogoCierreTrabajo({ tarea, onCerrar }: { tarea: TareaAgenda; 
         </section>
 
         </>}
-        {mensaje && <p className="text-sm text-danger">{mensaje}</p>}
+        {mensaje && <p className="text-sm text-status-danger">{mensaje}</p>}
         <div className="flex gap-2">
           <button type="submit" className={btnPrimario} disabled={falta || guardar.isPending}>Cerrar tarea</button>
           <button type="button" className={btnSecundario} onClick={onCerrar}>Cancelar</button>

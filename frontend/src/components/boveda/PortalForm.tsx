@@ -155,7 +155,7 @@ export function PortalForm({
           className="inline-flex items-center justify-center gap-1.5 rounded-md font-medium bg-accion text-white hover:bg-accion-hover disabled:cursor-not-allowed disabled:opacity-60 h-8 px-3 text-sm">
           {enviando ? "Guardando…" : "Guardar"}
         </button>
-        <button type="button" onClick={onCancel} className="rounded-md border border-border px-4 py-1.5 text-sm">
+        <button type="button" onClick={onCancel} className="inline-flex h-8 items-center rounded-md px-3 text-sm border border-border">
           Cancelar
         </button>
       </div>

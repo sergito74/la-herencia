@@ -1,4 +1,5 @@
 "use client";
+import { NotaLinea } from "@/components/ui/NotaLinea";
 import { useQuery } from "@tanstack/react-query";
 
 import { Segmentos } from "@/components/ui/Segmentos";
@@ -28,9 +29,9 @@ export function ResumenCampaniaCostos({ idCampania, onCampania, onCultivo }: {
           <table className="w-full text-sm">
             <thead className="sticky top-0 z-10 bg-surface-sunken text-xs text-ink-secondary">
               <tr>
-                <th className="px-3 py-2 text-left">Cultivo</th><th className="px-3 py-2 text-right">Ha sembradas</th>
-                <th className="px-3 py-2 text-right">Costo $</th><th className="px-3 py-2 text-right">Costo us$</th>
-                <th className="px-3 py-2 text-right">$ / ha</th><th className="px-3 py-2 text-right">us$ / ha</th>
+                <th className="px-3 py-1.5 text-left">Cultivo</th><th className="px-3 py-1.5 text-right">Ha sembradas</th>
+                <th className="px-3 py-1.5 text-right">Costo $</th><th className="px-3 py-1.5 text-right">Costo us$</th>
+                <th className="px-3 py-1.5 text-right">$ / ha</th><th className="px-3 py-1.5 text-right">us$ / ha</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
@@ -47,18 +48,18 @@ export function ResumenCampaniaCostos({ idCampania, onCampania, onCultivo }: {
             </tbody>
             <tfoot className="border-t border-border font-medium">
               <tr>
-                <td className="px-3 py-2">Total campaña {res.data.campania}</td>
-                <td className="px-3 py-2 text-right font-data">{formatCantidad(res.data.superficieSembrada)}</td>
-                <td className="px-3 py-2 text-right font-data">{formatMoneda(res.data.costoTotalPesos)}</td>
-                <td className="px-3 py-2 text-right font-data">{formatMoneda(res.data.costoTotalDolares, "Dolares")}</td>
-                <td className="px-3 py-2 text-right font-data">{res.data.costoPorHectareaSembradaPesos != null ? formatMoneda(res.data.costoPorHectareaSembradaPesos) : "—"}</td>
-                <td className="px-3 py-2 text-right font-data">{res.data.costoPorHectareaSembradaDolares != null ? formatMoneda(res.data.costoPorHectareaSembradaDolares, "Dolares") : "—"}</td>
+                <td className="px-3 py-1.5">Total campaña {res.data.campania}</td>
+                <td className="px-3 py-1.5 text-right font-data">{formatCantidad(res.data.superficieSembrada)}</td>
+                <td className="px-3 py-1.5 text-right font-data">{formatMoneda(res.data.costoTotalPesos)}</td>
+                <td className="px-3 py-1.5 text-right font-data">{formatMoneda(res.data.costoTotalDolares, "Dolares")}</td>
+                <td className="px-3 py-1.5 text-right font-data">{res.data.costoPorHectareaSembradaPesos != null ? formatMoneda(res.data.costoPorHectareaSembradaPesos) : "—"}</td>
+                <td className="px-3 py-1.5 text-right font-data">{res.data.costoPorHectareaSembradaDolares != null ? formatMoneda(res.data.costoPorHectareaSembradaDolares, "Dolares") : "—"}</td>
               </tr>
             </tfoot>
           </table>
         </div>
       )}
-      <p className="text-xs text-ink-secondary">Hacé clic en un cultivo para ver sus costos por concepto, como en el formulario de Access.</p>
+      <NotaLinea>{"Hacé clic en un cultivo para ver sus costos por concepto, como en el formulario de Access."}</NotaLinea>
     </section>
   );
 }

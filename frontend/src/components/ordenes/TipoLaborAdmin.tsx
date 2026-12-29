@@ -38,7 +38,7 @@ export function TipoLaborAdmin({ tiposLabor, onCreado }: { tiposLabor: TipoLabor
       <div className="flex items-end gap-2">
         <label className="text-sm">
           Nuevo tipo de labor
-          <input className="mt-1 block rounded border border-border px-2 py-1.5" value={nombre} onChange={(e) => setNombre(e.target.value)} placeholder="ej. Cosecha" />
+          <input className="mt-1 block rounded-md border border-border px-2 py-1" value={nombre} onChange={(e) => setNombre(e.target.value)} placeholder="ej. Cosecha" />
         </label>
         <button type="button" onClick={agregar} disabled={guardando || !nombre.trim()} className="inline-flex items-center justify-center gap-1.5 rounded-md font-medium bg-accion text-white hover:bg-accion-hover disabled:cursor-not-allowed disabled:opacity-60 h-8 px-3 text-sm">
           Agregar

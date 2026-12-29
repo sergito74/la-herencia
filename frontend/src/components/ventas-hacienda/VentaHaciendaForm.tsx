@@ -625,7 +625,7 @@ export function VentaHaciendaForm({
               onClick={handleEliminar}
               disabled={eliminando || isSaving || lockError != null}
               title={lockError ?? "Eliminar esta venta (ej. cargada por error). No se puede deshacer."}
-              className="rounded-sm border border-status-danger px-3 py-1.5 text-xs text-status-danger hover:bg-status-danger-bg disabled:opacity-40"
+              className="inline-flex h-7 items-center rounded-md px-2.5 text-xs border border-status-danger text-status-danger hover:bg-status-danger-bg disabled:opacity-40"
             >
               {eliminando ? "Eliminando…" : "Eliminar venta"}
             </button>

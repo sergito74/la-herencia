@@ -110,7 +110,7 @@ export function RevisionComprasEnFormulario() {
         {items.map((x) => (
           <button key={x.idDocumentoNuevo} type="button" onClick={() => setAbierto(x.idDocumentoNuevo)}
             className={`rounded-sm border px-2 py-0.5 text-xs ${x.idDocumentoNuevo === d.idDocumentoNuevo
-              ? "border-finance bg-finance-light text-finance" : "border-border text-ink-secondary"}`}>
+              ? "border-border bg-surface text-ink-primary ring-1 ring-border" : "border-border text-ink-secondary"}`}>
             {x.contacto ?? "Sin emisor"} · {TIPO_TEXTO[x.tipo ?? ""] ?? "Documento"} {x.fecha ? formatFecha(x.fecha) : ""}
             {x.idRegistro ? "" : " · a cargar"}
           </button>

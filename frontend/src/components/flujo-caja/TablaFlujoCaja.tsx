@@ -1,5 +1,6 @@
 "use client";
 
+import { NotaLinea } from "@/components/ui/NotaLinea";
 import { EmptyState } from "@/components/ui/States";
 import { formatFecha, formatMonto } from "@/lib/format";
 import type { PeriodoResumen, UltimaCarga } from "@/services/flujoCajaApi";
@@ -77,13 +78,13 @@ export function TablaFlujoCaja({
         <table className="w-full text-sm">
           <thead className="sticky top-0 z-10 bg-surface-sunken">
             <tr className="text-left text-xs text-ink-secondary">
-              <th className="px-3 py-2">Período</th>
+              <th className="px-3 py-1.5">Período</th>
               {cuentas.map((c) => (
-                <th key={`${c.banco}-${c.numeroCuenta}`} className="whitespace-nowrap px-2 py-2 text-right font-medium" title={`${c.banco} cuenta ${c.numeroCuenta}`}>
+                <th key={`${c.banco}-${c.numeroCuenta}`} className="whitespace-nowrap px-2 py-1.5 text-right font-medium" title={`${c.banco} cuenta ${c.numeroCuenta}`}>
                   {nombreCuenta(c.banco, c.numeroCuenta)}
                 </th>
               ))}
-              <th className="px-3 py-2 text-right font-semibold text-ink-primary">Neto del período</th>
+              <th className="px-3 py-1.5 text-right font-semibold text-ink-primary">Neto del período</th>
             </tr>
           </thead>
           <tbody>
@@ -127,12 +128,9 @@ export function TablaFlujoCaja({
 
       <div className="rounded-md border border-border bg-surface-sunken p-3">
         <h3 className="text-sm font-semibold">Movimientos internos (no suman al neto)</h3>
-        <p className="mt-1 text-xs text-ink-secondary">
-          Transferencias entre cuentas propias e inversiones financieras (FIMA) — se muestran aparte para no
-          confundir un movimiento de plata propia con un ingreso o egreso real del negocio.
-        </p>
+        <NotaLinea className="mt-1">{"Transferencias entre cuentas propias e inversiones financieras (FIMA) — se muestran aparte para no confundir un movimiento de plata propia con un ingreso o egreso real del negocio."}</NotaLinea>
         <table className="mt-2 w-full text-sm">
-          <thead className="sticky top-[53px] z-10 bg-surface">
+          <thead className="sticky top-[45px] z-10 bg-surface">
             <tr className="text-left text-xs text-ink-secondary">
               <th className="py-1 pr-4">Período</th>
               <th className="px-2 py-1 text-right">Total interno</th>

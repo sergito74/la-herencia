@@ -8,6 +8,7 @@ import type { LineaConsumoInput } from "@/services/tarjetasResumenesApi";
 import { ContactoSelect } from "@/components/ui/ContactoSelect";
 import { MoneyInput } from "@/components/ui/MoneyInput";
 import { filterInputClass } from "@/components/ui/FilterBar";
+import { Ayuda } from "@/components/ui/PageHeader";
 
 function ContactoLinea({ value, onChange }: { value: number | null; onChange: (id: number | null) => void }) {
   const [seleccion, setSeleccion] = useState<{ id: number | null; nombre: string | null } | null>(null);
@@ -62,7 +63,7 @@ export function LineasConsumoEditor({
       <h3 className="text-xs font-medium text-ink-secondary">
         Líneas de consumo {lineas.length === 0 && "(ninguna — resumen solo cabecera)"}
       </h3>
-      <p className="text-xs text-ink-secondary">El contacto es opcional y orientativo. Después de guardar, usá Conciliar en cada línea para asociar uno o varios comprobantes, incluso de distintos proveedores.</p>
+      <Ayuda texto="El contacto es opcional y orientativo. Después de guardar, usá Conciliar en cada línea para asociar uno o varios comprobantes, incluso de distintos proveedores." />
       <div className="mt-1 space-y-1">
         {lineas.map((l, i) => (
           <div key={i} className="flex flex-wrap items-center gap-1">
@@ -118,7 +119,7 @@ export function LineasConsumoEditor({
       <button
         type="button"
         onClick={agregar}
-        className="mt-1 rounded-sm border border-border px-2 py-1 text-xs text-ink-secondary hover:border-border-strong hover:text-ink-primary"
+        className="inline-flex h-7 items-center rounded-md px-2.5 text-xs mt-1 border border-border text-ink-secondary hover:border-border-strong hover:text-ink-primary"
       >
         + Agregar línea
       </button>

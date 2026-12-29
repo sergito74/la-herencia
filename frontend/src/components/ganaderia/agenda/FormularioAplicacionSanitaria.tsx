@@ -255,7 +255,7 @@ export function FormularioAplicacionSanitaria({ tarea, alCerrar }: { tarea?: Tar
               </p>
             )}
           </div>
-          {tarea ? <button type="button" onClick={alCerrar}>Volver a la agenda</button> : (
+          {tarea ? <button type="button" onClick={alCerrar} className="flex min-h-[44px] w-full items-center justify-center rounded-md border border-border bg-surface px-4 py-2 text-sm font-medium text-ink-primary">Volver a la agenda</button> : (
           <div className="flex flex-col gap-2">
             <button
               type="button"

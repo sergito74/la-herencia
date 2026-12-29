@@ -130,9 +130,9 @@ export function ConciliacionFlujo() {
             <table className="min-w-full text-sm">
               <thead>
                 <tr className="border-b border-border text-left text-ink-secondary">
-                  <th className="px-3 py-2 font-medium">Partida</th>
-                  <th className="px-3 py-2 font-medium">Origen y criterio</th>
-                  <th className="px-3 py-2 text-right font-medium">
+                  <th className="px-3 py-1.5 font-medium">Partida</th>
+                  <th className="px-3 py-1.5 font-medium">Origen y criterio</th>
+                  <th className="px-3 py-1.5 text-right font-medium">
                     Importe ({moneda === "USD" ? "us$" : "$"})
                   </th>
                 </tr>
@@ -140,43 +140,43 @@ export function ConciliacionFlujo() {
               <tbody>
                 {d.partidas.map((p, idx) => (
                   <tr key={p.concepto} className="border-t border-border">
-                    <th scope="row" className={`px-3 py-2 text-left ${idx === 0 ? "font-semibold" : "font-normal"}`}>
+                    <th scope="row" className={`px-3 py-1.5 text-left ${idx === 0 ? "font-semibold" : "font-normal"}`}>
                       {p.concepto}
                     </th>
-                    <td className="px-3 py-2 text-ink-secondary">{p.origen}</td>
-                    <td className="px-3 py-2 text-right">
+                    <td className="px-3 py-1.5 text-ink-secondary">{p.origen}</td>
+                    <td className="px-3 py-1.5 text-right">
                       <Importe valor={p.importe} moneda={monedaFmt} fuerte={idx === 0} />
                     </td>
                   </tr>
                 ))}
                 <tr className="border-t-2 border-border bg-surface-sunken/60">
-                  <th scope="row" className="px-3 py-2 text-left font-semibold">
+                  <th scope="row" className="px-3 py-1.5 text-left font-semibold">
                     Flujo neto ganadero esperado
                   </th>
-                  <td className="px-3 py-2 text-ink-secondary">Resultado más partidas sin caja y variación de saldos</td>
-                  <td className="px-3 py-2 text-right">
+                  <td className="px-3 py-1.5 text-ink-secondary">Resultado más partidas sin caja y variación de saldos</td>
+                  <td className="px-3 py-1.5 text-right">
                     <Importe valor={d.flujoEsperado} moneda={monedaFmt} fuerte />
                   </td>
                 </tr>
                 <tr className="border-t border-border bg-surface-sunken/40">
-                  <th scope="row" className="px-3 py-2 text-left font-semibold">
+                  <th scope="row" className="px-3 py-1.5 text-left font-semibold">
                     Flujo neto del centro Ganadería (reparto aproximado)
                   </th>
-                  <td className="px-3 py-2 text-ink-secondary">
+                  <td className="px-3 py-1.5 text-ink-secondary">
                     Cobros y pagos reales asignados al centro Ganadería en el flujo de caja
                   </td>
-                  <td className="px-3 py-2 text-right">
+                  <td className="px-3 py-1.5 text-right">
                     <Importe valor={d.flujoCentro} moneda={monedaFmt} fuerte />
                   </td>
                 </tr>
                 <tr className="border-t-2 border-ink-primary/40 bg-surface-sunken">
-                  <th scope="row" className="px-3 py-2 text-left font-semibold">
+                  <th scope="row" className="px-3 py-1.5 text-left font-semibold">
                     Diferencia sin ajuste
                   </th>
-                  <td className="px-3 py-2 text-ink-secondary">
+                  <td className="px-3 py-1.5 text-ink-secondary">
                     Queda a la vista sin cuadre automático (IVA, retenciones, reparto aproximado y tiempos de cobro o pago)
                   </td>
-                  <td className="px-3 py-2 text-right">
+                  <td className="px-3 py-1.5 text-right">
                     <Importe valor={d.diferencia} moneda={monedaFmt} fuerte />
                   </td>
                 </tr>

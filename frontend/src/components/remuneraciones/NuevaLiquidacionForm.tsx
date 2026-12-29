@@ -1,5 +1,6 @@
 ﻿"use client";
 
+import { NotaLinea } from "@/components/ui/NotaLinea";
 import { useEffect, useId, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
@@ -245,7 +246,7 @@ export function LiquidacionForm({
   if (idSalario && cargandoDetalle) {
     return (
       <div
-        className="rounded-xl border border-border bg-surface p-4 text-center text-sm text-ink-secondary"
+        className="rounded-lg border border-border bg-surface p-4 text-center text-sm text-ink-secondary"
         role="status"
       >
         Cargando datos de la liquidación…
@@ -262,7 +263,7 @@ export function LiquidacionForm({
   ) {
     const esHaberes = tipo === "haberes";
     return (
-      <section className="flex flex-col rounded-xl border border-border bg-surface-sunken/35 p-4">
+      <section className="flex flex-col rounded-lg border border-border bg-surface-sunken/35 p-4">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/80 pb-3">
           <div className="flex items-center gap-2">
             <span
@@ -272,7 +273,7 @@ export function LiquidacionForm({
               }`}
             />
             <div>
-              <h3 className="text-sm font-semibold text-ink">{titulo}</h3>
+              <h3 className="text-sm font-semibold text-ink-primary">{titulo}</h3>
               <p className="text-[11px] text-ink-secondary">{ayuda}</p>
             </div>
           </div>
@@ -287,7 +288,7 @@ export function LiquidacionForm({
           </span>
         </div>
 
-        <div className="mt-4 grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2">
+        <div className="mt-3 grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2">
           {items.map((c) => {
             const valor = conceptos[c.campo] || 0;
             return (
@@ -295,7 +296,7 @@ export function LiquidacionForm({
                 <span>{c.label}</span>
                 <MoneyInput
                   className={`${filterInputClass} w-full bg-surface text-right tabular-nums transition-colors ${
-                    valor === 0 ? "text-ink-muted" : "font-medium text-ink"
+                    valor === 0 ? "text-ink-muted" : "font-medium text-ink-primary"
                   }`}
                   moneda="Pesos"
                   value={valor}
@@ -314,11 +315,11 @@ export function LiquidacionForm({
   const periodoId = `${formId}-periodo`;
 
   return (
-    <div className="overflow-hidden rounded-xl border border-border bg-surface">
+    <div className="overflow-hidden rounded-lg border border-border bg-surface">
       {/* Cabecera */}
       <div className="flex items-start justify-between gap-4 border-b border-border bg-surface-sunken/40 px-5 py-4">
         <div>
-          <h2 className="text-base font-semibold text-ink">
+          <h2 className="text-base font-semibold text-ink-primary">
             {idSalario
               ? `Editar liquidación${periodoLiquidado ? ` · ${periodoLiquidado}` : ""}`
               : "Nueva liquidación"}
@@ -334,7 +335,7 @@ export function LiquidacionForm({
             type="button"
             onClick={onCancelar}
             aria-label="Cerrar formulario"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-ink-secondary transition-colors hover:bg-surface-sunken hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-finance/40"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-ink-secondary transition-colors hover:bg-surface-sunken hover:text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-finance/40"
           >
             <svg className="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
               <path d="M6.28 5.22a.75.75 0 0 0-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 1 0 1.06 1.06L10 11.06l3.72 3.72a.75.75 0 1 0 1.06-1.06L11.06 10l3.72-3.72a.75.75 0 0 0-1.06-1.06L10 8.94 6.28 5.22Z" />
@@ -359,7 +360,7 @@ export function LiquidacionForm({
                 setArrastrando(false);
                 void procesarPdf(e.dataTransfer.files?.[0]);
               }}
-              className={`group flex flex-col items-center justify-center gap-2.5 rounded-xl border-2 border-dashed px-6 py-4 text-center transition-all ${
+              className={`group flex flex-col items-center justify-center gap-2.5 rounded-lg border-2 border-dashed px-4 py-4 text-center transition-all ${
                 arrastrando
                   ? "border-finance bg-finance-light/50"
                   : "border-border bg-surface-sunken/30 hover:border-finance/60 hover:bg-finance-light/20"
@@ -371,10 +372,8 @@ export function LiquidacionForm({
                 </svg>
               </div>
               <div className="space-y-0.5">
-                <p className="text-sm font-semibold text-ink">Cargar recibo de sueldo (PDF)</p>
-                <p className="text-xs text-ink-secondary">
-                  Arrastrá el archivo acá o elegilo desde tu equipo. Se completa la liquidación sola y después la podés revisar.
-                </p>
+                <p className="text-sm font-semibold text-ink-primary">Cargar recibo de sueldo (PDF)</p>
+                <NotaLinea>{"Arrastrá el archivo acá o elegilo desde tu equipo. Se completa la liquidación sola y después la podés revisar."}</NotaLinea>
               </div>
               <Button
                 variant="secondary"
@@ -405,13 +404,13 @@ export function LiquidacionForm({
             )}
 
             {cargados.length > 0 && (
-              <ul className="mt-3 divide-y divide-border rounded-xl border border-border bg-surface text-sm">
+              <ul className="mt-3 divide-y divide-border rounded-lg border border-border bg-surface text-sm">
                 {cargados.map((r) => (
                   <li
                     key={r.idSalario}
                     className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5"
                   >
-                    <span className="text-ink">
+                    <span className="text-ink-primary">
                       {r.yaEstaba
                         ? `El recibo de ${r.empleado}, período ${r.periodo}, ya estaba cargado.`
                         : `Se cargó el recibo de ${r.empleado}, período ${r.periodo}, neto ${formatMoneda(r.neto)}.`}
@@ -431,7 +430,7 @@ export function LiquidacionForm({
         {/* Datos de la liquidación */}
         <section>
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <h3 className="text-sm font-semibold text-ink">Datos de la liquidación</h3>
+            <h3 className="text-sm font-semibold text-ink-primary">Datos de la liquidación</h3>
             {!idSalario && (
               <div className="flex flex-wrap items-center gap-2">
                 <input
@@ -445,7 +444,7 @@ export function LiquidacionForm({
                 />
                 {archivo ? (
                   <div className="inline-flex items-center gap-2 rounded-lg border border-border bg-surface-sunken/60 px-2.5 py-1 text-xs">
-                    <span className="max-w-[14rem] truncate font-medium text-ink" title={archivo.name}>
+                    <span className="max-w-[14rem] truncate font-medium text-ink-primary" title={archivo.name}>
                       {archivo.name}
                     </span>
                     <button
@@ -564,9 +563,9 @@ export function LiquidacionForm({
 
         {/* Recibo (PDF) en modo edición */}
         {idSalario && (
-          <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface-sunken/35 px-4 py-3.5">
+          <section className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-surface-sunken/35 px-4 py-3.5">
             <div>
-              <h3 className="text-sm font-semibold text-ink">Recibo de sueldo (PDF)</h3>
+              <h3 className="text-sm font-semibold text-ink-primary">Recibo de sueldo (PDF)</h3>
               <p className="mt-0.5 text-xs text-ink-secondary">
                 {archivo
                   ? `Nuevo archivo seleccionado: ${archivo.name}`
@@ -659,7 +658,7 @@ export function LiquidacionForm({
             <div className="text-[11px] font-medium uppercase tracking-wide text-ink-secondary">
               Neto a cobrar
             </div>
-            <div className="text-lg font-semibold font-data text-ink">{formatMoneda(neto)}</div>
+            <div className="text-lg font-semibold font-data text-ink-primary">{formatMoneda(neto)}</div>
           </div>
           <div className="flex items-center gap-3 text-xs text-ink-secondary">
             <span>

@@ -13,14 +13,14 @@ export function EfectivoSocioForm({ idSocio, onListo }: { idSocio: number; onLis
     <div className="space-y-3">
       <div className="grid grid-cols-2 gap-3 text-sm">
         <label>Caja
-          <select className="mt-1 block w-full rounded-sm border border-border bg-surface px-3 py-2" value={caja} onChange={(e) => setCaja(e.target.value as CajaSlug)}>
+          <select className="mt-1 block w-full rounded-md border border-border bg-surface px-3 py-1" value={caja} onChange={(e) => setCaja(e.target.value as CajaSlug)}>
             <option value="giamigli-sa">Giamigli SA</option>
             <option value="giamigli-dolares">Giamigli US$ (billetes)</option>
             <option value="campo-chica">Caja chica del campo</option>
           </select>
         </label>
         <label>Qué hace el socio
-          <select className="mt-1 block w-full rounded-sm border border-border bg-surface px-3 py-2" value={tipo} onChange={(e) => setTipo(e.target.value as TipoOperacionCaja)}>
+          <select className="mt-1 block w-full rounded-md border border-border bg-surface px-3 py-1" value={tipo} onChange={(e) => setTipo(e.target.value as TipoOperacionCaja)}>
             <option value="aporte">Aporta efectivo a la caja</option>
             <option value="retiro_a_cuenta">Retira a cuenta (queda debiendo)</option>
             <option value="retiro_ganancias">Retiro de ganancias (no genera deuda)</option>

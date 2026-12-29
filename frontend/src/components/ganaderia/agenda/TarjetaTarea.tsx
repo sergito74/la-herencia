@@ -23,7 +23,7 @@ export function TarjetaTarea({ tarea, onAbrir }: { tarea: TareaAgenda; onAbrir: 
       type="button"
       onClick={() => onAbrir(tarea)}
       className={`w-full space-y-2 rounded-md border p-3 text-left transition hover:border-finance ${
-        tarea.atrasada && tarea.estado !== "hecha" ? "border-danger" : "border-border"
+        tarea.atrasada && tarea.estado !== "hecha" ? "border-status-danger" : "border-border"
       }`}
     >
       <div className="flex items-start justify-between gap-2">

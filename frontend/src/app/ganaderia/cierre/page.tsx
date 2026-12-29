@@ -64,7 +64,7 @@ export default function CierreGanaderoPage() {
     { key: "kg", header: "Kg por cabeza", numeric: true,
       render: (c) => `${formatNumero(c.kgCab, { max: 1 })}${c.kgEstimado ? " (estimado)" : ""}` },
     { key: "precio", header: "Precio por kg", numeric: true,
-      render: (c) => (c.precioKg == null ? <span className="text-danger">Falta</span> : formatMoneda(c.precioKg)) },
+      render: (c) => (c.precioKg == null ? <span className="text-status-danger">Falta</span> : formatMoneda(c.precioKg)) },
     { key: "fuente", header: "Fuente", render: (c) => (
       <span>{c.fuente ? FUENTE[c.fuente] ?? c.fuente : "—"}{c.corregido ? " · corregido a mano" : ""}
         {c.fechaDato ? ` · ${formatFecha(c.fechaDato)}` : ""}</span>) },
@@ -96,12 +96,12 @@ export default function CierreGanaderoPage() {
           <div className="flex flex-wrap items-center gap-3 text-sm">
             <span>Cierre al {formatFecha(d.fechaCierre)}</span>
             {d.vigente ? (
-              <span className={`rounded-sm px-2 py-0.5 ${d.vigente.estado === "Confirmada" ? "bg-success-light" : "bg-warning-light"}`}>
+              <span className={`rounded-sm px-2 py-0.5 ${d.vigente.estado === "Confirmada" ? "bg-status-success-bg" : "bg-status-warning-bg"}`}>
                 {d.vigente.estado === "Confirmada" ? "Confirmada" : "A reconfirmar: cambió el stock al cierre"}
                 {d.vigente.origen === "InformadoEstudio" ? " · valores informados al Estudio" : ""}
                 {" · "}{formatMoneda(d.vigente.valor)}
               </span>
-            ) : <span className="rounded-sm bg-surface-muted px-2 py-0.5">Sin confirmar</span>}
+            ) : <span className="rounded-sm bg-surface-sunken px-2 py-0.5">Sin confirmar</span>}
             {esAdmin && (
               <>
                 <button type="button" disabled={leer.isPending} onClick={() => leer.mutate()}
@@ -115,7 +115,7 @@ export default function CierreGanaderoPage() {
           </div>
           {mensaje && <p className="text-sm">{mensaje}</p>}
           {lectura && lectura.noLeidos.length > 0 && (
-            <div className="rounded-md border border-warning bg-warning-light p-3 text-sm">
+            <div className="rounded-md border border-status-warning bg-status-warning-bg p-3 text-sm">
               <p className="font-medium">No se pudieron leer algunos precios:</p>
               <ul className="list-disc pl-5">{lectura.noLeidos.map((n) => <li key={n.categoria}>{n.categoria}: {n.mensaje}</li>)}</ul>
             </div>
@@ -176,7 +176,7 @@ function CorregirPrecio({ anio, categoria, onCerrar, onListo }: {
           <input type="file" className={inputCls} onChange={(e) => setRespaldo(e.target.files?.[0] ?? null)} />
           {sinLectura && <span className="text-ink-secondary">Sin lectura de la página, adjuntá el comprobante del precio.</span>}
         </label>
-        {guardar.isError && <p className="text-sm text-danger">{guardar.error instanceof ApiError ? guardar.error.message : "No se pudo guardar."}</p>}
+        {guardar.isError && <p className="text-sm text-status-danger">{guardar.error instanceof ApiError ? guardar.error.message : "No se pudo guardar."}</p>}
         <button type="submit" disabled={guardar.isPending || falta} className="inline-flex items-center justify-center gap-1.5 rounded-md font-medium bg-accion text-white hover:bg-accion-hover disabled:cursor-not-allowed disabled:opacity-60 h-8 px-3 text-sm">Guardar</button>
       </form>
     </SideDrawer>

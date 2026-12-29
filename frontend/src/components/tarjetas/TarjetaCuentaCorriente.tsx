@@ -8,6 +8,7 @@ import { formatMoneda, formatFecha } from "@/lib/format";
 import { DataTable, type DataTableColumn } from "@/components/ui/DataTable";
 import { ErrorState, LoadingState } from "@/components/ui/States";
 import type { MovimientoTarjeta } from "@/services/tarjetasApi";
+import { Ayuda } from "@/components/ui/PageHeader";
 
 function Semaforo({ ok, label }: { ok: boolean; label: string }) {
   return (
@@ -88,7 +89,7 @@ export function TarjetaCuentaCorriente({ idTarjeta }: { idTarjeta: number }) {
   return (
     <div className="space-y-2">
       <h2 className="text-sm font-semibold text-ink-primary">{data?.tarjeta}</h2>
-      <p className="text-xs text-ink-secondary">El saldo acumulado corresponde al orden cronológico, aunque ordenes por otra columna.</p>
+      <Ayuda texto="El saldo acumulado corresponde al orden cronológico, aunque ordenes por otra columna." />
       <DataTable
         columns={COLUMNS}
         rows={movimientos}

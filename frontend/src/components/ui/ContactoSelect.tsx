@@ -147,7 +147,7 @@ export function ContactoSelect({
           <button
             type="button"
             onClick={handleClear}
-            className="rounded-sm border border-border px-1.5 py-1 text-xs text-ink-secondary hover:text-ink-primary"
+            className="inline-flex h-7 items-center rounded-md px-2.5 text-xs border border-border text-ink-secondary hover:text-ink-primary"
             title="Quitar selección"
           >
             ✕

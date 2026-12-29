@@ -108,7 +108,7 @@ export function ConciliacionDocumentos({medio,idMovimiento,estado,onSaved}: {
     {listaConciliaciones}
     <p>Saldo del movimiento: <strong>{formatMoneda(estado.saldoPendiente)}</strong></p>
     <label className="block">Buscar proveedor, contraparte o número
-      <input className="mt-1 w-full rounded border border-border p-2" maxLength={100} value={texto} onChange={e=>setTexto(e.target.value)} placeholder="Escribí al menos 2 caracteres" />
+      <input className="mt-1 w-full rounded-md border border-border px-2 py-1" maxLength={100} value={texto} onChange={e=>setTexto(e.target.value)} placeholder="Escribí al menos 2 caracteres" />
     </label>
     {cargando && <p role="status">Buscando documentos…</p>}
     {error && <p role="alert">{error instanceof Error ? error.message : "No se pudieron buscar documentos."}</p>}
@@ -140,11 +140,11 @@ export function ConciliacionDocumentos({medio,idMovimiento,estado,onSaved}: {
     </div>}
     {estado.conciliaciones.length===0 && <label className="flex gap-2"><input type="checkbox" checked={sinDocumento} onChange={e=>{setSinDocumento(e.target.checked);setAceptar(false);setMotivo("Impuesto");}}/>Este movimiento no tiene documento</label>}
     {(aceptar || sinDocumento) && <div className="space-y-2">
-      <label className="block">Motivo <select className="rounded border border-border p-1" value={motivo} onChange={e=>{setMotivo(e.target.value);setDetalle("");}}>{motivos.map(m=><option key={m} value={m}>{ETIQUETA_MOTIVO[m] ?? m}</option>)}</select></label>
+      <label className="block">Motivo <select className="rounded-md border border-border p-1" value={motivo} onChange={e=>{setMotivo(e.target.value);setDetalle("");}}>{motivos.map(m=><option key={m} value={m}>{ETIQUETA_MOTIVO[m] ?? m}</option>)}</select></label>
       {motivo==="PaseCaja" && <div className="space-y-1">
         <p>Movimiento de la caja</p>
-        {paseCaja.isFetching && <p className="text-muted">Buscando…</p>}
-        {paseCaja.data?.length===0 && <p className="text-muted">No hay en las cajas un movimiento por el mismo importe en ±5 días.</p>}
+        {paseCaja.isFetching && <p className="text-ink-muted">Buscando…</p>}
+        {paseCaja.data?.length===0 && <p className="text-ink-muted">No hay en las cajas un movimiento por el mismo importe en ±5 días.</p>}
         {paseCaja.data?.map(c=><label key={c.id} className="flex gap-2"><input type="radio" name="pase-caja" checked={detalle===c.detalle} onChange={()=>setDetalle(c.detalle)}/>
           {formatFecha(c.fecha)} · Caja {NOMBRE_CAJA[c.caja] ?? c.caja} · {c.concepto} · {formatMoneda(c.importe)}</label>)}
       </div>}

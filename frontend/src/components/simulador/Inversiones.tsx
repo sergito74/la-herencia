@@ -1,5 +1,6 @@
 "use client";
 
+import { NotaLinea } from "@/components/ui/NotaLinea";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
@@ -41,7 +42,7 @@ export function Inversiones({ idEsc, esBase, puedeEditar, onCambio }: { idEsc: n
 
   return (
     <div className="space-y-3">
-      {esBase && <p className="text-sm text-ink-secondary">El Base no tiene inversiones. Para simular una compra grande, creá un escenario desde el Base.</p>}
+      {esBase && <NotaLinea>{"El Base no tiene inversiones. Para simular una compra grande, creá un escenario desde el Base."}</NotaLinea>}
       <section>
         <div className="mb-2 flex items-center justify-between">
           <h2 className="text-sm font-semibold">Inversiones y compras grandes</h2>

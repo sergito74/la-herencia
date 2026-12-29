@@ -79,11 +79,11 @@ function SeccionTabla({ nombre }: { nombre: string }) {
       <div className="overflow-auto rounded-md border border-border bg-surface">
         <table className="min-w-full text-sm">
           <thead><tr className="border-b border-border text-left text-ink-secondary">
-            {s.campos.map((c) => <th key={c.key} className={`px-3 py-2 font-medium ${c.tipo === "num" || c.tipo === "int" ? "text-right" : ""}`}>{c.label}</th>)}
+            {s.campos.map((c) => <th key={c.key} className={`px-3 py-1.5 font-medium ${c.tipo === "num" || c.tipo === "int" ? "text-right" : ""}`}>{c.label}</th>)}
             <th />
           </tr></thead>
           <tbody>
-            {!s.filas.length && <tr><td colSpan={s.campos.length + 1} className="px-3 py-3 text-ink-muted">Sin filas.</td></tr>}
+            {!s.filas.length && <tr><td colSpan={s.campos.length + 1} className="px-3 py-1.5 text-ink-muted">Sin filas.</td></tr>}
             {s.filas.map((f) => (
               <tr key={f.id} className="border-b border-border/60">
                 {s.campos.map((c) => (

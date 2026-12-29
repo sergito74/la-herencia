@@ -123,11 +123,11 @@ export function PlanificacionAgricolaListado({
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2 text-sm">
-        <button type="button" className="rounded-sm border border-border px-2 py-1 disabled:opacity-40" disabled={vista === "plano" ? hasta === 0 : desde === 0}
+        <button type="button" className="inline-flex h-8 items-center rounded-md px-3 text-sm border border-border disabled:opacity-40" disabled={vista === "plano" ? hasta === 0 : desde === 0}
           onClick={() => setHasta(hasta - 1)} aria-label="Campaña anterior">←</button>
         <span className="min-w-[10rem] text-center">{vista === "plano" ? `Campaña ${etiquetaAnio(anios[hasta] ?? 0)}`
           : `Campañas ${etiquetaAnio(visibles[0] ?? 0)} a ${etiquetaAnio(visibles[visibles.length - 1] ?? 0)}`}</span>
-        <button type="button" className="rounded-sm border border-border px-2 py-1 disabled:opacity-40" disabled={hasta >= anios.length - 1}
+        <button type="button" className="inline-flex h-8 items-center rounded-md px-3 text-sm border border-border disabled:opacity-40" disabled={hasta >= anios.length - 1}
           onClick={() => setHasta(hasta + 1)} aria-label="Campaña siguiente">→</button>
         <span className="ml-2 text-ink-secondary">{vista === "grilla"
           ? "En cada celda: arriba la campaña fina, abajo la gruesa. Clic para asignar o quitar."

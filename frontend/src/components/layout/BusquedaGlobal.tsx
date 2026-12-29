@@ -85,11 +85,11 @@ export function BusquedaGlobal() {
 
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center bg-ink-primary/30 px-4 pt-[12vh]" onMouseDown={() => setAbierta(false)}>
-      <div role="dialog" aria-label="Buscar en el sistema" className="w-full max-w-xl overflow-hidden rounded-xl border border-border bg-surface shadow-2xl" onMouseDown={(e) => e.stopPropagation()}>
+      <div role="dialog" aria-label="Buscar en el sistema" className="w-full max-w-xl overflow-hidden rounded-lg border border-border bg-surface shadow-lg" onMouseDown={(e) => e.stopPropagation()}>
         <div className="flex items-center gap-3 border-b border-border px-4">
           <svg viewBox="0 0 24 24" className="h-5 w-5 text-ink-muted" fill="none" stroke="currentColor" strokeWidth={1.8} aria-hidden><circle cx="11" cy="11" r="6" /><path d="m20 20-4.5-4.5" /></svg>
           <input ref={input} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar proveedor, número de factura, producto, lote, orden o pantalla…"
-            aria-label="Buscar" className="h-12 flex-1 bg-transparent text-sm outline-none placeholder:text-ink-muted"
+            aria-label="Buscar" className="h-10 flex-1 bg-transparent text-sm outline-none placeholder:text-ink-muted"
             onKeyDown={(e) => {
               if (e.key === "ArrowDown") { e.preventDefault(); setSel((s) => Math.min(s + 1, resultados.length - 1)); }
               else if (e.key === "ArrowUp") { e.preventDefault(); setSel((s) => Math.max(s - 1, 0)); }
@@ -109,7 +109,7 @@ export function BusquedaGlobal() {
               <li key={`${r.tipo}-${r.href}-${r.titulo}-${i}`}>
                 {encabezado && <p className="px-4 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wide text-ink-muted">{encabezado}</p>}
                 <button type="button" role="option" aria-selected={i === sel} onMouseEnter={() => setSel(i)} onClick={() => ir(r)}
-                  className={`flex w-full items-center justify-between gap-3 px-4 py-2 text-left text-sm ${i === sel ? "bg-finance-light text-finance" : "text-ink-primary"}`}>
+                  className={`flex w-full items-center justify-between gap-3 px-4 py-2 text-left text-sm ${i === sel ? "bg-surface-sunken text-ink-primary" : "text-ink-primary"}`}>
                   <span className="min-w-0 truncate">{r.titulo}</span>
                   {r.subtitulo && <span className="shrink-0 truncate text-xs text-ink-secondary">{r.subtitulo}</span>}
                 </button>

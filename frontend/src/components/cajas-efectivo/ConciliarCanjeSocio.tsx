@@ -29,11 +29,11 @@ export function ConciliarCanjeSocio({ detalle }: { detalle: DetalleOperacionCaja
     {numero && <p>Transacción bancaria N° {numero}.</p>}
     <p>El canje ya está registrado. Cuando cargues el resumen, vinculá la transferencia aquí.</p>
     {!buscar ? <button className="rounded border border-border p-2" onClick={() => setBuscar(true)}>Conciliar con el resumen bancario</button> : <>
-      <label className="block">Fecha de la transferencia en el resumen<input className="block rounded border border-border p-2" type="date" value={fecha} onChange={e => { setFecha(e.target.value); setBanco(0); }} /></label>
+      <label className="block">Fecha de la transferencia en el resumen<input className="block rounded-md border border-border px-2 py-1" type="date" value={fecha} onChange={e => { setFecha(e.target.value); setBanco(0); }} /></label>
       {movimientos.isFetching && <p>Buscando transferencias…</p>}
       {movimientos.isError && <p role="alert">No se pudieron cargar las transferencias. <button onClick={() => movimientos.refetch()}>Reintentar</button></p>}
       {!movimientos.isFetching && !movimientos.isError && opciones.length === 0 && <p>No hay transferencias disponibles por este importe en esa fecha. Podés revisar la fecha o conciliar después de cargar el resumen.</p>}
-      <label className="block">Transferencia al socio<select className="block w-full rounded border border-border p-2" value={banco} onChange={e => setBanco(Number(e.target.value))}><option value={0}>Elegir transferencia</option>{opciones.map(m => <option key={m.id} value={m.id}>{coincide(m.texto) ? "✓ " : ""}{m.texto} · {formatMoneda(-m.importe)}</option>)}</select></label>
+      <label className="block">Transferencia al socio<select className="block w-full rounded-md border border-border px-2 py-1" value={banco} onChange={e => setBanco(Number(e.target.value))}><option value={0}>Elegir transferencia</option>{opciones.map(m => <option key={m.id} value={m.id}>{coincide(m.texto) ? "✓ " : ""}{m.texto} · {formatMoneda(-m.importe)}</option>)}</select></label>
       <p>La conciliación actualiza el renglón de la transferencia en la cuenta del socio.</p>
       <button className="rounded border border-border p-2 disabled:opacity-50" disabled={guardar.isPending || movimientos.isFetching || movimientos.isError || !opciones.some(m => m.id === banco)} onClick={() => guardar.mutate()}>{guardar.isPending ? "Conciliando…" : "Confirmar conciliación"}</button>
       {guardar.isError && <p role="alert">{guardar.error.message}</p>}

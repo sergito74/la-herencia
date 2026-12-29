@@ -1,5 +1,6 @@
 "use client";
 
+import { NotaLinea } from "@/components/ui/NotaLinea";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
@@ -45,9 +46,7 @@ export function Facturas({ contrato }: { contrato: ContratoFicha }) {
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-ink-secondary">
-          Facturas emitidas en ARCA. Se cargan desde el PDF; las correcciones van con ND/NC vinculadas, sin tocar la factura.
-        </p>
+        <NotaLinea>{"Facturas emitidas en ARCA. Se cargan desde el PDF; las correcciones van con ND/NC vinculadas, sin tocar la factura."}</NotaLinea>
         <SoloLectura>
           <button className={btnPrimario} disabled={!confirmadas.length} aria-describedby="motivo-sin-liquidacion" onClick={() => setCargar(true)}>
             + Cargar comprobante desde PDF
@@ -70,11 +69,11 @@ export function Facturas({ contrato }: { contrato: ContratoFicha }) {
       ) : (
         <div className="overflow-auto max-h-[calc(100vh-7rem)] rounded-md border border-border">
           <table className="min-w-full text-sm">
-            <thead className="sticky top-0 z-10 bg-surface-muted text-left text-xs uppercase text-ink-secondary">
+            <thead className="sticky top-0 z-10 bg-surface-sunken text-left text-xs uppercase text-ink-secondary">
               <tr>
-                <th className="px-3 py-2">Mes</th><th className="px-3 py-2">Comprobante</th><th className="px-3 py-2">Fecha</th>
-                <th className="px-3 py-2 text-right">Neto</th><th className="px-3 py-2 text-right">Total</th>
-                <th className="px-3 py-2 text-right">Cobrado</th><th className="px-3 py-2 text-right">Saldo</th><th className="px-3 py-2">PDF</th><th />
+                <th className="px-3 py-1.5">Mes</th><th className="px-3 py-1.5">Comprobante</th><th className="px-3 py-1.5">Fecha</th>
+                <th className="px-3 py-1.5 text-right">Neto</th><th className="px-3 py-1.5 text-right">Total</th>
+                <th className="px-3 py-1.5 text-right">Cobrado</th><th className="px-3 py-1.5 text-right">Saldo</th><th className="px-3 py-1.5">PDF</th><th />
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
@@ -82,20 +81,20 @@ export function Facturas({ contrato }: { contrato: ContratoFicha }) {
                 const l = liqs.data?.find((x) => x.id === c.idLiquidacion) ?? liqs.data?.find((x) => x.id === lista.find((f) => f.id === c.idComprobanteAsociado)?.idLiquidacion);
                 return (
                   <tr key={c.id} className={c.estado === "anulado" ? "text-ink-secondary line-through" : ""}>
-                    <td className="px-3 py-2 capitalize">{l ? mesTexto(l.periodo) : "—"}</td>
-                    <td className="px-3 py-2">{TIPO[c.tipo]} {numero(c)}{c.cae && <span className="block text-xs text-ink-secondary">CAE {c.cae}</span>}</td>
-                    <td className="px-3 py-2">{formatFecha(c.fecha)}</td>
-                    <td className="font-data px-3 py-2 text-right tabular-nums">{pesos(c.tipo === "nota_credito" ? -Number(c.neto) : c.neto)}</td>
-                    <td className="font-data px-3 py-2 text-right tabular-nums">{pesos(c.tipo === "nota_credito" ? -Number(c.total) : c.total)}</td>
-                    <td className="font-data px-3 py-2 text-right tabular-nums">{c.tipo === "nota_credito" ? "—" : pesos(c.cobrado)}</td>
-                    <td className="px-3 py-2 text-right">
+                    <td className="px-3 py-1.5 capitalize">{l ? mesTexto(l.periodo) : "—"}</td>
+                    <td className="px-3 py-1.5">{TIPO[c.tipo]} {numero(c)}{c.cae && <span className="block text-xs text-ink-secondary">CAE {c.cae}</span>}</td>
+                    <td className="px-3 py-1.5">{formatFecha(c.fecha)}</td>
+                    <td className="font-data px-3 py-1.5 text-right tabular-nums">{pesos(c.tipo === "nota_credito" ? -Number(c.neto) : c.neto)}</td>
+                    <td className="font-data px-3 py-1.5 text-right tabular-nums">{pesos(c.tipo === "nota_credito" ? -Number(c.total) : c.total)}</td>
+                    <td className="font-data px-3 py-1.5 text-right tabular-nums">{c.tipo === "nota_credito" ? "—" : pesos(c.cobrado)}</td>
+                    <td className="px-3 py-1.5 text-right">
                       {c.tipo === "nota_credito" || c.estado === "anulado" ? "—" : Number(c.saldo) <= 0.005 ? <StatusBadge label="Cobrado" tone="success" /> : <span className="font-data tabular-nums">{pesos(c.saldo)}</span>}
                     </td>
-                    <td className="px-3 py-2">
+                    <td className="px-3 py-1.5">
                       {c.archivoPdf && <a className="underline" target="_blank" rel="noreferrer" href={`${API_BASE_URL}${urlPdfComprobante(c.id)}`}>Factura</a>}
                       {l?.archivoPdf && <a className="ml-2 underline" target="_blank" rel="noreferrer" href={`${API_BASE_URL}${urlPdfLiquidacion(l.id)}`}>Liquidación</a>}
                     </td>
-                    <td className="px-3 py-2">
+                    <td className="px-3 py-1.5">
                       {c.estado === "vigente" && Number(c.cobrado) === 0 && (
                         <SoloLectura><button className="text-xs underline" onClick={() => setAnular(c)}>Anular</button></SoloLectura>
                       )}
@@ -107,7 +106,7 @@ export function Facturas({ contrato }: { contrato: ContratoFicha }) {
           </table>
         </div>
       )}
-      <p className="text-xs text-ink-secondary">El cobro se registra desde Tesorería, Cajas de efectivo o cheques, aplicándolo a la factura de pastaje en la cuenta corriente del cliente (incluye retenciones sufridas).</p>
+      <NotaLinea>{"El cobro se registra desde Tesorería, Cajas de efectivo o cheques, aplicándolo a la factura de pastaje en la cuenta corriente del cliente (incluye retenciones sufridas)."}</NotaLinea>
 
       <SideDrawer open={cargar} onClose={() => setCargar(false)} title="Cargar comprobante emitido" maxWidthClass="max-w-3xl">
         <CargaComprobante contrato={contrato} liqs={confirmadas} comps={lista} onListo={() => setCargar(false)} />

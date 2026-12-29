@@ -158,7 +158,7 @@ export function ArrendamientosListado() {
                     <EmptyState message="Sin cobros registrados todavía." />
                   ) : (
                     <table className="mt-3 min-w-full divide-y divide-border text-sm">
-                      <thead className="sticky top-[53px] z-10 text-left text-ink-secondary bg-surface">
+                      <thead className="sticky top-[45px] z-10 text-left text-ink-secondary bg-surface">
                         <tr>
                           <th className="px-2 py-1">Cuota</th>
                           <th className="px-2 py-1">Vencimiento</th>
@@ -220,14 +220,14 @@ export function ArrendamientosListado() {
             </span>
             <div className="flex gap-2">
               <button
-                className="rounded-sm border border-border px-3 py-1 disabled:opacity-40"
+                className="inline-flex h-8 items-center rounded-md px-3 text-sm border border-border disabled:opacity-40"
                 disabled={page <= 1}
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
               >
                 Anterior
               </button>
               <button
-                className="rounded-sm border border-border px-3 py-1 disabled:opacity-40"
+                className="inline-flex h-8 items-center rounded-md px-3 text-sm border border-border disabled:opacity-40"
                 disabled={page >= totalPages}
                 onClick={() => setPage((p) => p + 1)}
               >

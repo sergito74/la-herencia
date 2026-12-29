@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { Callout } from "@/components/ui/Callout";
 import { formatFecha } from "@/lib/format";
 import { actualizarListadosEstudio, fetchListadosEstudio } from "@/services/tesoreriaApi";
+import { Ayuda } from "@/components/ui/PageHeader";
 
 const cuando = (iso?: string | null) => (iso ? `${formatFecha(iso)} ${iso.slice(11, 16)}` : "nunca");
 
@@ -45,7 +46,7 @@ export function ListadosEstudio({ modo = "barra" }: { modo?: "barra" | "chip" } 
         </button>
         <Flotante ancla={anclaPopover} abierto={!!(abierto)} className="w-[26rem] space-y-2 rounded-lg border border-border bg-surface p-3 text-sm shadow-lg">
 <div>
-            <p className="text-xs text-ink-secondary">Informes de bancos y tarjetas en Dropbox; el sistema los regenera solo cuando cambian los datos.</p>
+            <Ayuda texto="Informes de bancos y tarjetas en Dropbox; el sistema los regenera solo cuando cambian los datos." />
             <ul className="space-y-0.5">
               {lista.map((l) => <li key={l.archivo} className="flex justify-between gap-3"><span>{l.banco}</span><span className="text-ink-muted">{cuando(l.actualizada)}</span></li>)}
             </ul>
@@ -61,7 +62,7 @@ export function ListadosEstudio({ modo = "barra" }: { modo?: "barra" | "chip" } 
       titulo="Informes del Estudio"
       resumen={error || (faltan.length ? `${faltan.length} sin generar` : `al día · ${lista.length} informes de bancos y tarjetas en Dropbox · ${cuando(ultima)} h`)}
       accion={<SoloLectura><Button size="sm" onClick={actualizar} disabled={ocupado}>{ocupado ? "Actualizando…" : "Actualizar"}</Button></SoloLectura>}>
-      <p className="mb-2 text-xs text-ink-secondary">Dropbox › Giamigli de Bolivar SA › Bancos. El sistema los regenera solo cuando cambian los datos (cada 3 horas y al cargar un extracto).</p>
+      <Ayuda texto="Dropbox › Giamigli de Bolivar SA › Bancos. El sistema los regenera solo cuando cambian los datos (cada 3 horas y al cargar un extracto)." />
       <ul className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2 lg:grid-cols-4">
         {lista.map((l) => <li key={l.archivo} className="flex justify-between gap-3"><span>{l.banco}</span><span className="text-ink-muted">{cuando(l.actualizada)}</span></li>)}
       </ul>

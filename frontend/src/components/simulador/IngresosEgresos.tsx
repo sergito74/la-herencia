@@ -110,8 +110,8 @@ export function IngresosEgresos({ sim, moneda }: { sim: Simulacion; moneda: Mone
           <caption className="sr-only">Ingresos, egresos y margen por actividad y campaña, en {unidad}</caption>
           <thead className="sticky top-0 z-20 bg-surface-sunken">
             <tr>
-              <th scope="col" className="sticky left-0 z-30 min-w-72 border-b border-border bg-surface-sunken px-3 py-2 text-left font-medium">Actividad ({unidad})</th>
-              {campanias.map((c) => <th key={c} scope="col" className="whitespace-nowrap border-b border-border px-3 py-2 text-right font-medium">{c}</th>)}
+              <th scope="col" className="sticky left-0 z-30 min-w-72 border-b border-border bg-surface-sunken px-3 py-1.5 text-left font-medium">Actividad ({unidad})</th>
+              {campanias.map((c) => <th key={c} scope="col" className="whitespace-nowrap border-b border-border px-3 py-1.5 text-right font-medium">{c}</th>)}
             </tr>
           </thead>
           <tbody>
@@ -136,10 +136,10 @@ export function IngresosEgresos({ sim, moneda }: { sim: Simulacion; moneda: Mone
           </tbody>
           <tfoot className="sticky bottom-0 z-20">
             <tr>
-              <th scope="row" className="sticky left-0 z-30 border-t-2 border-border-strong bg-surface-sunken px-3 py-2 text-left font-semibold">Resultado de la campaña</th>
+              <th scope="row" className="sticky left-0 z-30 border-t-2 border-border-strong bg-surface-sunken px-3 py-1.5 text-left font-semibold">Resultado de la campaña</th>
               {campanias.map((c) => {
                 const v = total(todos, c);
-                return <td key={c} className={`whitespace-nowrap border-t-2 border-border-strong bg-surface-sunken px-3 py-2 text-right font-semibold tabular-nums`}>{formatMonto(v)}</td>;
+                return <td key={c} className={`whitespace-nowrap border-t-2 border-border-strong bg-surface-sunken px-3 py-1.5 text-right font-semibold tabular-nums`}>{formatMonto(v)}</td>;
               })}
             </tr>
           </tfoot>

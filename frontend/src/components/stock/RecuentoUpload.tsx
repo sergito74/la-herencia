@@ -1,5 +1,6 @@
 "use client";
 
+import { NotaLinea } from "@/components/ui/NotaLinea";
 import Link from "next/link";
 import { Fragment, useState } from "react";
 
@@ -104,9 +105,7 @@ export function RecuentoUpload({ abierto, onClose, onAplicado }: { abierto: bool
 
   return (
     <SideDrawer open={abierto} onClose={onClose} title="Subir recuento físico" maxWidthClass="max-w-5xl">
-      <p className="text-xs text-ink-secondary">
-        Subí la planilla de recuento con la columna «Cantidad contada» completa. Cada diferencia contra el sistema se reparte entre las órdenes de trabajo que usaron el producto desde el recuento anterior, en proporción a lo que usó cada una: ajusta su consumo y su costo llega a los lotes y cultivos. Si no hubo órdenes en el período, queda como faltante o sobrante sin imputar. Los productos sin cantidad contada no se tocan.
-      </p>
+      <NotaLinea>{"Subí la planilla de recuento con la columna «Cantidad contada» completa. Cada diferencia contra el sistema se reparte entre las órdenes de trabajo que usaron el producto desde el recuento anterior, en proporción a lo que usó cada una: ajusta su consumo y su costo llega a los lotes y cultivos. Si no hubo órdenes en el período, queda como faltante o sobrante sin imputar. Los productos sin cantidad contada no se tocan."}</NotaLinea>
       <div className="mt-3 grid gap-3 sm:grid-cols-3">
         <label className="text-xs text-ink-secondary sm:col-span-3">
           Planilla completada (.xlsx)
@@ -145,7 +144,7 @@ export function RecuentoUpload({ abierto, onClose, onAplicado }: { abierto: bool
       {error && <p className="mt-3 text-sm text-status-danger">{error}</p>}
 
       {previa && (
-        <div className="mt-4 space-y-2">
+        <div className="mt-3 space-y-2">
           <div className="flex flex-wrap items-center gap-3 text-xs">
             <span className="text-status-danger">Faltantes: {previa.resumen.faltante}</span>
             <span className="text-status-success">Sobrantes: {previa.resumen.sobrante}</span>
@@ -257,7 +256,7 @@ export function RecuentoUpload({ abierto, onClose, onAplicado }: { abierto: bool
                 })}
                 {filas.length === 0 && (
                   <tr>
-                    <td colSpan={8} className="px-1.5 py-2 text-ink-secondary">
+                    <td colSpan={8} className="px-1.5 py-1.5 text-ink-secondary">
                       No hay diferencias.
                     </td>
                   </tr>
@@ -274,7 +273,7 @@ export function RecuentoUpload({ abierto, onClose, onAplicado }: { abierto: bool
             <p className="text-xs text-status-warning">Hay productos que no se pudieron identificar por su nombre: elegí cada uno en el buscador de su fila para poder confirmar.</p>
           )}
           <div className="flex justify-end gap-2">
-            <button type="button" onClick={onClose} className="rounded-sm border border-border px-3 py-1.5 text-xs text-ink-secondary hover:text-ink-primary">
+            <button type="button" onClick={onClose} className="inline-flex h-7 items-center rounded-md px-2.5 text-xs border border-border text-ink-secondary hover:text-ink-primary">
               Cancelar
             </button>
             <button

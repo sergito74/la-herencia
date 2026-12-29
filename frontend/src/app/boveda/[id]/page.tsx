@@ -63,7 +63,7 @@ export default function PortalPage() {
   });
 
   if (usuario && !esAdmin) {
-    return <main className="px-6 py-3 text-sm text-ink-secondary">Solo el administrador accede a la bóveda de portales.</main>;
+    return <main className="px-4 py-3 text-sm text-ink-secondary">Solo el administrador accede a la bóveda de portales.</main>;
   }
   const p = portal.data;
 

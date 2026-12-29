@@ -1,4 +1,5 @@
 "use client";
+import { NotaLinea } from "@/components/ui/NotaLinea";
 import { NumberInput } from "@/components/ui/NumberInput";
 import { MoneyInput } from "@/components/ui/MoneyInput";
 import { BarraGuardar, PageHeader } from "@/components/ui/PageHeader";
@@ -71,7 +72,7 @@ function Detalle({ id, onEditar, onCambio, salarioInicial }: { id: number; onEdi
       <button disabled={ocupado||!salario} className={boton}>Vincular importe</button>
     </form>}</SoloLectura>
     {error && <p role="alert" className="text-sm text-status-danger">{error}</p>}
-    <p className="text-xs text-ink-secondary">Vincular identifica lo incluido en un recibo. No genera otro gasto ni registra un pago. Un importe sin vincular no significa que esté impago.</p>
+    <NotaLinea>{"Vincular identifica lo incluido en un recibo. No genera otro gasto ni registra un pago. Un importe sin vincular no significa que esté impago."}</NotaLinea>
     <Link href={`/personal/remuneraciones?empleado=${encodeURIComponent(t.trabajador)}`} className="text-sm text-finance underline">Ver remuneraciones del trabajador</Link>
   </section>;
 }

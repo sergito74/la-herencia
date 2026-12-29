@@ -1,5 +1,6 @@
 "use client";
 
+import { NotaLinea } from "@/components/ui/NotaLinea";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 
@@ -75,11 +76,11 @@ export function Sensibilidad({ idSim }: { idSim: number }) {
             <caption className="sr-only">Efecto en el saldo mínimo</caption>
             <thead className="bg-surface-sunken">
               <tr>
-                <th scope="col" className="border-b border-border px-3 py-2 text-left font-medium">Dato</th>
-                <th scope="col" className="border-b border-border px-3 py-2 text-right font-medium">Variación</th>
-                <th scope="col" className="border-b border-border px-3 py-2 text-right font-medium">Si baja</th>
-                <th scope="col" className="border-b border-border px-3 py-2 text-right font-medium">Si sube</th>
-                <th scope="col" className="border-b border-border px-3 py-2 text-right font-medium">Baja del colchón (si baja / si sube)</th>
+                <th scope="col" className="border-b border-border px-3 py-1.5 text-left font-medium">Dato</th>
+                <th scope="col" className="border-b border-border px-3 py-1.5 text-right font-medium">Variación</th>
+                <th scope="col" className="border-b border-border px-3 py-1.5 text-right font-medium">Si baja</th>
+                <th scope="col" className="border-b border-border px-3 py-1.5 text-right font-medium">Si sube</th>
+                <th scope="col" className="border-b border-border px-3 py-1.5 text-right font-medium">Baja del colchón (si baja / si sube)</th>
               </tr>
             </thead>
             <tbody>
@@ -94,9 +95,7 @@ export function Sensibilidad({ idSim }: { idSim: number }) {
               ))}
             </tbody>
           </table>
-          <p className="text-xs text-ink-secondary">
-            Una mejora que llega después del peor momento de la caja no lo cambia: por eso algunos datos solo mueven el saldo mínimo hacia abajo.
-          </p>
+          <NotaLinea>{"Una mejora que llega después del peor momento de la caja no lo cambia: por eso algunos datos solo mueven el saldo mínimo hacia abajo."}</NotaLinea>
         </>
       )}
     </div>

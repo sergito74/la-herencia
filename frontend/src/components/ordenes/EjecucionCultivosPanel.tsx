@@ -78,7 +78,7 @@ export function EjecucionCultivosPanel({ orden, onGuardada }: { orden: OrdenDeta
                   ) : (
                     <span className="inline-flex items-center gap-2">
                       <span className="text-status-warning">Pendiente</span>
-                      <input type="date" max={hoy} className="rounded border border-border px-2 py-0.5" value={fecha}
+                      <input type="date" max={hoy} className="rounded-md border border-border px-2 py-0.5" value={fecha}
                         onChange={(e) => setFechas((f) => ({ ...f, [k]: e.target.value }))} />
                       <button type="button" disabled={guardando || !fecha}
                         className="inline-flex items-center justify-center gap-1.5 rounded-md font-medium bg-accion text-white hover:bg-accion-hover disabled:cursor-not-allowed disabled:opacity-60 h-7 px-2.5 text-xs"

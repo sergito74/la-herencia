@@ -50,3 +50,39 @@ body {
 input[type="date"] {
   max-width: 11.5rem;
 }
+
+/* Plantilla minimalista (29/12/2026): una sola cabecera de tabla para todo el sistema. Las utilidades de cada
+   tabla (alineación, ancho) siguen mandando; esto fija tamaño, peso y color, y anula mayúsculas sueltas. */
+@layer base {
+  thead th {
+    font-size: 0.75rem;
+    line-height: 1rem;
+    font-weight: 500;
+    color: #52525b;
+    text-transform: none;
+    letter-spacing: 0;
+  }
+}
+
+/* Botones sin clases (Anterior/Siguiente, Reintentar, Quitar, Cerrar detalle…): estilo de botón secundario. */
+@layer base {
+  button:not([class]) {
+    display: inline-flex;
+    align-items: center;
+    height: 1.75rem;
+    padding: 0 0.625rem;
+    border: 1px solid #e4e4e7;
+    border-radius: 6px;
+    background: #ffffff;
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: #18181b;
+  }
+  button:not([class]):hover:not(:disabled) {
+    background: #f4f4f5;
+  }
+  button:not([class]):disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+}

@@ -49,7 +49,7 @@ export default function LoginPage() {
     <main className="flex min-h-screen items-center justify-center bg-background px-4">
       <form
         onSubmit={handleSubmit}
-        className="w-full max-w-sm rounded-lg border border-border bg-surface p-8"
+        className="w-full max-w-sm rounded-lg border border-border bg-surface p-4 shadow-lg"
       >
         <div className="mb-4 flex items-center gap-2 text-ink-primary">
           <span className="flex h-8 w-8 items-center justify-center rounded-md bg-agro text-sm text-white">

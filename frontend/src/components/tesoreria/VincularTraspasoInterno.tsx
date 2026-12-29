@@ -140,7 +140,7 @@ export function VincularTraspasoInterno({
               <p className="font-medium text-ink-primary">Buscar manualmente:</p>
               <div className="flex gap-1">
                 <select
-                  className="rounded border border-border px-1 py-1"
+                  className="rounded-md border border-border px-1 py-1"
                   value={busquedaMedio}
                   onChange={(e) => setBusquedaMedio(e.target.value as Medio)}
                 >
@@ -151,7 +151,7 @@ export function VincularTraspasoInterno({
                   ))}
                 </select>
                 <input
-                  className="w-24 rounded border border-border px-1.5 py-1"
+                  className="w-24 rounded-md border border-border px-1.5 py-1"
                   placeholder="Id movimiento"
                   value={busquedaId}
                   onChange={(e) => setBusquedaId(e.target.value)}

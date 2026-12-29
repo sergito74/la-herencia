@@ -7,7 +7,7 @@ import { NuevosParaRevisar } from '@/components/documentos-nuevos/NuevosParaRevi
 export default function Page() {
   return (
     <Suspense fallback={<p>Cargando pagos…</p>}>
-      <div className="mx-auto max-w-none px-6 pt-3"><NuevosParaRevisar modulo="pagos" /></div>
+      <div className="mx-auto max-w-none px-4 pt-2"><NuevosParaRevisar modulo="pagos" /></div>
       <OrdenesPago />
     </Suspense>
   );

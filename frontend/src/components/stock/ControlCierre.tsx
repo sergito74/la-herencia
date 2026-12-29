@@ -1,5 +1,6 @@
 "use client";
 
+import { NotaLinea } from "@/components/ui/NotaLinea";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 
@@ -168,7 +169,7 @@ export function ControlCierre() {
       {usados.length > 0 && (
         <section className="space-y-2">
           <h2 className="text-base font-semibold">Insumos usados sin remito de entrada</h2>
-          <p className="text-sm text-ink-secondary">Una orden usó un producto que nunca entró al galpón: falta el remito o la orden tiene otro producto.</p>
+          <NotaLinea>{"Una orden usó un producto que nunca entró al galpón: falta el remito o la orden tiene otro producto."}</NotaLinea>
           <ul className="divide-y divide-border rounded border border-border bg-surface text-sm">
             {usados.flatMap((u) =>
               u.ordenes.map((o) => (
@@ -188,10 +189,7 @@ export function ControlCierre() {
       {ajenos.length > 0 && (
         <section className="space-y-2">
           <h2 className="text-base font-semibold">Remitos vinculados a un documento que no corresponde</h2>
-          <p className="text-sm text-ink-secondary">
-            El remito está vinculado a una factura de otro proveedor, a una nota de débito o crédito, o a un renglón que no se imputa. Cambiá el vínculo a la
-            factura de compra de ese remito.
-          </p>
+          <NotaLinea>{"El remito está vinculado a una factura de otro proveedor, a una nota de débito o crédito, o a un renglón que no se imputa. Cambiá el vínculo a la factura de compra de ese remito."}</NotaLinea>
           <ul className="divide-y divide-border rounded border border-border bg-surface text-sm">
             {ajenos.map((v) => (
               <li key={`${v.idRemito}-${v.idCompra}`} className="flex flex-wrap items-center justify-between gap-2 p-3">
@@ -212,7 +210,7 @@ export function ControlCierre() {
       {sobre.length > 0 && (
         <section className="space-y-2">
           <h2 className="text-base font-semibold">Facturas vinculadas por más de lo facturado</h2>
-          <p className="text-sm text-ink-secondary">Un renglón de factura está vinculado a remitos por más cantidad de la que tiene: esa mercadería se costearía dos veces.</p>
+          <NotaLinea>{"Un renglón de factura está vinculado a remitos por más cantidad de la que tiene: esa mercadería se costearía dos veces."}</NotaLinea>
           <ul className="divide-y divide-border rounded border border-border bg-surface text-sm">
             {sobre.map((f) => (
               <li key={`${f.idCompra}-${f.renglon}`} className="flex flex-wrap items-center justify-between gap-2 p-3">
@@ -231,10 +229,7 @@ export function ControlCierre() {
       {sinCosto.length > 0 && (
         <section className="space-y-2">
           <h2 className="text-base font-semibold">Insumos usados sin costo</h2>
-          <p className="text-sm text-ink-secondary">
-            Las órdenes usaron mercadería de un remito que no tiene factura: ese consumo no llega con costo a los cultivos. Se resuelve cargando y vinculando la
-            factura del remito (ver arriba).
-          </p>
+          <NotaLinea>{"Las órdenes usaron mercadería de un remito que no tiene factura: ese consumo no llega con costo a los cultivos. Se resuelve cargando y vinculando la factura del remito (ver arriba)."}</NotaLinea>
           <ul className="divide-y divide-border rounded border border-border bg-surface text-sm">
             {sinCosto.map((c) => (
               <li key={c.idProducto} className="flex flex-wrap items-center justify-between gap-2 p-3">

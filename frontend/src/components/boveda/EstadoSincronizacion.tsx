@@ -11,9 +11,9 @@ export function BarraAvance({ hecho, total }: { hecho: number | null; total: num
     <div className="h-2 w-full overflow-hidden rounded-full bg-surface-sunken" role="progressbar"
       aria-valuemin={0} aria-valuemax={100} aria-valuenow={conTotal ? pct : undefined}>
       {conTotal ? (
-        <div className="h-full rounded-full bg-finance transition-all duration-500" style={{ width: `${Math.max(pct, 3)}%` }} />
+        <div className="h-full rounded-full bg-agro transition-all duration-500" style={{ width: `${Math.max(pct, 3)}%` }} />
       ) : (
-        <div className="h-full w-1/3 animate-[avance_1.2s_ease-in-out_infinite] rounded-full bg-finance" />
+        <div className="h-full w-1/3 animate-[avance_1.2s_ease-in-out_infinite] rounded-full bg-agro" />
       )}
     </div>
   );

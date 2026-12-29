@@ -159,19 +159,19 @@ export function AdicionalSierra({
           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
             <div className="rounded-lg border border-border/80 bg-surface-sunken/50 px-3 py-2">
               <div className="text-[11px] font-medium text-ink-secondary">Neto recibo</div>
-              <div className="mt-0.5 text-sm font-semibold tabular-nums text-ink">
+              <div className="mt-0.5 text-sm font-semibold tabular-nums text-ink-primary">
                 {formatMoneda(d.netoRecibo)}
               </div>
             </div>
             <div className="rounded-lg border border-border/80 bg-surface-sunken/50 px-3 py-2">
               <div className="text-[11px] font-medium text-ink-secondary">Adicional 30%</div>
-              <div className="mt-0.5 text-sm font-semibold tabular-nums text-ink">
+              <div className="mt-0.5 text-sm font-semibold tabular-nums text-ink-primary">
                 {formatMoneda(d.adicional)}
               </div>
             </div>
             <div className="rounded-lg border border-border/80 bg-surface-sunken/50 px-3 py-2">
               <div className="text-[11px] font-medium text-ink-secondary">Feriados 8,5%</div>
-              <div className="mt-0.5 text-sm font-semibold tabular-nums text-ink">
+              <div className="mt-0.5 text-sm font-semibold tabular-nums text-ink-primary">
                 {formatMoneda(d.feriados)}
               </div>
             </div>
@@ -187,7 +187,7 @@ export function AdicionalSierra({
                 <Button variant="ghost" size="sm" disabled={ocupado} onClick={() => setRedondeo(String(Math.round(subtotal / 1000) * 1000 - subtotal))}>
                   Redondear a $1.000
                 </Button>
-              </> : <div className="mt-0.5 text-sm font-semibold tabular-nums text-ink">{formatMoneda(d.redondeo)}</div>}
+              </> : <div className="mt-0.5 text-sm font-semibold tabular-nums text-ink-primary">{formatMoneda(d.redondeo)}</div>}
             </div>
             <div className="rounded-lg border border-finance/30 bg-finance-light/50 px-3 py-2">
               <div className="text-[11px] font-medium text-finance">Total adicional</div>
@@ -197,7 +197,7 @@ export function AdicionalSierra({
             </div>
             <div className="rounded-lg border border-border bg-surface px-3 py-2">
               <div className="text-[11px] font-medium text-ink-secondary">Total a cobrar</div>
-              <div className="mt-0.5 text-base font-bold tabular-nums text-ink">
+              <div className="mt-0.5 text-base font-bold tabular-nums text-ink-primary">
                 {ajusteValido ? formatMoneda(d.netoRecibo + total) : "—"}
               </div>
             </div>
@@ -205,8 +205,8 @@ export function AdicionalSierra({
 
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-ink-secondary">
             <span>
-              Período: <strong className="font-medium text-ink">{d.periodo}</strong> · Ya en liquidación:{" "}
-              <strong className="font-medium tabular-nums text-ink">
+              Período: <strong className="font-medium text-ink-primary">{d.periodo}</strong> · Ya en liquidación:{" "}
+              <strong className="font-medium tabular-nums text-ink-primary">
                 {formatMoneda(d.registrado + d.registradoSeparado)}
               </strong>
               <span className="ml-1.5 text-[11px] italic">(partes redondeadas al múltiplo de $5)</span>
@@ -237,7 +237,7 @@ export function AdicionalSierra({
           </div>
 
           <div className="border-t border-border pt-3">
-            <div className="mb-2 text-xs font-semibold text-ink">
+            <div className="mb-2 text-xs font-semibold text-ink-primary">
               Pago en efectivo · Caja Giamigli SA
             </div>
             {d.pagoCaja && !editandoCaja ? (
@@ -274,7 +274,7 @@ export function AdicionalSierra({
             ) : (
               <div className="flex flex-wrap items-end justify-between gap-3 rounded-lg border border-status-warning/40 bg-status-warning-bg px-3.5 py-3">
                 <div className="flex flex-col gap-1.5">
-                  <label htmlFor={fechaInputId} className="text-xs font-medium text-ink">
+                  <label htmlFor={fechaInputId} className="text-xs font-medium text-ink-primary">
                     Fecha del pago en efectivo
                   </label>
                   <input
@@ -286,7 +286,7 @@ export function AdicionalSierra({
                   />
                 </div>
                 <SoloLectura>
-                  <label className="flex flex-col gap-1.5 text-xs font-medium text-ink">
+                  <label className="flex flex-col gap-1.5 text-xs font-medium text-ink-primary">
                     Cuenta de caja
                     <select className={filterInputClass} value={cuentaCaja} onChange={(e) => setCuentaCaja(e.target.value === "A" ? "A" : "B")}>
                       <option value="A">Cuenta A</option>
@@ -320,10 +320,10 @@ export function AdicionalSierra({
 
   if (variante === "tarjeta") {
     return (
-      <section className="rounded-xl border border-finance/25 bg-finance-light/30 p-4">
+      <section className="rounded-lg border border-finance/25 bg-finance-light/30 p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h3 className="text-sm font-semibold text-ink">
+            <h3 className="text-sm font-semibold text-ink-primary">
               Adicional fuera de recibo · Marcelo Sierra
             </h3>
             <p className="mt-0.5 text-xs text-ink-secondary">
@@ -335,7 +335,7 @@ export function AdicionalSierra({
           </Button>
         </div>
         {abierto && (
-          <div className="mt-4 rounded-xl border border-border bg-surface p-4">
+          <div className="mt-3 rounded-lg border border-border bg-surface p-4">
             {contenido}
           </div>
         )}
@@ -349,7 +349,7 @@ export function AdicionalSierra({
         {abierto ? "Cerrar adicional" : "Calcular / Ver adicional"}
       </Button>
       {abierto && (
-        <div className="mt-2 min-w-[26rem] rounded-xl border border-border bg-surface p-4 text-xs whitespace-normal shadow-lg">
+        <div className="mt-2 min-w-[26rem] rounded-lg border border-border bg-surface p-4 text-xs whitespace-normal shadow-lg">
           {contenido}
         </div>
       )}

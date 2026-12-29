@@ -24,13 +24,13 @@ export function CostoPorParte({ idCultivo, idCampania }: { idCultivo: number; id
   const ha = d.superficieHa > 0 ? d.superficieHa : null;
 
   return (
-    <section className="mt-4 rounded-md border border-border bg-surface">
+    <section className="mt-3 rounded-md border border-border bg-surface">
       <h3 className="border-b border-border bg-surface-sunken px-3 py-1.5 text-sm font-semibold">
         Costo por parte de la estructura
         <span className="ml-2 font-normal text-ink-muted">{ha ? `${formatNumero(ha, { max: 2 })} ha sembradas` : "sin superficie sembrada"}</span>
       </h3>
       <table className="w-full text-sm">
-        <thead className="sticky top-[53px] z-10 bg-surface">
+        <thead className="sticky top-[45px] z-10 bg-surface">
           <tr className="border-b border-border text-ink-muted">
             <th className="px-2 py-1 text-left font-medium">Parte</th>
             <th className="px-2 py-1 text-right font-medium">Pesos</th>

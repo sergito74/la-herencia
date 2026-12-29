@@ -97,13 +97,13 @@ export function FacturasAPagar({ idContacto, crearOrden }: { idContacto: number 
       opciones={[{ id: 'lista', label: 'Documentos' }, { id: 'mes', label: 'Por mes' }]} />
     {vista === 'mes' && <section className="overflow-auto rounded-md border border-border bg-surface" aria-label="A pagar por mes">
       <table className="w-full text-xs leading-tight"><thead className="bg-surface-sunken"><tr>
-        <th className="p-2 text-left">Mes</th><th className="p-2 text-right">Documentos y pagos</th><th className="p-2 text-right">A pagar</th><th className="p-2 text-right">Acumulado</th>
+        <th className="px-2 py-1.5 text-left">Mes</th><th className="px-2 py-1.5 text-right">Documentos y pagos</th><th className="px-2 py-1.5 text-right">A pagar</th><th className="px-2 py-1.5 text-right">Acumulado</th>
       </tr></thead><tbody>
         {porMes.map(g => <tr key={g.mes} className="border-t">
-          <td className={`p-2 ${g.mes === 'vencido' ? 'text-status-danger font-medium' : ''}`}>{g.mes === 'vencido' ? 'Vencido' : `${MESES[Number(g.mes.slice(5, 7)) - 1]} ${g.mes.slice(0, 4)}`}</td>
-          <td className="p-2 text-right">{g.n}</td>
-          <td className="p-2 text-right whitespace-nowrap"><Saldo valor={g.pesos} />{g.usd ? <span className="block text-[11px] text-ink-secondary">incluye {formatMoneda(g.usd, 'Dolares')}</span> : null}</td>
-          <td className="p-2 text-right whitespace-nowrap"><Saldo valor={g.acum} /></td>
+          <td className={`px-2 py-1.5 ${g.mes === 'vencido' ? 'text-status-danger font-medium' : ''}`}>{g.mes === 'vencido' ? 'Vencido' : `${MESES[Number(g.mes.slice(5, 7)) - 1]} ${g.mes.slice(0, 4)}`}</td>
+          <td className="px-2 py-1.5 text-right">{g.n}</td>
+          <td className="px-2 py-1.5 text-right whitespace-nowrap"><Saldo valor={g.pesos} />{g.usd ? <span className="block text-[11px] text-ink-secondary">incluye {formatMoneda(g.usd, 'Dolares')}</span> : null}</td>
+          <td className="px-2 py-1.5 text-right whitespace-nowrap"><Saldo valor={g.acum} /></td>
         </tr>)}
       </tbody></table>
     </section>}
@@ -150,12 +150,12 @@ export function FacturasAPagar({ idContacto, crearOrden }: { idContacto: number 
     </section>
     {!!camino.data?.length && <section className="rounded-md border border-border bg-surface" aria-label="Pagos hechos que esperan el banco">
       <h3 className="p-3 font-medium">Pagados, esperando el resumen del banco</h3>
-      <table className="w-full text-xs leading-tight"><thead className="sticky top-[53px] z-10 bg-surface-sunken"><tr>
-        <th className="p-2 text-left">Proveedor</th><th className="text-left">Pago</th><th className="text-left">Fecha</th><th className="text-left">Débito previsto</th><th className="text-left">Concepto</th><th className="p-2 text-right">Importe</th>
+      <table className="w-full text-xs leading-tight"><thead className="sticky top-[45px] z-10 bg-surface-sunken"><tr>
+        <th className="px-2 py-1.5 text-left">Proveedor</th><th className="text-left">Pago</th><th className="text-left">Fecha</th><th className="text-left">Débito previsto</th><th className="text-left">Concepto</th><th className="px-2 py-1.5 text-right">Importe</th>
       </tr></thead><tbody>
         {camino.data.map((c, i) => <tr key={i} className="border-t">
-          <td className="p-2">{c.proveedor}</td><td>{c.tipo === 'echeq' ? `eCheq ${c.cheque ?? ''}` : 'Transferencia'}</td>
-          <td>{formatFecha(c.fecha)}</td><td>{formatFecha(c.fechaPago)}{c.demorado && <span className="ml-1 font-medium text-status-danger">· no apareció en el banco</span>}</td><td>{c.concepto}</td><td className="p-2 text-right"><Saldo valor={c.importe} /></td>
+          <td className="px-2 py-1.5">{c.proveedor}</td><td>{c.tipo === 'echeq' ? `eCheq ${c.cheque ?? ''}` : 'Transferencia'}</td>
+          <td>{formatFecha(c.fecha)}</td><td>{formatFecha(c.fechaPago)}{c.demorado && <span className="ml-1 font-medium text-status-danger">· no apareció en el banco</span>}</td><td>{c.concepto}</td><td className="px-2 py-1.5 text-right"><Saldo valor={c.importe} /></td>
         </tr>)}
       </tbody></table>
     </section>}

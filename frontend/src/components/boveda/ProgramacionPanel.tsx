@@ -1,5 +1,6 @@
 "use client";
 
+import { NotaLinea } from "@/components/ui/NotaLinea";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
@@ -36,7 +37,7 @@ export function ProgramacionPanel({ portal }: { portal: Portal }) {
     if (portal.motivoNoSincroniza?.startsWith("No se puede automatizar")) {
       return <p className="text-sm text-ink-muted">{portal.motivoNoSincroniza}.</p>;
     }
-    return <p className="text-sm text-ink-muted">La sincronización automática de esta cuenta va a estar disponible próximamente. Mientras tanto podés abrir el portal y entrar a mano.</p>;
+    return <NotaLinea>{"La sincronización automática de esta cuenta va a estar disponible próximamente. Mientras tanto podés abrir el portal y entrar a mano."}</NotaLinea>;
   }
 
   return (

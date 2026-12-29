@@ -1,5 +1,6 @@
 "use client";
 
+import { NotaLinea } from "@/components/ui/NotaLinea";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { usePathname, useSearchParams } from "next/navigation";
@@ -160,7 +161,7 @@ function Lista({ modulo, titulo }: { modulo: ModuloAviso; titulo: string }) {
         {items.map((d) => (
           <button key={d.idDocumentoNuevo} type="button" onClick={() => setAbierto(d.idDocumentoNuevo)}
             className={`rounded-sm border px-2 py-0.5 text-xs ${d.idDocumentoNuevo === actual.idDocumentoNuevo
-              ? "border-finance bg-finance-light text-finance" : "border-border text-ink-secondary"}`}>
+              ? "border-border bg-surface text-ink-primary ring-1 ring-border" : "border-border text-ink-secondary"}`}>
             {d.contacto ?? d.archivo} {d.fecha ? formatFecha(d.fecha) : ""}
             {d.estado === "para_cargar" ? " · a mano" : ""}
           </button>
@@ -186,7 +187,7 @@ export function AvisoNuevosPendientes({ modulos }: { modulos: ModuloAviso[] }) {
   const n = q.data ? modulos.reduce((s, m) => s + Number(q.data[CLAVE_RESUMEN[m]] ?? 0), 0) : 0;
   if (!n) return null;
   return (
-    <p className="mb-2 flex items-center gap-3 rounded-md border border-finance/40 bg-finance-light px-3 py-2 text-sm text-finance">
+    <p className="mb-2 flex items-center gap-3 rounded-md border-l-2 border-agro bg-agro-light px-3 py-1.5 text-sm text-ink-primary">
       Hay {n} {n === 1 ? "documento nuevo" : "documentos nuevos"} para revisar.
       <Link href={`${pathname}?nuevos=1`} className="font-medium underline">Revisar</Link>
     </p>
@@ -198,13 +199,10 @@ export function NuevosParaRevisar({ modulo }: { modulo: ModuloAviso }) {
   if (params.get("nuevos") !== "1") return <AvisoNuevosPendientes modulos={[modulo]} />;
 
   return (
-    <section className="space-y-4 rounded-md border border-finance/40 bg-surface p-3">
+    <section className="space-y-3 rounded-md border border-border bg-surface p-3">
       <div>
         <h2 className="text-base font-semibold">Nuevos para revisar</h2>
-        <p className="text-xs text-ink-secondary">
-          Documentos que llegaron solos (portales y mails). Revisá contacto, imputación e importes; si algo está mal,
-          corregilo; cuando esté bien, marcalo como revisado.
-        </p>
+        <NotaLinea>{"Documentos que llegaron solos (portales y mails). Revisá contacto, imputación e importes; si algo está mal, corregilo; cuando esté bien, marcalo como revisado."}</NotaLinea>
       </div>
       <Lista modulo={modulo} titulo={ETIQUETA_MODULO[modulo]} />
 

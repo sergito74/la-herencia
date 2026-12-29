@@ -125,12 +125,12 @@ export function AplicarPagoPanel({
         <summary className="cursor-pointer text-xs text-ink-secondary">Aplicar a otro contacto…</summary>
         <div className="mt-2 flex items-center gap-2">
           <input
-            className="rounded-sm border border-border px-2 py-1 text-sm"
+            className="rounded-md border border-border px-2 py-1 text-sm"
             placeholder="Id de contacto"
             value={otroContacto}
             onChange={(e) => setOtroContacto(e.target.value)}
           />
-          <button type="button" onClick={buscarOtroContacto} className="rounded-md border border-border px-2 py-1 text-xs">
+          <button type="button" onClick={buscarOtroContacto} className="inline-flex h-7 items-center rounded-md px-2.5 text-xs border border-border">
             Buscar
           </button>
         </div>
@@ -158,7 +158,7 @@ export function AplicarPagoPanel({
           type="button"
           onClick={confirmar}
           disabled={enviando || filas.length === 0}
-          className="rounded-md border border-agro px-3 py-1.5 text-sm text-agro disabled:opacity-60"
+          className="inline-flex h-8 items-center rounded-md px-3 text-sm border border-agro text-agro disabled:opacity-60"
         >
           {enviando ? "Confirmando…" : "Confirmar aplicación"}
         </button>

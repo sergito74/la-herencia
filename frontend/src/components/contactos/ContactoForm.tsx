@@ -93,7 +93,7 @@ export function ContactoForm({
         <button
           type="button"
           onClick={onCancel}
-          className="rounded-sm border border-border px-4 py-2 text-sm text-ink-secondary hover:text-ink-primary"
+          className="inline-flex h-8 items-center rounded-md px-3 text-sm border border-border text-ink-secondary hover:text-ink-primary"
         >
           Cancelar
         </button>

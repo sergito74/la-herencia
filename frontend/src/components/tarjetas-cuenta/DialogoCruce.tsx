@@ -66,7 +66,7 @@ function Sugerencias({ tipo }: { tipo: TipoCruce }) {
       <h3 className="text-sm font-semibold">{TITULOS[tipo]}</h3>
       {data.sugerencias.length === 0 && <p className="text-xs text-ink-secondary">No hay sugerencias pendientes.</p>}
       {data.sugerencias.map((s, i) => (
-        <div key={i} className="rounded border border-line p-3 text-sm">
+        <div key={i} className="rounded border border-border p-3 text-sm">
           <p><b>Devolución:</b> <Descripcion m={s.origen} /></p>
           {s.destino && (
             <p><b>{tipo === "devolucion-debito" ? "Débito" : "Consumo"}:</b> <Descripcion m={s.destino} /></p>
@@ -98,7 +98,7 @@ function Sugerencias({ tipo }: { tipo: TipoCruce }) {
               Aprobar cruce
             </button>
             <button type="button" onClick={() => { setConfirmar(null); setError(null); }}
-              className="rounded border border-line px-3 py-1 text-xs">
+              className="rounded border border-border px-3 py-1 text-xs">
               Cancelar
             </button>
           </div>
@@ -125,7 +125,7 @@ function Historial() {
       {(data ?? []).length === 0 && <p className="text-xs text-ink-secondary">Todavía no hay cruces.</p>}
       <ul className="text-xs">
         {(data ?? []).map((c) => (
-          <li key={c.idCruce} className={`flex items-center gap-2 border-t border-line py-1 ${c.deshecho ? "text-ink-secondary line-through" : ""}`}>
+          <li key={c.idCruce} className={`flex items-center gap-2 border-t border-border py-1 ${c.deshecho ? "text-ink-secondary line-through" : ""}`}>
             <span>
               #{c.idCruce} · {c.tipo === "devolucion-debito" ? "Devolución de débito" : "Devolución de consumo"} · {formatMoneda(c.importe)} ·{" "}
               {c.usuario} {formatFecha(c.fecha)}
@@ -133,7 +133,7 @@ function Historial() {
             </span>
             {!c.deshecho && (
               <SoloLectura>
-                <button type="button" onClick={() => deshacer.mutate(c.idCruce)} className="rounded border border-line px-2 py-0.5 no-underline">
+                <button type="button" onClick={() => deshacer.mutate(c.idCruce)} className="rounded border border-border px-2 py-0.5 no-underline">
                   Deshacer
                 </button>
               </SoloLectura>

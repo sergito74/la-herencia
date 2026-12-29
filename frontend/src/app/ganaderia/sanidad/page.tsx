@@ -1,5 +1,6 @@
 "use client";
 
+import { NotaLinea } from "@/components/ui/NotaLinea";
 import { Segmentos } from "@/components/ui/Segmentos";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
@@ -87,7 +88,7 @@ function SelectorEstablecimiento({
         )}
       </select>
       {error && (
-        <span className="mt-1 flex items-center gap-2 text-xs text-danger">
+        <span className="mt-1 flex items-center gap-2 text-xs text-status-danger">
           No se pudieron cargar los establecimientos.
           <button type="button" className="text-finance underline" onClick={onReintentar}>Reintentar</button>
         </span>
@@ -146,7 +147,7 @@ function TabAvisos({ avisos }: { avisos: { tipo: string; texto: string }[] }) {
   return (
     <ul className="space-y-2">
       {avisos.map((a, i) => (
-        <li key={i} className="rounded-md border border-warning bg-warning-light p-2 text-sm">{a.texto}</li>
+        <li key={i} className="rounded-md border border-status-warning bg-status-warning-bg p-2 text-sm">{a.texto}</li>
       ))}
     </ul>
   );
@@ -170,7 +171,7 @@ function TabPlanRequerimiento({ ejercicio, esAdmin }: { ejercicio: number; esAdm
     { key: "producto", header: "Producto", render: (r) => r.producto ?? "—" },
     { key: "necesarias", header: "Dosis necesarias", numeric: true, render: (r) => `${formatNumero(r.dosisNecesarias, { max: 2 })} ${r.unidadDosis ?? ""}` },
     { key: "disp", header: "Disponibles", numeric: true, render: (r) => formatNumero(r.dosisDisponibles, { max: 2 }) },
-    { key: "falta", header: "Faltante", numeric: true, render: (r) => (r.faltante > 0 ? <span className="text-danger">{formatNumero(r.faltante, { max: 2 })}</span> : "—") },
+    { key: "falta", header: "Faltante", numeric: true, render: (r) => (r.faltante > 0 ? <span className="text-status-danger">{formatNumero(r.faltante, { max: 2 })}</span> : "—") },
   ];
   const columnasPlan: DataTableColumn<PlanRenglon>[] = [
     { key: "mes", header: "Mes", render: (r) => nombreMes(r.mes) },
@@ -187,7 +188,7 @@ function TabPlanRequerimiento({ ejercicio, esAdmin }: { ejercicio: number; esAdm
           Ejercicio {d.ejercicio}{d.campania ? ` · campaña de ${d.campania}` : ""}. Dosis necesarias = cabezas propias ×
           dosis del plan, menos las dosis en frascos no vencidos.
         </p>
-        {d.aviso && <div className="rounded-md border border-warning bg-warning-light p-2 text-sm">{d.aviso}</div>}
+        {d.aviso && <div className="rounded-md border border-status-warning bg-status-warning-bg p-2 text-sm">{d.aviso}</div>}
         <Grilla columns={columnasReq} rows={d.renglones} keyField={(r) => r.idProducto}
           vacio="No hay plan sanitario cargado para calcular el requerimiento." />
       </div>
@@ -363,13 +364,13 @@ function EditorPlanSanitario({
               <button
                 type="button"
                 aria-label="Quitar campaña"
-                className="h-8 px-2 text-sm text-danger"
+                className="h-8 px-2 text-sm text-status-danger"
                 onClick={() => setCampanias((cs) => cs.filter((x) => x.clave !== c.clave))}
               >×</button>
             </div>
           ))}
           {campaniaInvalida && (
-            <p className="text-xs text-danger">Completá fechas válidas en todas las campañas (desde ≤ hasta).</p>
+            <p className="text-xs text-status-danger">Completá fechas válidas en todas las campañas (desde ≤ hasta).</p>
           )}
         </section>
 
@@ -458,7 +459,7 @@ function EditorPlanSanitario({
               <button
                 type="button"
                 aria-label="Quitar renglón"
-                className="h-8 px-2 text-sm text-danger"
+                className="h-8 px-2 text-sm text-status-danger"
                 onClick={() => setRenglones((rs) => rs.filter((x) => x.clave !== r.clave))}
               >×</button>
             </div>
@@ -466,7 +467,7 @@ function EditorPlanSanitario({
         </section>
 
         {guardar.isError && (
-          <p className="text-sm text-danger">
+          <p className="text-sm text-status-danger">
             {guardar.error instanceof ApiError ? guardar.error.message : "No se pudo guardar el plan sanitario."}
           </p>
         )}
@@ -556,14 +557,11 @@ function ImportarPlanDrawer({ ejercicio, onCerrar }: { ejercicio: number; onCerr
   return (
     <SideDrawer open title="Importar plan sanitario (Excel)" onClose={onCerrar}>
       <div className="space-y-3">
-        <p className="text-sm text-ink-secondary">
-          Subí el Excel del Plan Sanitario Valorizado. Primero se previsualiza sin grabar cambios; al confirmar se
-          cargan únicamente las filas nuevas.
-        </p>
+        <NotaLinea>{"Subí el Excel del Plan Sanitario Valorizado. Primero se previsualiza sin grabar cambios; al confirmar se cargan únicamente las filas nuevas."}</NotaLinea>
         <label className="block text-sm">Archivo
           <input type="file" className={inputCls} accept=".xlsx"
             onChange={(e) => { setArchivo(e.target.files?.[0] ?? null); invalidarPreview(); }} /></label>
-        {mensaje && <p className="text-sm text-danger">{mensaje}</p>}
+        {mensaje && <p className="text-sm text-status-danger">{mensaje}</p>}
         {preview && (
           <div className="rounded-md border border-border p-2 text-sm">
             <p>
@@ -571,7 +569,7 @@ function ImportarPlanDrawer({ ejercicio, onCerrar }: { ejercicio: number; onCerr
             </p>
             <ul className="mt-1 max-h-60 list-disc overflow-auto pl-5">
               {preview.filas.map((f) => (
-                <li key={f.fila} className={f.estado === "incompleta" ? "text-danger" : ""}>
+                <li key={f.fila} className={f.estado === "incompleta" ? "text-status-danger" : ""}>
                   {f.categoria ?? "—"} · {f.producto ?? "—"}{f.mes ? ` (${nombreMes(f.mes)})` : ""} · {f.estado} ({f.fundamento})
                 </li>
               ))}
@@ -632,7 +630,7 @@ function TabAplicaciones({ puedeRegistrar, esAdmin }: { puedeRegistrar: boolean;
       key: "plazo",
       header: "Plazo de retiro",
       render: (a) => (a.sinCarencia || a.carenciaDias === null
-        ? <span className="font-medium text-danger">Sin plazo (revisar)</span>
+        ? <span className="font-medium text-status-danger">Sin plazo (revisar)</span>
         : textoPlazo(a.carenciaDias)),
     },
     { key: "fuente", header: "Fuente", render: (a) => a.fuenteCarencia ?? "—" },
@@ -663,10 +661,7 @@ function TabAplicaciones({ puedeRegistrar, esAdmin }: { puedeRegistrar: boolean;
   return (
     <div className="space-y-3">
       <div className="space-y-3">
-        <p className="text-sm text-ink-secondary">
-          Registrar una aplicación descuenta las dosis del frasco y da de baja el stock del insumo en el centro
-          Ganadería. La hacienda de terceros no descuenta stock. El recuento por celular está en el flujo de campo.
-        </p>
+        <NotaLinea>{"Registrar una aplicación descuenta las dosis del frasco y da de baja el stock del insumo en el centro Ganadería. La hacienda de terceros no descuenta stock. El recuento por celular está en el flujo de campo."}</NotaLinea>
         {puedeRegistrar && (
           <button type="button" className={btnPrimario} disabled={frascos.length === 0}
             onClick={() => setRegistrando(true)}>Registrar aplicación</button>
@@ -774,7 +769,7 @@ function CorregirCarenciaDrawer({ aplicacion, onCerrar }: { aplicacion: Aplicaci
             required
           />
         </label>
-        {mensaje && <p className="text-sm text-danger">{mensaje}</p>}
+        {mensaje && <p className="text-sm text-status-danger">{mensaje}</p>}
         <div className="flex gap-2">
           <button type="submit" className={btnPrimario} disabled={invalido || guardar.isPending}>
             Guardar corrección
@@ -910,7 +905,7 @@ function RegistrarAplicacion({ frascos, onCerrar }: { frascos: Frasco[]; onCerra
         <label className="block text-sm">Motivo si el frasco está vencido
           <input className={inputCls} value={motivoVencido} onChange={(e) => { setMotivoVencido(e.target.value); limpiarConfirmacion(); }}
             placeholder="Sólo si usás un frasco vencido" /></label>
-        {mensaje && <p className="text-sm text-danger">{mensaje}</p>}
+        {mensaje && <p className="text-sm text-status-danger">{mensaje}</p>}
         <button type="submit" disabled={guardar.isPending || falta} className={btnPrimario}>
           {confirmar ? "Confirmar y registrar" : "Registrar"}</button>
       </form>
@@ -972,7 +967,7 @@ function AltaFrasco({ onCerrar }: { onCerrar: () => void }) {
           <input type="date" className={inputCls} value={vencimiento} onChange={(e) => setVencimiento(e.target.value)} required /></label>
         <label className="block text-sm">Dosis iniciales
           <NumberInput value={dosisIniciales} onChange={setDosisIniciales} maxDecimales={2} className={inputCls} required /></label>
-        {guardar.isError && <p className="text-sm text-danger">{guardar.error instanceof ApiError ? guardar.error.message : "No se pudo guardar."}</p>}
+        {guardar.isError && <p className="text-sm text-status-danger">{guardar.error instanceof ApiError ? guardar.error.message : "No se pudo guardar."}</p>}
         <button type="submit" disabled={guardar.isPending || falta} className={btnPrimario}>Guardar</button>
       </form>
     </SideDrawer>
@@ -1001,7 +996,7 @@ function TabProductos({ esAdmin }: { esAdmin: boolean }) {
             <div className="flex flex-wrap items-center gap-1.5">
               <span className="font-medium">{nombreProducto(p)}</span>
               {esPendiente && (
-                <span className="rounded-full border border-warning bg-warning-light px-1.5 py-0.5 text-[11px] font-medium">
+                <span className="rounded-full border border-status-warning bg-status-warning-bg px-1.5 py-0.5 text-[11px] font-medium">
                   A confirmar
                 </span>
               )}
@@ -1020,7 +1015,7 @@ function TabProductos({ esAdmin }: { esAdmin: boolean }) {
     },
     { key: "tipo", header: "Tipo", render: (p) => p.tipo },
     { key: "dosis", header: "Dosis por cabeza", numeric: true, render: (p) => `${formatNumero(p.dosisPorCabeza, { max: 3 })} ${p.unidadDosis}` },
-    { key: "carencia", header: "Carencia (días)", numeric: true, render: (p) => (p.carenciaDias == null ? <span className="text-danger">Falta</span> : formatNumero(p.carenciaDias)) },
+    { key: "carencia", header: "Carencia (días)", numeric: true, render: (p) => (p.carenciaDias == null ? <span className="text-status-danger">Falta</span> : formatNumero(p.carenciaDias)) },
     { key: "fuente", header: "Fuente de carencia", render: (p) => p.fuenteCarencia ?? "—" },
     ...(esAdmin ? [{
       key: "acciones",
@@ -1163,15 +1158,15 @@ function EditorProductoSanitario({
             placeholder="Prospecto o marbete" />
         </label>
         {carenciaNegativa && (
-          <p className="text-xs text-danger">La carencia (período de retiro) no puede ser negativa.</p>
+          <p className="text-xs text-status-danger">La carencia (período de retiro) no puede ser negativa.</p>
         )}
         {faltaFuenteCarencia && (
-          <p className="text-xs text-danger">
+          <p className="text-xs text-status-danger">
             Indicá la fuente de la carencia (prospecto o marbete) cuando cargás los días de retiro.
           </p>
         )}
         {guardar.isError && (
-          <p className="text-sm text-danger">
+          <p className="text-sm text-status-danger">
             {guardar.error instanceof ApiError ? guardar.error.message : "No se pudo guardar el producto."}
           </p>
         )}
@@ -1260,7 +1255,7 @@ function AltaTrabajo({ tipos, onCerrar }: { tipos: string[]; onCerrar: () => voi
             {facturas.length === 0 && <p className="text-ink-secondary">No hay facturas del veterinario sin vincular.</p>}
           </div>
         </fieldset>
-        {guardar.isError && <p className="text-sm text-danger">{guardar.error instanceof ApiError ? guardar.error.message : "No se pudo guardar."}</p>}
+        {guardar.isError && <p className="text-sm text-status-danger">{guardar.error instanceof ApiError ? guardar.error.message : "No se pudo guardar."}</p>}
         <button type="submit" disabled={guardar.isPending || falta} className={btnPrimario}>Guardar</button>
       </form>
     </SideDrawer>
@@ -1319,7 +1314,7 @@ function AltaObservado({ onCerrar }: { onCerrar: () => void }) {
           <input className={inputCls} value={resultado} onChange={(e) => setResultado(e.target.value)} /></label>
         <label className="block text-sm">Destino
           <input className={inputCls} value={destino} onChange={(e) => setDestino(e.target.value)} /></label>
-        {guardar.isError && <p className="text-sm text-danger">{guardar.error instanceof ApiError ? guardar.error.message : "No se pudo guardar."}</p>}
+        {guardar.isError && <p className="text-sm text-status-danger">{guardar.error instanceof ApiError ? guardar.error.message : "No se pudo guardar."}</p>}
         <button type="submit" disabled={guardar.isPending || falta} className={btnPrimario}>Guardar</button>
       </form>
     </SideDrawer>
@@ -1354,7 +1349,7 @@ function TabActas({ esAdmin, ejercicio }: { esAdmin: boolean; ejercicio: number 
       <button type="button" className={btnPrimario} onClick={() => setImportando(true)}>Cargar acta</button>
       <Grilla columns={columnas} rows={q.data!.items} keyField={(a) => a.idActa} vacio="No hay actas registradas." />
       {contraste.length > 0 && (
-        <div className="rounded-md border border-warning bg-warning-light p-3 text-sm">
+        <div className="rounded-md border border-status-warning bg-status-warning-bg p-3 text-sm">
           <p className="font-medium">Diferencias contra la existencia teórica:</p>
           {contraste.map((c) => (
             <div key={c.idActa} className="mt-1">
@@ -1532,7 +1527,7 @@ function ImportarActa({ ejercicio, onCerrar }: { ejercicio: number; onCerrar: ()
                   }
                 }}
                   className={inputCls} />
-                <button type="button" className="text-sm text-danger" onClick={() => {
+                <button type="button" className="text-sm text-status-danger" onClick={() => {
                   setRenglones((rs) => rs.filter((_, j) => j !== i));
                   invalidarPreview();
                 }}>×</button>
@@ -1545,13 +1540,13 @@ function ImportarActa({ ejercicio, onCerrar }: { ejercicio: number; onCerrar: ()
               }}>Agregar renglón</button>
           </div>
         )}
-        {mensaje && <p className="text-sm text-danger">{mensaje}</p>}
+        {mensaje && <p className="text-sm text-status-danger">{mensaje}</p>}
         {preview && (
           <div className="rounded-md border border-border p-2 text-sm">
             <p>Nuevas: {preview.conteos.nuevos} · existentes: {preview.conteos.existentes} · incompletas: {preview.conteos.incompletos}</p>
             <ul className="mt-1 list-disc pl-5">
               {preview.filas.map((f) => (
-                <li key={f.fila} className={f.estado === "incompleta" ? "text-danger" : ""}>
+                <li key={f.fila} className={f.estado === "incompleta" ? "text-status-danger" : ""}>
                   {f.categoria ?? "—"} {f.cabezas ?? ""} · {f.estado} ({f.fundamento})
                 </li>))}
             </ul>

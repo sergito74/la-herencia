@@ -39,6 +39,26 @@ REGLAS = [
 ]
 
 
+VALIDOS = {"surface", "surface-sunken", "border", "border-strong", "ink-primary", "ink-secondary", "ink-muted", "accion",
+           "accion-hover", "nav", "nav-item", "nav-activo", "nav-borde", "agro", "agro-light", "livestock", "livestock-light",
+           "finance", "finance-light", "background", "status-success", "status-success-bg", "status-warning",
+           "status-warning-bg", "status-danger", "status-danger-bg", "status-neutral", "status-neutral-bg", "white",
+           "transparent", "current", "inherit", "black"}
+RX_TOKEN = re.compile(r"(?<![\w\[-])(?:[a-z-]+:)*(bg|text|border-[lrtbxy]|border|ring|divide)-([a-z][a-z-]*?)(?:/\d+)?(?![\w-])")
+NO_COLOR = re.compile(r"^(?:xs|sm|base|lg|xl|\dxl|left|right|center|justify|wrap|nowrap|ellipsis|clip|balance|pretty|collapse|separate|"
+                      r"solid|dashed|dotted|double|none|inset|cover|contain|no-repeat|fixed|spacing|gradient-to-[a-z]+|[trblxy]|offset)$")
+
+
+def tokens_invalidos(linea: str) -> list[str]:
+    malos = []
+    for m in RX_TOKEN.finditer(linea):
+        v = m.group(2)
+        if v in VALIDOS or NO_COLOR.match(v) or re.match(r"^(?:[trblxy]-)?\d", v) or v.startswith(("spacing", "opacity")):
+            continue
+        malos.append(m.group(0))
+    return malos
+
+
 def main() -> int:
     detalle = "-v" in sys.argv
     total = 0
@@ -51,6 +71,8 @@ def main() -> int:
         for n, linea in enumerate(f.read_text(encoding="utf-8").splitlines(), 1):
             if "<h1" in linea and ("sr-only" in linea or "print:" in linea):
                 continue
+            if tokens_invalidos(linea) and not linea.lstrip().startswith(("//", "*", "/*")):
+                hallazgos.append((n, "color inexistente en la paleta", ", ".join(tokens_invalidos(linea))))
             for nombre, rx in REGLAS:
                 if nombre.startswith("sombra") and re.search(r"absolute|fixed|role=\"dialog\"|Flotante|shadow-lg", linea):
                     continue

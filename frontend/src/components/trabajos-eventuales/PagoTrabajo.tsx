@@ -1,4 +1,5 @@
 "use client";
+import { NotaLinea } from "@/components/ui/NotaLinea";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { MoneyInput } from "@/components/ui/MoneyInput";
@@ -51,7 +52,7 @@ export function PagoTrabajo({ t, onCambio }: { t: Trabajo; onCambio: () => Promi
       <strong>{formatMoneda(p.importe)}</strong>
       {p.medio !== "caja" && <SoloLectura><button disabled={ocupado} className={boton} onClick={() => correr(() => quitarPagoTrabajo(t.idTrabajo, p.idPago), false)}>Quitar</button></SoloLectura>}
     </div>) : <p className="text-sm text-ink-secondary">Sin pagos registrados.</p>}
-    {t.pagos?.some(p => p.medio === "caja") && <p className="text-xs text-ink-secondary">Un pago en efectivo se anula desde la caja, para que se reponga su saldo. Quitar el pago de un socio anula también el gasto y lo que quedó a su favor.</p>}
+    {t.pagos?.some(p => p.medio === "caja") && <NotaLinea>{"Un pago en efectivo se anula desde la caja, para que se reponga su saldo. Quitar el pago de un socio anula también el gasto y lo que quedó a su favor."}</NotaLinea>}
 
     {falta > 0 && <SoloLectura><div className="flex flex-wrap gap-2">
       <button className={boton} onClick={() => setModo(modo === "efectivo" ? "" : "efectivo")}>Pagar en efectivo</button>
@@ -78,7 +79,7 @@ export function PagoTrabajo({ t, onCambio }: { t: Trabajo; onCambio: () => Promi
     </div>}
 
     {modo === "socio" && <div className="space-y-2 rounded border border-border p-3 text-sm">
-      <p className="text-ink-secondary">Lo pagó un socio desde su cuenta: queda cargado el gasto de mano de obra de Giamigli (sin recibo) y el importe a favor del socio, para que Giamigli se lo reponga.</p>
+      <NotaLinea>{"Lo pagó un socio desde su cuenta: queda cargado el gasto de mano de obra de Giamigli (sin recibo) y el importe a favor del socio, para que Giamigli se lo reponga."}</NotaLinea>
       <div className="grid gap-2 md:grid-cols-4">
         <label>Socio<select className={`${input} block w-full`} value={socio.idSocio} onChange={e => { const id = Number(e.target.value); setSocio(s => ({ ...s, idSocio: id, medio: socios.data?.socios.find(x => x.idSocio === id)?.medios?.[0] ?? "" })); }}><option value={0}>Elegir</option>{socios.data?.socios.map(x => <option key={x.idSocio} value={x.idSocio}>{x.nombre}</option>)}</select></label>
         <label>Fecha<input type="date" className={`${input} block w-full`} value={socio.fecha} onChange={e => setSocio(s => ({ ...s, fecha: e.target.value }))} /></label>

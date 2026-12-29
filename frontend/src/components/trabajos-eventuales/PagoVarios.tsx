@@ -1,4 +1,5 @@
 "use client";
+import { NotaLinea } from "@/components/ui/NotaLinea";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { MoneyInput } from "@/components/ui/MoneyInput";
@@ -53,7 +54,7 @@ export function PagoVarios({ trabajos, onListo, cancelar }: { trabajos: Trabajo[
     </div>
 
     {modo === "socio" && <div className="space-y-2">
-      <p className="text-ink-secondary">Lo pagó un socio desde su cuenta: queda cargado el gasto de mano de obra de Giamigli (sin recibo) y el importe a favor del socio, para que Giamigli se lo reponga.</p>
+      <NotaLinea>{"Lo pagó un socio desde su cuenta: queda cargado el gasto de mano de obra de Giamigli (sin recibo) y el importe a favor del socio, para que Giamigli se lo reponga."}</NotaLinea>
       <div className="grid gap-2 md:grid-cols-4">
         <label>Socio<select className={`${input} block w-full`} value={socio.idSocio} onChange={e => { const id = Number(e.target.value); setSocio(s => ({ ...s, idSocio: id, medio: socios.data?.socios.find(x => x.idSocio === id)?.medios?.[0] ?? "" })); }}><option value={0}>Elegir</option>{socios.data?.socios.map(x => <option key={x.idSocio} value={x.idSocio}>{x.nombre}</option>)}</select></label>
         <label>Fecha<input type="date" className={`${input} block w-full`} value={socio.fecha} onChange={e => setSocio(s => ({ ...s, fecha: e.target.value }))} /></label>

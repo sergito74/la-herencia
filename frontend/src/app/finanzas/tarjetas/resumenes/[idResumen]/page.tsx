@@ -26,6 +26,7 @@ import { ErrorState, LoadingState } from "@/components/ui/States";
 import { useToast } from "@/components/ui/Toast";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { ButtonLink } from "@/components/ui/Button";
+import { Ayuda } from "@/components/ui/PageHeader";
 
 function Semaforo({ ok, label }: { ok: boolean; label: string }) {
   return (
@@ -288,7 +289,7 @@ export default function ResumenDetallePage() {
             </h2>
             {data.lineas.length > 0 && (
               <table className="mt-1 w-full text-xs">
-                <thead className="sticky top-[53px] z-10 bg-surface">
+                <thead className="sticky top-[45px] z-10 bg-surface">
                   <tr className="text-left text-ink-secondary">
                     <th className="py-1">Fecha</th>
                     <th className="py-1">Detalle</th>
@@ -307,7 +308,7 @@ export default function ResumenDetallePage() {
 
           <div className="rounded-md border border-border bg-surface p-2">
             <h2 className="text-xs font-medium text-ink-secondary">Pagos registrados</h2>
-              <p className="text-xs text-ink-secondary">Podés asociar varios pagos bancarios a este resumen. Un excedente queda como saldo a favor.</p>
+              <Ayuda texto="Podés asociar varios pagos bancarios a este resumen. Un excedente queda como saldo a favor." />
             <p className="mt-1 text-xs">
               Pagos: {formatMoneda(totalPagado)} · Crédito anterior aplicado: {formatMoneda(data.creditoAplicado)}
               {" · "}Pendiente: {formatMoneda(data.saldoPendiente)}

@@ -31,13 +31,13 @@ export function EstadoCuentaPanel({ idPortal }: { idPortal: number }) {
   return (
     <div className="space-y-3">
       <table className="w-full text-sm">
-        <thead className="sticky top-[53px] z-10 bg-surface">
+        <thead className="sticky top-[45px] z-10 bg-surface">
           <tr className="border-b border-border text-left text-xs uppercase tracking-wide text-ink-muted">
-            <th className="py-2 pr-3">Corte</th>
-            <th className="py-2 pr-3 text-right">Saldo portal</th>
-            <th className="py-2 pr-3 text-right">Saldo sistema</th>
-            <th className="py-2 pr-3 text-right">Diferencia</th>
-            <th className="py-2 pr-3" />
+            <th className="py-1.5 pr-3">Corte</th>
+            <th className="py-1.5 pr-3 text-right">Saldo portal</th>
+            <th className="py-1.5 pr-3 text-right">Saldo sistema</th>
+            <th className="py-1.5 pr-3 text-right">Diferencia</th>
+            <th className="py-1.5 pr-3" />
           </tr>
         </thead>
         <tbody>
@@ -45,16 +45,16 @@ export function EstadoCuentaPanel({ idPortal }: { idPortal: number }) {
             const hayDif = f.diferencia !== null && f.diferencia !== 0;
             return (
               <tr key={f.idFoto} className="border-b border-border/60">
-                <td className="py-2 pr-3">
+                <td className="py-1.5 pr-3">
                   {formatFecha(f.fechaCorte)} {f.moneda}
                   {!f.completa && <span className="ml-1 text-xs text-ink-muted">(incompleta: no se compara)</span>}
                 </td>
-                <td className="py-2 pr-3 text-right"><Saldo valor={f.saldoPortal} moneda={moneda(f)} /></td>
-                <td className="py-2 pr-3 text-right">{f.saldoSistema === null ? "—" : formatMoneda(f.saldoSistema, moneda(f))}</td>
-                <td className={`py-2 pr-3 text-right ${hayDif ? "font-medium text-status-danger" : ""}`}>
+                <td className="py-1.5 pr-3 text-right"><Saldo valor={f.saldoPortal} moneda={moneda(f)} /></td>
+                <td className="py-1.5 pr-3 text-right">{f.saldoSistema === null ? "—" : formatMoneda(f.saldoSistema, moneda(f))}</td>
+                <td className={`py-1.5 pr-3 text-right ${hayDif ? "font-medium text-status-danger" : ""}`}>
                   {f.diferencia === null ? "—" : formatMoneda(f.diferencia, moneda(f))}
                 </td>
-                <td className="py-2 pr-3 text-right text-xs">
+                <td className="py-1.5 pr-3 text-right text-xs">
                   <button type="button" className="text-finance underline" onClick={() => setAbierta(abierta === f.idFoto ? null : f.idFoto)}>
                     {abierta === f.idFoto ? "Ocultar" : "Movimientos"}
                   </button>
@@ -73,7 +73,7 @@ export function EstadoCuentaPanel({ idPortal }: { idPortal: number }) {
       </table>
       {abierta !== null && detalle.data?.movimientos && (
         <table className="w-full text-xs">
-          <thead className="sticky top-[53px] z-10 bg-surface">
+          <thead className="sticky top-[45px] z-10 bg-surface">
             <tr className="border-b border-border text-left text-ink-muted">
               <th className="py-1 pr-3">Fecha</th><th className="py-1 pr-3">Comprobante</th><th className="py-1 pr-3">Detalle</th>
               <th className="py-1 pr-3 text-right">Debe</th><th className="py-1 pr-3 text-right">Haber</th><th className="py-1 pr-3 text-right">Saldo</th>

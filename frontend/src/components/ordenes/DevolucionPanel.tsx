@@ -46,7 +46,7 @@ export function DevolucionPanel({ idOrden, renglon, onGuardada }: { idOrden: num
         </button>
       ) : (
         <div className="inline-flex items-center gap-2 rounded border border-border p-1.5 text-sm">
-          <input type="date" className="rounded border border-border px-2 py-1" value={fecha} onChange={(e) => setFecha(e.target.value)} />
+          <input type="date" className="rounded-md border border-border px-2 py-1" value={fecha} onChange={(e) => setFecha(e.target.value)} />
           <NumberInput className="w-24 rounded border border-border px-2 py-1 text-right" value={cantidad} onChange={setCantidad} maxDecimales={4} placeholder="Cantidad" />
           <button type="button" onClick={confirmar} disabled={guardando || !cantidad} className="inline-flex items-center justify-center gap-1.5 rounded-md font-medium bg-accion text-white hover:bg-accion-hover disabled:cursor-not-allowed disabled:opacity-60 h-8 px-3 text-sm">
             Confirmar

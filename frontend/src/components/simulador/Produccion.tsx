@@ -25,7 +25,7 @@ export function Produccion({ parametros, rodeo }: { parametros: ParametroSim[]; 
           <table className="min-w-full text-sm">
             <thead className="bg-surface-sunken">
               <tr>
-                <th scope="col" className="border-b border-border px-3 py-2 text-left font-medium">Lote y cultivo</th>
+                <th scope="col" className="border-b border-border px-3 py-1.5 text-left font-medium">Lote y cultivo</th>
                 {campanias.map((c) => <th key={c} scope="col" className={th}>{c}<div className="text-[11px] font-normal text-ink-secondary">ha · qq/ha · t</div></th>)}
               </tr>
             </thead>
@@ -67,7 +67,7 @@ export function Produccion({ parametros, rodeo }: { parametros: ParametroSim[]; 
               <caption className="sr-only">Cabezas por categoría al cierre de cada mes</caption>
               <thead className="sticky top-0 z-20 bg-surface-sunken">
                 <tr>
-                  <th scope="col" className="sticky left-0 z-30 min-w-52 border-b border-border bg-surface-sunken px-3 py-2 text-left font-medium">Categoría (cabezas)</th>
+                  <th scope="col" className="sticky left-0 z-30 min-w-52 border-b border-border bg-surface-sunken px-3 py-1.5 text-left font-medium">Categoría (cabezas)</th>
                   {rodeo.map((r) => <th key={r.mes} scope="col" className={th}>{tituloMes(r.mes)}</th>)}
                 </tr>
               </thead>

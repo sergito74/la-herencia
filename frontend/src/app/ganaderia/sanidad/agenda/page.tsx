@@ -1,5 +1,6 @@
 "use client";
 
+import { NotaLinea } from "@/components/ui/NotaLinea";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 
@@ -155,11 +156,11 @@ function PanelRecordatorios({ recordatorios, onAbrir }: {
             <li key={r.idTarea}>
               <button type="button" onClick={() => onAbrir(r.idTarea)}
                 className={`w-full rounded-md border p-2 text-left text-xs hover:border-finance ${
-                  r.atrasada ? "border-danger bg-surface" : "border-border"}`}>
+                  r.atrasada ? "border-status-danger bg-surface" : "border-border"}`}>
                 <p className="font-medium">{r.titulo}</p>
                 <p className="text-ink-secondary">
                   {r.fechaProgramada ? formatFecha(r.fechaProgramada) : "Sin fecha"} · {r.responsable}
-                  {r.atrasada && <span className="ml-1 font-medium text-danger">· atrasada</span>}
+                  {r.atrasada && <span className="ml-1 font-medium text-status-danger">· atrasada</span>}
                 </p>
               </button>
             </li>
@@ -309,10 +310,8 @@ function FormularioTarea({ ejercicio, tarea, onCerrar }: {
         <label className="block text-sm">Nota
           <textarea className={`${inputCls} min-h-[3rem]`} value={nota} maxLength={300}
             onChange={(e) => setNota(e.target.value)} /></label>
-        {mensaje && <p className="text-sm text-danger">{mensaje}</p>}
-        <p className="text-xs text-ink-secondary">
-          No hace falta la ventana oficial 2027 para planificar: se completa al confirmar las fechas.
-        </p>
+        {mensaje && <p className="text-sm text-status-danger">{mensaje}</p>}
+        <NotaLinea>{"No hace falta la ventana oficial 2027 para planificar: se completa al confirmar las fechas."}</NotaLinea>
         <div className="flex gap-2">
           <button type="submit" className={btnPrimario} disabled={falta || guardar.isPending}>
             {tarea ? "Guardar cambios" : "Crear tarea"}
@@ -377,7 +376,7 @@ function DetalleTarea({ idTarea, esAdmin, puedeCargar, puedeValidar, onCerrar }:
           <div className="space-y-3">
             <div className="flex items-center justify-between gap-2">
               <BadgeEstado estado={t.estado} atrasada={t.atrasada} />
-              {t.anulado && <span className="text-xs font-medium text-danger">Anulada</span>}
+              {t.anulado && <span className="text-xs font-medium text-status-danger">Anulada</span>}
             </div>
 
             <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
@@ -403,7 +402,7 @@ function DetalleTarea({ idTarea, esAdmin, puedeCargar, puedeValidar, onCerrar }:
               const tienePendiente = /a confirmar|por ubicar/i.test(notaVisible);
               return notaVisible ? (
                 <div className={`rounded-md border p-2.5 text-xs space-y-1 ${
-                  tienePendiente ? "border-warning bg-warning-light" : "border-border bg-surface-sunken/40"
+                  tienePendiente ? "border-status-warning bg-status-warning-bg" : "border-border bg-surface-sunken/40"
                 }`}>
                   <p className="font-medium text-ink-primary">
                     {tienePendiente ? "Detalle clínico · datos a confirmar / por ubicar" : "Detalle clínico y notas"}
@@ -462,12 +461,12 @@ function DetalleTarea({ idTarea, esAdmin, puedeCargar, puedeValidar, onCerrar }:
                   <button type="button" className={btnSecundario} onClick={() => setEditando(true)}>Editar</button>
                 )}
                 {esAdmin && (
-                  <button type="button" className="h-8 rounded-sm border border-danger px-3 text-sm text-danger"
+                  <button type="button" className="inline-flex h-8 items-center rounded-md px-3 text-sm border border-status-danger text-status-danger"
                     onClick={anular}>Anular</button>
                 )}
               </div>
             )}
-            {mensaje && <p className="text-sm text-danger">{mensaje}</p>}
+            {mensaje && <p className="text-sm text-status-danger">{mensaje}</p>}
 
             {(t.seguimientos?.length ?? 0) > 0 && (
               <Seguimientos idTarea={idTarea} seguimientos={t.seguimientos!} puedeCargar={puedeCargar}
@@ -585,7 +584,7 @@ function Necesidades({ idTarea, necesidades, puedeCargar, onCambio }: {
           <li key={n.idNecesidad} className="flex items-center justify-between gap-2">
             <span>{n.concepto}{n.cantidadEstimada != null ? ` · ${n.cantidadEstimada} ${n.unidad ?? ""}` : ""}</span>
             {puedeCargar && (
-              <button type="button" aria-label="Quitar" className="text-xs text-danger"
+              <button type="button" aria-label="Quitar" className="text-xs text-status-danger"
                 onClick={() => quitar.mutate(n.idNecesidad)}>×</button>
             )}
           </li>

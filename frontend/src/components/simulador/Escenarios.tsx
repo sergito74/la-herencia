@@ -1,5 +1,6 @@
 "use client";
 
+import { NotaLinea } from "@/components/ui/NotaLinea";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 
@@ -36,9 +37,9 @@ export function Escenarios({ escenarios, actual, onElegir }: { escenarios: Escen
           <table className="min-w-full text-sm">
             <thead className="bg-surface-sunken">
               <tr>
-                <th scope="col" className="border-b border-border px-3 py-2 text-left font-medium">Comparar</th>
-                <th scope="col" className="border-b border-border px-3 py-2 text-left font-medium">Escenario</th>
-                <th scope="col" className="border-b border-border px-3 py-2 text-left font-medium">Sale de</th>
+                <th scope="col" className="border-b border-border px-3 py-1.5 text-left font-medium">Comparar</th>
+                <th scope="col" className="border-b border-border px-3 py-1.5 text-left font-medium">Escenario</th>
+                <th scope="col" className="border-b border-border px-3 py-1.5 text-left font-medium">Sale de</th>
                 <th scope="col" className={th}>Datos cambiados</th>
                 <th scope="col" className={th}>Saldo mínimo</th>
                 <th scope="col" className={th}>Primer quiebre</th>
@@ -66,7 +67,7 @@ export function Escenarios({ escenarios, actual, onElegir }: { escenarios: Escen
             </tbody>
           </table>
         </div>
-        <p className="mt-1 text-xs text-ink-secondary">Se comparan hasta 3 escenarios. Un escenario sin calcular se calcula con Recalcular después de elegirlo.</p>
+        <NotaLinea className="mt-1">{"Se comparan hasta 3 escenarios. Un escenario sin calcular se calcula con Recalcular después de elegirlo."}</NotaLinea>
       </section>
 
       {sims.length > 0 && (
@@ -79,7 +80,7 @@ export function Escenarios({ escenarios, actual, onElegir }: { escenarios: Escen
               <table className="min-w-full text-sm">
                 <thead className="bg-surface-sunken">
                   <tr>
-                    <th scope="col" className="border-b border-border px-3 py-2 text-left font-medium">Indicador</th>
+                    <th scope="col" className="border-b border-border px-3 py-1.5 text-left font-medium">Indicador</th>
                     {comp.data.map((c) => <th key={c.idSimulacion} scope="col" className={th}>{c.escenario}</th>)}
                   </tr>
                 </thead>
@@ -119,8 +120,8 @@ export function Escenarios({ escenarios, actual, onElegir }: { escenarios: Escen
               <table className="min-w-full text-sm">
                 <thead className="bg-surface-sunken">
                   <tr>
-                    <th scope="col" className="border-b border-border px-3 py-2 text-left font-medium">Dato</th>
-                    <th scope="col" className="border-b border-border px-3 py-2 text-left font-medium">Campaña</th>
+                    <th scope="col" className="border-b border-border px-3 py-1.5 text-left font-medium">Dato</th>
+                    <th scope="col" className="border-b border-border px-3 py-1.5 text-left font-medium">Campaña</th>
                     <th scope="col" className={th}>En el Base</th>
                     <th scope="col" className={th}>En este escenario</th>
                     <th scope="col" className={th}>Mueve el saldo mínimo</th>

@@ -98,7 +98,7 @@ export function ArchivoVinculado({ label, value, onChange, inputClassName, class
         onDragLeave={() => setArrastrando(false)}
         onDrop={alSoltar}
         className={`rounded-md border border-dashed p-0.5 transition-colors ${
-          arrastrando ? "border-finance bg-finance/10" : "border-transparent"
+          arrastrando ? "border-agro bg-agro-light" : "border-transparent"
         }`}
       >
         <div className="flex items-center gap-1">

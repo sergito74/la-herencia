@@ -18,7 +18,7 @@ export function Callout({ tono = "info", titulo, resumen, accion, defaultAbierto
     aviso: "border-status-warning/40 bg-status-warning-bg/70",
     error: "border-status-danger/40 bg-status-danger-bg/70",
   }[tono];
-  const punto = { info: "bg-finance", ok: "bg-status-success", aviso: "bg-status-warning", error: "bg-status-danger" }[tono];
+  const punto = { info: "bg-ink-muted", ok: "bg-status-success", aviso: "bg-status-warning", error: "bg-status-danger" }[tono];
   return (
     <section className={`mb-2 rounded-lg border ${colores} px-3 py-1.5 text-sm`}>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -28,7 +28,7 @@ export function Callout({ tono = "info", titulo, resumen, accion, defaultAbierto
         <span className="ml-auto flex items-center gap-2">
           {children && (
             <button type="button" onClick={() => setAbierto((v) => !v)} aria-expanded={abierto}
-              className="rounded-md px-2 py-1 text-xs font-medium text-finance hover:bg-finance-light">
+              className="rounded-md px-2 py-1 text-xs font-medium text-ink-primary hover:bg-surface-sunken">
               {abierto ? "Ocultar" : "Ver detalle"}
             </button>
           )}

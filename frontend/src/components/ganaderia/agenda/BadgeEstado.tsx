@@ -14,8 +14,8 @@ const CLASES: Record<EstadoTarea, string> = {
   validada: "border-finance bg-surface text-finance",
   aprobada: "border-finance bg-accion text-white",
   hecha: "border-status-success bg-status-success-bg text-status-success",
-  reprogramada: "border-warning bg-warning-light text-warning",
-  pendiente: "border-danger bg-surface text-danger",
+  reprogramada: "border-status-warning bg-status-warning-bg text-status-warning",
+  pendiente: "border-status-danger bg-surface text-status-danger",
 };
 
 /** 053: etiqueta de estado de una tarea de agenda, en lenguaje de negocio (sin valores internos). */
@@ -26,7 +26,7 @@ export function BadgeEstado({ estado, atrasada }: { estado: EstadoTarea; atrasad
         {ETIQUETAS[estado]}
       </span>
       {atrasada && estado !== "hecha" && (
-        <span className="inline-block rounded-full border border-danger bg-danger px-2 py-0.5 text-xs font-medium text-white">
+        <span className="inline-block rounded-full border border-status-danger bg-status-danger px-2 py-0.5 text-xs font-medium text-white">
           Atrasada
         </span>
       )}

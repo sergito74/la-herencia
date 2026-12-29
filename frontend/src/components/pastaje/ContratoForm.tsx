@@ -1,5 +1,6 @@
 "use client";
 
+import { NotaLinea } from "@/components/ui/NotaLinea";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 
@@ -201,7 +202,7 @@ export function ContratoForm({ contrato, onListo }: { contrato?: ContratoFicha; 
         <button type="button" className="text-sm underline" onClick={() => setTarifas((p) => [...p, { idTipoHacienda: 3, tipoTarifa: "kg_novillo", valor: 5, vigenteDesde: "", cabezas: null }])}>
           + Agregar categoría
         </button>
-        {!contrato && <p className="text-xs text-ink-secondary">Las cabezas entran el día de inicio. Lo que se sume después se carga con «Sumar hacienda».</p>}
+        {!contrato && <NotaLinea>{"Las cabezas entran el día de inicio. Lo que se sume después se carga con «Sumar hacienda»."}</NotaLinea>}
       </fieldset>
 
       <details className="rounded-sm border border-border p-3" open={!!contrato}>

@@ -1,5 +1,6 @@
 "use client";
 
+import { NotaLinea } from "@/components/ui/NotaLinea";
 import { useEffect, useState } from "react";
 
 import {
@@ -91,10 +92,7 @@ export function CargaExcel({ archivoExterno }: { archivoExterno?: File | null } 
       <h3 className="text-sm font-semibold text-ink-primary">
         Cargar resumen bancario (BNA / Galicia, Excel)
       </h3>
-      <p className="mt-1 text-xs italic text-ink-secondary">
-        La vista previa nunca escribe nada. Solo &quot;Confirmar carga&quot; persiste los movimientos
-        nuevos en el sistema.
-      </p>
+      <NotaLinea className="mt-1">{"La vista previa nunca escribe nada. Solo «Confirmar carga» persiste los movimientos nuevos en el sistema."}</NotaLinea>
 
       <input
         type="file"

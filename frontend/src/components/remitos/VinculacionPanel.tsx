@@ -243,7 +243,7 @@ export function VinculacionPanel({
           </section>
         ))}
       </div>
-      <div className="sticky bottom-0 mt-4 flex items-center justify-between gap-3 border-t border-border bg-surface py-3">
+      <div className="sticky bottom-0 mt-3 flex items-center justify-between gap-3 border-t border-border bg-surface py-3">
         <span className="text-xs text-ink-secondary">{seleccionadas.length} renglón(es) elegidos</span>
         {error && <span className="text-xs text-status-danger">{error}</span>}
         <button

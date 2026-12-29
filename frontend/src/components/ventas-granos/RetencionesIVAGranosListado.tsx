@@ -96,7 +96,7 @@ function CargarCertificado({ cerrar }: { cerrar: () => void }) {
         {lector.isError && <p className="text-sm text-status-danger">{lector.error.message}</p>}
       </div>
       <button type="submit" disabled={alta.isPending} className="inline-flex items-center justify-center gap-1.5 rounded-md font-medium bg-accion text-white hover:bg-accion-hover disabled:cursor-not-allowed disabled:opacity-60 h-8 px-3 text-sm">Guardar</button>
-      <button type="button" onClick={cerrar} className="rounded-md border border-border px-3 py-1 text-sm">Cancelar</button>
+      <button type="button" onClick={cerrar} className="inline-flex h-8 items-center rounded-md px-3 text-sm border border-border">Cancelar</button>
       {alta.isError && <p className="w-full text-sm text-status-danger">{alta.error.message}</p>}
     </form>
   );

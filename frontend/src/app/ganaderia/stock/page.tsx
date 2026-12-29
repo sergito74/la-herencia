@@ -1,5 +1,6 @@
 "use client";
 
+import { NotaLinea } from "@/components/ui/NotaLinea";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
@@ -104,9 +105,9 @@ export default function StockHaciendaPage() {
             <div className="overflow-auto rounded-md border border-border bg-surface">
               <table className="min-w-full text-sm">
                 <thead><tr className="border-b border-border text-left text-ink-secondary">
-                  <th className="px-3 py-2 font-medium">Campo</th><th className="px-3 py-2 font-medium">Dueño</th>
-                  <th className="px-3 py-2 font-medium">Categoría</th><th className="px-3 py-2 text-right font-medium">Cabezas</th>
-                  <th className="px-3 py-2 text-right font-medium">Kg (estimados)</th><th className="px-3 py-2 text-right font-medium">EV</th>
+                  <th className="px-3 py-1.5 font-medium">Campo</th><th className="px-3 py-1.5 font-medium">Dueño</th>
+                  <th className="px-3 py-1.5 font-medium">Categoría</th><th className="px-3 py-1.5 text-right font-medium">Cabezas</th>
+                  <th className="px-3 py-1.5 text-right font-medium">Kg (estimados)</th><th className="px-3 py-1.5 text-right font-medium">EV</th>
                 </tr></thead>
                 <tbody>
                   {qs.data.categorias.map((c) => (
@@ -271,19 +272,15 @@ function ReservasForrajeras({ fecha }: { fecha: string }) {
   return (
     <section className="mb-3">
       <h2 className="mb-1 text-base font-semibold">Reservas forrajeras</h2>
-      <p className="mb-2 text-sm text-ink-secondary">
-        Silo de maíz picado: el costo sale del Resultado por cultivo y pasa al resultado ganadero cuando se consume; lo no
-        consumido queda en existencia a su costo. Los silos sin consumo registrado se estiman consumidos en el ejercicio
-        siguiente al de confección.
-      </p>
+      <NotaLinea className="mb-2">{"Silo de maíz picado: el costo sale del Resultado por cultivo y pasa al resultado ganadero cuando se consume; lo no consumido queda en existencia a su costo. Los silos sin consumo registrado se estiman consumidos en el ejercicio siguiente al de confección."}</NotaLinea>
       {!items.length ? <EmptyState message="No hay reservas a esa fecha." /> : (
         <div className="overflow-auto rounded-md border border-border bg-surface">
           <table className="min-w-full text-sm">
             <thead><tr className="border-b border-border text-left text-ink-secondary">
-              <th className="px-3 py-2 font-medium">Reserva</th><th className="px-3 py-2 font-medium">Confección</th>
-              <th className="px-3 py-2 font-medium">Origen</th><th className="px-3 py-2 text-right font-medium">Costo</th>
-              <th className="px-3 py-2 text-right font-medium">Consumido</th><th className="px-3 py-2 font-medium">Consumo</th>
-              <th className="px-3 py-2 text-right font-medium">En existencia</th><th />
+              <th className="px-3 py-1.5 font-medium">Reserva</th><th className="px-3 py-1.5 font-medium">Confección</th>
+              <th className="px-3 py-1.5 font-medium">Origen</th><th className="px-3 py-1.5 text-right font-medium">Costo</th>
+              <th className="px-3 py-1.5 text-right font-medium">Consumido</th><th className="px-3 py-1.5 font-medium">Consumo</th>
+              <th className="px-3 py-1.5 text-right font-medium">En existencia</th><th />
             </tr></thead>
             <tbody>
               {items.map((r) => (

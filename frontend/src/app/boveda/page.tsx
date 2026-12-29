@@ -83,7 +83,7 @@ export default function BovedaPage() {
   }
 
   if (usuario && !esAdmin) {
-    return <main className="px-6 py-3 text-sm text-ink-secondary">Solo el administrador accede a la bóveda de portales.</main>;
+    return <main className="px-4 py-3 text-sm text-ink-secondary">Solo el administrador accede a la bóveda de portales.</main>;
   }
 
   const todasMarcadas = sincronizables.length > 0 && sincronizables.every((p) => seleccion.has(p.idPortal));
@@ -184,36 +184,36 @@ export default function BovedaPage() {
         <table className="min-w-full text-sm">
           <thead className="sticky top-0 z-10 bg-surface-sunken text-left text-xs text-ink-secondary">
             <tr>
-              <th className="w-8 px-3 py-2">
+              <th className="w-8 px-3 py-1.5">
                 <input type="checkbox" aria-label="Seleccionar todas las sincronizables" checked={todasMarcadas}
                   disabled={sincronizables.length === 0}
                   onChange={() => setSeleccion(todasMarcadas ? new Set() : new Set(sincronizables.map((p) => p.idPortal)))} />
               </th>
-              <th className="px-3 py-2">Cuenta</th>
-              <th className="px-3 py-2">Acceso</th>
-              <th className="px-3 py-2">Sincronización automática</th>
-              <th className="px-3 py-2">Estado</th>
-              <th className="px-3 py-2" />
+              <th className="px-3 py-1.5">Cuenta</th>
+              <th className="px-3 py-1.5">Acceso</th>
+              <th className="px-3 py-1.5">Sincronización automática</th>
+              <th className="px-3 py-1.5">Estado</th>
+              <th className="px-3 py-1.5" />
             </tr>
           </thead>
           <tbody>
             {items.map((p) => {
               const puede = !p.motivoNoSincroniza && !p.enCurso && !p.enCola;
               return (
-                <tr key={p.idPortal} className={`border-t border-border align-top ${p.enCurso ? "bg-finance-light/40" : ""}`}>
-                  <td className="px-3 py-2">
+                <tr key={p.idPortal} className={`border-t border-border align-top ${p.enCurso ? "bg-agro-light/40" : ""}`}>
+                  <td className="px-3 py-1.5">
                     <input type="checkbox" aria-label={`Seleccionar ${p.nombre}`} disabled={!puede}
                       title={p.motivoNoSincroniza ?? (p.enCurso || p.enCola ? "Ya se está sincronizando" : undefined)}
                       checked={seleccion.has(p.idPortal)} onChange={() => alternar(p.idPortal)} />
                   </td>
-                  <td className="px-3 py-2">
+                  <td className="px-3 py-1.5">
                     <Link href={`/boveda/${p.idPortal}`} className="font-medium text-finance hover:underline">{p.nombre}</Link>
                     <div className="text-xs text-ink-muted">{p.contacto ?? p.tipo}</div>
                   </td>
-                  <td className="px-3 py-2"><Acceso portal={p} /></td>
-                  <td className="px-3 py-2"><SincronizacionAutomatica portal={p} /></td>
-                  <td className="px-3 py-2"><EstadoSincronizacion portal={p} /></td>
-                  <td className="px-3 py-2 text-right">
+                  <td className="px-3 py-1.5"><Acceso portal={p} /></td>
+                  <td className="px-3 py-1.5"><SincronizacionAutomatica portal={p} /></td>
+                  <td className="px-3 py-1.5"><EstadoSincronizacion portal={p} /></td>
+                  <td className="px-3 py-1.5 text-right">
                     <a href={p.url} target="_blank" rel="noopener noreferrer" className="text-xs text-finance underline">
                       Abrir portal
                     </a>

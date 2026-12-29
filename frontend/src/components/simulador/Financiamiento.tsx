@@ -1,5 +1,6 @@
 "use client";
 
+import { NotaLinea } from "@/components/ui/NotaLinea";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
@@ -102,7 +103,7 @@ export function Financiamiento({ idSim, idEsc, esBase, puedeEditar, onCambio }: 
               </div>
             )}
             {esBase && f.opciones.length > 0 && puedeEditar && <p className="mt-1 text-xs text-ink-secondary">Son sugerencias: para aplicar una, creá un escenario desde el Base y aplicala ahí.</p>}
-            {f.opciones.length > 0 && <p className="mt-1 text-xs text-ink-secondary">Al devolver cada crédito la caja vuelve a bajar: después de aplicar, recalculá para ver si aparece otro quiebre.</p>}
+            {f.opciones.length > 0 && <NotaLinea className="mt-1">{"Al devolver cada crédito la caja vuelve a bajar: después de aplicar, recalculá para ver si aparece otro quiebre."}</NotaLinea>}
           </>
         )}
         {quitar.isError && <p className="mt-2 text-sm text-status-danger">{mensaje(quitar.error, "No se pudo quitar.")}</p>}
@@ -281,7 +282,7 @@ export function Financiamiento({ idSim, idEsc, esBase, puedeEditar, onCambio }: 
                   <span className="mb-1 block text-xs font-medium text-ink-secondary">Vigente hasta (opcional)</span>
                   <input type="date" className={inputCls} value={linea.datos.vigenciaHasta ?? ""} onChange={(e) => setLinea({ ...linea, datos: { ...linea.datos, vigenciaHasta: e.target.value || null } })} />
                 </label>
-                <p className="text-xs text-ink-secondary">El costo en dólares de cada opción junta la tasa, el recargo sobre el precio de contado, la comisión y las cuotas, con el dólar del escenario.</p>
+                <NotaLinea>{"El costo en dólares de cada opción junta la tasa, el recargo sobre el precio de contado, la comisión y las cuotas, con el dólar del escenario."}</NotaLinea>
               </>
             )}
             {guardarLinea.isError && <p className="text-sm text-status-danger">{mensaje(guardarLinea.error, "No se pudo guardar.")}</p>}

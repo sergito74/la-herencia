@@ -32,7 +32,7 @@ export function EmptyState({ message, detalle, accion, icono = "vacio" }: {
   }[icono];
   return (
     <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-border-strong bg-surface px-4 py-4 text-center">
-      <span className={`flex h-11 w-11 items-center justify-center rounded-full ${icono === "ok" ? "bg-status-success-bg text-status-success" : "bg-surface-sunken text-ink-muted"}`}>
+      <span className={`flex h-9 w-9 items-center justify-center rounded-full ${icono === "ok" ? "bg-status-success-bg text-status-success" : "bg-surface-sunken text-ink-muted"}`}>
         <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden>{trazo}</svg>
       </span>
       <p className="text-sm font-medium text-ink-primary">{message}</p>
@@ -50,13 +50,13 @@ export function ErrorState({
   onRetry?: () => void;
 }) {
   return (
-    <div className="flex items-center justify-between rounded-md border border-status-danger bg-status-danger-bg px-4 py-3 text-sm text-status-danger">
+    <div className="flex items-center justify-between rounded-md border border-status-danger bg-status-danger-bg px-3 py-2 text-sm text-status-danger">
       <span>{message}</span>
       {onRetry && (
         <button
           type="button"
           onClick={onRetry}
-          className="rounded-sm border border-status-danger px-2 py-1 text-xs font-medium hover:bg-status-danger hover:text-white"
+          className="inline-flex h-7 items-center rounded-md px-2.5 text-xs border border-status-danger font-medium hover:bg-status-danger hover:text-white"
         >
           Reintentar
         </button>

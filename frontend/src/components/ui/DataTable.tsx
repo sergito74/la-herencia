@@ -215,7 +215,7 @@ export function DataTable<T>({
                   key={key}
                   ref={isHighlighted ? highlightRef : undefined}
                   onClick={onRowClick ? (e) => { if (!(e.target as HTMLElement).closest(INTERACTIVO)) onRowClick(row); } : undefined}
-                  className={`${isHighlighted ? "bg-status-warning-bg" : selectedKey != null && String(key) === String(selectedKey) ? "bg-finance-light" : `${acento ? ACENTO[acento].zebra : ""} hover:bg-surface-sunken`} ${onRowClick ? "cursor-pointer" : ""} ${rowClassName?.(row) ?? ""}`}
+                  className={`${isHighlighted ? "bg-status-warning-bg" : selectedKey != null && String(key) === String(selectedKey) ? "bg-agro-light" : `${acento ? ACENTO[acento].zebra : ""} hover:bg-surface-sunken`} ${onRowClick ? "cursor-pointer" : ""} ${rowClassName?.(row) ?? ""}`}
                 >
                   {columns.map((col) => { const contenido = col.render(row); return (
                     <td
@@ -241,14 +241,14 @@ export function DataTable<T>({
         </span>
         <div className="flex gap-2">
           <button
-            className="rounded-sm border border-border px-3 py-1 disabled:opacity-40"
+            className="inline-flex h-8 items-center rounded-md px-3 text-sm border border-border disabled:opacity-40"
             disabled={page <= 1}
             onClick={() => onPageChange(Math.max(1, page - 1))}
           >
             Anterior
           </button>
           <button
-            className="rounded-sm border border-border px-3 py-1 disabled:opacity-40"
+            className="inline-flex h-8 items-center rounded-md px-3 text-sm border border-border disabled:opacity-40"
             disabled={page >= totalPages}
             onClick={() => onPageChange(page + 1)}
           >

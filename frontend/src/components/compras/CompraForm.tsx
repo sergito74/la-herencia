@@ -744,14 +744,14 @@ export function CompraForm({
               Canje de granos
             </label>
             {!!canjeGrano && (contratosCanje?.length ? (
-              <select className="rounded border border-border bg-surface px-1 py-0.5" value={idContratoCanje ?? ""} aria-label="Contrato de canje"
+              <select className="rounded-md border border-border bg-surface px-1 py-0.5" value={idContratoCanje ?? ""} aria-label="Contrato de canje"
                 onChange={e => { const c = contratosCanje.find(x => x.idContratoCanje === Number(e.target.value)); setIdContratoCanje(c?.idContratoCanje ?? null); setCanjeGrano(c?.grano ?? "Granos"); }}>
                 <option value="">Elegir contrato…</option>
                 {contratosCanje.map(c => <option key={c.idContratoCanje} value={c.idContratoCanje}>
                   {`${c.grano} ${c.campania ?? ""} · contrato ${c.numero}${c.kilos ? ` · ${numeroAEdicionLocal(c.kilos / 1000)} t` : ""}`}</option>)}
               </select>
             ) : (
-              <select className="rounded border border-border bg-surface px-1 py-0.5" value={canjeGrano} onChange={e => setCanjeGrano(e.target.value)} aria-label="Grano del canje">
+              <select className="rounded-md border border-border bg-surface px-1 py-0.5" value={canjeGrano} onChange={e => setCanjeGrano(e.target.value)} aria-label="Grano del canje">
                 {["Granos", "Soja", "Maíz", "Trigo", "Girasol", "Cebada"].map(g => <option key={g} value={g}>{g === "Granos" ? "Sin definir" : g}</option>)}
               </select>
             ))}
@@ -811,7 +811,7 @@ export function CompraForm({
             onClick={handleEliminar}
             disabled={eliminando || isSaving || lockError != null}
             title={lockError ?? "Eliminar esta compra (ej. cargada por error). No se puede deshacer."}
-            className="inline-flex h-8 items-center rounded-md border border-status-danger px-3 text-sm text-status-danger hover:bg-status-danger-bg disabled:opacity-40"
+            className="inline-flex h-8 items-center rounded-md px-3 text-sm border border-status-danger text-status-danger hover:bg-status-danger-bg disabled:opacity-40"
           >
             {eliminando ? "Eliminando…" : "Eliminar compra"}
           </button>

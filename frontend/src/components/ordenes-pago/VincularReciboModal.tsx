@@ -5,6 +5,7 @@ import { ContactoSelect } from '@/components/ui/ContactoSelect';
 import { formatFecha,formatMoneda } from '@/lib/format';
 import { facturasOP,listarOP,movimientosOP,obtenerOP,pdfOP,vincularOP,type ReciboOP,type AplicacionOP } from '@/services/ordenesPagoApi';
 import { campo,boton,hoy,ImporteInput } from './FormularioOrdenPago';
+import { Ayuda } from "@/components/ui/PageHeader";
 
 export function VincularReciboModal({recibo,cerrar,guardado}:{recibo:ReciboOP;cerrar:()=>void;guardado:()=>void}) {
  const [contacto,setContacto]=useState(recibo.idContacto);
@@ -40,7 +41,7 @@ export function VincularReciboModal({recibo,cerrar,guardado}:{recibo:ReciboOP;ce
  function agregar(){const [origen,id]=mov.split(':');if(!id||!factura||importe<=0)return;setItems(v=>[...v,{origenMovimiento:origen as AplicacionOP['origenMovimiento'],idMovimiento:Number(id),idCompra:Number(factura),importe}]);setImporte(0);}
  return <section className="rounded-md border border-border bg-surface p-3 space-y-3" aria-label="Vincular recibo">
   <div className="flex justify-between"><h2 className="text-base font-semibold">Vincular recibo</h2><button className={campo} onClick={cerrar}>Cerrar</button></div>
-  <p className="text-sm text-ink-secondary">Revisá el original y confirmá qué pagos y facturas respalda. Los importes se comparan en pesos.</p>
+  <Ayuda texto="Revisá el original y confirmá qué pagos y facturas respalda. Los importes se comparan en pesos." />
   <div className="grid xl:grid-cols-2 gap-3"><div><a className="text-status-success underline" href={pdfOP(recibo.idDocumentoNuevo)} target="_blank" rel="noreferrer">Abrir PDF original</a><iframe className="mt-2 w-full h-[650px] border" title="PDF del recibo" src={pdfOP(recibo.idDocumentoNuevo)}/></div>
    <form className="space-y-3" onSubmit={e=>{e.preventDefault();guardar.mutate();}}>
     <ContactoSelect value={contacto} razonSocial={nombre} label="Proveedor del recibo" onChange={(id,n)=>{setContacto(id);setNombre(n);setItems([]);setOP(null);setMov('');setFactura('');}}/>
@@ -58,7 +59,7 @@ export function VincularReciboModal({recibo,cerrar,guardado}:{recibo:ReciboOP;ce
      <label>Anticipo sin factura <ImporteInput className={campo} value={anticipo} onChange={setAnticipo}/></label>
     </div>
     <p className="font-semibold">Pagos aplicados: {formatMoneda(suma)} · Retención: {formatMoneda(retencion)} · Anticipo: {formatMoneda(anticipo)} · Por distribuir: {formatMoneda(pendiente)}</p>
-    <p className="text-sm text-ink-secondary">Si el pago ya estaba aplicado exactamente a esa factura, se adjunta el recibo sin duplicarlo. Con orden de pago, la retención es la de la orden: los pagos cubren el neto y la retención termina de cancelar la factura. El anticipo queda registrado y se imputa después en Cuentas corrientes.</p>
+    <Ayuda texto="Si el pago ya estaba aplicado exactamente a esa factura, se adjunta el recibo sin duplicarlo. Con orden de pago, la retención es la de la orden: los pagos cubren el neto y la retención termina de cancelar la factura. El anticipo queda registrado y se imputa después en Cuentas corrientes." />
     {(fs.isFetching||ms.isFetching||os.isFetching)&&<p>Cargando opciones…</p>}
     {[fs.error,ms.error,os.error,detalle.error,guardar.error].filter(Boolean).map((e,i)=><p key={i} role="alert" className="text-status-danger">{e?.message}</p>)}
     <button className={boton} disabled={guardar.isPending||!contacto||(!items.length&&!anticipo)||pendiente!==0}>Confirmar vinculación</button>

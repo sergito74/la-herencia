@@ -56,10 +56,10 @@ export function CuadroResultado({ datos, vista, establecimiento }: {
       <table className="min-w-full text-sm">
         <thead className="sticky top-0 z-10 bg-surface">
           <tr className="border-b border-border">
-            <th className="sticky left-0 z-20 bg-surface px-3 py-2 text-left font-medium text-ink-secondary">
+            <th className="sticky left-0 z-20 bg-surface px-3 py-1.5 text-left font-medium text-ink-secondary">
               {m === "USD" ? "us$" : "$"} · {vista === "ejercicio" ? "Ejercicio (abr–mar)" : "Campaña (jul–jun)"}
             </th>
-            {claves.map((k) => <th key={k} className="px-3 py-2 text-right font-medium">{k}</th>)}
+            {claves.map((k) => <th key={k} className="px-3 py-1.5 text-right font-medium">{k}</th>)}
           </tr>
         </thead>
         <tbody>
@@ -107,8 +107,8 @@ export function CuadroResultado({ datos, vista, establecimiento }: {
             return out;
           })}
           <tr className="border-t-2 border-ink-primary/40 bg-surface-sunken">
-            <th scope="row" className="sticky left-0 bg-surface-sunken px-3 py-2 text-left font-semibold">Resultado operativo</th>
-            {claves.map((k) => <td key={k} className="px-3 py-2 text-right"><Monto v={datos.indicadores[k]?.resultadoOperativo} moneda={m} fuerte /></td>)}
+            <th scope="row" className="sticky left-0 bg-surface-sunken px-3 py-1.5 text-left font-semibold">Resultado operativo</th>
+            {claves.map((k) => <td key={k} className="px-3 py-1.5 text-right"><Monto v={datos.indicadores[k]?.resultadoOperativo} moneda={m} fuerte /></td>)}
           </tr>
           {([
             ["haGanaderas", "Hectáreas ganaderas", false],

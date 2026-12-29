@@ -1,5 +1,6 @@
 "use client";
 
+import { NotaLinea } from "@/components/ui/NotaLinea";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
@@ -53,7 +54,7 @@ export function Riesgo({ idEsc, esBase, puedeEditar, onCambio }: { idEsc: number
 
   return (
     <div className="space-y-3">
-      {esBase && <p className="text-sm text-ink-secondary">El Base no tiene eventos de riesgo. Para simular un granizo, una sequía o una inundación, creá un escenario desde el Base.</p>}
+      {esBase && <NotaLinea>{"El Base no tiene eventos de riesgo. Para simular un granizo, una sequía o una inundación, creá un escenario desde el Base."}</NotaLinea>}
 
       <section>
         <div className="mb-2 flex items-center justify-between">
@@ -131,9 +132,7 @@ export function Riesgo({ idEsc, esBase, puedeEditar, onCambio }: { idEsc: number
             </table>
           </div>
         )}
-        <p className="mt-1 text-xs text-ink-secondary">
-          La indemnización es la suma por ha × las ha del lote × (daño − franquicia) y repone el costo, no la cosecha perdida. Sin suma cargada se usa el costo por ha del cultivo, como en el informe a la aseguradora. De la prima se cuenta solo lo que supera al seguro que ya trae el costo por ha. La tasa es la que cotice la aseguradora. La sequía y la inundación no tienen seguro.
-        </p>
+        <NotaLinea className="mt-1">{"La indemnización es la suma por ha × las ha del lote × (daño − franquicia) y repone el costo, no la cosecha perdida. Sin suma cargada se usa el costo por ha del cultivo, como en el informe a la aseguradora. De la prima se cuenta solo lo que supera al seguro que ya trae el costo por ha. La tasa es la que cotice la aseguradora. La sequía y la inundación no tienen seguro."}</NotaLinea>
       </section>
 
       <SideDrawer open={ev !== null} onClose={() => { setEv(null); gEv.reset(); }} maxWidthClass="max-w-md" title={ev?.id ? "Editar evento" : "Nuevo evento"}>
@@ -261,7 +260,7 @@ export function Riesgo({ idEsc, esBase, puedeEditar, onCambio }: { idEsc: number
                 </Campo>
               )}
             </div>
-            <p className="text-xs text-ink-secondary">A cosecha y en canje, la prima se paga en el mes de venta del cultivo; en canje, son las toneladas por ha al precio del cultivo.</p>
+            <NotaLinea>{"A cosecha y en canje, la prima se paga en el mes de venta del cultivo; en canje, son las toneladas por ha al precio del cultivo."}</NotaLinea>
             {gPol.isError && <p className="text-sm text-status-danger">{mensaje(gPol.error, "No se pudo guardar.")}</p>}
             <div className="flex justify-end gap-2">
               <Button type="button" variant="secondary" onClick={() => setPol(null)}>Cancelar</Button>

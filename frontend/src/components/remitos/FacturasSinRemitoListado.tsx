@@ -1,5 +1,6 @@
 "use client";
 
+import { NotaLinea } from "@/components/ui/NotaLinea";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
@@ -52,9 +53,7 @@ export function FacturasSinRemitoListado() {
 
   return (
     <div className="space-y-3">
-      <p className="text-sm text-ink-secondary">
-        Facturas con renglones de insumos que todavía no tienen remito. Puede ser normal (el proveedor entrega y factura por separado): sirve para detectar mercadería que llegó y no se cargó.
-      </p>
+      <NotaLinea>{"Facturas con renglones de insumos que todavía no tienen remito. Puede ser normal (el proveedor entrega y factura por separado): sirve para detectar mercadería que llegó y no se cargó."}</NotaLinea>
       <FilterBar
         onSubmit={(e) => {
           e.preventDefault();

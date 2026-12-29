@@ -1,5 +1,6 @@
 "use client";
 
+import { NotaLinea } from "@/components/ui/NotaLinea";
 import { CultivoChip } from "@/components/cultivos/CultivoChip";
 import { KpiCard } from "@/components/ui/KpiCard";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/States";
@@ -35,16 +36,14 @@ export function ResultadoCultivoView({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="flex items-center gap-2 text-sm font-semibold"><CultivoChip cultivo={datos.cultivo} className="text-sm" /> Campaña {datos.campania}</h2>
-          <p className="mt-1 text-sm text-ink-secondary">
-            La superficie sembrada sale de la planificación agrícola; el rinde usa kilos cosechados sobre hectáreas cosechadas.
-          </p>
+          <NotaLinea className="mt-1">{"La superficie sembrada sale de la planificación agrícola; el rinde usa kilos cosechados sobre hectáreas cosechadas."}</NotaLinea>
         </div>
         <a className="rounded border border-border bg-surface px-3 py-2 text-sm font-medium text-finance hover:bg-surface-sunken" href={urlExportarCultivo(datos.idCampania, datos.idCultivo)}>
           Exportar a Excel
         </a>
       </div>
 
-      <div className="mt-4 flex flex-wrap gap-2">
+      <div className="mt-3 flex flex-wrap gap-2">
         {datos.supCosechaEstimada && (
           <span title="La superficie cosechada fue estimada automáticamente y necesita revisión.">
             <StatusBadge label="Superficie cosechada estimada — revisar" tone="warning" />
@@ -58,12 +57,12 @@ export function ResultadoCultivoView({
       </div>
 
       {datos.costeoDolaresIncompleto && (
-            <p role="note" className="mt-4 rounded border border-border bg-surface-sunken p-3 text-sm">
+            <p role="note" className="mt-3 rounded border border-border bg-surface-sunken p-3 text-sm">
               Costos en dólares parciales: hay costos sin importe histórico en dólares.
               El total, costo por hectárea, margen y rentabilidad en dólares usan solo los importes disponibles y no representan el resultado completo.
             </p>
           )}
-          <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <KpiCard label="Superficie sembrada" value={`${formatCantidad(datos.superficieSembrada)} ha`} />
         <KpiCard label="Superficie cosechada" value={datos.superficieCosechada === null ? "—" : `${formatCantidad(datos.superficieCosechada)} ha`} />
         <KpiCard label="Rinde" value={datos.rinde === null ? "—" : `${formatCantidad(datos.rinde)} kg/ha`} />

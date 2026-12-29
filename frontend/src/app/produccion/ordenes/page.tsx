@@ -17,7 +17,7 @@ export default function OrdenesPage() {
   const { data: tiposLabor, refetch } = useQuery({ queryKey: ["ordenes", "tipos-labor"], queryFn: fetchTiposLabor, enabled: mostrarLabores });
 
   return (
-    <main className="mx-auto flex max-w-none flex-col px-6 py-3">
+    <main className="mx-auto flex max-w-none flex-col px-4 py-3">
       <PageHeader titulo="Órdenes de trabajo" volver="/" ayuda="Tocá una fila para ver el resumen de la orden; 'Abrir' lleva a la orden completa.">
         <button type="button" onClick={() => setMostrarLabores(true)} className="rounded border border-border px-3 py-1.5 text-sm hover:bg-surface-sunken">
           Tipos de labor

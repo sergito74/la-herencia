@@ -57,29 +57,29 @@ export default function DescargaPeajesPage() {
 
       <section className="rounded-md border border-border bg-surface p-4">
         <table className="w-full text-sm">
-          <thead className="sticky top-[53px] z-10 bg-surface">
+          <thead className="sticky top-[45px] z-10 bg-surface">
             <tr className="border-b border-border text-left text-xs uppercase tracking-wide text-ink-muted">
-              <th className="py-2 pr-3">Portal</th>
-              <th className="py-2 pr-3">Configuración</th>
-              <th className="py-2 pr-3">Última corrida</th>
-              <th className="py-2 pr-3">Próxima corrida</th>
+              <th className="py-1.5 pr-3">Portal</th>
+              <th className="py-1.5 pr-3">Configuración</th>
+              <th className="py-1.5 pr-3">Última corrida</th>
+              <th className="py-1.5 pr-3">Próxima corrida</th>
             </tr>
           </thead>
           <tbody>
             {(estado.data?.portales ?? []).map((p) => (
               <tr key={p.idPortal} className="border-b border-border/60">
-                <td className="py-2 pr-3">{p.portal}</td>
-                <td className="py-2 pr-3">
+                <td className="py-1.5 pr-3">{p.portal}</td>
+                <td className="py-1.5 pr-3">
                   {!p.autorizado ? <span className="text-status-danger">Sin autorización</span>
                     : !p.credenciales ? <span className="text-status-danger">Faltan o fueron rechazadas las credenciales</span>
                     : "Lista"}
                 </td>
-                <td className="py-2 pr-3">
+                <td className="py-1.5 pr-3">
                   {p.ultimaCorrida
                     ? `${formatFechaHora(p.ultimaCorrida.inicio)} · ${ETIQUETA_CORRIDA[p.ultimaCorrida.estado] ?? p.ultimaCorrida.estado}`
                     : "—"}
                 </td>
-                <td className="py-2 pr-3">{p.proximaCorrida ? formatFechaHora(p.proximaCorrida) : "—"}</td>
+                <td className="py-1.5 pr-3">{p.proximaCorrida ? formatFechaHora(p.proximaCorrida) : "—"}</td>
               </tr>
             ))}
           </tbody>

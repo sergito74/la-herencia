@@ -101,7 +101,7 @@ export function DeduccionesEditor({
         type="button"
         onClick={agregar}
         disabled={!filtros?.conceptosDeducciones.length}
-        className="mt-1 rounded-sm border border-border px-2 py-1 text-xs text-ink-secondary hover:border-border-strong hover:text-ink-primary disabled:opacity-40"
+        className="inline-flex h-7 items-center rounded-md px-2.5 text-xs mt-1 border border-border text-ink-secondary hover:border-border-strong hover:text-ink-primary disabled:opacity-40"
       >
         + Agregar deducción
       </button>

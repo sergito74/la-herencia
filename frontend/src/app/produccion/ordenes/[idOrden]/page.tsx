@@ -163,7 +163,7 @@ export default function DetalleOrdenPage() {
         <div className="mt-2 flex flex-wrap items-end gap-2 rounded border border-border p-2">
           <label className="text-sm">
             Fecha de ejecución correcta
-            <input type="date" className="mt-1 block w-full rounded border border-border px-2 py-1" value={fechaEjecucionCorregida} onChange={(e) => setFechaEjecucionCorregida(e.target.value)} />
+            <input type="date" className="mt-1 block w-full rounded-md border border-border px-2 py-1" value={fechaEjecucionCorregida} onChange={(e) => setFechaEjecucionCorregida(e.target.value)} />
           </label>
           <div className="flex gap-2">
             <button type="button" onClick={confirmarCorreccionFecha} disabled={!fechaEjecucionCorregida} className="inline-flex items-center justify-center gap-1.5 rounded-md font-medium bg-accion text-white hover:bg-accion-hover disabled:cursor-not-allowed disabled:opacity-60 h-8 px-3 text-sm">
@@ -180,7 +180,7 @@ export default function DetalleOrdenPage() {
         <div className="mt-2 flex flex-wrap items-end gap-2 rounded border border-border p-2">
           <label className="text-sm">
             Fecha de ejecución
-            <input type="date" className="mt-1 block w-full rounded border border-border px-2 py-1" value={fechaEjecucion} onChange={(e) => setFechaEjecucion(e.target.value)} />
+            <input type="date" className="mt-1 block w-full rounded-md border border-border px-2 py-1" value={fechaEjecucion} onChange={(e) => setFechaEjecucion(e.target.value)} />
           </label>
           <div className="flex gap-2">
             <button type="button" onClick={confirmarEjecucion} disabled={!fechaEjecucion} className="inline-flex items-center justify-center gap-1.5 rounded-md font-medium bg-accion text-white hover:bg-accion-hover disabled:cursor-not-allowed disabled:opacity-60 h-8 px-3 text-sm">
@@ -197,7 +197,7 @@ export default function DetalleOrdenPage() {
         <div className="mt-2 flex flex-wrap items-end gap-2 rounded border border-status-danger p-2">
           <label className="min-w-[20rem] flex-1 text-sm">
             Motivo de la anulación
-            <input className="mt-1 block w-full rounded border border-border px-2 py-1" value={motivo} onChange={(e) => setMotivo(e.target.value)} />
+            <input className="mt-1 block w-full rounded-md border border-border px-2 py-1" value={motivo} onChange={(e) => setMotivo(e.target.value)} />
           </label>
           <div className="flex gap-2">
             <button type="button" onClick={confirmarAnulacion} disabled={!motivo.trim()} className="rounded bg-status-danger px-3 py-1.5 text-sm text-white disabled:opacity-50">
@@ -224,7 +224,7 @@ export default function DetalleOrdenPage() {
               )}
             </div>
             <table className="w-full text-sm">
-              <thead className="sticky top-[53px] z-10 bg-surface">
+              <thead className="sticky top-[45px] z-10 bg-surface">
                 <tr className="text-left text-xs text-ink-secondary">
                   <th className="px-3 py-1">Lote</th>
                   <th className="py-1 pr-3">Cultivo</th>
@@ -274,7 +274,7 @@ export default function DetalleOrdenPage() {
           <div className="flex flex-wrap items-end gap-2 py-1.5">
             <label className="text-sm">
               Descripción
-              <input className="mt-1 block rounded border border-border px-2 py-1" value={descMaquinaria} onChange={(e) => setDescMaquinaria(e.target.value)} />
+              <input className="mt-1 block rounded-md border border-border px-2 py-1" value={descMaquinaria} onChange={(e) => setDescMaquinaria(e.target.value)} />
             </label>
             <label className="text-sm">
               Costo por hectárea
@@ -294,7 +294,7 @@ export default function DetalleOrdenPage() {
           <p className="py-1 text-sm text-ink-secondary" title="Se vinculan desde la factura, en Compras">Sin facturas vinculadas (se vinculan desde Compras).</p>
         ) : (
           <table className="w-full text-sm">
-            <thead className="sticky top-[53px] z-10 bg-surface">
+            <thead className="sticky top-[45px] z-10 bg-surface">
               <tr className="text-left text-xs text-ink-secondary">
                 <th className="py-1">Documento</th>
                 <th className="py-1">Fecha</th>

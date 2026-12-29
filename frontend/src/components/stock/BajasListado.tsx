@@ -1,5 +1,6 @@
 "use client";
 
+import { NotaLinea } from "@/components/ui/NotaLinea";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 
@@ -117,9 +118,7 @@ function BajaForm({ abierto, onClose, onCreada }: { abierto: boolean; onClose: (
 
   return (
     <SideDrawer open={abierto} onClose={onClose} title="Nueva baja de stock" maxWidthClass="max-w-3xl">
-      <p className="text-xs text-ink-secondary">
-        Para insumos que salen del stock sin usarse en una orden de trabajo. No se vinculan a ningún cultivo ni campaña: quedan como gasto de la empresa, al costo del remito elegido (si no se elige, del más antiguo con stock).
-      </p>
+      <NotaLinea>{"Para insumos que salen del stock sin usarse en una orden de trabajo. No se vinculan a ningún cultivo ni campaña: quedan como gasto de la empresa, al costo del remito elegido (si no se elige, del más antiguo con stock)."}</NotaLinea>
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
         <label className="text-xs text-ink-secondary">
           Fecha
@@ -163,8 +162,8 @@ function BajaForm({ abierto, onClose, onCreada }: { abierto: boolean; onClose: (
         </label>
       </div>
 
-      <table className="mt-4 w-full text-xs">
-        <thead className="sticky top-[53px] z-10 text-left text-ink-secondary bg-surface">
+      <table className="mt-3 w-full text-xs">
+        <thead className="sticky top-[45px] z-10 text-left text-ink-secondary bg-surface">
           <tr>
             <th className="py-1 pr-2">Producto</th>
             <th className="w-24 pr-2">Cantidad</th>
@@ -228,18 +227,18 @@ function BajaForm({ abierto, onClose, onCreada }: { abierto: boolean; onClose: (
             <button type="button" className="inline-flex items-center justify-center gap-1.5 rounded-md font-medium bg-accion text-white hover:bg-accion-hover disabled:cursor-not-allowed disabled:opacity-60 h-8 px-3 text-sm" disabled={guardando} onClick={() => guardar(true)}>
               Dar de baja igual
             </button>
-            <button type="button" className="rounded-sm border border-border px-3 py-1" onClick={() => setConfirmacion(null)}>
+            <button type="button" className="inline-flex h-8 items-center rounded-md px-3 text-sm border border-border" onClick={() => setConfirmacion(null)}>
               Volver
             </button>
           </div>
         </div>
       )}
       {error && <p className="mt-3 text-sm text-status-danger">{error}</p>}
-      <div className="mt-4 flex gap-2">
+      <div className="mt-3 flex gap-2">
         <button type="button" disabled={guardando} onClick={() => guardar(false)} className="inline-flex items-center justify-center gap-1.5 rounded-md font-medium bg-accion text-white hover:bg-accion-hover disabled:cursor-not-allowed disabled:opacity-60 h-8 px-3 text-sm hover:opacity-90">
           {guardando ? "Guardando…" : "Registrar baja"}
         </button>
-        <button type="button" onClick={onClose} className="rounded-sm border border-border px-5 py-2 text-sm text-ink-secondary">
+        <button type="button" onClick={onClose} className="inline-flex h-8 items-center rounded-md px-3 text-sm border border-border text-ink-secondary">
           Cancelar
         </button>
       </div>

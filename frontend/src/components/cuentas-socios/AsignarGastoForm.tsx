@@ -1,5 +1,6 @@
 "use client";
 
+import { NotaLinea } from "@/components/ui/NotaLinea";
 import { Flotante } from "@/components/ui/Flotante";
 import { useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -66,9 +67,7 @@ export function AsignarGastoForm({ idSocio, onAsignado, onCerrar }: { idSocio: n
             <div className="flex justify-end"><button type="button" className="text-sm text-finance underline" onClick={onCerrar}>Cancelar</button></div>
             
 <div>
-            <p className="text-sm text-ink-secondary">
-              Compras particulares (gastos personales pagados por la empresa, total o parcial) sin asignar todavía.
-            </p>
+            <NotaLinea>{"Compras particulares (gastos personales pagados por la empresa, total o parcial) sin asignar todavía."}</NotaLinea>
             <input
               className={filterInputClass}
               placeholder="Filtrar por proveedor…"
@@ -121,9 +120,7 @@ export function AsignarGastoForm({ idSocio, onAsignado, onCerrar }: { idSocio: n
         <Flotante ancla={anclaPopover} abierto={!!(abierto)} className="w-[28rem] space-y-3 rounded-md border border-border bg-surface p-4 shadow-lg">
           
 <div>
-            <p className="text-sm text-ink-secondary">
-              Compras particulares (gastos personales pagados por la empresa, total o parcial) sin asignar todavía.
-            </p>
+            <NotaLinea>{"Compras particulares (gastos personales pagados por la empresa, total o parcial) sin asignar todavía."}</NotaLinea>
             <input
               className={filterInputClass}
               placeholder="Filtrar por proveedor…"

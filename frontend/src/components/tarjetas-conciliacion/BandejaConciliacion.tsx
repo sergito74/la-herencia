@@ -1,5 +1,6 @@
 "use client";
 
+import { NotaLinea } from "@/components/ui/NotaLinea";
 import { Saldo } from "@/components/ui/Saldo";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -72,9 +73,7 @@ function ModalExactas({ onClose, onApplied }: { onClose: () => void; onApplied: 
       <div className="flex max-h-[85vh] w-full max-w-4xl flex-col rounded-md border border-border bg-surface shadow-lg">
         <div className="border-b border-border px-4 py-3">
           <h2 className="font-semibold">Aceptar sugerencias exactas</h2>
-          <p className="text-xs text-ink-secondary">
-            Solo combinaciones únicas, en pesos y sin documentos compartidos con otra línea. Revisá y destildá las que no quieras aplicar.
-          </p>
+          <NotaLinea>{"Solo combinaciones únicas, en pesos y sin documentos compartidos con otra línea. Revisá y destildá las que no quieras aplicar."}</NotaLinea>
         </div>
         <div className="flex-1 overflow-auto px-4 py-2">
           {isLoading && <LoadingState />}
@@ -121,7 +120,7 @@ function ModalExactas({ onClose, onApplied }: { onClose: () => void; onApplied: 
           )}
         </div>
         <div className="flex items-center justify-end gap-2 border-t border-border px-4 py-3">
-          <button type="button" onClick={onClose} className="rounded-sm border border-border px-3 py-1 text-sm text-ink-secondary hover:text-ink-primary">
+          <button type="button" onClick={onClose} className="inline-flex h-8 items-center rounded-md px-3 text-sm border border-border text-ink-secondary hover:text-ink-primary">
             Cancelar
           </button>
           <button

@@ -61,7 +61,7 @@ export function VencimientosVentaHaciendaEditor({
       <button
         type="button"
         onClick={agregar}
-        className="rounded-sm border border-border px-2 py-1 text-xs text-ink-secondary hover:border-border-strong hover:text-ink-primary"
+        className="inline-flex h-7 items-center rounded-md px-2.5 text-xs border border-border text-ink-secondary hover:border-border-strong hover:text-ink-primary"
       >
         + Agregar vencimiento
       </button>

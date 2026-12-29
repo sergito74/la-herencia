@@ -9,6 +9,7 @@ import { ErrorState, LoadingState } from "@/components/ui/States";
 import { SoloLectura } from "@/components/auth/SoloLectura";
 import Link from "next/link";
 import { ArcaFiscal } from './ArcaFiscal';
+import { Ayuda } from "@/components/ui/PageHeader";
 
 const monto = (v: string) => formatMoneda(Number(v));
 
@@ -54,7 +55,7 @@ export function ArcaSubcuentas({fechaDesde, fechaHasta}: {fechaDesde: string; fe
     <div>
       <h3 className="text-lg font-semibold">Subcuentas de ARCA</h3>
       <p className="text-sm text-ink-secondary">Saldos contables al {fechaHasta ? formatFecha(fechaHasta) : "último movimiento"}. Positivo: créditos menos débitos; pendiente de conciliación fiscal.</p>
-      <p className="text-xs text-ink-secondary">Débitos: obligaciones y devoluciones cobradas. Créditos: pagos y compensaciones registradas.</p>
+      <Ayuda texto="Débitos: obligaciones y devoluciones cobradas. Créditos: pagos y compensaciones registradas." />
     </div>
     {cuenta.isLoading && <LoadingState />}
     {cuenta.isError && <ErrorState message={cuenta.error.message} />}
@@ -79,16 +80,16 @@ export function ArcaSubcuentas({fechaDesde, fechaHasta}: {fechaDesde: string; fe
       </div>
       <div className="overflow-auto max-h-[calc(100vh-7rem)] rounded border border-border">
         <table className="w-full text-sm"><thead className="sticky top-0 z-10 bg-surface-sunken"><tr>
-          {['Fecha','Concepto / documento','Subcuenta','Débitos','Créditos','Saldo','Origen',''].map((h,i) => <th key={i} className="p-2 text-left">{h}</th>)}
+          {['Fecha','Concepto / documento','Subcuenta','Débitos','Créditos','Saldo','Origen',''].map((h,i) => <th key={i} className="px-2 py-1.5 text-left">{h}</th>)}
         </tr></thead><tbody>{d.items.map(m => <tr key={`${m.origen}-${m.idOrigen}`} className="border-t border-border align-top">
-          <td className="whitespace-nowrap p-2">{formatFecha(m.fecha)}</td>
-          <td className="p-2"><span className="block">{m.detalle || m.documento || "Sin concepto identificado"}</span><span className="text-xs text-ink-secondary">{m.documento} · {m.numeroDocumento || "Sin número"}</span>
+          <td className="whitespace-nowrap px-2 py-1.5">{formatFecha(m.fecha)}</td>
+          <td className="px-2 py-1.5"><span className="block">{m.detalle || m.documento || "Sin concepto identificado"}</span><span className="text-xs text-ink-secondary">{m.documento} · {m.numeroDocumento || "Sin número"}</span>
             {m.documentos?.map(doc => <a key={doc.idDocumento} className="block text-xs text-finance underline" href={urlDocumentoArca(doc.idDocumento)} target="_blank" rel="noreferrer" title={doc.esOriginal ? "PDF descargado de ARCA" : "Copia del formulario consultado en el portal"}>{doc.tipo}{doc.numero ? ` · ${doc.numero}` : ""} (PDF)</a>)}
           </td>
-          <td className="p-2">{m.partes.map(p => <span className="block" key={p.subcuenta}>{nombres[p.subcuenta]}{m.partes.length > 1 ? ` · ${monto(String(Number(p.credito)-Number(p.deuda)))}` : ""}</span>)}<span className="text-xs text-ink-secondary">{m.revisarReparto ? "El original cambió: revisar reparto" : m.manual ? "Clasificación registrada" : "Por concepto del original"}</span></td>
-          <td className="whitespace-nowrap p-2 text-right">{monto(m.deuda)}</td><td className="whitespace-nowrap p-2 text-right">{monto(m.credito)}</td><td className="whitespace-nowrap p-2 text-right">{monto(m.saldo)}</td>
-          <td className="p-2">{origenHref(m) ? <Link className="text-finance underline" href={origenHref(m)!}>{m.origen} #{m.idOrigen}</Link> : `${m.origen} #${m.idOrigen}`}</td>
-          <td className="p-2"><SoloLectura><button type="button" className="text-finance underline" onClick={() => abrir(m)}>Clasificar / repartir</button></SoloLectura></td>
+          <td className="px-2 py-1.5">{m.partes.map(p => <span className="block" key={p.subcuenta}>{nombres[p.subcuenta]}{m.partes.length > 1 ? ` · ${monto(String(Number(p.credito)-Number(p.deuda)))}` : ""}</span>)}<span className="text-xs text-ink-secondary">{m.revisarReparto ? "El original cambió: revisar reparto" : m.manual ? "Clasificación registrada" : "Por concepto del original"}</span></td>
+          <td className="whitespace-nowrap px-2 py-1.5 text-right">{monto(m.deuda)}</td><td className="whitespace-nowrap px-2 py-1.5 text-right">{monto(m.credito)}</td><td className="whitespace-nowrap px-2 py-1.5 text-right">{monto(m.saldo)}</td>
+          <td className="px-2 py-1.5">{origenHref(m) ? <Link className="text-finance underline" href={origenHref(m)!}>{m.origen} #{m.idOrigen}</Link> : `${m.origen} #${m.idOrigen}`}</td>
+          <td className="px-2 py-1.5"><SoloLectura><button type="button" className="text-finance underline" onClick={() => abrir(m)}>Clasificar / repartir</button></SoloLectura></td>
         </tr>)}{d.items.length === 0 && <tr><td colSpan={8} className="p-3 text-center">Sin movimientos para este período y subcuenta.</td></tr>}</tbody></table>
       </div>
       <div className="flex items-center gap-4">

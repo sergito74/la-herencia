@@ -11,6 +11,7 @@ import { StatusBadge } from "@/components/ui/StatusBadge";
 import { TiraIndicadores } from "@/components/ui/TiraIndicadores";
 import { formatCantidad, formatFecha, formatMoneda } from "@/lib/format";
 import { apiGet } from "@/services/apiClient";
+import { Ayuda } from "@/components/ui/PageHeader";
 
 /** Inversiones (plazos fijos y FCI Fima), 19/11/2026 — diseño specs/051-experiencia-uso-moderna/diseno-inversiones-20261119.md.
  * Solo lectura: el capital es un pase entre el banco y la inversión; solo el rendimiento es resultado ("Resultados
@@ -94,7 +95,7 @@ export function Inversiones() {
           <div className="overflow-hidden rounded-lg border border-border bg-surface">
             <table className="w-full text-sm">
               <thead className="bg-surface-sunken text-xs text-ink-secondary">
-                <tr><th className="px-3 py-2 text-left">Ejercicio</th><th className="px-3 py-2 text-right">Plazo fijo Nación</th><th className="px-3 py-2 text-right">Plazo fijo Galicia</th><th className="px-3 py-2 text-right">Fondo Fima</th><th className="px-3 py-2 text-right">Total cobrado</th><th className="px-3 py-2 text-right" title="Retenciones de Ganancias que el banco descontó del interés: son pago a cuenta del impuesto">Ret. Ganancias</th></tr>
+                <tr><th className="px-3 py-1.5 text-left">Ejercicio</th><th className="px-3 py-1.5 text-right">Plazo fijo Nación</th><th className="px-3 py-1.5 text-right">Plazo fijo Galicia</th><th className="px-3 py-1.5 text-right">Fondo Fima</th><th className="px-3 py-1.5 text-right">Total cobrado</th><th className="px-3 py-1.5 text-right" title="Retenciones de Ganancias que el banco descontó del interés: son pago a cuenta del impuesto">Ret. Ganancias</th></tr>
               </thead>
               <tbody className="divide-y divide-border">
                 {[...d.ejercicios].reverse().map((e) => (
@@ -109,13 +110,13 @@ export function Inversiones() {
                 ))}
               </tbody>
               <tfoot className="border-t border-border font-medium">
-                <tr><td className="px-3 py-2">Total</td><td /><td /><td />
-                  <td className="px-3 py-2 text-right font-data"><Saldo valor={d.ejercicios.reduce((s, e) => s + e.total, 0)} /></td>
-                  <td className="px-3 py-2 text-right font-data"><Saldo valor={d.ejercicios.reduce((s, e) => s + (e.retenciones ?? 0), 0)} /></td></tr>
+                <tr><td className="px-3 py-1.5">Total</td><td /><td /><td />
+                  <td className="px-3 py-1.5 text-right font-data"><Saldo valor={d.ejercicios.reduce((s, e) => s + e.total, 0)} /></td>
+                  <td className="px-3 py-1.5 text-right font-data"><Saldo valor={d.ejercicios.reduce((s, e) => s + (e.retenciones ?? 0), 0)} /></td></tr>
               </tfoot>
             </table>
           </div>
-          <p className="text-xs text-ink-secondary">Solo el rendimiento es resultado de la empresa (Resultados financieros, Adm. General). El capital es un pase entre el banco y la inversión.</p>
+          <Ayuda texto="Solo el rendimiento es resultado de la empresa (Resultados financieros, Adm. General). El capital es un pase entre el banco y la inversión." />
         </>
       )}
       {vista === "plazos" && <DataTable columns={colPf} rows={d.plazosFijos} keyField={(p) => `${p.cuenta}-${p.constitucion}-${p.capital}`}
@@ -137,7 +138,7 @@ export function Inversiones() {
             <dt className="text-ink-secondary">Plazo</dt><dd className="text-right font-data">{pf.dias != null ? `${formatCantidad(pf.dias)} días` : "—"}</dd>
             <dt className="text-ink-secondary">Tasa anual equivalente</dt><dd className="text-right font-data">{pf.tna != null ? `${formatCantidad(pf.tna)} %` : "—"}</dd>
           </dl>
-          {pf.dias != null && pf.dias > 60 && <p className="mt-4 text-xs text-ink-secondary">Se renovó al vencimiento con los intereses incluidos; el rendimiento es el de todo el período.</p>}
+          {pf.dias != null && pf.dias > 60 && <Ayuda texto="Se renovó al vencimiento con los intereses incluidos; el rendimiento es el de todo el período." />}
         </SideDrawer>
       )}
       {mes && (

@@ -81,7 +81,7 @@ export default function ControlesGanaderosPage() {
               ))}
             </div>
             {q.data.aceptados.length > 0 && (
-              <details className="mt-4 rounded-md border border-border bg-surface text-sm">
+              <details className="mt-3 rounded-md border border-border bg-surface text-sm">
                 <summary className="cursor-pointer px-3 py-2 font-medium">Revisados y aceptados ({q.data.aceptados.length})</summary>
                 <ul className="divide-y divide-border/60">
                   {q.data.aceptados.map((a) => (

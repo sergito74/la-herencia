@@ -147,7 +147,7 @@ export function FlujoCajaRubro({ centroCosto }: { centroCosto?: string } = {}) {
                 <li key={i} className="px-4 py-2.5 text-sm">
                   {/* Fila superior: Fecha, Medio/Cuenta e Importe */}
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-medium text-ink">
+                    <span className="font-medium text-ink-primary">
                       {formatFecha(p.fecha)} · {p.cuenta}
                     </span>
                     <span className={`font-semibold ${p.importeArs < 0 ? "text-status-danger" : "text-agro"}`}>
@@ -157,9 +157,9 @@ export function FlujoCajaRubro({ centroCosto }: { centroCosto?: string } = {}) {
 
                   {/* Tarjeta de Comprobante / Concepto Legible */}
                   {p.documentoDetalle ? (
-                    <div className="mt-1.5 rounded-md border border-border/80 bg-surface/90 px-3 py-2 text-xs shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+                    <div className="mt-1.5 rounded-md border border-border/80 bg-surface/90 px-3 py-2 text-xs">
                       <div className="flex items-baseline justify-between gap-2">
-                        <span className="font-semibold text-ink">
+                        <span className="font-semibold text-ink-primary">
                           {p.documentoDetalle.proveedor || p.contacto || "Comprobante"}
                         </span>
                         <span className="font-medium text-ink-secondary">
@@ -171,7 +171,7 @@ export function FlujoCajaRubro({ centroCosto }: { centroCosto?: string } = {}) {
                           {p.documentoDetalle.detalleConcepto}
                         </div>
                       )}
-                      <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 border-t border-border/50 pt-1 text-[11px] text-ink-tertiary">
+                      <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 border-t border-border/50 pt-1 text-[11px] text-ink-muted">
                         <span>Origen bancario: {p.concepto || "—"}</span>
                         {p.documentoAplicado?.via && (
                           <span>· vía {VIAS[p.documentoAplicado.via] ?? p.documentoAplicado.via}</span>
@@ -183,10 +183,10 @@ export function FlujoCajaRubro({ centroCosto }: { centroCosto?: string } = {}) {
                     </div>
                   ) : (
                     <div className="mt-1 text-xs text-ink-secondary">
-                      <div className="flex items-baseline justify-between gap-2 font-medium text-ink">
+                      <div className="flex items-baseline justify-between gap-2 font-medium text-ink-primary">
                         <span>{p.contacto || p.concepto || "—"}</span>
                         {p.documentoAplicado ? (
-                          <span className="text-[11px] text-ink-tertiary">
+                          <span className="text-[11px] text-ink-muted">
                             {VIAS[p.documentoAplicado.via] ? `vía ${VIAS[p.documentoAplicado.via]}` : ""}
                           </span>
                         ) : (
@@ -196,10 +196,10 @@ export function FlujoCajaRubro({ centroCosto }: { centroCosto?: string } = {}) {
                         )}
                       </div>
                       {p.contacto && p.concepto && (
-                        <p className="mt-0.5 text-[11px] text-ink-tertiary">Banco: {p.concepto}</p>
+                        <p className="mt-0.5 text-[11px] text-ink-muted">Banco: {p.concepto}</p>
                       )}
                       {p.importeArs !== p.importeMovimiento && (
-                        <p className="mt-0.5 text-[11px] text-ink-tertiary">
+                        <p className="mt-0.5 text-[11px] text-ink-muted">
                           Parte de un movimiento de {formatMoneda(p.importeMovimiento)}
                         </p>
                       )}
@@ -216,7 +216,7 @@ export function FlujoCajaRubro({ centroCosto }: { centroCosto?: string } = {}) {
                   {SIN_APLICAR.has(p.rubro) && p.origenMovimiento && p.idMovimiento != null && (
                     <button
                       type="button"
-                      className="mt-1.5 text-xs font-medium text-agro underline hover:text-agro-hover"
+                      className="mt-1.5 text-xs font-medium text-agro underline hover:text-agro"
                       onClick={() => setAplicando({ origenMovimiento: p.origenMovimiento!, idMovimientoOrigen: p.idMovimiento! })}
                     >
                       Aplicar a factura/venta…
@@ -356,11 +356,11 @@ function TablaRubros({
           <tr className="bg-surface-sunken">
             <th className={`${primera} bg-surface-sunken`}>Rubro</th>
             {per.map((p) => (
-              <th key={p} className="px-3 py-2 text-right font-medium">
+              <th key={p} className="px-3 py-1.5 text-right font-medium">
                 {p}
               </th>
             ))}
-            <th className="px-3 py-2 text-right font-medium">Total</th>
+            <th className="px-3 py-1.5 text-right font-medium">Total</th>
           </tr>
         </thead>
         <tbody>
@@ -507,7 +507,7 @@ function IngresosConSecciones({
           <button
             type="button"
             onClick={onToggle}
-            className="flex items-center gap-1.5 font-semibold text-ink hover:text-agro"
+            className="flex items-center gap-1.5 font-semibold text-ink-primary hover:text-agro"
           >
             <span>{expandido ? "▾" : "▸"}</span>
             <span>{titulo}</span>

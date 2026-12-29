@@ -83,7 +83,7 @@ export function PagoProveedorSocioForm({ idSocio, onListo }: { idSocio: number; 
             <div className="max-h-72 overflow-y-auto">
               <table className="w-full text-sm">
                 <thead className="sticky top-0 bg-surface text-left text-xs text-ink-secondary">
-                  <tr><th className="p-2" /><th className="p-2">Fecha</th><th className="p-2">Comprobante</th><th className="p-2 text-right">Total</th><th className="p-2 text-right">Saldo</th><th className="p-2 text-right">Aplicar</th></tr>
+                  <tr><th className="px-2 py-1.5" /><th className="px-2 py-1.5">Fecha</th><th className="px-2 py-1.5">Comprobante</th><th className="px-2 py-1.5 text-right">Total</th><th className="px-2 py-1.5 text-right">Saldo</th><th className="px-2 py-1.5 text-right">Aplicar</th></tr>
                 </thead>
                 <tbody>
                   {pendientes.data.map((c) => {
@@ -91,13 +91,13 @@ export function PagoProveedorSocioForm({ idSocio, onListo }: { idSocio: number; 
                     const tildado = k in elegidos;
                     return (
                       <tr key={k} className={`border-t border-border ${tildado ? "bg-status-warning-bg" : ""}`}>
-                        <td className="p-2"><input type="checkbox" aria-label={`Pagar ${c.descripcion} ${c.numero}`} checked={tildado} onChange={(e) => tildar(c, e.target.checked)} /></td>
-                        <td className="whitespace-nowrap p-2">{formatFecha(c.fecha)}</td>
-                        <td className="p-2">{c.descripcion} {c.numero}
+                        <td className="px-2 py-1.5"><input type="checkbox" aria-label={`Pagar ${c.descripcion} ${c.numero}`} checked={tildado} onChange={(e) => tildar(c, e.target.checked)} /></td>
+                        <td className="whitespace-nowrap px-2 py-1.5">{formatFecha(c.fecha)}</td>
+                        <td className="px-2 py-1.5">{c.descripcion} {c.numero}
                           {c.posiblePagoSocio && <span className="block text-[11px] text-status-warning">Hay un pago de socio por este mismo importe sin comprobante: puede que ya esté pagado.</span>}</td>
-                        <td className="whitespace-nowrap p-2 text-right"><Saldo valor={c.total} /></td>
-                        <td className="whitespace-nowrap p-2 text-right"><Saldo valor={c.saldo} /></td>
-                        <td className="p-2 text-right">{tildado && (
+                        <td className="whitespace-nowrap px-2 py-1.5 text-right"><Saldo valor={c.total} /></td>
+                        <td className="whitespace-nowrap px-2 py-1.5 text-right"><Saldo valor={c.saldo} /></td>
+                        <td className="px-2 py-1.5 text-right">{tildado && (
                           <MoneyInput className="w-32 rounded-sm border border-border bg-surface px-2 py-1 text-right" moneda="Pesos" value={elegidos[k]}
                             onChange={(v) => actualizar({ ...elegidos, [k]: Math.min(v, c.saldo) })} />)}</td>
                       </tr>

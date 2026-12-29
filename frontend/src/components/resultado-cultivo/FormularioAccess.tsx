@@ -67,7 +67,7 @@ export function TablaCostosDirectos({ filas, totales, seleccionado, onConcepto }
     <section className="rounded-md border border-border bg-surface">
       <h3 className="border-b border-border bg-surface-sunken px-3 py-1.5 text-sm font-semibold">Costos Directos</h3>
       <table className="w-full text-sm">
-        <thead className="sticky top-[53px] z-10 text-xs text-ink-secondary bg-surface">
+        <thead className="sticky top-[45px] z-10 text-xs text-ink-secondary bg-surface">
           <tr className="border-b border-border">
             <th className="px-2 py-1 text-left font-medium">Concepto</th>
             <th className="px-2 py-1 text-right font-medium">AR$</th>
@@ -87,7 +87,7 @@ export function TablaCostosDirectos({ filas, totales, seleccionado, onConcepto }
               <td className={celdaNum}>{us(f.haDolares)}</td>
             </tr>
           ))}
-          {filas.length === 0 && <tr><td colSpan={5} className="px-2 py-3 text-center text-ink-secondary">Sin costos cargados.</td></tr>}
+          {filas.length === 0 && <tr><td colSpan={5} className="px-2 py-1.5 text-center text-ink-secondary">Sin costos cargados.</td></tr>}
         </tbody>
         <tfoot>
           {totales.map((t, i) => (

@@ -1,5 +1,6 @@
 "use client";
 
+import { NotaLinea } from "@/components/ui/NotaLinea";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
@@ -225,7 +226,7 @@ export default function TableroSanidadPage() {
                 type="button"
                 disabled={cambiandoAvisos}
                 onClick={pushQ.data.suscripto ? desactivarAvisosCelular : activarAvisosCelular}
-                className="h-8 rounded-md border border-border bg-surface px-2.5 text-xs font-medium text-ink-primary disabled:opacity-50"
+                className="inline-flex h-7 items-center rounded-md px-2.5 text-xs border border-border bg-surface font-medium text-ink-primary disabled:opacity-50"
               >
                 {cambiandoAvisos
                   ? "Actualizando…"
@@ -254,7 +255,7 @@ export default function TableroSanidadPage() {
               {d.avisos.length > 0 && (
                 <ul className="space-y-2">
                   {d.avisos.map((a, i) => (
-                    <li key={i} className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-warning bg-warning-light p-2 text-sm">
+                    <li key={i} className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-status-warning bg-status-warning-bg p-2 text-sm">
                       <div className="space-y-0.5">
                         <div>⚠ {a.texto}</div>
                         {a.etiquetaCelular && (
@@ -279,7 +280,7 @@ export default function TableroSanidadPage() {
               )}
 
               {errorPedido && (
-                <div className="rounded-md border border-danger bg-surface p-2 text-xs text-danger">
+                <div className="rounded-md border border-status-danger bg-surface p-2 text-xs text-status-danger">
                   {errorPedido}
                 </div>
               )}
@@ -296,9 +297,7 @@ export default function TableroSanidadPage() {
                       Cerrar
                     </button>
                   </div>
-                  <p className="text-xs text-ink-secondary">
-                    Borrador manual para gestionar la compra. No crea compras automáticas ni envía comunicaciones.
-                  </p>
+                  <NotaLinea>{"Borrador manual para gestionar la compra. No crea compras automáticas ni envía comunicaciones."}</NotaLinea>
                   <ul className="list-disc pl-4 text-xs space-y-0.5">
                     {pedidoBorrador.items.map((it, idx) => (
                       <li key={idx}>
@@ -340,14 +339,14 @@ export default function TableroSanidadPage() {
                     <table className="w-full min-w-[640px] border-collapse text-sm">
                       <thead>
                         <tr className="bg-surface-sunken text-xs text-ink-secondary">
-                          <th className="sticky left-0 z-10 bg-surface-sunken p-2 text-left font-medium">Actividad</th>
+                          <th className="sticky left-0 z-10 bg-surface-sunken px-2 py-1.5 text-left font-medium">Actividad</th>
                           {meses.map((m) => <th key={m} className="p-1 text-center font-medium">{m}</th>)}
                         </tr>
                       </thead>
                       <tbody>
                         {d.banda.map((fila) => (
                           <tr key={fila.actividad} className="border-t border-border">
-                            <th className="sticky left-0 z-10 bg-surface p-2 text-left font-medium">{etiquetaActividad(fila.actividad)}</th>
+                            <th className="sticky left-0 z-10 bg-surface px-2 py-1.5 text-left font-medium">{etiquetaActividad(fila.actividad)}</th>
                             {fila.meses.map((mes) => (
                               <td key={mes.mes} className="p-1 text-center align-middle">
                                 <div className="flex flex-wrap justify-center gap-1">
@@ -428,7 +427,7 @@ function Leyenda() {
 const TONOS = {
   now: "border-finance",
   next: "border-border",
-  late: "border-danger",
+  late: "border-status-danger",
 } as const;
 
 function ColumnaPanorama({ titulo, pista, items, onAbrir, tono }: {
@@ -474,7 +473,7 @@ function Tarjeta({ b, onAbrir }: { b: BurbujaTablero; onAbrir: (b: BurbujaTabler
           <span className="rounded-full border border-finance px-1.5 py-0.5 text-[11px] text-finance">Parcial</span>
         )}
         {b.actaPendiente && (
-          <span className="rounded-full border border-warning bg-warning-light px-1.5 py-0.5 text-[11px]">Acta pendiente</span>
+          <span className="rounded-full border border-status-warning bg-status-warning-bg px-1.5 py-0.5 text-[11px]">Acta pendiente</span>
         )}
       </div>
     </button>
@@ -490,7 +489,7 @@ function Burbuja({ b, onAbrir }: { b: BurbujaTablero; onAbrir: (b: BurbujaTabler
       title={`${act} · ${c.etiqueta} · ${b.estado}${b.cabezas ? ` · ${b.cabezas} cab.` : ""}${sufijoActa}`}
       aria-label={`${act}, ${c.etiqueta}, ${b.estado}${sufijoActa}`}
       className={`inline-flex h-6 min-w-[1.5rem] items-center justify-center rounded-full border px-1 text-xs font-medium ${c.clase} ${
-        b.atrasada && b.estado !== "hecha" ? "ring-1 ring-danger" : b.actaPendiente ? "ring-1 ring-warning" : ""
+        b.atrasada && b.estado !== "hecha" ? "ring-1 ring-status-danger" : b.actaPendiente ? "ring-1 ring-status-warning" : ""
       }`}>
       {c.simbolo}{b.actaPendiente ? "!" : ""}
     </button>
@@ -520,9 +519,7 @@ function ResumenPresupuestoAnual({ resumen }: { resumen: ResumenAnualPresupuesto
       </div>
 
       {!tieneMonedas ? (
-        <p className="rounded-md border border-border bg-surface p-3 text-xs text-ink-secondary">
-          Todavía no hay precios de referencia ni comprobantes con unidad compatible y moneda identificada para este período.
-        </p>
+        <NotaLinea>{"Todavía no hay precios de referencia ni comprobantes con unidad compatible y moneda identificada para este período."}</NotaLinea>
       ) : (
         <div className="grid gap-3 sm:grid-cols-2">
           <TarjetaAlcancePresupuesto titulo="Hacienda propia" monedas={resumen.monedas} totales={resumen.propia} />
@@ -628,7 +625,7 @@ function DetalleDrawer({
             </span>
           )}
           {burbuja.actaPendiente && (
-            <span className="rounded-full border border-warning bg-warning-light px-2 py-0.5 text-xs">
+            <span className="rounded-full border border-status-warning bg-status-warning-bg px-2 py-0.5 text-xs">
               Acta pendiente
             </span>
           )}
@@ -669,7 +666,7 @@ function DetalleDrawer({
 
         {notaVisible && (
           <div className={`rounded-md border p-2 text-xs space-y-1 ${
-            tienePendienteClinico ? "border-warning bg-warning-light" : "border-border bg-surface-sunken/40"
+            tienePendienteClinico ? "border-status-warning bg-status-warning-bg" : "border-border bg-surface-sunken/40"
           }`}>
             <p className="font-medium text-ink-primary">
               {tienePendienteClinico ? "Detalle clínico · datos a confirmar / por ubicar" : "Detalle clínico y notas"}
@@ -758,7 +755,7 @@ function DetalleDrawer({
                       <div>
                         Stock disponible: {it.stockDisponible}{it.unidad ? ` ${it.unidad}` : ""}
                         {it.faltante != null && it.faltante > 0 && (
-                          <span className="ml-1 font-medium text-danger">
+                          <span className="ml-1 font-medium text-status-danger">
                             · Faltan {it.faltante}{it.unidad ? ` ${it.unidad}` : ""}
                           </span>
                         )}

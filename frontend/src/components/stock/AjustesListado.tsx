@@ -1,5 +1,6 @@
 "use client";
 
+import { NotaLinea } from "@/components/ui/NotaLinea";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
@@ -61,7 +62,7 @@ function AjusteForm({ abierto, onClose, onCreado }: { abierto: boolean; onClose:
 
   return (
     <SideDrawer open={abierto} onClose={onClose} title="Nuevo ajuste de inventario" maxWidthClass="max-w-2xl">
-      <p className="text-xs text-ink-secondary">Corrige diferencias entre el stock físico y el del sistema. Un faltante sale por FIFO; un sobrante entra como una capa nueva.</p>
+      <NotaLinea>{"Corrige diferencias entre el stock físico y el del sistema. Un faltante sale por FIFO; un sobrante entra como una capa nueva."}</NotaLinea>
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
         <label className="text-xs text-ink-secondary">
           Fecha
@@ -124,18 +125,18 @@ function AjusteForm({ abierto, onClose, onCreado }: { abierto: boolean; onClose:
             <button type="button" className="inline-flex items-center justify-center gap-1.5 rounded-md font-medium bg-accion text-white hover:bg-accion-hover disabled:cursor-not-allowed disabled:opacity-60 h-8 px-3 text-sm" onClick={() => guardar(true)} disabled={guardando}>
               Registrar igual
             </button>
-            <button type="button" className="rounded-sm border border-border px-3 py-1" onClick={() => setConfirmacion(null)}>
+            <button type="button" className="inline-flex h-8 items-center rounded-md px-3 text-sm border border-border" onClick={() => setConfirmacion(null)}>
               Volver
             </button>
           </div>
         </div>
       )}
       {error && <p className="mt-3 text-sm text-status-danger">{error}</p>}
-      <div className="mt-4 flex gap-2">
+      <div className="mt-3 flex gap-2">
         <button type="button" disabled={guardando} onClick={() => guardar(false)} className="inline-flex items-center justify-center gap-1.5 rounded-md font-medium bg-accion text-white hover:bg-accion-hover disabled:cursor-not-allowed disabled:opacity-60 h-8 px-3 text-sm hover:opacity-90">
           {guardando ? "Guardando…" : "Registrar ajuste"}
         </button>
-        <button type="button" onClick={onClose} className="rounded-sm border border-border px-5 py-2 text-sm text-ink-secondary">
+        <button type="button" onClick={onClose} className="inline-flex h-8 items-center rounded-md px-3 text-sm border border-border text-ink-secondary">
           Cancelar
         </button>
       </div>

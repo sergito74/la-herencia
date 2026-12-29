@@ -1,5 +1,6 @@
 "use client";
 
+import { NotaLinea } from "@/components/ui/NotaLinea";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
@@ -47,7 +48,7 @@ export function IndicePanel({ periodoInicial }: { periodoInicial?: string }) {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <label className="text-sm">
           Mes
-          <input type="month" className="ml-2 rounded-sm border border-border bg-surface px-2 py-1" value={periodo} onChange={(e) => setPeriodo(e.target.value)} />
+          <input type="month" className="ml-2 rounded-md border border-border bg-surface px-2 py-1" value={periodo} onChange={(e) => setPeriodo(e.target.value)} />
         </label>
         <SoloLectura>
           <button className={btnSecundario} disabled={act.isPending} onClick={() => act.mutate()}>
@@ -64,7 +65,7 @@ export function IndicePanel({ periodoInicial }: { periodoInicial?: string }) {
       {q.isError && <ErrorState message={(q.error as Error).message} onRetry={() => q.refetch()} />}
       {q.isSuccess && (
         <table className="min-w-full max-w-xl text-sm">
-          <thead className="sticky top-[53px] z-10 text-left text-xs uppercase text-ink-secondary bg-surface">
+          <thead className="sticky top-[45px] z-10 text-left text-xs uppercase text-ink-secondary bg-surface">
             <tr><th className="py-1">Día</th><th className="text-right">INMAG $/kg</th><th className="text-right">Cabezas ingresadas</th><th>Origen</th><th /></tr>
           </thead>
           <tbody className="divide-y divide-border">
@@ -95,7 +96,7 @@ export function IndicePanel({ periodoInicial }: { periodoInicial?: string }) {
         <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); carga.mutate(); }}>
           <label className="block text-sm">Valor $/kg<NumberInput className={inputCls} value={valor} maxDecimales={3} onChange={setValor} required /></label>
           <label className="block text-sm">Nota (obligatoria: de dónde sale el valor)<input autoFocus required className={inputCls} value={nota} onChange={(e) => setNota(e.target.value)} /></label>
-          <p className="text-xs text-ink-secondary">Si el mes ya está liquidado, el cambio aparece como diferencia para resolver con un ajuste.</p>
+          <NotaLinea>{"Si el mes ya está liquidado, el cambio aparece como diferencia para resolver con un ajuste."}</NotaLinea>
           {carga.error && <p role="alert" className="text-sm text-status-danger">{(carga.error as Error).message}</p>}
           <button className={btnPrimario} disabled={!valor || !nota || carga.isPending}>Guardar</button>
         </form>

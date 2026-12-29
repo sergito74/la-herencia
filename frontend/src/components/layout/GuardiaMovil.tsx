@@ -31,7 +31,7 @@ export function GuardiaMovil({ children }: { children: React.ReactNode }) {
           <Link
             key={p.href}
             href={p.href}
-            className="block rounded-xl border border-border bg-surface px-4 py-3 active:bg-surface-sunken"
+            className="block rounded-lg border border-border bg-surface px-4 py-3 active:bg-surface-sunken"
           >
             <span className="block text-base font-semibold text-ink-primary">{p.label}</span>
             <span className="block text-sm text-ink-secondary">{p.descripcion}</span>

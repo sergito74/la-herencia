@@ -58,7 +58,7 @@ export function CotizacionesPanel() {
 
       {/* Tarjetas de Resumen / Promedios del Mes */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        <div className="rounded-md border border-border bg-surface p-3 shadow-xs">
+        <div className="rounded-md border border-border bg-surface p-3">
           <div className="text-xs font-semibold uppercase text-ink-secondary">INMAG Promedio Mensual</div>
           <div className="mt-1 text-base font-semibold text-agro font-data">
             {promedioInmag !== null ? `$${promedioInmag.toFixed(3)}` : "—"}
@@ -68,7 +68,7 @@ export function CotizacionesPanel() {
           </div>
         </div>
 
-        <div className="rounded-md border border-border bg-surface p-3 shadow-xs">
+        <div className="rounded-md border border-border bg-surface p-3">
           <div className="text-xs font-semibold uppercase text-ink-secondary">Dólar BNA Promedio Mensual (Billete)</div>
           <div className="mt-1 text-base font-semibold text-ink-primary font-data">
             {promedioDolar !== null ? formatMoneda(promedioDolar) : "—"}
@@ -99,14 +99,14 @@ export function CotizacionesPanel() {
           <table className="w-full text-left text-sm">
             <thead className="sticky top-0 z-10 border-b border-border bg-surface-sunken text-xs font-semibold uppercase text-ink-secondary">
               <tr>
-                <th className="px-3 py-2">Fecha</th>
-                <th className="px-3 py-2 text-right">Dólar Billete (Compra)</th>
-                <th className="px-3 py-2 text-right">Dólar Billete (Venta)</th>
-                <th className="px-3 py-2 text-right">Dólar Promedio</th>
-                <th className="px-3 py-2 text-right">Dólar Divisa (Compra)</th>
-                <th className="px-3 py-2 text-right">Dólar Divisa (Venta)</th>
-                <th className="px-3 py-2 text-right">INMAG $/kg</th>
-                <th className="px-3 py-2 text-right">Cabezas MAG</th>
+                <th className="px-3 py-1.5">Fecha</th>
+                <th className="px-3 py-1.5 text-right">Dólar Billete (Compra)</th>
+                <th className="px-3 py-1.5 text-right">Dólar Billete (Venta)</th>
+                <th className="px-3 py-1.5 text-right">Dólar Promedio</th>
+                <th className="px-3 py-1.5 text-right">Dólar Divisa (Compra)</th>
+                <th className="px-3 py-1.5 text-right">Dólar Divisa (Venta)</th>
+                <th className="px-3 py-1.5 text-right">INMAG $/kg</th>
+                <th className="px-3 py-1.5 text-right">Cabezas MAG</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
@@ -119,29 +119,29 @@ export function CotizacionesPanel() {
                     key={c.fecha}
                     className={esFinDeSemana ? "bg-surface-sunken/40 text-ink-secondary" : "hover:bg-surface-sunken/20"}
                   >
-                    <td className="px-3 py-2 whitespace-nowrap">
+                    <td className="px-3 py-1.5 whitespace-nowrap">
                       <span className="font-medium text-ink-primary">{formatFecha(c.fecha)}</span>
                       <span className="ml-2 text-xs text-ink-secondary">({DIAS_SEMANA[diaIdx]})</span>
                     </td>
-                    <td className="px-3 py-2 text-right font-data tabular-nums">
+                    <td className="px-3 py-1.5 text-right font-data tabular-nums">
                       {c.dolarCompraBillete != null ? formatMoneda(c.dolarCompraBillete) : "—"}
                     </td>
-                    <td className="px-3 py-2 text-right font-data tabular-nums">
+                    <td className="px-3 py-1.5 text-right font-data tabular-nums">
                       {c.dolarVentaBillete != null ? formatMoneda(c.dolarVentaBillete) : "—"}
                     </td>
-                    <td className="px-3 py-2 text-right font-data font-semibold text-ink-primary tabular-nums">
+                    <td className="px-3 py-1.5 text-right font-data font-semibold text-ink-primary tabular-nums">
                       {c.dolarPromedioBillete != null ? formatMoneda(c.dolarPromedioBillete) : "—"}
                     </td>
-                    <td className="px-3 py-2 text-right font-data tabular-nums">
+                    <td className="px-3 py-1.5 text-right font-data tabular-nums">
                       {c.dolarCompraDivisa != null ? formatMoneda(c.dolarCompraDivisa) : "—"}
                     </td>
-                    <td className="px-3 py-2 text-right font-data tabular-nums">
+                    <td className="px-3 py-1.5 text-right font-data tabular-nums">
                       {c.dolarVentaDivisa != null ? formatMoneda(c.dolarVentaDivisa) : "—"}
                     </td>
-                    <td className="px-3 py-2 text-right font-data font-semibold text-agro tabular-nums">
+                    <td className="px-3 py-1.5 text-right font-data font-semibold text-agro tabular-nums">
                       {c.inmag != null ? `$${c.inmag.toFixed(3)}` : "—"}
                     </td>
-                    <td className="px-3 py-2 text-right font-data tabular-nums">
+                    <td className="px-3 py-1.5 text-right font-data tabular-nums">
                       {c.cabezasIngresadas != null && c.cabezasIngresadas > 0
                         ? formatCantidad(c.cabezasIngresadas)
                         : "—"}

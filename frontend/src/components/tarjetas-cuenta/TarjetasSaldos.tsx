@@ -26,7 +26,7 @@ export function TarjetasSaldos() {
         </p>
       )}
       <table className="w-full text-sm">
-        <thead className="sticky top-[53px] z-10 bg-surface">
+        <thead className="sticky top-[45px] z-10 bg-surface">
           <tr className="text-left text-xs text-ink-secondary">
             <th className="py-1">Tarjeta</th>
             <th className="text-right">Deuda</th>
@@ -37,7 +37,7 @@ export function TarjetasSaldos() {
         </thead>
         <tbody>
           {data.tarjetas.map((t) => (
-            <tr key={t.idTarjeta} className="border-t border-line">
+            <tr key={t.idTarjeta} className="border-t border-border">
               <td className="py-1">
                 <Link className="text-finance underline" href={`/finanzas/tarjetas/${t.idTarjeta}/cuenta-corriente`}>
                   {t.tarjeta}
@@ -56,7 +56,7 @@ export function TarjetasSaldos() {
           ))}
         </tbody>
         <tfoot>
-          <tr className="border-t border-line font-semibold">
+          <tr className="border-t border-border font-semibold">
             <td className="py-1">Total</td>
             <td className="text-right"><Saldo valor={data.total.deuda} /></td>
             <td className="text-right"><Saldo valor={data.total.credito} /></td>

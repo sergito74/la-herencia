@@ -45,7 +45,7 @@ export function PanelControl() {
           <select
             value={idTarjeta ?? ""}
             onChange={(e) => setIdTarjeta(e.target.value ? Number(e.target.value) : undefined)}
-            className="rounded border border-line px-2 py-1"
+            className="rounded border border-border px-2 py-1"
           >
             <option value="">Todas</option>
             {tarjetas.data?.tarjetas.map((t) => (
@@ -58,7 +58,7 @@ export function PanelControl() {
           <select
             value={categoria ?? ""}
             onChange={(e) => setCategoria((e.target.value || undefined) as CategoriaControl | undefined)}
-            className="rounded border border-line px-2 py-1"
+            className="rounded border border-border px-2 py-1"
           >
             <option value="">Todas</option>
             {(Object.keys(NOMBRES) as CategoriaControl[]).map((c) => (
@@ -72,19 +72,19 @@ export function PanelControl() {
       <ul className="flex flex-wrap gap-2 text-xs">
         {resumen.length === 0 && <li className="text-status-success">Sin hallazgos.</li>}
         {resumen.map(([c, n]) => (
-          <li key={c} className="rounded border border-line px-2 py-1">{NOMBRES[c] ?? c}: <b>{n}</b></li>
+          <li key={c} className="rounded border border-border px-2 py-1">{NOMBRES[c] ?? c}: <b>{n}</b></li>
         ))}
       </ul>
 
       <table className="w-full text-sm">
-        <thead className="sticky top-[53px] z-10 bg-surface">
+        <thead className="sticky top-[45px] z-10 bg-surface">
           <tr className="text-left text-xs text-ink-secondary">
             <th className="py-1">Categoría</th><th>Tarjeta</th><th>Fecha</th><th className="text-right">Importe</th><th>Motivo</th>
           </tr>
         </thead>
         <tbody>
           {data.hallazgos.map((h, i) => (
-            <tr key={i} className="border-t border-line">
+            <tr key={i} className="border-t border-border">
               <td className="py-1">{NOMBRES[h.categoria] ?? h.categoria}</td>
               <td>{h.tarjeta}</td>
               <td>{formatFecha(h.fecha)}</td>

@@ -109,7 +109,7 @@ export function ImpuestoParticularPanel({ idImpuesto, soloLectura = false }: { i
 
       {data.cargas.length > 0 && (
         <table className="mb-4 w-full text-sm">
-          <thead className="sticky top-[53px] z-10 bg-surface"><tr className="text-left"><th>Socio</th><th className="text-right">Importe</th><th>Motivo</th><th>Partida</th><th>Estado</th><th className="text-right">Devuelto</th><th /></tr></thead>
+          <thead className="sticky top-[45px] z-10 bg-surface"><tr className="text-left"><th>Socio</th><th className="text-right">Importe</th><th>Motivo</th><th>Partida</th><th>Estado</th><th className="text-right">Devuelto</th><th /></tr></thead>
           <tbody>
             {data.cargas.map((c) => (
               <tr key={c.idCarga} className={c.estado === "anulada" ? "text-ink-muted line-through" : ""}>
@@ -169,23 +169,23 @@ export function ImpuestoParticularPanel({ idImpuesto, soloLectura = false }: { i
           onSubmit={(e) => { e.preventDefault(); setErr(null); crear.mutate({}); }}
         >
           <label className="flex flex-col">Socio
-            <select className="rounded border px-2 py-1" value={idSocio} onChange={(e) => setIdSocio(e.target.value)} required>
+            <select className="rounded-md border px-2 py-1" value={idSocio} onChange={(e) => setIdSocio(e.target.value)} required>
               <option value="">—</option>
               {socios?.socios.map((s) => <option key={s.idSocio} value={s.idSocio}>{s.nombre}</option>)}
             </select>
           </label>
           <label className="flex flex-col">
-            <select className="rounded border px-1 py-1" value={modo} onChange={(e) => setModo(e.target.value as "importe" | "porcentaje")}>
+            <select className="rounded-md border px-1 py-1" value={modo} onChange={(e) => setModo(e.target.value as "importe" | "porcentaje")}>
               <option value="importe">Importe $</option>
               <option value="porcentaje">Porcentaje %</option>
             </select>
-            <input className="w-32 rounded border px-2 py-1 text-right" inputMode="decimal" value={`$ ${valor}`} onChange={(e) => setValor(formatearImporteTipeado(e.target.value.replace(/^\s*\$\s?/, "")))} required />
+            <input className="w-32 rounded-md border px-2 py-1 text-right" inputMode="decimal" value={`$ ${valor}`} onChange={(e) => setValor(formatearImporteTipeado(e.target.value.replace(/^\s*\$\s?/, "")))} required />
           </label>
           <label className="flex flex-col">Motivo
-            <input className="w-64 rounded border px-2 py-1" value={motivo} onChange={(e) => setMotivo(e.target.value)} required />
+            <input className="w-64 rounded-md border px-2 py-1" value={motivo} onChange={(e) => setMotivo(e.target.value)} required />
           </label>
           <label className="flex flex-col">Partida (opcional)
-            <input className="w-36 rounded border px-2 py-1" value={partida} onChange={(e) => setPartida(e.target.value)} />
+            <input className="w-36 rounded-md border px-2 py-1" value={partida} onChange={(e) => setPartida(e.target.value)} />
           </label>
           <button type="submit" disabled={crear.isPending} className="inline-flex items-center justify-center gap-1.5 rounded-md font-medium bg-accion text-white hover:bg-accion-hover disabled:cursor-not-allowed disabled:opacity-60 h-8 px-3 text-sm">
             Cargar a socio

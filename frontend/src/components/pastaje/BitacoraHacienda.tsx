@@ -1,5 +1,6 @@
 "use client";
 
+import { NotaLinea } from "@/components/ui/NotaLinea";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
@@ -103,7 +104,7 @@ export function BitacoraHacienda({ contrato }: { contrato: ContratoFicha }) {
           ))}
         </ol>
       )}
-      <p className="text-xs text-ink-secondary">El día de ingreso se cobra; el día de egreso, muerte o faltante no. Las crías cobran desde el destete.</p>
+      <NotaLinea>{"El día de ingreso se cobra; el día de egreso, muerte o faltante no. Las crías cobran desde el destete."}</NotaLinea>
 
       <SideDrawer open={alta} onClose={() => setAlta(false)} title="Registrar movimiento de hacienda">
         <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); guardar.mutate(); }}>

@@ -1,4 +1,5 @@
 "use client";
+import { NotaLinea } from "@/components/ui/NotaLinea";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { MoneyInput } from "@/components/ui/MoneyInput";
@@ -54,7 +55,7 @@ export function PagoLiquidaciones({ liquidaciones, onListo, cancelar }: { liquid
     </div>
 
     {modo === "socio" && <div className="space-y-2">
-      <p className="text-ink-secondary">Un solo pago desde la cuenta personal del socio: queda a favor del socio en su cuenta, cancela el sueldo en la cuenta del empleado y queda vinculado a estas liquidaciones.</p>
+      <NotaLinea>{"Un solo pago desde la cuenta personal del socio: queda a favor del socio en su cuenta, cancela el sueldo en la cuenta del empleado y queda vinculado a estas liquidaciones."}</NotaLinea>
       <div className="grid gap-2 md:grid-cols-4">
         <label>Socio<select className={`${input} block w-full`} value={socio.idSocio} onChange={e => { const id = Number(e.target.value); setSocio(s => ({ ...s, idSocio: id, medio: socios.data?.socios.find(x => x.idSocio === id)?.medios?.[0] ?? "" })); }}><option value={0}>Elegir</option>{socios.data?.socios.map(x => <option key={x.idSocio} value={x.idSocio}>{x.nombre}</option>)}</select></label>
         <label>Fecha<input type="date" className={`${input} block w-full`} value={socio.fecha} onChange={e => setSocio(s => ({ ...s, fecha: e.target.value }))} /></label>
@@ -65,7 +66,7 @@ export function PagoLiquidaciones({ liquidaciones, onListo, cancelar }: { liquid
     </div>}
 
     {modo === "banco" && <div className="space-y-2">
-      <p className="text-ink-secondary">Transferencias de Giamigli al empleado ya cargadas del extracto, sin vincular. Elegí la que corresponde.</p>
+      <NotaLinea>{"Transferencias de Giamigli al empleado ya cargadas del extracto, sin vincular. Elegí la que corresponde."}</NotaLinea>
       {banco.isLoading ? <p>Buscando transferencias…</p> : !banco.data?.length ? <p>No hay transferencias al empleado sin vincular. Aparecen cuando se carga el extracto del banco.</p> :
         banco.data.map(m => <div key={`${m.medio}-${m.id}`} className="flex flex-wrap items-center gap-3">
           <span>{formatFecha(m.fecha)} · {BANCO[m.medio] ?? m.medio}{m.detalle ? ` · ${m.detalle}` : ""}</span><strong>{formatMoneda(m.importe)}</strong>
@@ -74,7 +75,7 @@ export function PagoLiquidaciones({ liquidaciones, onListo, cancelar }: { liquid
     </div>}
 
     {modo === "efectivo" && <div className="space-y-2">
-      <p className="text-ink-secondary">Sale de la caja como pago al empleado (el sueldo ya es costo por la liquidación: no se registra otro gasto).</p>
+      <NotaLinea>{"Sale de la caja como pago al empleado (el sueldo ya es costo por la liquidación: no se registra otro gasto)."}</NotaLinea>
       <div className="grid gap-2 md:grid-cols-4">
         <label>Caja<select className={`${input} block w-full`} value={datos.caja} onChange={e => poner({ caja: e.target.value as PagoCajaLiquidacion["caja"] })}>{CAJAS.map(([v, n]) => <option key={v} value={v}>{n}</option>)}</select></label>
         <label>Fecha<input type="date" className={`${input} block w-full`} value={datos.fecha} onChange={e => poner({ fecha: e.target.value })} /></label>
@@ -91,7 +92,7 @@ export function PagoLiquidaciones({ liquidaciones, onListo, cancelar }: { liquid
         </div>}
     </div>}
     {modo === "anticipo" && <div className="space-y-2">
-      <p className="text-ink-secondary">Adelantos de sueldo dados desde la caja antes de tener el recibo. Al vincularlo, el adelanto cancela esta liquidación (no sale plata de nuevo).</p>
+      <NotaLinea>{"Adelantos de sueldo dados desde la caja antes de tener el recibo. Al vincularlo, el adelanto cancela esta liquidación (no sale plata de nuevo)."}</NotaLinea>
       {anticipos.isLoading ? <p>Buscando adelantos…</p> : !anticipos.data?.length ? <p>No hay adelantos de este empleado sin vincular.</p> :
         anticipos.data.map(a => <div key={a.idOperacion} className="flex flex-wrap items-center gap-3">
           <span>{formatFecha(a.fecha)} · Caja {NOMBRE_CAJA[a.caja] ?? a.caja} · {a.concepto}</span><strong>{formatMoneda(a.sinVincular)}</strong>

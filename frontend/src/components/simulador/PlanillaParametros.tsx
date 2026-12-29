@@ -74,9 +74,9 @@ export function PlanillaParametros({ filas, puedeEditar, guardando, onGuardar }:
         <table className="min-w-full border-separate border-spacing-0 text-sm">
           <thead className="sticky top-0 z-20 bg-surface-sunken">
             <tr>
-              <th scope="col" className="sticky left-0 z-30 min-w-64 border-b border-border bg-surface-sunken px-3 py-2 text-left font-medium">Dato</th>
-              {campanias.map((c) => <th key={c} scope="col" className="whitespace-nowrap border-b border-border px-3 py-2 text-right font-medium">{c || "Todas las campañas"}</th>)}
-              {puedeEditar && <th scope="col" className="border-b border-border px-3 py-2" />}
+              <th scope="col" className="sticky left-0 z-30 min-w-64 border-b border-border bg-surface-sunken px-3 py-1.5 text-left font-medium">Dato</th>
+              {campanias.map((c) => <th key={c} scope="col" className="whitespace-nowrap border-b border-border px-3 py-1.5 text-right font-medium">{c || "Todas las campañas"}</th>)}
+              {puedeEditar && <th scope="col" className="border-b border-border px-3 py-1.5" />}
             </tr>
           </thead>
           <tbody>

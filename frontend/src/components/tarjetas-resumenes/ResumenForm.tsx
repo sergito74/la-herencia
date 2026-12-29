@@ -257,7 +257,7 @@ export function ResumenForm({
             }} />
           </label>
           {leyendoPdf && <p role="status">Leyendo el resumen y buscando documentos de Compras…</p>}
-          {errorPdf && <p role="alert" className="text-danger">{errorPdf}</p>}
+          {errorPdf && <p role="alert" className="text-status-danger">{errorPdf}</p>}
         </fieldset>
       )}
       <fieldset disabled={leyendoPdf} className="contents">
@@ -348,7 +348,7 @@ export function ResumenForm({
             onClick={handleEliminar}
             disabled={eliminando || isSaving || lockError != null}
             title={lockError ?? "Eliminar este resumen. No se puede deshacer."}
-            className="inline-flex h-8 items-center rounded-md border border-status-danger px-3 text-sm text-status-danger hover:bg-status-danger-bg disabled:opacity-40"
+            className="inline-flex h-8 items-center rounded-md px-3 text-sm border border-status-danger text-status-danger hover:bg-status-danger-bg disabled:opacity-40"
           >
             {eliminando ? "Eliminando…" : "Eliminar resumen"}
           </button>

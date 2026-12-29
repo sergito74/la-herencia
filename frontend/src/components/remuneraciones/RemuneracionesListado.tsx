@@ -280,7 +280,7 @@ export function RemuneracionesListado({
               {elegidos.length} {elegidos.length === 1 ? "liquidación elegida" : "liquidaciones elegidas"} de {elegidos[0].empleado} · falta pagar{" "}
               {formatMoneda(elegidos.reduce((s, e) => s + faltaLiquidacion(e), 0))}
             </span>
-            <button type="button" className="rounded border border-border px-3 py-1.5 hover:bg-surface" onClick={() => setPagando(true)}>Pagar con un solo pago</button>
+            <button type="button" className="inline-flex h-8 items-center rounded-md px-3 text-sm border border-border hover:bg-surface" onClick={() => setPagando(true)}>Pagar con un solo pago</button>
             <button type="button" className="text-finance underline" onClick={() => setElegidos([])}>Quitar selección</button>
           </div>
         </SoloLectura>

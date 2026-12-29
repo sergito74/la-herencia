@@ -1,5 +1,6 @@
 "use client";
 
+import { NotaLinea } from "@/components/ui/NotaLinea";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { Fragment, useState } from "react";
@@ -10,7 +11,7 @@ import { fetchAcopio, fetchDetalleAcopio, type OpcionesImputacion, type SaldoAco
 const ACOPIADOR: Record<string, string> = { cargill: "Cargill", guazzaroni: "Guazzaroni", lartirigoyen: "Lartirigoyen" };
 
 function Kg({ v, rojo = false }: { v: number; rojo?: boolean }) {
-  return <span className={rojo && v < 0 ? "text-danger" : undefined}>{formatCantidad(v)}</span>;
+  return <span className={rojo && v < 0 ? "text-status-danger" : undefined}>{formatCantidad(v)}</span>;
 }
 
 function Detalle({ fila, idCampania }: { fila: SaldoAcopio; idCampania: number }) {
@@ -19,7 +20,7 @@ function Detalle({ fila, idCampania }: { fila: SaldoAcopio; idCampania: number }
     queryFn: () => fetchDetalleAcopio(fila.acopiador, fila.idGrano, idCampania),
   });
   if (q.isPending) return <p className="p-3 text-xs text-ink-secondary">Cargando…</p>;
-  if (q.isError) return <p className="p-3 text-xs text-danger">No se pudo traer el detalle.</p>;
+  if (q.isError) return <p className="p-3 text-xs text-status-danger">No se pudo traer el detalle.</p>;
   return (
     <div className="grid gap-4 p-3 text-xs md:grid-cols-2">
       <div>
@@ -66,14 +67,14 @@ export function GranoEnAcopio({ opciones }: { opciones: OpcionesImputacion | und
     <div className="space-y-3">
       <label className="flex items-center gap-2 text-sm">
         Campaña
-        <select className="rounded border px-2 py-1" value={idCampania ?? ""} onChange={(e) => { setElegida(Number(e.target.value)); setAbierta(null); }}>
+        <select className="rounded-md border px-2 py-1" value={idCampania ?? ""} onChange={(e) => { setElegida(Number(e.target.value)); setAbierta(null); }}>
           {(opciones?.campanias ?? []).map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
         </select>
       </label>
       {idCampania === null || q.isPending ? (
         <p className="text-sm text-ink-secondary">Cargando…</p>
       ) : q.isError ? (
-        <p className="text-sm text-danger">No se pudo calcular el grano en acopio.</p>
+        <p className="text-sm text-status-danger">No se pudo calcular el grano en acopio.</p>
       ) : filas.length === 0 ? (
         <p className="rounded border border-border bg-surface p-3 text-sm">No hay entregas ni liquidaciones en esta campaña.</p>
       ) : (
@@ -81,12 +82,12 @@ export function GranoEnAcopio({ opciones }: { opciones: OpcionesImputacion | und
           <table className="w-full text-sm">
             <thead className="bg-surface-sunken/70 text-left text-xs text-ink-secondary">
               <tr>
-                <th className="px-3 py-2">Acopiador</th>
-                <th className="px-3 py-2">Grano</th>
-                <th className="px-3 py-2 text-right">Entregado kg</th>
-                <th className="px-3 py-2 text-right">Liquidado kg</th>
-                <th className="px-3 py-2 text-right">Sin liquidar kg</th>
-                <th className="px-3 py-2" />
+                <th className="px-3 py-1.5">Acopiador</th>
+                <th className="px-3 py-1.5">Grano</th>
+                <th className="px-3 py-1.5 text-right">Entregado kg</th>
+                <th className="px-3 py-1.5 text-right">Liquidado kg</th>
+                <th className="px-3 py-1.5 text-right">Sin liquidar kg</th>
+                <th className="px-3 py-1.5" />
               </tr>
             </thead>
             <tbody className="divide-y">
@@ -95,15 +96,15 @@ export function GranoEnAcopio({ opciones }: { opciones: OpcionesImputacion | und
                 return (
                   <Fragment key={clave}>
                     <tr className={f.excedido ? "bg-status-danger-bg" : undefined}>
-                      <td className="px-3 py-2">{ACOPIADOR[f.acopiador] ?? f.acopiador}</td>
-                      <td className="px-3 py-2">{f.grano}</td>
-                      <td className="px-3 py-2 text-right tabular-nums"><Kg v={f.kgEntregados} /></td>
-                      <td className="px-3 py-2 text-right tabular-nums"><Kg v={f.kgLiquidados} /></td>
-                      <td className="px-3 py-2 text-right font-medium tabular-nums">
+                      <td className="px-3 py-1.5">{ACOPIADOR[f.acopiador] ?? f.acopiador}</td>
+                      <td className="px-3 py-1.5">{f.grano}</td>
+                      <td className="px-3 py-1.5 text-right tabular-nums"><Kg v={f.kgEntregados} /></td>
+                      <td className="px-3 py-1.5 text-right tabular-nums"><Kg v={f.kgLiquidados} /></td>
+                      <td className="px-3 py-1.5 text-right font-medium tabular-nums">
                         <Kg v={f.saldo} rojo />
-                        {f.excedido && <span className="block text-xs font-normal text-danger">Liquidado de más: revisar</span>}
+                        {f.excedido && <span className="block text-xs font-normal text-status-danger">Liquidado de más: revisar</span>}
                       </td>
-                      <td className="px-3 py-2 text-right">
+                      <td className="px-3 py-1.5 text-right">
                         <button type="button" className="text-xs underline" onClick={() => setAbierta(abierta === clave ? null : clave)}>
                           {abierta === clave ? "Cerrar" : "Ver detalle"}
                         </button>
@@ -119,11 +120,7 @@ export function GranoEnAcopio({ opciones }: { opciones: OpcionesImputacion | und
           </table>
         </div>
       )}
-      <p className="text-xs text-ink-secondary">
-        Saldo según las entregas y las liquidaciones cargadas en el sistema: no descuenta canjes pagados con grano, retiros ni
-        transferencias a terceros. Lo entregado incluye las cargas manuales a estos acopiadores; las entregas a silo y a Bayá
-        Casal no entran en este cuadro.
-      </p>
+      <NotaLinea>{"Saldo según las entregas y las liquidaciones cargadas en el sistema: no descuenta canjes pagados con grano, retiros ni transferencias a terceros. Lo entregado incluye las cargas manuales a estos acopiadores; las entregas a silo y a Bayá Casal no entran en este cuadro."}</NotaLinea>
     </div>
   );
 }

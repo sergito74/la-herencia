@@ -30,10 +30,10 @@ export function PlanillaFlujo({ sim, moneda, verPor, abiertas, onAbrir, onCelda 
         <caption className="sr-only">Flujo de caja por rubro y período, en {unidad}</caption>
         <thead className="sticky top-0 z-20 bg-surface-sunken">
           <tr>
-            <th scope="col" className="sticky left-0 z-30 min-w-56 border-b border-border bg-surface-sunken px-3 py-2 text-left font-medium">Rubro ({unidad})</th>
+            <th scope="col" className="sticky left-0 z-30 min-w-56 border-b border-border bg-surface-sunken px-3 py-1.5 text-left font-medium">Rubro ({unidad})</th>
             {cols.map((c, i) => (
               <th key={c.clave} scope="col"
-                className={`whitespace-nowrap border-b border-border px-3 py-2 text-right font-medium ${i === iHoy ? "border-l-2 border-l-ink-secondary" : ""} ${c.real ? "" : "text-finance"}`}>
+                className={`whitespace-nowrap border-b border-border px-3 py-1.5 text-right font-medium ${i === iHoy ? "border-l-2 border-l-ink-secondary" : ""} ${c.real ? "" : "text-finance"}`}>
                 {c.plegada ? (
                   <button type="button" className="underline decoration-dotted hover:text-ink-primary" title="Ver por mes" onClick={() => onAbrir(c.campania)}>{c.titulo} ▸</button>
                 ) : c.titulo}
@@ -76,11 +76,11 @@ export function PlanillaFlujo({ sim, moneda, verPor, abiertas, onAbrir, onCelda 
         </tbody>
         <tfoot className="sticky bottom-0 z-20">
           <tr>
-            <th scope="row" className="sticky left-0 z-30 border-t-2 border-border-strong bg-surface-sunken px-3 py-2 text-left font-semibold">Saldo</th>
+            <th scope="row" className="sticky left-0 z-30 border-t-2 border-border-strong bg-surface-sunken px-3 py-1.5 text-left font-semibold">Saldo</th>
             {cols.map((c, i) => {
               const s = saldoColumna(sim, c, moneda);
               return (
-                <td key={c.clave} className={`whitespace-nowrap border-t-2 border-border-strong bg-surface-sunken px-3 py-2 text-right font-semibold tabular-nums ${i === iHoy ? "border-l-2 border-l-ink-secondary" : ""} ${s ? ESTADO_CELDA[s.estado] : ""}`}
+                <td key={c.clave} className={`whitespace-nowrap border-t-2 border-border-strong bg-surface-sunken px-3 py-1.5 text-right font-semibold tabular-nums ${i === iHoy ? "border-l-2 border-l-ink-secondary" : ""} ${s ? ESTADO_CELDA[s.estado] : ""}`}
                   title={s?.estado === "cero" ? "Sin caja" : s?.estado === "colchon" ? "Bajo colchón" : undefined}>
                   {s ? formatMonto(s.valor) : "—"}
                   {s && s.estado !== "ok" && <span className="ml-1 align-middle"><StatusBadge label={s.estado === "cero" ? "Sin caja" : "Bajo colchón"} tone={s.estado === "cero" ? "danger" : "warning"} /></span>}

@@ -1,5 +1,6 @@
 "use client";
 
+import { NotaLinea } from "@/components/ui/NotaLinea";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
@@ -133,7 +134,7 @@ export function RemitoDetalleView({ idRemito }: { idRemito: number }) {
       <div className="rounded-md border border-border bg-surface p-4">
         <h2 className="text-sm font-medium">Renglones</h2>
         <table className="mt-2 w-full text-xs">
-          <thead className="sticky top-[53px] z-10 text-left text-ink-secondary bg-surface">
+          <thead className="sticky top-[45px] z-10 text-left text-ink-secondary bg-surface">
             <tr>
               <th className="py-1 pr-2">Producto</th>
               <th className="pr-2 text-right">Cantidad</th>
@@ -188,7 +189,7 @@ export function RemitoDetalleView({ idRemito }: { idRemito: number }) {
       <div className="rounded-md border border-border bg-surface p-4">
         <h2 className="text-sm font-medium">Facturas vinculadas</h2>
         {data.facturas.length === 0 ? (
-          <p className="mt-1 text-xs text-ink-secondary">Este remito todavía no tiene factura. Los productos ya suman al stock, con costo pendiente hasta vincular la factura.</p>
+          <NotaLinea className="mt-1">{"Este remito todavía no tiene factura. Los productos ya suman al stock, con costo pendiente hasta vincular la factura."}</NotaLinea>
         ) : (
           <ul className="mt-1 space-y-1 text-xs">
             {data.facturas.map((f) => (

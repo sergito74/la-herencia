@@ -1,5 +1,6 @@
 "use client";
 
+import { NotaLinea } from "@/components/ui/NotaLinea";
 import Link from "next/link";
 
 import { CultivoChip } from "@/components/cultivos/CultivoChip";
@@ -35,9 +36,9 @@ export function ConsolidadoCampaniaView({
     <section aria-label={`Resultado de la campaña ${datos.campania}`}>
       <h2 className="text-sm font-semibold">Campaña {datos.campania}</h2>
       {datos.otrosIngresos && datos.otrosIngresos.length > 0 && (
-        <div className="mt-4 rounded border border-border bg-surface p-4">
+        <div className="mt-3 rounded border border-border bg-surface p-4">
           <h3 className="font-medium">Otros ingresos</h3>
-          <p className="mt-1 text-sm text-ink-secondary">Netos de IVA, por establecimiento. No se reparten a cultivos ni entran en el margen de cultivos.</p>
+          <NotaLinea className="mt-1">{"Netos de IVA, por establecimiento. No se reparten a cultivos ni entran en el margen de cultivos."}</NotaLinea>
           <ul className="mt-2 space-y-1 text-sm">
             {datos.otrosIngresos.map((o) => (
               <li key={`${o.concepto}-${o.establecimiento}`} className="flex justify-between gap-4">
@@ -49,11 +50,9 @@ export function ConsolidadoCampaniaView({
         </div>
       )}
           {datos.pasaAGanaderia && datos.pasaAGanaderia.items.length > 0 && (
-            <div className="mt-4 rounded border border-border bg-surface p-4">
+            <div className="mt-3 rounded border border-border bg-surface p-4">
               <h3 className="font-medium">Costos que pasan a Ganadería</h3>
-              <p className="mt-1 text-sm text-ink-secondary">
-                Sorgo, maíz diferido, avena, pastura y el maíz picado para silo son forraje de la hacienda: no suman en el resultado agrícola.
-              </p>
+              <NotaLinea className="mt-1">{"Sorgo, maíz diferido, avena, pastura y el maíz picado para silo son forraje de la hacienda: no suman en el resultado agrícola."}</NotaLinea>
               <ul className="mt-2 space-y-1 text-sm">
                 {datos.pasaAGanaderia.items.map((i) => (
                   <li key={`${i.cultivo}-${i.concepto}`} className="flex justify-between gap-4">
@@ -68,7 +67,7 @@ export function ConsolidadoCampaniaView({
             </div>
           )}
           {datos.costoSinClasificar && (
-            <div className="mt-4 rounded border border-border bg-surface p-4">
+            <div className="mt-3 rounded border border-border bg-surface p-4">
               <h3 className="font-medium">Costos sin clasificar</h3>
               <p className="mt-1 text-sm text-ink-secondary">{datos.costoSinClasificar.motivo}</p>
               <p className="mt-2 font-data">
@@ -77,18 +76,18 @@ export function ConsolidadoCampaniaView({
             </div>
           )}
       {sinResultados ? (
-        <div className="mt-4">
+        <div className="mt-3">
           <EmptyState message="Esta campaña todavía no tiene información cargada." />
         </div>
       ) : (
         <>
           {datos.costeoDolaresIncompleto && (
-            <p role="note" className="mt-4 rounded border border-border bg-surface-sunken p-3 text-sm">
+            <p role="note" className="mt-3 rounded border border-border bg-surface-sunken p-3 text-sm">
               Costos en dólares parciales: hay costos sin importe histórico en dólares.
               El total, costo por hectárea, margen y rentabilidad en dólares usan solo los importes disponibles y no representan el resultado completo.
             </p>
           )}
-          <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             <KpiCard label="Superficie sembrada" value={`${formatCantidad(datos.superficieSembrada)} ha`} />
             <KpiCard
               label={`Superficie cosechada${datos.superficieCosechadaCompleta ? "" : " · parcial"}`}
@@ -134,7 +133,7 @@ export function ConsolidadoCampaniaView({
           </div>
 
           {(datos.noLiquidadoPesos !== 0 || datos.noLiquidadoDolares !== 0) && (
-            <p role="note" className="mt-4 rounded border border-border bg-surface-sunken p-3 text-sm">
+            <p role="note" className="mt-3 rounded border border-border bg-surface-sunken p-3 text-sm">
               El margen incluye {formatMoneda(datos.noLiquidadoDolares, "Dolares")} de grano cosechado y no liquidado
               {datos.hayNoLiquidadoEstimado
                 ? " (en silo o en liquidación: estimado al precio neto obtenido; se reemplaza por el real al liquidarse)."
@@ -143,7 +142,7 @@ export function ConsolidadoCampaniaView({
             </p>
           )}
 
-          <div className="mt-4 flex justify-end">
+          <div className="mt-3 flex justify-end">
             <a className="rounded border border-border bg-surface px-3 py-2 text-sm font-medium text-finance hover:bg-surface-sunken" href={urlExportarCampania(datos.idCampania)}>
               Exportar a Excel
             </a>
@@ -155,23 +154,23 @@ export function ConsolidadoCampaniaView({
             <table className="w-full min-w-[760px] border-collapse text-left text-sm">
               <thead className="sticky top-0 z-10 bg-surface-sunken text-xs uppercase text-ink-secondary">
                 <tr>
-                  <th className="px-3 py-2">Cultivo</th>
-                  <th className="px-3 py-2 text-right">Sembrado</th>
-                  <th className="px-3 py-2 text-right">Costo · $</th>
-                  <th className="px-3 py-2 text-right">Costo · us$</th>
-                  <th className="px-3 py-2 text-right">Venta neta · $</th>
-                  <th className="px-3 py-2 text-right">Venta neta · us$</th>
-                  <th className="px-3 py-2 text-right" title="Cosechado y no liquidado (silo / en liquidación / consumo hacienda)">Sin liquidar · us$</th>
-                  <th className="px-3 py-2 text-right">Margen · $</th>
-                  <th className="px-3 py-2 text-right">Margen · us$</th>
-                  <th className="px-3 py-2 text-right">Rentab. · us$</th>
-                  <th className="px-3 py-2">Observación</th>
+                  <th className="px-3 py-1.5">Cultivo</th>
+                  <th className="px-3 py-1.5 text-right">Sembrado</th>
+                  <th className="px-3 py-1.5 text-right">Costo · $</th>
+                  <th className="px-3 py-1.5 text-right">Costo · us$</th>
+                  <th className="px-3 py-1.5 text-right">Venta neta · $</th>
+                  <th className="px-3 py-1.5 text-right">Venta neta · us$</th>
+                  <th className="px-3 py-1.5 text-right" title="Cosechado y no liquidado (silo / en liquidación / consumo hacienda)">Sin liquidar · us$</th>
+                  <th className="px-3 py-1.5 text-right">Margen · $</th>
+                  <th className="px-3 py-1.5 text-right">Margen · us$</th>
+                  <th className="px-3 py-1.5 text-right">Rentab. · us$</th>
+                  <th className="px-3 py-1.5">Observación</th>
                 </tr>
               </thead>
               <tbody>
                 {cultivos.map((cultivo) => (
                   <tr key={cultivo.idCultivo} className="border-t border-border hover:bg-surface-sunken">
-                    <td className="px-3 py-2 font-medium">
+                    <td className="px-3 py-1.5 font-medium">
                       <Link
                         className="text-finance underline"
                         href={`/produccion/resultado-cultivo/${datos.idCampania}/${cultivo.idCultivo}`}
@@ -179,26 +178,26 @@ export function ConsolidadoCampaniaView({
                         <CultivoChip cultivo={cultivo.cultivo} punto />
                       </Link>
                     </td>
-                    <td className="px-3 py-2 text-right font-data">{formatCantidad(cultivo.superficieSembrada)} ha</td>
-                    <td className="px-3 py-2 text-right font-data">{formatMoneda(cultivo.costoTotalPesos)}</td>
-                    <td className="px-3 py-2 text-right font-data">{formatMoneda(cultivo.costoTotalDolares, "Dolares")}</td>
-                    <td className="px-3 py-2 text-right font-data">{formatMoneda(cultivo.ventaNetaPesos)}</td>
-                    <td className="px-3 py-2 text-right font-data">{formatMoneda(cultivo.ventaNetaDolares, "Dolares")}</td>
-                    <td className="px-3 py-2 text-right font-data">{cultivo.noLiquidadoKg ? formatMoneda(cultivo.noLiquidadoDolares, "Dolares") : "—"}</td>
-                    <td className="px-3 py-2 text-right font-data">{formatMoneda(cultivo.margenEconomicoPesos)}</td>
-                    <td className="px-3 py-2 text-right font-data font-medium">
+                    <td className="px-3 py-1.5 text-right font-data">{formatCantidad(cultivo.superficieSembrada)} ha</td>
+                    <td className="px-3 py-1.5 text-right font-data">{formatMoneda(cultivo.costoTotalPesos)}</td>
+                    <td className="px-3 py-1.5 text-right font-data">{formatMoneda(cultivo.costoTotalDolares, "Dolares")}</td>
+                    <td className="px-3 py-1.5 text-right font-data">{formatMoneda(cultivo.ventaNetaPesos)}</td>
+                    <td className="px-3 py-1.5 text-right font-data">{formatMoneda(cultivo.ventaNetaDolares, "Dolares")}</td>
+                    <td className="px-3 py-1.5 text-right font-data">{cultivo.noLiquidadoKg ? formatMoneda(cultivo.noLiquidadoDolares, "Dolares") : "—"}</td>
+                    <td className="px-3 py-1.5 text-right font-data">{formatMoneda(cultivo.margenEconomicoPesos)}</td>
+                    <td className="px-3 py-1.5 text-right font-data font-medium">
                       {formatMoneda(cultivo.margenEconomicoDolares, "Dolares")}
                       {!!cultivo.noLiquidadoKg && (
                         <div className="text-xs font-normal text-ink-secondary" title="Solo lo liquidado">realizado {formatMoneda(cultivo.margenBrutoDolares, "Dolares")}</div>
                       )}
                     </td>
-                    <td className="px-3 py-2 text-right font-data">
+                    <td className="px-3 py-1.5 text-right font-data">
                       {cultivo.rentabilidadEconomicaDolares == null ? "—" : formatPorcentaje(cultivo.rentabilidadEconomicaDolares)}
                       {!!cultivo.noLiquidadoKg && cultivo.rentabilidadDolares != null && (
                         <div className="text-xs text-ink-secondary">realizado {formatPorcentaje(cultivo.rentabilidadDolares)}</div>
                       )}
                     </td>
-                    <td className="px-3 py-2">
+                    <td className="px-3 py-1.5">
                       <div className="flex flex-wrap gap-1">
                         {cultivo.supCosechaEstimada && (
                           <span title="La superficie cosechada fue estimada automáticamente y necesita revisión.">

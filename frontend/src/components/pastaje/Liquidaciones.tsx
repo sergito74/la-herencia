@@ -66,13 +66,13 @@ export function Liquidaciones({ contrato, periodoInicial }: { contrato: Contrato
       <div className="flex flex-wrap items-end gap-3">
         <label className="text-sm">
           Mes a liquidar
-          <input type="month" className="ml-2 rounded-sm border border-border bg-surface px-2 py-1" value={periodo} onChange={(e) => setPeriodo(e.target.value)} />
+          <input type="month" className="ml-2 rounded-md border border-border bg-surface px-2 py-1" value={periodo} onChange={(e) => setPeriodo(e.target.value)} />
         </label>
         {liq && <StatusBadge label={liq.estado === "borrador" ? "Borrador" : "Confirmada"} tone={liq.estado === "borrador" ? "warning" : "success"} />}
       </div>
 
       {p?.contratos && p.contratos.length > 1 && (
-        <p className="rounded-sm bg-surface-muted px-3 py-2 text-sm">
+        <p className="rounded-sm bg-surface-sunken px-3 py-2 text-sm">
           Liquidación conjunta de {p.contratos.length} contratos del cliente (ingresos del{" "}
           {p.contratos.map((c) => formatFecha(c.fechaInicio)).join(", ")}): un solo documento y una sola factura.
           {p.contratos[0].id !== contrato.id && (
@@ -135,7 +135,7 @@ export function Liquidaciones({ contrato, periodoInicial }: { contrato: Contrato
         <h3 className="mb-2 font-semibold">Historial de liquidaciones</h3>
         {lista.data?.length ? (
           <table className="min-w-full text-sm">
-            <thead className="sticky top-[53px] z-10 text-left text-xs uppercase text-ink-secondary bg-surface">
+            <thead className="sticky top-[45px] z-10 text-left text-xs uppercase text-ink-secondary bg-surface">
               <tr>
                 <th className="py-1">Mes</th><th>Tipo</th><th>Estado</th><th className="text-right">Neto</th><th className="text-right">Total</th><th>PDF</th>
               </tr>
@@ -181,7 +181,7 @@ function Detalle({ p, liq }: { p: Preview; liq: Liquidacion | null }) {
       <section className="rounded-md border border-border bg-surface p-4">
         <h3 className="font-semibold">Proporción temporal {fijada ? "(fijada al confirmar)" : "(cálculo vigente)"}</h3>
         <table className="mt-2 min-w-full text-sm">
-          <thead className="sticky top-[53px] z-10 text-left text-xs uppercase text-ink-secondary bg-surface">
+          <thead className="sticky top-[45px] z-10 text-left text-xs uppercase text-ink-secondary bg-surface">
             <tr><th className="py-1">Tramo</th><th className="text-right">Cabezas</th><th className="text-right">Días</th><th className="text-right">Kg / importe</th></tr>
           </thead>
           <tbody className="divide-y divide-border">

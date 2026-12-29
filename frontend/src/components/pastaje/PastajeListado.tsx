@@ -35,7 +35,7 @@ export function PastajeListado() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <label className="text-sm">
           Estado{" "}
-          <select className="ml-2 rounded-sm border border-border bg-surface px-2 py-1" value={estado} onChange={(e) => setEstado(e.target.value as typeof estado)}>
+          <select className="ml-2 rounded-md border border-border bg-surface px-2 py-1" value={estado} onChange={(e) => setEstado(e.target.value as typeof estado)}>
             <option value="vigente">Vigentes</option>
             <option value="finalizado">Finalizados</option>
             <option value="">Todos</option>
@@ -101,7 +101,7 @@ export function PastajeListado() {
                 ))}
               </ul>
             )}
-            <div className="mt-4 flex gap-3">
+            <div className="mt-3 flex gap-3">
               {c.proximoPaso ? (
                 <Link className={btnPrimario} href={destinoPaso(c.proximoPaso, c.id)}>
                   {c.proximoPaso}

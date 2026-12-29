@@ -1,5 +1,6 @@
 "use client";
 
+import { NotaLinea } from "@/components/ui/NotaLinea";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Suspense, useState } from "react";
 
@@ -82,9 +83,7 @@ export default function ResultadoGanaderoPage() {
             {q.data?.conversion && <span className="text-xs text-ink-muted">Dólar: {q.data.conversion}</span>}
           </div>
           {vista === "campania" && (
-            <p className="mb-2 text-sm text-ink-secondary">
-              Por campaña el resultado es un margen de caja: no incluye la variación del stock de hacienda.
-            </p>
+            <NotaLinea className="mb-2">{"Por campaña el resultado es un margen de caja: no incluye la variación del stock de hacienda."}</NotaLinea>
           )}
           {q.isLoading ? <LoadingState rows={12} />
             : q.isError ? <ErrorState message="No se pudo calcular el resultado ganadero." onRetry={() => q.refetch()} />

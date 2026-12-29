@@ -69,7 +69,7 @@ export default function EntregasGranosPage() {
       ) : lista.isPending ? (
         <p className="text-sm text-ink-secondary">Cargando…</p>
       ) : lista.isError ? (
-        <p className="text-sm text-danger">No se pudieron traer las entregas.</p>
+        <p className="text-sm text-status-danger">No se pudieron traer las entregas.</p>
       ) : filas.length === 0 ? (
         <p className="rounded border border-border bg-surface p-3 text-sm">{vista === "nueva" ? "No hay entregas para revisar: las leídas de los portales quedaron confirmadas." : "Todavía no se leyeron entregas."}</p>
       ) : (
@@ -77,17 +77,17 @@ export default function EntregasGranosPage() {
           <table className="w-full text-sm">
             <thead className="bg-surface-sunken/70 text-left text-xs text-ink-secondary">
               <tr>
-                <th className="px-3 py-2">Fecha</th>
-                <th className="px-3 py-2">Acopiador</th>
-                <th className="px-3 py-2">Carta de porte</th>
-                <th className="px-3 py-2">Grano</th>
-                <th className="px-3 py-2 text-right">Bruto kg</th>
-                <th className="px-3 py-2 text-right">Descarga kg</th>
-                <th className="px-3 py-2 text-right">A liquidar kg</th>
-                <th className="px-3 py-2">Destino</th>
-                <th className="px-3 py-2">Campaña</th>
-                <th className="px-3 py-2">Cultivo</th>
-                <th className="px-3 py-2" />
+                <th className="px-3 py-1.5">Fecha</th>
+                <th className="px-3 py-1.5">Acopiador</th>
+                <th className="px-3 py-1.5">Carta de porte</th>
+                <th className="px-3 py-1.5">Grano</th>
+                <th className="px-3 py-1.5 text-right">Bruto kg</th>
+                <th className="px-3 py-1.5 text-right">Descarga kg</th>
+                <th className="px-3 py-1.5 text-right">A liquidar kg</th>
+                <th className="px-3 py-1.5">Destino</th>
+                <th className="px-3 py-1.5">Campaña</th>
+                <th className="px-3 py-1.5">Cultivo</th>
+                <th className="px-3 py-1.5" />
               </tr>
             </thead>
             <tbody className="divide-y">
@@ -95,39 +95,39 @@ export default function EntregasGranosPage() {
                 const editable = f.estado === "nueva" || f.estado === "revisada";
                 return (
                   <tr key={f.id} className={f.sinImputar && editable ? "bg-status-warning-bg" : undefined}>
-                    <td className="px-3 py-2 whitespace-nowrap">{formatFecha(f.fecha)}</td>
-                    <td className="px-3 py-2">{ACOPIADOR[f.acopiador] ?? f.acopiador}</td>
-                    <td className="px-3 py-2 whitespace-nowrap">
+                    <td className="px-3 py-1.5 whitespace-nowrap">{formatFecha(f.fecha)}</td>
+                    <td className="px-3 py-1.5">{ACOPIADOR[f.acopiador] ?? f.acopiador}</td>
+                    <td className="px-3 py-1.5 whitespace-nowrap">
                       CTG {f.ctg}
                       {f.vinculada && <span className="block text-xs text-ink-secondary">Coincide con una carga manual</span>}
                     </td>
-                    <td className="px-3 py-2">{f.grano}</td>
-                    <td className="px-3 py-2 text-right tabular-nums">{kg(f.kgBruto)}</td>
-                    <td className="px-3 py-2 text-right tabular-nums">{kg(f.kgDescarga)}</td>
-                    <td className="px-3 py-2 text-right font-medium tabular-nums">
+                    <td className="px-3 py-1.5">{f.grano}</td>
+                    <td className="px-3 py-1.5 text-right tabular-nums">{kg(f.kgBruto)}</td>
+                    <td className="px-3 py-1.5 text-right tabular-nums">{kg(f.kgDescarga)}</td>
+                    <td className="px-3 py-1.5 text-right font-medium tabular-nums">
                       {kg(f.kgNeto)}
-                      {f.sinNetoConMermas && <span className="block text-xs font-normal text-danger">El acopiador no informó las mermas: es la descarga</span>}
+                      {f.sinNetoConMermas && <span className="block text-xs font-normal text-status-danger">El acopiador no informó las mermas: es la descarga</span>}
                     </td>
-                    <td className="px-3 py-2">{f.planta ?? "—"}</td>
-                    <td className="px-3 py-2">
+                    <td className="px-3 py-1.5">{f.planta ?? "—"}</td>
+                    <td className="px-3 py-1.5">
                       {editable ? (
-                        <select className="rounded border px-1 py-0.5" value={f.idCampania ?? ""} disabled={ocupado || usuario?.rol === "Lectura"}
+                        <select className="rounded-md border px-1 py-0.5" value={f.idCampania ?? ""} disabled={ocupado || usuario?.rol === "Lectura"}
                           onChange={(e) => cambiar.mutate({ id: f.id, idCampania: Number(e.target.value) })}>
                           {f.idCampania === null && <option value="">Sin campaña</option>}
                           {(opciones.data?.campanias ?? []).map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
                         </select>
                       ) : (f.campania ?? "—")}
                     </td>
-                    <td className="px-3 py-2">
+                    <td className="px-3 py-1.5">
                       {editable ? (
-                        <select className="rounded border px-1 py-0.5" value={f.idCultivo ?? ""} disabled={ocupado || usuario?.rol === "Lectura"}
+                        <select className="rounded-md border px-1 py-0.5" value={f.idCultivo ?? ""} disabled={ocupado || usuario?.rol === "Lectura"}
                           onChange={(e) => cambiar.mutate({ id: f.id, idCultivo: Number(e.target.value) })}>
                           {f.idCultivo === null && <option value="">Sin cultivo</option>}
                           {(opciones.data?.cultivos ?? []).map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
                         </select>
                       ) : (f.cultivo ?? "—")}
                     </td>
-                    <td className="px-3 py-2 whitespace-nowrap text-right">
+                    <td className="px-3 py-1.5 whitespace-nowrap text-right">
                       {editable ? (
                         <SoloLectura>
                           <span className="inline-flex gap-1">
@@ -151,8 +151,8 @@ export default function EntregasGranosPage() {
             </tbody>
             <tfoot>
               <tr className="border-t bg-surface-sunken/40 font-medium">
-                <td className="px-3 py-2" colSpan={6}>Total ({filas.length} {filas.length === 1 ? "entrega" : "entregas"})</td>
-                <td className="px-3 py-2 text-right tabular-nums">{formatCantidad(total)}</td>
+                <td className="px-3 py-1.5" colSpan={6}>Total ({filas.length} {filas.length === 1 ? "entrega" : "entregas"})</td>
+                <td className="px-3 py-1.5 text-right tabular-nums">{formatCantidad(total)}</td>
                 <td colSpan={4} />
               </tr>
             </tfoot>

@@ -30,6 +30,7 @@ import { filterInputClass } from "@/components/ui/FilterBar";
 import { SideDrawer } from "@/components/ui/SideDrawer";
 import { useToast } from "@/components/ui/Toast";
 import { MoneyInput } from "@/components/ui/MoneyInput";
+import { Ayuda } from "@/components/ui/PageHeader";
 
 const nombreDoc = (d: { tipoDocumento: string | null; numeroDocumento: string | null }) =>
   `${d.tipoDocumento ?? "Documento"} ${d.numeroDocumento ?? ""}`.trim();
@@ -460,7 +461,7 @@ function ContenidoPanel({
               />
             )}
             {verPdf && !esRutaLocalWindows(linea.urlResumenOriginal ?? "", "") && (
-              <p className="mt-1 text-xs text-ink-secondary">Si el visor queda en blanco, el sitio no permite incrustarlo: usá «Abrir en otra pestaña».</p>
+              <Ayuda texto="Si el visor queda en blanco, el sitio no permite incrustarlo: usá «Abrir en otra pestaña»." />
             )}
           </div>
         )}

@@ -1,5 +1,6 @@
 "use client";
 
+import { NotaLinea } from "@/components/ui/NotaLinea";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
@@ -50,7 +51,7 @@ export function PlanCampanias({ idEsc, esBase, puedeEditar, onCambio }: { idEsc:
 
   return (
     <div className="space-y-3">
-      {esBase && <p className="text-sm text-ink-secondary">En el Base se ve la rotación de cada lote. Para cambiar cultivos u objetivos, creá un escenario desde el Base.</p>}
+      {esBase && <NotaLinea>{"En el Base se ve la rotación de cada lote. Para cambiar cultivos u objetivos, creá un escenario desde el Base."}</NotaLinea>}
       {p.avisos.length > 0 && (
         <ul className="space-y-1 rounded border border-status-warning/40 bg-status-warning/5 px-3 py-2 text-sm">
           {p.avisos.map((a, i) => <li key={i}><span className="font-medium">{corta(a.campania)}</span> · {a.texto}</li>)}
@@ -199,10 +200,7 @@ export function PlanCampanias({ idEsc, esBase, puedeEditar, onCambio }: { idEsc:
                 </tbody>
               </table>
             </div>
-            <p className="mt-1 text-xs text-ink-secondary">
-              La compra de vientres es inversión: sale de la caja pero no del resultado, y suma al valor de la hacienda.
-              Retener terneras baja la venta del año y también suma al valor de la hacienda.
-            </p>
+            <NotaLinea className="mt-1">{"La compra de vientres es inversión: sale de la caja pero no del resultado, y suma al valor de la hacienda. Retener terneras baja la venta del año y también suma al valor de la hacienda."}</NotaLinea>
           </>
         )}
       </section>
