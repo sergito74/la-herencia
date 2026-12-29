@@ -74,7 +74,7 @@ export function ActualizacionAutomatica() {
   return (
     <div className="fixed bottom-4 right-4 z-50 flex items-center gap-3 rounded-md border border-finance bg-surface px-4 py-2 text-sm shadow-lg">
       <span>El sistema se actualizó.</span>
-      <button type="button" onClick={() => window.location.reload()} className="rounded-md bg-accion font-medium text-white transition-colors hover:bg-accion-hover disabled:opacity-60 px-3 py-1">
+      <button type="button" onClick={() => window.location.reload()} className="inline-flex items-center justify-center gap-1.5 rounded-md font-medium bg-accion text-white hover:bg-accion-hover disabled:cursor-not-allowed disabled:opacity-60 h-8 px-3 text-sm">
         Actualizar ahora
       </button>
     </div>

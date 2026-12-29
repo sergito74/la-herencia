@@ -4,6 +4,8 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 
+import { Segmentos } from "@/components/ui/Segmentos";
+
 import { PagosRemuneracionListado } from "@/components/remuneraciones/PagosRemuneracionListado";
 import { RemuneracionesListado } from "@/components/remuneraciones/RemuneracionesListado";
 
@@ -18,23 +20,8 @@ export default function RemuneracionesPage() {
 
   return (
     <main className="mx-auto max-w-none px-4 py-2">
-      <PageHeader titulo="Remuneraciones" />
-
-      <div className="mt-6 flex gap-2">
-        {TABS.map((t) => (
-          <button
-            key={t}
-            className={`rounded px-3 py-1.5 text-sm ${
-              t === tab
-                ? "bg-accion text-white"
-                : "border border-border text-ink-primary hover:bg-surface-sunken"
-            }`}
-            onClick={() => setTab(t)}
-          >
-            {t}
-          </button>
-        ))}
-      </div>
+      <PageHeader titulo="Remuneraciones"
+        pestanas={<Segmentos size="sm" etiqueta="Secciones" opciones={TABS.map((t) => ({ id: t, label: t }))} valor={tab} onChange={setTab} />} />
 
       <div className="mt-3">
         {tab === "Liquidaciones" ? (

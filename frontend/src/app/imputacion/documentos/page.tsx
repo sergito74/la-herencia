@@ -179,7 +179,7 @@ function Pagina() {
       </section>
 
       {corridasElegidas.length > 0 && (
-        <div className="sticky top-16 z-10 flex items-center justify-between rounded-lg border border-finance/40 bg-finance-light px-4 py-2 text-sm shadow">
+        <div className="sticky top-16 z-10 flex items-center justify-between rounded-lg border border-finance/40 bg-finance-light px-4 py-2 text-sm">
           <span>{elegidos.size} documento{elegidos.size === 1 ? "" : "s"} elegido{elegidos.size === 1 ? "" : "s"}</span>
           <span className="flex gap-2">
             <Button size="sm" variant="ghost" onClick={() => setElegidos(new Set())}>Cancelar</Button>

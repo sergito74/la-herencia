@@ -22,7 +22,7 @@ function Contenido() {
   const p = parametros(useSearchParams());
   const q = useQuery({ queryKey: ["estimador", "informe", p], queryFn: () => fetchInforme(p) });
   return (
-    <main className="min-h-screen bg-surface-sunken px-4 py-2 print:bg-white print:p-0">
+    <main className="min-h-screen bg-surface-sunken px-4 py-2 print:bg-surface print:p-0">
       <div className="mx-auto max-w-[210mm] print:hidden">
         <PageHeader
           titulo="Informe de costo de implantación"

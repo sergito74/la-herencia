@@ -1,5 +1,6 @@
 "use client";
 
+import { Segmentos } from "@/components/ui/Segmentos";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 
@@ -28,7 +29,7 @@ const ejercicioActual = () => {
   return h.getMonth() >= 3 ? h.getFullYear() : h.getFullYear() - 1;
 };
 const inputCls = "w-full rounded-md border border-border bg-surface px-2 py-1 text-sm";
-const btnPrimario = "h-8 rounded-sm bg-accion px-3 text-sm text-white disabled:opacity-50";
+const btnPrimario = "inline-flex items-center justify-center gap-1.5 rounded-md font-medium bg-accion text-white hover:bg-accion-hover disabled:cursor-not-allowed disabled:opacity-60 h-8 px-3 text-sm";
 const btnSecundario = "h-8 rounded-sm border border-finance px-3 text-sm text-finance disabled:opacity-50";
 type TabId = "productos" | "frascos" | "planreq" | "aplicaciones" | "trabajos" | "observados" | "actas" | "avisos";
 
@@ -1476,12 +1477,9 @@ function ImportarActa({ ejercicio, onCerrar }: { ejercicio: number; onCerrar: ()
   return (
     <SideDrawer open title="Cargar acta de vacunación" onClose={onCerrar}>
       <div className="space-y-3">
-        <div className="flex gap-1 text-sm">
-          <button type="button" className={`rounded-sm px-3 py-1 ${modo === "excel" ? "bg-accion text-white" : "border border-border"}`}
-            onClick={() => { if (modo !== "excel") { setModo("excel"); invalidarPreview(); } }}>Excel</button>
-          <button type="button" className={`rounded-sm px-3 py-1 ${modo === "manual" ? "bg-accion text-white" : "border border-border"}`}
-            onClick={() => { if (modo !== "manual") { setModo("manual"); invalidarPreview(); } }}>PDF / foto escaneada</button>
-        </div>
+        <Segmentos size="sm" etiqueta="Formato del acta" valor={modo}
+          opciones={[{ id: "excel", label: "Excel" }, { id: "manual", label: "PDF / foto escaneada" }]}
+          onChange={(m) => { if (m !== modo) { setModo(m); invalidarPreview(); } }} />
         <p className="text-sm text-ink-secondary">
           {modo === "excel"
             ? "Subí el Excel con las columnas Categoría y Cabezas."

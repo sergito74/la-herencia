@@ -100,7 +100,7 @@ export function BusquedaGlobal() {
         </div>
         <ul className="max-h-[60vh] overflow-y-auto py-2" role="listbox">
           {resultados.length === 0 && (
-            <li className="px-4 py-6 text-center text-sm text-ink-secondary">{servidor.isFetching ? "Buscando…" : "Sin resultados. Probá con parte del nombre o del número."}</li>
+            <li className="px-4 py-4 text-center text-sm text-ink-secondary">{servidor.isFetching ? "Buscando…" : "Sin resultados. Probá con parte del nombre o del número."}</li>
           )}
           {resultados.map((r, i) => {
             const encabezado = r.tipo !== grupoAnterior ? r.tipo : null;

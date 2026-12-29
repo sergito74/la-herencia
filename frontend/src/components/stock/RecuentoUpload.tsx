@@ -281,7 +281,7 @@ export function RecuentoUpload({ abierto, onClose, onAplicado }: { abierto: bool
               type="button"
               disabled={trabajando || bloqueantes > 0 || !motivo.trim()}
               onClick={confirmar}
-              className="rounded-md bg-accion font-medium text-white transition-colors hover:bg-accion-hover disabled:opacity-60 px-3 py-1.5 text-xs hover:opacity-90"
+              className="inline-flex items-center justify-center gap-1.5 rounded-md font-medium bg-accion text-white hover:bg-accion-hover disabled:cursor-not-allowed disabled:opacity-60 h-7 px-2.5 text-xs hover:opacity-90"
             >
               {trabajando ? "Grabando…" : conDiferencia ? `Confirmar recuento (${conDiferencia} con diferencia)` : "Confirmar recuento"}
             </button>

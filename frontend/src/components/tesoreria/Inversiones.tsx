@@ -28,7 +28,7 @@ const mesTexto = (p: string) => `${MESES[Number(p.slice(5, 7)) - 1]} ${p.slice(0
 
 function Barras({ ejercicios }: { ejercicios: Ejercicio[] }) {
   const max = Math.max(1, ...ejercicios.map((e) => e.total));
-  const partes: [keyof Ejercicio, string, string][] = [["plazoFijoNacion", "Plazo fijo Nación", "bg-finance/70"], ["plazoFijoGalicia", "Plazo fijo Galicia", "bg-agro/60"], ["fima", "Fondo Fima", "bg-amber-400/80"]];
+  const partes: [keyof Ejercicio, string, string][] = [["plazoFijoNacion", "Plazo fijo Nación", "bg-finance/70"], ["plazoFijoGalicia", "Plazo fijo Galicia", "bg-agro/60"], ["fima", "Fondo Fima", "bg-status-warning/80"]];
   return (
     <div className="rounded-lg border border-border bg-surface p-4">
       <div className="mb-3 flex flex-wrap gap-4 text-xs text-ink-secondary">

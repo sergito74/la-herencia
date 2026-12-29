@@ -117,7 +117,7 @@ export function OrdenesListado() {
               </thead>
               <tbody>
                 {data.items.length === 0 && (
-                  <tr><td colSpan={10} className="px-2 py-6 text-center text-ink-secondary">No hay órdenes de trabajo con estos filtros.</td></tr>
+                  <tr><td colSpan={10} className="px-2 py-4 text-center text-ink-secondary">No hay órdenes de trabajo con estos filtros.</td></tr>
                 )}
                 {data.items.map((o) => (
                   <Fila key={o.idOrden} o={o} conInsumo={conInsumo} activa={abierta === o.idOrden} onClick={() => setAbierta(o.idOrden)} />
@@ -241,7 +241,7 @@ function DetalleRapido({ idOrden }: { idOrden: number }) {
       )}
       {o.observaciones && <p className="rounded bg-surface-sunken p-2 text-xs">{o.observaciones}</p>}
       <div className="flex gap-2 pt-1">
-        <Link href={`/produccion/ordenes/${o.idOrden}`} className="rounded-md bg-accion font-medium text-white transition-colors hover:bg-accion-hover disabled:opacity-60 px-3 py-1.5">Ver orden completa</Link>
+        <Link href={`/produccion/ordenes/${o.idOrden}`} className="inline-flex items-center justify-center gap-1.5 rounded-md font-medium bg-accion text-white hover:bg-accion-hover disabled:cursor-not-allowed disabled:opacity-60 h-8 px-3 text-sm">Ver orden completa</Link>
         {o.editable && <Link href={`/produccion/ordenes/${o.idOrden}/editar`} className="rounded border border-border px-3 py-1.5 hover:bg-surface-sunken">Editar</Link>}
       </div>
     </div>

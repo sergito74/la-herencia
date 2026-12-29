@@ -94,7 +94,7 @@ export function GranoEnAcopio({ opciones }: { opciones: OpcionesImputacion | und
                 const clave = `${f.acopiador}-${f.idGrano}`;
                 return (
                   <Fragment key={clave}>
-                    <tr className={f.excedido ? "bg-red-50" : undefined}>
+                    <tr className={f.excedido ? "bg-status-danger-bg" : undefined}>
                       <td className="px-3 py-2">{ACOPIADOR[f.acopiador] ?? f.acopiador}</td>
                       <td className="px-3 py-2">{f.grano}</td>
                       <td className="px-3 py-2 text-right tabular-nums"><Kg v={f.kgEntregados} /></td>

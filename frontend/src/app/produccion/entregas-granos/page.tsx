@@ -94,7 +94,7 @@ export default function EntregasGranosPage() {
               {filas.map((f) => {
                 const editable = f.estado === "nueva" || f.estado === "revisada";
                 return (
-                  <tr key={f.id} className={f.sinImputar && editable ? "bg-amber-50" : undefined}>
+                  <tr key={f.id} className={f.sinImputar && editable ? "bg-status-warning-bg" : undefined}>
                     <td className="px-3 py-2 whitespace-nowrap">{formatFecha(f.fecha)}</td>
                     <td className="px-3 py-2">{ACOPIADOR[f.acopiador] ?? f.acopiador}</td>
                     <td className="px-3 py-2 whitespace-nowrap">

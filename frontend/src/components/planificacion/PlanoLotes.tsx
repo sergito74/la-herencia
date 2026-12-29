@@ -104,11 +104,11 @@ export function PlanoLotes({ anio, items, onLote }: {
           <ul className="space-y-1">
             {leyenda.map((c) => (
               <li key={c} className="flex items-center gap-1.5">
-                <span className="h-3 w-3 rounded-sm border border-black/10" style={{ background: hexCultivo(c) }} aria-hidden />{c}
+                <span className="h-3 w-3 rounded-sm border border-ink-primary/10" style={{ background: hexCultivo(c) }} aria-hidden />{c}
               </li>
             ))}
             <li className="flex items-center gap-1.5 text-ink-secondary">
-              <span className="h-3 w-3 rounded-sm border border-black/10" style={{ background: "repeating-linear-gradient(45deg,#4ade80 0 3px,#fcd34d 3px 6px)" }} aria-hidden />
+              <span className="h-3 w-3 rounded-sm border border-ink-primary/10" style={{ background: "repeating-linear-gradient(45deg,#4ade80 0 3px,#fcd34d 3px 6px)" }} aria-hidden />
               Rayado: más de un cultivo
             </li>
           </ul>

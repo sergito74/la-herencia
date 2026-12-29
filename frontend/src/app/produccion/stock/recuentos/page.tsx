@@ -31,7 +31,7 @@ export default function Page() {
             <button type="button" onClick={() => setSubir(true)} className="rounded-sm border border-finance px-4 py-2 text-sm text-finance hover:bg-finance-light">
               Subir planilla
             </button>
-            <Link href="/produccion/stock/recuento" className="rounded-md bg-accion px-4 py-2 text-sm font-medium text-white hover:bg-accion-hover">
+            <Link href="/produccion/stock/recuento" className="inline-flex items-center justify-center gap-1.5 rounded-md font-medium bg-accion text-white hover:bg-accion-hover disabled:cursor-not-allowed disabled:opacity-60 h-8 px-3 text-sm">
               + Nuevo recuento
             </Link>
           </div>

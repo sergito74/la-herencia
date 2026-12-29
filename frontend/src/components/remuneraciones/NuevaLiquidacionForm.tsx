@@ -245,7 +245,7 @@ export function LiquidacionForm({
   if (idSalario && cargandoDetalle) {
     return (
       <div
-        className="rounded-xl border border-border bg-surface p-10 text-center text-sm text-ink-secondary"
+        className="rounded-xl border border-border bg-surface p-4 text-center text-sm text-ink-secondary"
         role="status"
       >
         Cargando datos de la liquidación…
@@ -359,7 +359,7 @@ export function LiquidacionForm({
                 setArrastrando(false);
                 void procesarPdf(e.dataTransfer.files?.[0]);
               }}
-              className={`group flex flex-col items-center justify-center gap-2.5 rounded-xl border-2 border-dashed px-6 py-6 text-center transition-all ${
+              className={`group flex flex-col items-center justify-center gap-2.5 rounded-xl border-2 border-dashed px-6 py-4 text-center transition-all ${
                 arrastrando
                   ? "border-finance bg-finance-light/50"
                   : "border-border bg-surface-sunken/30 hover:border-finance/60 hover:bg-finance-light/20"
@@ -545,7 +545,7 @@ export function LiquidacionForm({
         )}
 
         {/* Haberes y Descuentos */}
-        <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
           {renderBloqueConceptos(
             "Haberes",
             "Siempre en positivo, como en el recibo",

@@ -106,7 +106,7 @@ export function AsignarGastoForm({ idSocio, onAsignado, onCerrar }: { idSocio: n
                       type="button"
                       disabled={asignando === c.idCompra}
                       onClick={() => asignar(c.idCompra)}
-                      className="rounded-md bg-accion font-medium text-white transition-colors hover:bg-accion-hover disabled:opacity-60 shrink-0 px-2 py-1 text-xs"
+                      className="inline-flex items-center justify-center gap-1.5 rounded-md font-medium bg-accion text-white hover:bg-accion-hover disabled:cursor-not-allowed disabled:opacity-60 h-7 px-2.5 text-xs shrink-0"
                     >
                       {asignando === c.idCompra ? "…" : "Asignar"}
                     </button>
@@ -161,7 +161,7 @@ export function AsignarGastoForm({ idSocio, onAsignado, onCerrar }: { idSocio: n
                       type="button"
                       disabled={asignando === c.idCompra}
                       onClick={() => asignar(c.idCompra)}
-                      className="rounded-md bg-accion font-medium text-white transition-colors hover:bg-accion-hover disabled:opacity-60 shrink-0 px-2 py-1 text-xs"
+                      className="inline-flex items-center justify-center gap-1.5 rounded-md font-medium bg-accion text-white hover:bg-accion-hover disabled:cursor-not-allowed disabled:opacity-60 h-7 px-2.5 text-xs shrink-0"
                     >
                       {asignando === c.idCompra ? "…" : "Asignar"}
                     </button>

@@ -98,7 +98,7 @@ export function ArcaSubcuentas({fechaDesde, fechaHasta}: {fechaDesde: string; fe
       </div>
     </>}
     </>}
-    {editando && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" role="dialog" aria-modal="true" aria-labelledby="arca-editar">
+    {editando && <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink-primary/40 p-4" role="dialog" aria-modal="true" aria-labelledby="arca-editar">
       <div className="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded bg-surface p-4 shadow-xl">
         <h3 id="arca-editar" className="text-lg font-semibold">Clasificar / repartir movimiento</h3>
         <p className="my-3 text-sm">{editando.origen} #{editando.idOrigen} · {formatFecha(editando.fecha)} · {editando.detalle}</p>
@@ -113,11 +113,11 @@ export function ArcaSubcuentas({fechaDesde, fechaHasta}: {fechaDesde: string; fe
         <label className="my-4 block text-sm">Motivo / respaldo<textarea aria-label="Motivo de clasificación" value={motivo} maxLength={500} onChange={e => setMotivo(e.target.value)} className="mt-1 w-full rounded border border-border bg-surface p-2" /></label>
         {guardar.isError && <p role="alert" className="mb-3 text-status-danger">{guardar.error.message}</p>}
         <div className="flex flex-wrap gap-4">
-          <button type="button" disabled={guardar.isPending || motivo.trim().length < 3} onClick={() => guardar.mutate(false)} className="rounded-md bg-accion font-medium text-white transition-colors hover:bg-accion-hover disabled:opacity-60 px-3 py-2">{guardar.isPending ? 'Guardando…' : 'Guardar clasificación'}</button>
+          <button type="button" disabled={guardar.isPending || motivo.trim().length < 3} onClick={() => guardar.mutate(false)} className="inline-flex items-center justify-center gap-1.5 rounded-md font-medium bg-accion text-white hover:bg-accion-hover disabled:cursor-not-allowed disabled:opacity-60 h-8 px-3 text-sm">{guardar.isPending ? 'Guardando…' : 'Guardar clasificación'}</button>
           <button type="button" disabled={guardar.isPending || motivo.trim().length < 3} onClick={() => guardar.mutate(true)} className="text-finance underline">Volver al criterio automático</button>
           <button type="button" disabled={guardar.isPending} onClick={() => setEditando(null)}>Cerrar</button>
         </div>
-        <details className="mt-5 text-sm"><summary>Historial de clasificación</summary>
+        <details className="mt-3 text-sm"><summary>Historial de clasificación</summary>
           {historia.isLoading && <p>Cargando…</p>}{historia.isError && <p>No se pudo cargar el historial.</p>}
           {historia.data?.length === 0 && <p>Sin clasificaciones manuales anteriores.</p>}
           {historia.data?.map(h => <div key={h.version} className="border-b border-border py-2"><strong>Versión {h.version}</strong> · {h.usuario} · {formatFecha(h.fecha)}<p>{h.motivo}</p><p>{JSON.parse(h.reparto).map((p: ParteArca) => `${nombres[p.subcuenta]}: débitos ${monto(p.deuda)}, créditos ${monto(p.credito)}`).join(' · ') || 'Vuelta al criterio automático'}</p></div>)}

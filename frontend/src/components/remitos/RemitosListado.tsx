@@ -127,7 +127,7 @@ export function RemitosListado() {
         </div>
         <div className="flex gap-2">
           <BotonExcel href={urlExportarRemitos(filtros)} />
-          <Link href="/produccion/remitos/nuevo" className="rounded-md bg-accion font-medium text-white transition-colors hover:bg-accion-hover disabled:opacity-60 h-8 px-3 py-1.5 text-sm hover:opacity-90">
+          <Link href="/produccion/remitos/nuevo" className="inline-flex items-center justify-center gap-1.5 rounded-md font-medium bg-accion text-white hover:bg-accion-hover disabled:cursor-not-allowed disabled:opacity-60 h-8 px-3 text-sm hover:opacity-90">
             + Nuevo remito
           </Link>
         </div>
@@ -143,7 +143,7 @@ export function RemitosListado() {
         <input className={`${filterInputClass} w-36`} aria-label="Número de remito" value={form.nroRemito} onChange={(e) => setForm({ ...form, nroRemito: e.target.value })} placeholder="N° de remito" />
         <RangoFechas etiqueta="" valor={{ desde: form.fechaDesde, hasta: form.fechaHasta }}
           onChange={(r) => aplicar({ ...form, fechaDesde: r.desde, fechaHasta: r.hasta })} />
-        <button type="submit" className="h-8 rounded-sm bg-accion px-3 text-sm font-medium text-white hover:bg-accion-hover">Buscar</button>
+        <button type="submit" className="inline-flex items-center justify-center gap-1.5 rounded-md font-medium bg-accion text-white hover:bg-accion-hover disabled:cursor-not-allowed disabled:opacity-60 h-8 px-3 text-sm">Buscar</button>
       </form>
 
       {isLoading && <LoadingState />}

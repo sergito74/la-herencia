@@ -47,7 +47,7 @@ export default function ControlesGanaderosPage() {
       <PageHeader titulo="Controles ganaderos"
         ayuda="Ventas, consignatarios, stock, pastaje, imputación y forrajes. Lo revisado se marca como aceptado con su motivo y deja de aparecer; la marca se puede quitar.">
         <button type="button" disabled={correr.isPending} onClick={() => correr.mutate()}
-          className="rounded-md bg-accion px-2.5 py-1 text-sm text-white hover:opacity-90 disabled:opacity-50">
+          className="inline-flex items-center justify-center gap-1.5 rounded-md font-medium bg-accion text-white hover:bg-accion-hover disabled:cursor-not-allowed disabled:opacity-60 h-8 px-3 text-sm hover:opacity-90">
           {correr.isPending ? "Corriendo…" : "Correr controles ahora"}
         </button>
       </PageHeader>

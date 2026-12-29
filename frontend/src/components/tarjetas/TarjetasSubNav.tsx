@@ -20,21 +20,22 @@ export function TarjetasSubNav() {
   const pathname = usePathname();
 
   return (
-    <div className="flex gap-2 border-b border-border pb-2">
+    <nav aria-label="Secciones" className="inline-flex flex-wrap gap-0.5 rounded-lg border border-border bg-surface-sunken/70 p-0.5">
       {TABS.map((t) => {
         const activo = t.href === "/finanzas/tarjetas" ? pathname === t.href : pathname?.startsWith(t.href);
         return (
           <Link
             key={t.href}
             href={t.href}
-            className={`rounded px-3 py-1.5 text-sm ${
-              activo ? "bg-accion text-white" : "border border-border text-ink-primary hover:bg-surface-sunken"
+            aria-current={activo ? "page" : undefined}
+            className={`rounded-md px-2 py-0.5 text-[13px] font-medium transition-colors ${
+              activo ? "bg-surface text-ink-primary ring-1 ring-border" : "text-ink-secondary hover:bg-surface/70 hover:text-ink-primary"
             }`}
           >
             {t.label}
           </Link>
         );
       })}
-    </div>
+    </nav>
   );
 }

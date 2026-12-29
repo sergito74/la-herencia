@@ -89,7 +89,7 @@ export default function LoginPage() {
         <button
           type="submit"
           disabled={enviando}
-          className="rounded-md bg-accion font-medium text-white transition-colors hover:bg-accion-hover disabled:opacity-60 w-full px-3 py-2 text-sm"
+          className="inline-flex items-center justify-center gap-1.5 rounded-md font-medium bg-accion text-white hover:bg-accion-hover disabled:cursor-not-allowed disabled:opacity-60 h-8 px-3 text-sm w-full"
         >
           {enviando ? "Ingresando..." : "Ingresar"}
         </button>

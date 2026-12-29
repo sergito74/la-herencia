@@ -203,7 +203,7 @@ export function ConciliarMovimiento({
               ref={node => { if (node && !node.open) node.showModal(); }}
               onCancel={() => setAbierto(false)}
               aria-label="Ver conciliación"
-              className="m-auto w-[min(42rem,94vw)] max-h-[90vh] overflow-y-auto space-y-3 rounded-md border border-border bg-surface p-5 text-left text-ink-primary shadow-lg backdrop:bg-black/40"
+              className="m-auto w-[min(42rem,94vw)] max-h-[90vh] overflow-y-auto space-y-3 rounded-md border border-border bg-surface p-4 text-left text-ink-primary shadow-lg backdrop:bg-ink-primary/40"
             >
               <div className="flex items-center justify-between gap-4">
                 <h2 className="text-base font-semibold">Conciliación del movimiento</h2>
@@ -256,7 +256,7 @@ export function ConciliarMovimiento({
             ref={node => { if (node && !node.open) node.showModal(); }}
             onCancel={() => setAbierto(false)}
             aria-label="Conciliar movimiento"
-            className="m-auto w-[min(42rem,94vw)] max-h-[90vh] overflow-y-auto space-y-3 rounded-md border border-border bg-surface p-5 text-left text-ink-primary shadow-lg backdrop:bg-black/40"
+            className="m-auto w-[min(42rem,94vw)] max-h-[90vh] overflow-y-auto space-y-3 rounded-md border border-border bg-surface p-4 text-left text-ink-primary shadow-lg backdrop:bg-ink-primary/40"
           >
             <div className="flex items-center justify-between gap-4">
               <h2 className="text-base font-semibold">Conciliar movimiento</h2>
@@ -305,7 +305,7 @@ export function ConciliarMovimiento({
                     type="button"
                     disabled={!idContacto || importe <= 0}
                     onClick={() => setConfirmando(true)}
-                    className="rounded-md bg-accion font-medium text-white transition-colors hover:bg-accion-hover disabled:opacity-60 px-2 py-1 text-xs"
+                    className="inline-flex items-center justify-center gap-1.5 rounded-md font-medium bg-accion text-white hover:bg-accion-hover disabled:cursor-not-allowed disabled:opacity-60 h-7 px-2.5 text-xs"
                   >
                     Continuar
                   </button>
@@ -332,7 +332,7 @@ export function ConciliarMovimiento({
                     type="button"
                     disabled={guardando}
                     onClick={confirmar}
-                    className="rounded-md bg-accion font-medium text-white transition-colors hover:bg-accion-hover disabled:opacity-60 px-2 py-1"
+                    className="inline-flex items-center justify-center gap-1.5 rounded-md font-medium bg-accion text-white hover:bg-accion-hover disabled:cursor-not-allowed disabled:opacity-60 h-8 px-3 text-sm"
                   >
                     {guardando ? "Guardando…" : "Confirmar"}
                   </button>

@@ -60,7 +60,7 @@ function Detalle({ id, onEditar, onCambio, salarioInicial }: { id: number; onEdi
   return <section className="space-y-3 rounded-lg border border-border bg-surface p-3">
     <div className="flex flex-wrap justify-between gap-2"><div><h2 className="text-sm font-semibold">{t.trabajador} · {formatFecha(t.fecha)}</h2><p>{t.descripcion}</p></div><SoloLectura><button className={boton} onClick={()=>onEditar(t)}>Editar trabajo</button></SoloLectura></div>
     <p className="text-sm">{t.dias} días × {formatMoneda(t.jornal)} · Viáticos {formatMoneda(t.viaticos)}{t.redondeo ? ` · Redondeo ${formatMoneda(t.redondeo)}` : ""}</p>
-    <div className="flex flex-wrap gap-6 text-sm"><span>Total <strong>{formatMoneda(t.total)}</strong></span><span>Incluido en liquidaciones <strong>{formatMoneda(t.vinculado)}</strong></span><span>Sin vincular <strong>{formatMoneda(t.sinVincular)}</strong></span></div>
+    <div className="flex flex-wrap gap-3 text-sm"><span>Total <strong>{formatMoneda(t.total)}</strong></span><span>Incluido en liquidaciones <strong>{formatMoneda(t.vinculado)}</strong></span><span>Sin vincular <strong>{formatMoneda(t.sinVincular)}</strong></span></div>
     <p className="text-sm text-ink-secondary">{t.estadoPago}{t.origen && !t.pagos?.length ? " según la planilla" : ""}{t.numeroRecibo ? ` · Recibo ${t.numeroRecibo}` : ""}{t.observaciones ? ` · ${t.observaciones}` : ""}</p>
     <PagoTrabajo t={t} onCambio={async()=>{await qc.invalidateQueries({queryKey:["trabajo-eventual",id]});await qc.invalidateQueries({queryKey:["trabajo-transferencias",id]});onCambio();}} />
     <h3 className="font-medium">Liquidaciones relacionadas</h3>

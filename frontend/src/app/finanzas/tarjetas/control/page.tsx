@@ -8,11 +8,8 @@ import { TarjetasSubNav } from "@/components/tarjetas/TarjetasSubNav";
 export default function ControlTarjetasPage() {
   return (
     <main className="mx-auto max-w-none px-4 py-2">
-      <PageHeader titulo="Control de tarjetas" />
-      <div>
-        <TarjetasSubNav />
-      </div>
-      <div className="mt-3">
+      <PageHeader pestanas={<TarjetasSubNav />} titulo="Control de tarjetas" />
+      <div className="mt-1">
         <PanelControl />
       </div>
       <div className="mt-3">

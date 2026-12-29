@@ -45,7 +45,7 @@ export function AsientoSocioForm({ idSocio, movimiento, onListo }: { idSocio: nu
         {movimiento && " Editar anula el asiento anterior y crea el corregido: los dos quedan en el historial."}
       </p>
       {guardar.error && <p role="alert" className="text-sm text-status-danger">{(guardar.error as Error).message}</p>}
-      <button className="rounded-md bg-accion font-medium text-white transition-colors hover:bg-accion-hover disabled:opacity-60 px-4 py-2 text-sm" disabled={!importe || !motivo.trim() || guardar.isPending}>
+      <button className="inline-flex items-center justify-center gap-1.5 rounded-md font-medium bg-accion text-white hover:bg-accion-hover disabled:cursor-not-allowed disabled:opacity-60 h-8 px-3 text-sm" disabled={!importe || !motivo.trim() || guardar.isPending}>
         {guardar.isPending ? "Guardando…" : movimiento ? "Guardar corrección" : "Registrar asiento"}
       </button>
     </form>

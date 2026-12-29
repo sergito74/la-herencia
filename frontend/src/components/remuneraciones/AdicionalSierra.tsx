@@ -320,7 +320,7 @@ export function AdicionalSierra({
 
   if (variante === "tarjeta") {
     return (
-      <section className="rounded-xl border border-finance/25 bg-finance-light/30 p-4 sm:p-5">
+      <section className="rounded-xl border border-finance/25 bg-finance-light/30 p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h3 className="text-sm font-semibold text-ink">
@@ -349,7 +349,7 @@ export function AdicionalSierra({
         {abierto ? "Cerrar adicional" : "Calcular / Ver adicional"}
       </Button>
       {abierto && (
-        <div className="mt-2 min-w-[26rem] rounded-xl border border-border bg-surface p-4 text-xs whitespace-normal shadow-md">
+        <div className="mt-2 min-w-[26rem] rounded-xl border border-border bg-surface p-4 text-xs whitespace-normal shadow-lg">
           {contenido}
         </div>
       )}

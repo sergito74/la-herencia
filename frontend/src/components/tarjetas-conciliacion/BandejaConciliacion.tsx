@@ -128,7 +128,7 @@ function ModalExactas({ onClose, onApplied }: { onClose: () => void; onApplied: 
             type="button"
             disabled={elegidas.length === 0 || aplicar.isPending}
             onClick={() => aplicar.mutate(elegidas.map((p) => p.idLineaConsumo))}
-            className="rounded-md bg-accion font-medium text-white transition-colors hover:bg-accion-hover disabled:opacity-60 px-3 py-1 text-sm hover:opacity-90"
+            className="inline-flex items-center justify-center gap-1.5 rounded-md font-medium bg-accion text-white hover:bg-accion-hover disabled:cursor-not-allowed disabled:opacity-60 h-8 px-3 text-sm hover:opacity-90"
           >
             {aplicar.isPending ? "Aplicando…" : `Aplicar ${elegidas.length}`}
           </button>
@@ -243,7 +243,7 @@ export function BandejaConciliacion() {
           <button
             type="button"
             onClick={() => setVerExactas(true)}
-            className="rounded-md bg-accion font-medium text-white transition-colors hover:bg-accion-hover disabled:opacity-60 px-4 py-2 text-sm hover:opacity-90"
+            className="inline-flex items-center justify-center gap-1.5 rounded-md font-medium bg-accion text-white hover:bg-accion-hover disabled:cursor-not-allowed disabled:opacity-60 h-8 px-3 text-sm hover:opacity-90"
           >
             Aceptar sugerencias exactas…
           </button>

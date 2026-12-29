@@ -72,7 +72,7 @@ function SeccionTabla({ nombre }: { nombre: string }) {
         </div>
         {s.alta && (
           <SoloLectura>
-            <button type="button" onClick={() => setEditando("nueva")} className="rounded-md bg-accion px-2.5 py-1 text-sm text-white hover:opacity-90">Agregar</button>
+            <button type="button" onClick={() => setEditando("nueva")} className="inline-flex items-center justify-center gap-1.5 rounded-md font-medium bg-accion text-white hover:bg-accion-hover disabled:cursor-not-allowed disabled:opacity-60 h-8 px-3 text-sm hover:opacity-90">Agregar</button>
           </SoloLectura>
         )}
       </div>
@@ -145,7 +145,7 @@ function Formulario({ seccion, fila, onClose }: { seccion: Seccion; fila: Fila |
       })}
       {error && <p className="mb-2 text-sm text-status-danger">{error}</p>}
       <button type="button" disabled={m.isPending} onClick={() => m.mutate()}
-        className="rounded-md bg-accion px-3 py-1.5 text-sm text-white disabled:opacity-50">Guardar</button>
+        className="inline-flex items-center justify-center gap-1.5 rounded-md font-medium bg-accion text-white hover:bg-accion-hover disabled:cursor-not-allowed disabled:opacity-60 h-8 px-3 text-sm">Guardar</button>
     </SideDrawer>
   );
 }

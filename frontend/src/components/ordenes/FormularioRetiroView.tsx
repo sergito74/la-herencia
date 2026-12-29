@@ -21,7 +21,7 @@ export function FormularioRetiroView({ orden }: { orden: OrdenDetalle }) {
         <Link
           href={`/produccion/ordenes/${orden.idOrden}/retiro?imprimir=1`}
           target="_blank"
-          className="rounded-md bg-accion font-medium text-white transition-colors hover:bg-accion-hover disabled:opacity-60 px-2.5 py-1 text-xs hover:opacity-90"
+          className="inline-flex items-center justify-center gap-1.5 rounded-md font-medium bg-accion text-white hover:bg-accion-hover disabled:cursor-not-allowed disabled:opacity-60 h-7 px-2.5 text-xs hover:opacity-90"
         >
           Imprimir
         </Link>

@@ -47,7 +47,7 @@ export default function DescargaPeajesPage() {
         )}
         {puedeDescargar && (
           <button type="button" disabled={enCurso || descargar.isPending} onClick={() => descargar.mutate()}
-            className="rounded-md bg-accion font-medium text-white transition-colors hover:bg-accion-hover disabled:opacity-60 shrink-0 px-3 py-1 text-sm">
+            className="inline-flex items-center justify-center gap-1.5 rounded-md font-medium bg-accion text-white hover:bg-accion-hover disabled:cursor-not-allowed disabled:opacity-60 h-8 px-3 text-sm shrink-0">
             {enCurso ? "Descargando…" : "Descargar ahora"}
           </button>
         )}

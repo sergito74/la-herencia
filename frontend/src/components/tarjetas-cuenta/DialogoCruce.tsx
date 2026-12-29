@@ -76,7 +76,7 @@ function Sugerencias({ tipo }: { tipo: TipoCruce }) {
           </p>
           <SoloLectura>
             <div className="mt-2 flex gap-2">
-              <button type="button" onClick={() => setConfirmar(s)} className="rounded-md bg-accion font-medium text-white transition-colors hover:bg-accion-hover disabled:opacity-60 px-3 py-1 text-xs">
+              <button type="button" onClick={() => setConfirmar(s)} className="inline-flex items-center justify-center gap-1.5 rounded-md font-medium bg-accion text-white hover:bg-accion-hover disabled:cursor-not-allowed disabled:opacity-60 h-7 px-2.5 text-xs">
                 Revisar y aprobar
               </button>
             </div>
@@ -94,7 +94,7 @@ function Sugerencias({ tipo }: { tipo: TipoCruce }) {
           {error && <p role="alert" className="mt-1 text-xs text-status-danger">{error}</p>}
           <div className="mt-2 flex gap-2">
             <button type="button" disabled={aprobar.isPending} onClick={() => aprobar.mutate(confirmar)}
-              className="rounded-md bg-accion font-medium text-white transition-colors hover:bg-accion-hover disabled:opacity-60 px-3 py-1 text-xs">
+              className="inline-flex items-center justify-center gap-1.5 rounded-md font-medium bg-accion text-white hover:bg-accion-hover disabled:cursor-not-allowed disabled:opacity-60 h-7 px-2.5 text-xs">
               Aprobar cruce
             </button>
             <button type="button" onClick={() => { setConfirmar(null); setError(null); }}

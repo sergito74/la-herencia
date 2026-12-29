@@ -43,7 +43,7 @@ export function MarcaRevisado({ onAceptar, titulo = "Revisado y aceptado", detal
           </label>
           {error && <p className="mt-2 text-sm text-status-danger">{error}</p>}
           <button type="button" disabled={motivo.trim().length < 3 || pendiente} onClick={confirmar}
-            className="mt-3 rounded-md bg-accion px-3 py-1.5 text-sm text-white disabled:opacity-50">Aceptar</button>
+            className="inline-flex items-center justify-center gap-1.5 rounded-md font-medium bg-accion text-white hover:bg-accion-hover disabled:cursor-not-allowed disabled:opacity-60 h-8 px-3 text-sm mt-3">Aceptar</button>
         </SideDrawer>
       )}
     </SoloLectura>

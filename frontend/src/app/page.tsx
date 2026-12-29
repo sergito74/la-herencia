@@ -36,7 +36,7 @@ function ParaHacerHoy({ pendientes, listo }: { pendientes: Pendiente[]; listo: b
         {reales.length > 0 && <span className="text-sm text-ink-secondary">{reales.length} {reales.length === 1 ? "tema" : "temas"}</span>}
       </header>
       {reales.length === 0 && !pendientes.some((p) => p.error) ? (
-        <div className="flex items-center gap-3 px-5 py-6 text-sm">
+        <div className="flex items-center gap-3 px-5 py-4 text-sm">
           <span className="flex h-9 w-9 items-center justify-center rounded-full bg-status-success-bg text-status-success" aria-hidden>✓</span>
           <div><p className="font-medium text-ink-primary">Todo al día</p><p className="text-ink-secondary">No hay nada pendiente para resolver.</p></div>
         </div>
@@ -65,9 +65,9 @@ function ParaHacerHoy({ pendientes, listo }: { pendientes: Pendiente[]; listo: b
 
 function Indicador({ titulo, valor, pie, href, error }: { titulo: string; valor: React.ReactNode; pie?: React.ReactNode; href: string; error?: boolean }) {
   return (
-    <Link href={href} className="rounded-lg border border-border bg-surface p-4 transition hover:border-border-strong hover:shadow">
+    <Link href={href} className="rounded-lg border border-border bg-surface p-3 transition hover:border-border-strong">
       <p className="text-xs font-medium uppercase tracking-wide text-ink-muted">{titulo}</p>
-      <p className="mt-1 font-data text-xl font-semibold text-ink-primary">{error ? "—" : valor}</p>
+      <p className="mt-1 font-data text-lg font-semibold text-ink-primary">{error ? "—" : valor}</p>
       {pie && <p className="mt-0.5 text-xs text-ink-secondary">{error ? "no se pudo calcular" : pie}</p>}
     </Link>
   );

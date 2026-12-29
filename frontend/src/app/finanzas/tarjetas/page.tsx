@@ -8,14 +8,11 @@ import { TarjetasSubNav } from "@/components/tarjetas/TarjetasSubNav";
 export default function TarjetasPage() {
   return (
     <main className="mx-auto max-w-none px-4 py-2">
-      <PageHeader titulo="Tarjetas" />
-      <div>
-        <TarjetasSubNav />
-      </div>
-      <div className="mt-4">
+      <PageHeader pestanas={<TarjetasSubNav />} titulo="Tarjetas" />
+      <div className="mt-1">
         <TarjetasSaldos />
       </div>
-      <div className="mt-3">
+      <div className="mt-1">
         <TarjetasListado />
       </div>
     </main>

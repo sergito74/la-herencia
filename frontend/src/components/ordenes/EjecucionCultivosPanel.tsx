@@ -81,7 +81,7 @@ export function EjecucionCultivosPanel({ orden, onGuardada }: { orden: OrdenDeta
                       <input type="date" max={hoy} className="rounded border border-border px-2 py-0.5" value={fecha}
                         onChange={(e) => setFechas((f) => ({ ...f, [k]: e.target.value }))} />
                       <button type="button" disabled={guardando || !fecha}
-                        className="rounded-md bg-accion px-2 py-0.5 text-xs font-medium text-white hover:bg-accion-hover disabled:opacity-60"
+                        className="inline-flex items-center justify-center gap-1.5 rounded-md font-medium bg-accion text-white hover:bg-accion-hover disabled:cursor-not-allowed disabled:opacity-60 h-7 px-2.5 text-xs"
                         onClick={() => guardar([{ idCultivo: c.idCultivo, idCampania: c.idCampania, fechaEjecucion: fecha }], `${c.cultivo}: marcado como ejecutado.`)}>
                         Marcar ejecutado
                       </button>

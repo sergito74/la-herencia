@@ -88,7 +88,7 @@ export function RemitoDetalleView({ idRemito }: { idRemito: number }) {
         ]}
       >
         {!data.anulado && (
-          <button type="button" onClick={() => setVinculando(true)} className="inline-flex h-8 items-center rounded-md bg-accion px-3 text-sm font-medium text-white transition-colors hover:bg-accion-hover">
+          <button type="button" onClick={() => setVinculando(true)} className="inline-flex items-center justify-center gap-1.5 rounded-md font-medium bg-accion text-white hover:bg-accion-hover disabled:cursor-not-allowed disabled:opacity-60 h-8 px-3 text-sm">
             Vincular con facturas
           </button>
         )}

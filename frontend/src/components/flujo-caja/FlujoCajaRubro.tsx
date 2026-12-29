@@ -82,7 +82,7 @@ export function FlujoCajaRubro({ centroCosto }: { centroCosto?: string } = {}) {
         <FilterField label="Hasta">
           <input type="date" className={filterInputClass} value={hasta} onChange={(e) => setHasta(e.target.value)} />
         </FilterField>
-        <button type="submit" className="rounded-md bg-accion font-medium text-white transition-colors hover:bg-accion-hover disabled:opacity-60 px-3 py-2 text-sm">
+        <button type="submit" className="inline-flex items-center justify-center gap-1.5 rounded-md font-medium bg-accion text-white hover:bg-accion-hover disabled:cursor-not-allowed disabled:opacity-60 h-8 px-3 text-sm">
           Aplicar rango
         </button>
       </FilterBar>

@@ -77,7 +77,7 @@ export default function StockHaciendaPage() {
         <SoloLectura>
           <div className="flex gap-2">
             <Link href="/ganaderia/stock/recuento" className="rounded-md border border-border px-2.5 py-1 text-sm hover:bg-surface-sunken">Cargar recuento</Link>
-            <button type="button" onClick={() => setNuevo(true)} className="rounded-md bg-accion px-2.5 py-1 text-sm text-white hover:opacity-90">
+            <button type="button" onClick={() => setNuevo(true)} className="inline-flex items-center justify-center gap-1.5 rounded-md font-medium bg-accion text-white hover:bg-accion-hover disabled:cursor-not-allowed disabled:opacity-60 h-8 px-3 text-sm hover:opacity-90">
               Registrar movimiento
             </button>
           </div>
@@ -97,7 +97,7 @@ export default function StockHaciendaPage() {
         : qs.isError ? <ErrorState message="No se pudo calcular el stock." onRetry={() => qs.refetch()} />
         : !qs.data?.categorias.length ? <EmptyState message="No hay hacienda a esa fecha." />
         : (
-          <section className="mb-5">
+          <section className="mb-3">
             <p className="mb-2 text-sm text-ink-secondary">
               {qs.data.bases.map((b) => `${b.establecimiento}: último recuento ${formatFecha(b.fecha)} (${b.origen.toLowerCase()})`).join(" · ")}
             </p>
@@ -254,7 +254,7 @@ function NuevoMovimiento({ onClose }: { onClose: () => void }) {
           </div>
         ) : (
           <button type="button" disabled={!valido || guardar.isPending} onClick={() => guardar.mutate(false)}
-            className="rounded-md bg-accion px-3 py-1.5 text-white disabled:opacity-50">{guardar.isPending ? "Guardando…" : "Guardar"}</button>
+            className="inline-flex items-center justify-center gap-1.5 rounded-md font-medium bg-accion text-white hover:bg-accion-hover disabled:cursor-not-allowed disabled:opacity-60 h-8 px-3 text-sm">{guardar.isPending ? "Guardando…" : "Guardar"}</button>
         )}
       </div>
     </SideDrawer>
@@ -269,7 +269,7 @@ function ReservasForrajeras({ fecha }: { fecha: string }) {
   if (q.isError) return <ErrorState message="No se pudieron leer las reservas." onRetry={() => q.refetch()} />;
   const items = q.data?.items ?? [];
   return (
-    <section className="mb-5">
+    <section className="mb-3">
       <h2 className="mb-1 text-base font-semibold">Reservas forrajeras</h2>
       <p className="mb-2 text-sm text-ink-secondary">
         Silo de maíz picado: el costo sale del Resultado por cultivo y pasa al resultado ganadero cuando se consume; lo no
@@ -351,7 +351,7 @@ function ConsumoReserva({ reserva, onClose }: { reserva: ReservaForrajera; onClo
       </label>
       {error && <p className="mb-2 text-sm text-status-danger">{error}</p>}
       <button type="button" disabled={!pct || pct <= 0 || pct > resto || m.isPending} onClick={() => m.mutate()}
-        className="rounded-md bg-accion px-3 py-1.5 text-sm text-white disabled:opacity-50">Registrar</button>
+        className="inline-flex items-center justify-center gap-1.5 rounded-md font-medium bg-accion text-white hover:bg-accion-hover disabled:cursor-not-allowed disabled:opacity-60 h-8 px-3 text-sm">Registrar</button>
     </SideDrawer>
   );
 }

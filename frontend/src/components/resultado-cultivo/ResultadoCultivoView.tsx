@@ -34,7 +34,7 @@ export function ResultadoCultivoView({
     <section>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="flex items-center gap-2 text-lg font-semibold"><CultivoChip cultivo={datos.cultivo} className="text-sm" /> Campaña {datos.campania}</h2>
+          <h2 className="flex items-center gap-2 text-sm font-semibold"><CultivoChip cultivo={datos.cultivo} className="text-sm" /> Campaña {datos.campania}</h2>
           <p className="mt-1 text-sm text-ink-secondary">
             La superficie sembrada sale de la planificación agrícola; el rinde usa kilos cosechados sobre hectáreas cosechadas.
           </p>
@@ -88,7 +88,7 @@ export function ResultadoCultivoView({
         )}
       </div>
 
-      <div className="mt-8">
+      <div className="mt-3">
         <h3 className="text-base font-semibold">Detalle de costos</h3>
         <div className="mt-3"><DetalleCostosPanel costos={costos ?? []} /></div>
       </div>

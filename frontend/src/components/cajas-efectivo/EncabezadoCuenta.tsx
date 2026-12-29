@@ -140,7 +140,7 @@ export function EncabezadoCuenta({ titulo, acento, ayuda, saldos = [], accionPri
                 {s.etiqueta}
                 {s.nota && <span aria-label={s.nota} className={`cursor-help ${a.texto}`}>ⓘ</span>}
               </div>
-              <div className={`font-data whitespace-nowrap font-semibold leading-tight ${s.principal ? "text-xl" : "text-base"} ${esMontoNegativo(s.valor) ? "text-status-danger" : s.principal ? a.texto : "text-ink-primary"}`}>
+              <div className={`font-data whitespace-nowrap font-semibold leading-tight ${s.principal ? "text-lg" : "text-base"} ${esMontoNegativo(s.valor) ? "text-status-danger" : s.principal ? a.texto : "text-ink-primary"}`}>
                 {s.cargando ? "…" : s.valor}
               </div>
             </div>
@@ -151,7 +151,7 @@ export function EncabezadoCuenta({ titulo, acento, ayuda, saldos = [], accionPri
           {extras}
           {!lectura && accionPrincipal && (
             <button type="button" onClick={accionPrincipal.onClick}
-              className="h-8 rounded-md bg-accion px-4 text-sm font-medium text-white hover:bg-accion-hover">
+              className="inline-flex items-center justify-center gap-1.5 rounded-md font-medium bg-accion text-white hover:bg-accion-hover disabled:cursor-not-allowed disabled:opacity-60 h-8 px-3 text-sm">
               {accionPrincipal.label}
             </button>
           )}

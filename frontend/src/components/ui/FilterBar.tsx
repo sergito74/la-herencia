@@ -50,7 +50,7 @@ export function FilterSubmitButton({
   return (
     <button
       type="submit"
-      className={`rounded-sm bg-accion px-4 py-2 text-sm text-white hover:opacity-90 ${className}`}
+      className={`inline-flex h-8 items-center justify-center rounded-md bg-accion px-3 text-sm font-medium text-white hover:bg-accion-hover ${className}`}
     >
       {children}
     </button>

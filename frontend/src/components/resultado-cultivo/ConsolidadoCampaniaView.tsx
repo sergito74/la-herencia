@@ -151,7 +151,7 @@ export function ConsolidadoCampaniaView({
 
 
 
-          <div className="overflow-auto max-h-[calc(100vh-7rem)] mt-6 rounded border border-border bg-surface">
+          <div className="overflow-auto max-h-[calc(100vh-7rem)] mt-3 rounded border border-border bg-surface">
             <table className="w-full min-w-[760px] border-collapse text-left text-sm">
               <thead className="sticky top-0 z-10 bg-surface-sunken text-xs uppercase text-ink-secondary">
                 <tr>
@@ -225,7 +225,7 @@ export function ConsolidadoCampaniaView({
                   </tr>
                 ))}
                 {cultivos.length === 0 && (
-                  <tr><td colSpan={11} className="px-3 py-6 text-center text-ink-secondary">No hay resultados para ese cultivo.</td></tr>
+                  <tr><td colSpan={11} className="px-3 py-4 text-center text-ink-secondary">No hay resultados para ese cultivo.</td></tr>
                 )}
               </tbody>
             </table>

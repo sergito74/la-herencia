@@ -90,8 +90,8 @@ export function ResultadoCultivoListado() {
       )}
 
       {data && data.resumenCampaniaHeredado.length > 0 && (
-        <div className="mt-6">
-          <h2 className="mb-2 text-lg font-medium">Costo total de la campaña (motor de costeo heredado)</h2>
+        <div className="mt-3">
+          <h2 className="mb-2 text-sm font-medium">Costo total de la campaña (motor de costeo heredado)</h2>
           <table className="w-full text-sm">
             <thead className="sticky top-[53px] z-10 bg-surface">
               <tr className="border-b border-border text-left text-ink-secondary">

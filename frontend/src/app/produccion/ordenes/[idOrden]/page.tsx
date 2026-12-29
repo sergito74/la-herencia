@@ -107,7 +107,7 @@ export default function DetalleOrdenPage() {
             </Link>
           )}
           {orden.estado === "Planificada" && (
-            <button type="button" onClick={() => setEjecutando(true)} className="rounded-md bg-accion font-medium text-white transition-colors hover:bg-accion-hover disabled:opacity-60 px-3 py-1.5 text-sm">
+            <button type="button" onClick={() => setEjecutando(true)} className="inline-flex items-center justify-center gap-1.5 rounded-md font-medium bg-accion text-white hover:bg-accion-hover disabled:cursor-not-allowed disabled:opacity-60 h-8 px-3 text-sm">
               {orden.ejecucionParcial ? "Marcar ejecutada completa" : "Marcar ejecutada"}
             </button>
           )}
@@ -166,7 +166,7 @@ export default function DetalleOrdenPage() {
             <input type="date" className="mt-1 block w-full rounded border border-border px-2 py-1" value={fechaEjecucionCorregida} onChange={(e) => setFechaEjecucionCorregida(e.target.value)} />
           </label>
           <div className="flex gap-2">
-            <button type="button" onClick={confirmarCorreccionFecha} disabled={!fechaEjecucionCorregida} className="rounded-md bg-accion font-medium text-white transition-colors hover:bg-accion-hover disabled:opacity-60 px-3 py-1.5 text-sm">
+            <button type="button" onClick={confirmarCorreccionFecha} disabled={!fechaEjecucionCorregida} className="inline-flex items-center justify-center gap-1.5 rounded-md font-medium bg-accion text-white hover:bg-accion-hover disabled:cursor-not-allowed disabled:opacity-60 h-8 px-3 text-sm">
               Guardar corrección
             </button>
             <button type="button" onClick={() => setCorrigiendoFecha(false)} className="rounded border border-border px-3 py-1.5 text-sm">
@@ -183,7 +183,7 @@ export default function DetalleOrdenPage() {
             <input type="date" className="mt-1 block w-full rounded border border-border px-2 py-1" value={fechaEjecucion} onChange={(e) => setFechaEjecucion(e.target.value)} />
           </label>
           <div className="flex gap-2">
-            <button type="button" onClick={confirmarEjecucion} disabled={!fechaEjecucion} className="rounded-md bg-accion font-medium text-white transition-colors hover:bg-accion-hover disabled:opacity-60 px-3 py-1.5 text-sm">
+            <button type="button" onClick={confirmarEjecucion} disabled={!fechaEjecucion} className="inline-flex items-center justify-center gap-1.5 rounded-md font-medium bg-accion text-white hover:bg-accion-hover disabled:cursor-not-allowed disabled:opacity-60 h-8 px-3 text-sm">
               Confirmar ejecución
             </button>
             <button type="button" onClick={() => setEjecutando(false)} className="rounded border border-border px-3 py-1.5 text-sm">
@@ -280,7 +280,7 @@ export default function DetalleOrdenPage() {
               Costo por hectárea
               <NumberInput className="mt-1 block w-28 rounded border border-border px-2 py-1 text-right" value={costoMaquinaria} onChange={setCostoMaquinaria} />
             </label>
-            <button type="button" onClick={guardarMaquinaria} disabled={!costoMaquinaria || !descMaquinaria.trim()} className="rounded-md bg-accion font-medium text-white transition-colors hover:bg-accion-hover disabled:opacity-60 px-3 py-1.5 text-sm">
+            <button type="button" onClick={guardarMaquinaria} disabled={!costoMaquinaria || !descMaquinaria.trim()} className="inline-flex items-center justify-center gap-1.5 rounded-md font-medium bg-accion text-white hover:bg-accion-hover disabled:cursor-not-allowed disabled:opacity-60 h-8 px-3 text-sm">
               Agregar
             </button>
           </div>

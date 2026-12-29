@@ -10,11 +10,8 @@ import { TarjetasSubNav } from "@/components/tarjetas/TarjetasSubNav";
 export default function ComprasCuotasPage() {
   return (
     <main className="mx-auto max-w-none px-4 py-2">
-      <PageHeader titulo="Compras en cuotas (histórico)" volver="/finanzas/tarjetas" ayuda="Catálogo de solo lectura — este mecanismo de financiación dejó de usarse en 2015. Las compras en cuotas vigentes (AgroNacion) se financian como líneas dentro del resumen mensual de la tarjeta." />
-      <div>
-        <TarjetasSubNav />
-      </div>
-      <div className="mt-3">
+      <PageHeader pestanas={<TarjetasSubNav />} titulo="Compras en cuotas (histórico)" volver="/finanzas/tarjetas" ayuda="Catálogo de solo lectura — este mecanismo de financiación dejó de usarse en 2015. Las compras en cuotas vigentes (AgroNacion) se financian como líneas dentro del resumen mensual de la tarjeta." />
+      <div className="mt-1">
         <ComprasCuotasListado />
       </div>
     </main>

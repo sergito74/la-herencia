@@ -403,7 +403,7 @@ export function RemitoForm({ idRemito }: { idRemito?: number }) {
               ))}
             </ul>
             <div className="mt-1 flex gap-2">
-              <button type="button" className="rounded-md bg-accion font-medium text-white transition-colors hover:bg-accion-hover disabled:opacity-60 px-3 py-1" disabled={guardando} onClick={() => { setConfirmacionServidor(null); guardar(true); }}>
+              <button type="button" className="inline-flex items-center justify-center gap-1.5 rounded-md font-medium bg-accion text-white hover:bg-accion-hover disabled:cursor-not-allowed disabled:opacity-60 h-8 px-3 text-sm" disabled={guardando} onClick={() => { setConfirmacionServidor(null); guardar(true); }}>
                 Confirmar y guardar
               </button>
               <button type="button" className="rounded-sm border border-border px-3 py-1" onClick={() => setConfirmacionServidor(null)}>
