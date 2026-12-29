@@ -156,6 +156,7 @@ export function ComprasListado() {
   const [productoServicio, setProductoServicio] = useState(urlFiltros.productoServicio);
   const [idDestino, setIdDestino] = useState(urlFiltros.idDestino);
   const [campania, setCampania] = useState(urlFiltros.campania);
+  const [masFiltros, setMasFiltros] = useState(false);
   const pageSize = 50;
 
   // Lo efectivamente aplicado (lo que se buscó) — fuente de verdad: la URL.
@@ -254,31 +255,41 @@ export function ComprasListado() {
     });
   }
 
+  const cantMas = [idCentroCosto, idRubro, idDestino, campania].filter(Boolean).length;
+  const verMas = masFiltros || cantMas > 0;
+
   return (
-    <div className="space-y-3">
+    <div className="space-y-2">
       <FilterBar onSubmit={handleSubmit}>
-        <div className="flex w-full items-end gap-3">
-          <div className="w-64">
-            <ContactoSelect
-              label="Proveedor"
-              tipoContacto={TIPOS_CONTACTO_COMPRA}
-              value={proveedor.id}
-              razonSocial={proveedor.nombre}
-              onChange={(id, nombre) => setProveedor({ id, nombre })}
-              placeholder="Buscar proveedor…"
-            />
-          </div>
-          <FilterSubmitButton className="ml-auto" />
-        </div>
-        <FilterField label="Nro. documento">
-          <input
-            className={filterInputClass}
-            value={numeroDocumento}
-            onChange={(e) => setNumeroDocumento(e.target.value)}
-            placeholder="0001-00012345"
-          />
-        </FilterField>
-        <RangoFechas valor={{ desde: fechaDesde, hasta: fechaHasta }} onChange={(r) => { setFechaDesde(r.desde); setFechaHasta(r.hasta); }} />
+        <ContactoSelect
+          ariaLabel="Proveedor"
+          tipoContacto={TIPOS_CONTACTO_COMPRA}
+          value={proveedor.id}
+          razonSocial={proveedor.nombre}
+          onChange={(id, nombre) => setProveedor({ id, nombre })}
+          placeholder="Proveedor…"
+        />
+        <input
+          className={`${filterInputClass} w-40`}
+          aria-label="Número de documento"
+          value={numeroDocumento}
+          onChange={(e) => setNumeroDocumento(e.target.value)}
+          placeholder="N° de documento"
+        />
+        <RangoFechas etiqueta="" valor={{ desde: fechaDesde, hasta: fechaHasta }} onChange={(r) => { setFechaDesde(r.desde); setFechaHasta(r.hasta); }} />
+        <input
+          className={`${filterInputClass} w-48`}
+          aria-label="Producto o servicio"
+          value={productoServicio}
+          onChange={(e) => setProductoServicio(e.target.value)}
+          placeholder="Producto o servicio…"
+        />
+        <FilterSubmitButton />
+        <button type="button" onClick={() => setMasFiltros((v) => !v)} aria-expanded={verMas}
+          className="inline-flex h-8 items-center gap-1 rounded-md px-2 text-sm text-ink-secondary hover:bg-surface-sunken hover:text-ink-primary">
+          {verMas ? "Menos filtros" : `Más filtros${cantMas ? ` (${cantMas})` : ""}`}
+        </button>
+        {verMas && <div className="flex w-full flex-wrap items-center gap-x-3 gap-y-1.5">
         <FilterField label="Centro de costos">
           <select
             className={filterInputClass}
@@ -303,14 +314,6 @@ export function ComprasListado() {
             ))}
           </select>
         </FilterField>
-        <FilterField label="Producto/Servicio">
-          <input
-            className={filterInputClass}
-            value={productoServicio}
-            onChange={(e) => setProductoServicio(e.target.value)}
-            placeholder="Descripción…"
-          />
-        </FilterField>
         <FilterField label="Destino">
           <select className={filterInputClass} value={idDestino} onChange={(e) => setIdDestino(e.target.value)}>
             <option value="">Todos</option>
@@ -331,6 +334,7 @@ export function ComprasListado() {
             ))}
           </select>
         </FilterField>
+        </div>}
       </FilterBar>
 
       {!hayFiltro && (

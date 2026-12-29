@@ -80,9 +80,9 @@ export function CotizacionesPanel() {
       {isError && <ErrorState message={(error as Error).message} onRetry={() => refetch()} />}
 
       {data && (
-        <div className="overflow-auto max-h-[calc(100vh-7rem)] rounded-md border border-border bg-surface">
+        <div className="rounded-md border border-border bg-surface">
           <table className="w-full text-left text-sm">
-            <thead className="sticky top-0 z-10 border-b border-border bg-surface-sunken text-xs font-semibold text-ink-secondary">
+            <thead className="sticky top-[45px] z-10 border-b border-border bg-surface-sunken text-xs font-semibold text-ink-secondary">
               <tr>
                 <th className="px-3 py-1.5">Fecha</th>
                 <th className="px-3 py-1.5 text-right">Dólar Billete (Compra)</th>

@@ -36,7 +36,7 @@ MEDIR = r"""
   const ph = document.querySelector('main header');
   const main = document.querySelector('main') || document.body;
   // primer contenido: tabla, sección de formulario o panel de pestaña con contenido real
-  const cands = [...main.querySelectorAll('table, section.rounded-lg, form section, [role=tabpanel] > *, .grid > .rounded-lg, ul > li.rounded-lg, div.rounded-md.border, section.rounded-md')]
+  const cands = [...main.querySelectorAll('table, section.rounded-lg, form section, [role=tabpanel] > *, .grid > .rounded-lg, ul > li.rounded-lg, div.rounded-md.border, section.rounded-md, div.border-dashed')]
     .filter(e => r(e).height > (e.matches('div.rounded-md.border') ? 48 : 40) && r(e).top > 0);
   const primero = cands.sort((a, b) => r(a).top - r(b).top)[0];
   // filtros dentro de recuadro: contenedor con borde+fondo cuyo contenido son controles, arriba del primer contenido
@@ -74,6 +74,22 @@ MEDIR = r"""
     const c = t.parentElement; if (!c) return false;
     return ['auto', 'scroll', 'hidden'].includes(getComputedStyle(c).overflowX) && c.scrollWidth > c.clientWidth + 4;
   }).length;
+  // barra de filtros en más de una fila (la plantilla pide una sola, ~34 px). Se mide el alto de la fila de
+  // controles de cada formulario arriba del contenido, sin contar el bloque "Más filtros" desplegado.
+  const filtrosAltos = [...main.querySelectorAll('form')].filter(f => {
+    if (f.closest('[role=dialog]') || f.querySelector('table, textarea')) return false;
+    const n = f.querySelectorAll('input:not([type=checkbox]):not([type=hidden]), select').length;
+    if (n === 0 || n > 14) return false;
+    const b = r(f); if (b.top > 320) return false;
+    const filas = new Set([...f.children].filter(c => r(c).height > 0 && !c.matches('.w-full') && (c.matches('input, select, button, label') || c.querySelector('input, select, button'))).map(c => Math.round((r(c).top + r(c).height / 2) / 24)));
+    return filas.size > 1;
+  }).length;
+  // segunda barra de desplazamiento vertical dentro de la página (una sola barra: la de la página)
+  const dobleScroll = [...main.querySelectorAll('*')].filter(e => {
+    if (e.closest('[role=dialog], [role=listbox], [role=menu], aside')) return false;
+    const oy = getComputedStyle(e).overflowY;
+    return (oy === 'auto' || oy === 'scroll') && e.scrollHeight > e.clientHeight + 4 && e.clientHeight > 120;
+  }).length;
   const mayus = [...main.querySelectorAll('*')].filter(e => getComputedStyle(e).textTransform === 'uppercase' && (e.innerText||'').trim().length > 2).length;
   const textos = [...main.querySelectorAll('p')].filter(e => (e.innerText||'').length > 140 && r(e).height > 40 && !e.closest('table, [role=dialog]')).length;
   return {
@@ -82,7 +98,7 @@ MEDIR = r"""
     cromo: primero ? Math.round(r(primero).top + window.scrollY) : null,
     aviso: [...main.querySelectorAll('[data-aviso]')].reduce((t, e) => t + r(e).height + 6, 0),
     primero: primero ? primero.tagName + '.' + (primero.className||'').toString().slice(0, 40) : null,
-    recuadros, partidos, desbordes, fechasIso, sinMargen, margenX, tablasCortadas, mayus, textosLargos: textos,
+    recuadros, partidos, desbordes, fechasIso, sinMargen, margenX, tablasCortadas, filtrosAltos, dobleScroll, mayus, textosLargos: textos,
     scrollX: document.documentElement.scrollWidth > window.innerWidth + 2,
   };
 }
@@ -180,11 +196,11 @@ def main() -> None:
     malos = [r for r in resultados if not exceptuada(r) and (
         (r["cromo"] or 0) > limite(r) or r["recuadros"] or r["partidos"] or r["desbordes"] or r["fechasIso"] or r["sinMargen"]
         or (r["margenX"] is not None and not 14 <= r["margenX"] <= 18)
-        or (r["nav"] or 0) > 46 or r["scrollX"] or r["tablasCortadas"] or r["mayus"] or r["textosLargos"])]
+        or (r["nav"] or 0) > 46 or r["scrollX"] or r["tablasCortadas"] or r["dobleScroll"] or (r["filtrosAltos"] and not re.search(r"/(nueva|nuevo|editar)$", r["ruta"])) or r["mayus"] or r["textosLargos"])]
     (SALIDA / "resultado.json").write_text(json.dumps(resultados, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"\nPANTALLAS {len(resultados)} · FUERA DE ESPECIFICACIÓN {len(malos)}")
     for r in malos:
-        print(f"  {r['ruta']}: cromo={r['cromo']} nav={r['nav']} recuadros={r['recuadros'][:2]} partidos={r["partidos"]} desbordes={r["desbordes"]} iso={r["fechasIso"]} sinMargen={r["sinMargen"]} x={r["margenX"]} cortadas={r["tablasCortadas"]} "
+        print(f"  {r['ruta']}: cromo={r['cromo']} nav={r['nav']} recuadros={r['recuadros'][:2]} partidos={r["partidos"]} desbordes={r["desbordes"]} iso={r["fechasIso"]} sinMargen={r["sinMargen"]} x={r["margenX"]} cortadas={r["tablasCortadas"]} filtros={r["filtrosAltos"]} scroll2={r["dobleScroll"]} "
               f"mayus={r['mayus']} textos={r['textosLargos']} scrollX={r['scrollX']}")
     def patron(d):
         return "^" + re.sub(r"\\\[[^/]+?\\\]", r"[^/]+", re.escape(d)) + "$"

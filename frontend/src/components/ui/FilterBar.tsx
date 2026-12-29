@@ -18,7 +18,7 @@ export function FilterBar({
       onSubmit={onSubmit}
       className={
         "flex min-h-[2.125rem] flex-wrap items-center gap-x-3 gap-y-1.5 " +
-        "[&_.contacto-select]:w-72 [&_.contacto-select]:flex-none [&_.contacto-select]:flex-row [&_.contacto-select]:items-center [&_.contacto-select]:gap-1.5 " +
+        "[&_.contacto-select]:w-72 [&_.contacto-select]:max-w-full [&_.contacto-select]:flex-none [&_.contacto-select]:flex-row [&_.contacto-select]:items-center [&_.contacto-select]:gap-1.5 " +
         "[&_.contacto-select-label]:whitespace-nowrap [&_.contacto-select-label]:text-xs [&_.contacto-select-label]:font-medium [&_.contacto-select>div]:min-w-0 [&_.contacto-select>div]:flex-1"
       }
     >

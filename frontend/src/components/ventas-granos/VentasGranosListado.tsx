@@ -10,7 +10,8 @@ import { fetchVentasGranos, TIPOS_CONTACTO_VENTA_GRANOS, type VentaGranos } from
 import { ContactoLink } from "@/components/ui/ContactoLink";
 import { ContactoSelect } from "@/components/ui/ContactoSelect";
 import { DataTable, type DataTableColumn, type SortState } from "@/components/ui/DataTable";
-import { FilterBar, FilterField, FilterSubmitButton, filterInputClass } from "@/components/ui/FilterBar";
+import { RangoFechas } from "@/components/ui/RangoFechas";
+import { FilterBar, FilterSubmitButton, filterInputClass } from "@/components/ui/FilterBar";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/States";
 
 const COLUMNS: DataTableColumn<VentaGranos>[] = [
@@ -195,50 +196,22 @@ export function VentasGranosListado() {
   }
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-2">
       <FilterBar onSubmit={handleSubmit}>
-        <div className="w-64">
-          <ContactoSelect
-            label="Consignatario"
-            tipoContacto={TIPOS_CONTACTO_VENTA_GRANOS}
-            value={consignatario.id}
-            razonSocial={consignatario.nombre}
-            onChange={(id, nombre) => setConsignatario({ id, nombre })}
-            placeholder="Buscar consignatario…"
-          />
-        </div>
-        <FilterField label="Nro. documento">
-          <input
-            className={filterInputClass}
-            value={numeroDocumento}
-            onChange={(e) => setNumeroDocumento(e.target.value)}
-          />
-        </FilterField>
-        <FilterField label="Fecha desde">
-          <input
-            type="date"
-            className={filterInputClass}
-            value={fechaDesde}
-            onChange={(e) => setFechaDesde(e.target.value)}
-          />
-        </FilterField>
-        <FilterField label="Fecha hasta">
-          <input
-            type="date"
-            className={filterInputClass}
-            value={fechaHasta}
-            onChange={(e) => setFechaHasta(e.target.value)}
-          />
-        </FilterField>
-        <FilterField label="Campaña">
-          <input
-            className={filterInputClass}
-            value={campania}
-            onChange={(e) => setCampania(e.target.value)}
-            placeholder="Ej. 2010/2011"
-          />
-        </FilterField>
-        <FilterSubmitButton className="ml-auto" />
+        <ContactoSelect
+          ariaLabel="Consignatario"
+          tipoContacto={TIPOS_CONTACTO_VENTA_GRANOS}
+          value={consignatario.id}
+          razonSocial={consignatario.nombre}
+          onChange={(id, nombre) => setConsignatario({ id, nombre })}
+          placeholder="Consignatario…"
+        />
+        <input className={`${filterInputClass} w-40`} aria-label="Número de documento" placeholder="N° de documento"
+          value={numeroDocumento} onChange={(e) => setNumeroDocumento(e.target.value)} />
+        <RangoFechas etiqueta="" valor={{ desde: fechaDesde, hasta: fechaHasta }} onChange={(r) => { setFechaDesde(r.desde); setFechaHasta(r.hasta); }} />
+        <input className={`${filterInputClass} w-36`} aria-label="Campaña" placeholder="Campaña (2025/2026)"
+          value={campania} onChange={(e) => setCampania(e.target.value)} />
+        <FilterSubmitButton />
       </FilterBar>
 
       {!hayFiltro && (

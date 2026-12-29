@@ -116,10 +116,10 @@ export function FacturasAPagar({ idContacto, crearOrden }: { idContacto: number 
     </div>}
     {q.isLoading && <p>Calculando las facturas a pagar de todas las cuentas…</p>}
     {q.isError && <p role="alert" className="text-status-danger">{q.error.message}</p>}
-    <section className="overflow-auto max-h-[calc(100vh-7rem)] rounded-md border border-border bg-surface">
+    <section className="rounded-md border border-border bg-surface">
       <table className="w-full table-fixed text-xs leading-tight">
         <colgroup><col className="w-7" /><col className="w-36" /><col className="w-44" /><col /><col className="w-20" /><col className="w-36" /><col className="w-28" /><col className="w-32" /></colgroup>
-        <thead className="sticky top-0 z-10 bg-surface-sunken"><tr>
+        <thead className="sticky top-[45px] z-10 bg-surface-sunken"><tr>
           <th className="p-1"></th><th className="p-1 text-left">Vencimiento</th><th className="p-1 text-left">Proveedor</th><th className="p-1 text-left">Documento</th>
           <th className="p-1 text-left">Fecha</th><th className="p-1 text-right">Saldo</th><th className="p-1 text-right whitespace-nowrap">En otras órdenes</th><th className="p-1 text-right">Disponible</th>
         </tr></thead>

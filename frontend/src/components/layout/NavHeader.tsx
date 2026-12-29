@@ -188,7 +188,7 @@ const NAV_ITEMS: NavItem[] = [
   },
   {
     href: "/boveda",
-    label: "Bóveda",
+    label: "Portales",
     icon: ICONS.boveda,
     soloAdmin: true,
   },

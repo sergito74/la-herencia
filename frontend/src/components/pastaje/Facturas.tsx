@@ -67,9 +67,9 @@ export function Facturas({ contrato }: { contrato: ContratoFicha }) {
       {lista.length === 0 ? (
         <EmptyState message="Todavía no hay comprobantes cargados." />
       ) : (
-        <div className="overflow-auto max-h-[calc(100vh-7rem)] rounded-md border border-border">
+        <div className="rounded-md border border-border">
           <table className="min-w-full text-sm">
-            <thead className="sticky top-0 z-10 bg-surface-sunken text-left text-xs text-ink-secondary">
+            <thead className="sticky top-[45px] z-10 bg-surface-sunken text-left text-xs text-ink-secondary">
               <tr>
                 <th className="px-3 py-1.5">Mes</th><th className="px-3 py-1.5">Comprobante</th><th className="px-3 py-1.5">Fecha</th>
                 <th className="px-3 py-1.5 text-right">Neto</th><th className="px-3 py-1.5 text-right">Total</th>

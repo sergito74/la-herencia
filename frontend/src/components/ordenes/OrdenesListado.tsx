@@ -99,9 +99,9 @@ export function OrdenesListado() {
       {isError && <ErrorState message="No se pudieron cargar las órdenes." />}
       {data && (
         <>
-          <div className="min-h-0 flex-1 overflow-auto rounded border border-border" style={{ maxHeight: "calc(100vh - 13rem)" }}>
+          <div className="rounded-md border border-border">
             <table className="w-full text-sm">
-              <thead className="sticky top-0 z-10 bg-surface-sunken text-left text-xs text-ink-secondary">
+              <thead className="sticky top-[45px] z-10 bg-surface-sunken text-left text-xs text-ink-secondary">
                 <tr>
                   <th className="px-2 py-1.5 font-medium">Fecha</th>
                   <th className="px-2 py-1.5 text-right font-medium">N°</th>

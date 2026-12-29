@@ -375,7 +375,7 @@ def ejecutar(id_portal: int, origen: str, usuario: str | None, lock, id_corrida:
         _verificar_autorizacion(id_portal)
         cred = credencial_de(portal["idCredencial"])
         if cred is None:
-            estado, mensaje = "sin_credenciales", "Faltan usuario o contraseña en la bóveda"
+            estado, mensaje = "sin_credenciales", "Faltan usuario o contraseña del portal"
             return estado
         if not COMPRAS.exists():
             estado, mensaje = "error", f"No está disponible la carpeta de Compras ({COMPRAS})"
@@ -403,7 +403,7 @@ def ejecutar(id_portal: int, origen: str, usuario: str | None, lock, id_corrida:
     except SinAutorizacion as e:
         estado, mensaje = "sin_autorizacion", str(e)
     except CredencialesRechazadas:
-        estado, mensaje = "credenciales_rechazadas", "El portal rechazó usuario o contraseña: actualizarla en la bóveda"
+        estado, mensaje = "credenciales_rechazadas", "El portal rechazó usuario o contraseña: actualizarla en Portales"
         repository.marcar_rechazada(portal["idCredencial"])
         repository.suspender(id_portal, "Credenciales rechazadas: cambiar la contraseña para reanudar")
         repository.auditar("suspension", "sistema", id_portal=id_portal, detalle="credenciales rechazadas")

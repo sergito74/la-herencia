@@ -119,7 +119,7 @@ def _cuentas(r: dict, problemas: list[str], solo: set[int] | None = None) -> Non
             problemas.append(f"{p['nombre']}: estaba sincronizando, se salteó")
             r["cuentasConProblemas"] += 1
         elif estado in PROBLEMAS:
-            problemas.append(f"{p['nombre']}: revisar en la bóveda")
+            problemas.append(f"{p['nombre']}: revisar en Portales")
             r["cuentasConProblemas"] += 1
 
 

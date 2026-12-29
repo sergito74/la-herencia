@@ -150,9 +150,9 @@ export function ConsolidadoCampaniaView({
 
 
 
-          <div className="overflow-auto max-h-[calc(100vh-7rem)] mt-3 rounded border border-border bg-surface">
+          <div className="mt-3 rounded border border-border bg-surface">
             <table className="w-full min-w-[760px] border-collapse text-left text-sm">
-              <thead className="sticky top-0 z-10 bg-surface-sunken text-xs text-ink-secondary">
+              <thead className="sticky top-[45px] z-10 bg-surface-sunken text-xs text-ink-secondary">
                 <tr>
                   <th className="px-3 py-1.5">Cultivo</th>
                   <th className="px-3 py-1.5 text-right">Sembrado</th>

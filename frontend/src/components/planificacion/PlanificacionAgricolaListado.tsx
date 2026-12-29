@@ -146,7 +146,7 @@ export function PlanificacionAgricolaListado({
         <PlanoLotes anio={anios[hasta]} items={items} onLote={(plano) => setCelda({ idLote: null, plano, anio: anios[hasta] })} />
       ) : (<>
 
-      <div className="max-h-[calc(100vh-15rem)] overflow-auto rounded-sm border border-border">
+      <div className="overflow-x-auto rounded-md border border-border">
         <table className="w-full table-fixed text-sm">
           <colgroup><col className="w-24" /><col className="w-16" />{visibles.map((a) => <col key={a} />)}</colgroup>
           <thead className="sticky top-0 z-[3] bg-surface-sunken text-xs text-ink-secondary shadow-[0_1px_0_var(--tw-shadow-color)] shadow-border">

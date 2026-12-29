@@ -29,7 +29,7 @@ ESTADOS_CARGA = {"cargado_auto", "ya_cargado", "pendiente", "no_aplica", "histor
 def exigir_admin(request: Request) -> None:
     payload = getattr(request.state, "usuario", None) or {}
     if payload.get("rol") != "Administrador":
-        raise HTTPException(status_code=403, detail="Solo el administrador accede a la bóveda")
+        raise HTTPException(status_code=403, detail="Solo el administrador accede a los portales")
 
 
 router = APIRouter(prefix="/api/boveda", tags=["boveda"], dependencies=[Depends(exigir_admin)])

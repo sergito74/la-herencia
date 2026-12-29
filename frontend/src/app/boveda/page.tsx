@@ -83,14 +83,14 @@ export default function BovedaPage() {
   }
 
   if (usuario && !esAdmin) {
-    return <main className="px-4 py-3 text-sm text-ink-secondary">Solo el administrador accede a la bóveda de portales.</main>;
+    return <main className="px-4 py-3 text-sm text-ink-secondary">Solo el administrador accede a los portales.</main>;
   }
 
   const todasMarcadas = sincronizables.length > 0 && sincronizables.every((p) => seleccion.has(p.idPortal));
 
   return (
     <main className="mx-auto max-w-none space-y-3 px-4 py-2">
-      <PageHeader titulo="Bóveda de portales" ayuda="Accesos a los portales de organismos, proveedores y clientes, con las contraseñas cifradas. Las cuentas con sincronización automática bajan facturas y resúmenes a la carpeta de Compras; las demás solo guardan el acceso."
+      <PageHeader titulo="Portales" ayuda="Accesos a los portales de organismos, proveedores y clientes, con las contraseñas cifradas. Las cuentas con sincronización automática bajan facturas y resúmenes a la carpeta de Compras; las demás solo guardan el acceso."
         estado={items.length > 0 ? <span className="text-xs text-ink-secondary"><strong className="text-ink-primary">{conAutomatizacion} de {items.length}</strong> con sincronización automática</span> : undefined}>
         <button type="button" disabled={sincronizables.length === 0 || lanzar.isPending}
           onClick={() => lanzar.mutate(undefined)} title="Se sincronizan de a una, en orden."
@@ -132,7 +132,7 @@ export default function BovedaPage() {
       )}
 
       {/* Avance general */}
-      <section className="space-y-1 empty:hidden">
+      <section data-aviso className="space-y-1 empty:hidden">
         {(tandaActiva || ocupadas.length > 0) && (
           <div className="space-y-1">
             <div className="flex justify-between text-sm">
@@ -170,10 +170,10 @@ export default function BovedaPage() {
 
       <RutinaPanel />
 
-      {portales.isError && <p className="text-sm text-status-danger">No se pudo leer la bóveda: {portales.error.message}</p>}
-      <div className="overflow-auto max-h-[calc(100vh-7rem)] rounded-md border border-border bg-surface">
+      {portales.isError && <p className="text-sm text-status-danger">No se pudieron leer los portales: {portales.error.message}</p>}
+      <div className="rounded-md border border-border bg-surface">
         <table className="min-w-full text-sm">
-          <thead className="sticky top-0 z-10 bg-surface-sunken text-left text-xs text-ink-secondary">
+          <thead className="sticky top-[45px] z-10 bg-surface-sunken text-left text-xs text-ink-secondary">
             <tr>
               <th className="w-8 px-3 py-1.5">
                 <input type="checkbox" aria-label="Seleccionar todas las sincronizables" checked={todasMarcadas}
