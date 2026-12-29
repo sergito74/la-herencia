@@ -90,12 +90,20 @@ def _beneficiario(lineas):
     return None
 
 
+# Personas que son empleado y socio a la vez (Sergio, 29/12/2026: «el sistema confunde cuentas de Sergio»). El contacto
+# de empleado (375) es SOLO sueldos y sus pagos se vinculan a mano a la liquidación; una transferencia a su CUIT por sí
+# sola no prueba que sea sueldo (puede ser un aporte de efectivo, una devolución o un retiro), así que va al lado
+# bancario de su cuenta de socio (5670) y nunca descuenta un sueldo a pagar.
+EMPLEADO_A_SOCIO = {375: 5670}
+SOLO_PAGOS_VINCULADOS = frozenset(EMPLEADO_A_SOCIO)
+
+
 def _contactos_por_cuit() -> dict[str, int]:
     res = {}
     for r in fetch_all("SELECT IdContacto id, [CUIT/CUIL] cuit FROM dbo.Contactos WHERE [CUIT/CUIL] IS NOT NULL"):
         c = re.sub(r'\D', '', str(r['cuit']))
         if len(c) == 11:
-            res.setdefault(c, r['id'])
+            res.setdefault(c, EMPLEADO_A_SOCIO.get(r['id'], r['id']))
     return res
 
 
@@ -189,6 +197,8 @@ def esperando_banco() -> dict[int, list[dict]]:
                        "Importe importe, Destinatario destinatario, Concepto concepto, IdContacto idContacto, Archivo archivo "
                        "FROM dbo.PagosEmitidosComprobantes WHERE Tipo IS NOT NULL AND IdMovimiento IS NULL "
                        "AND IdContacto IS NOT NULL AND Importe>0 AND FechaPago>=? ORDER BY FechaPago", (desde,)):
+        if r['idContacto'] in SOLO_PAGOS_VINCULADOS:
+            continue
         r['importe'] = Decimal(str(r['importe']))
         r['fecha'], r['fechaPago'] = (_d(r['fecha']) if r['fecha'] else None), _d(r['fechaPago'])
         res.setdefault(r['idContacto'], []).append(r)
@@ -213,6 +223,8 @@ def demorados() -> list[dict]:
                        "FROM dbo.PagosEmitidosComprobantes WHERE Tipo IS NOT NULL AND IdMovimiento IS NULL AND Importe>0 "
                        "AND FechaPago < ? AND FechaPago >= ? ORDER BY FechaPago",
                        (hasta, hasta - timedelta(days=VENTANA_DEMORADOS))):
+        if r['idContacto'] in SOLO_PAGOS_VINCULADOS:
+            continue
         r['importe'] = Decimal(str(r['importe']))
         r['fecha'], r['fechaPago'] = (_d(r['fecha']) if r['fecha'] else None), _d(r['fechaPago'])
         out.append({**r, 'demorado': True})
