@@ -29,8 +29,10 @@ EMPRESA = "YPF Agro"
 CUENTA = "11013"
 ID_CONTACTO = 604
 # Recibos (RI) van a su carpeta aparte y las aplicaciones (XA/XD, CA/CD) son movimientos internos: no se bajan.
-TIPOS = {"FC": "factura", "NC": "nota_credito", "ND": "nota_debito"}
-_COMPROBANTE = re.compile(r"^(FC|NC|ND) (\d{4}) (\d{8})$")
+# LC = liquidación primaria de granos (30/12/2026): va a Ventas de granos con el lector de LPG; su número es el COE.
+# IC (IVA por CBU de la misma liquidación) trae el mismo PDF: no se baja.
+TIPOS = {"FC": "factura", "NC": "nota_credito", "ND": "nota_debito", "LC": "liquidacion"}
+_COMPROBANTE = re.compile(r"^(FC|NC|ND|LC) (\d{4}) (\d{8})$")
 
 
 @dataclass
@@ -116,7 +118,8 @@ class ConectorGuazzaroni:
                     continue
                 doc = DocumentoPortal(
                     clave=f"guazzaroni:{c['comprobante']}", fecha=_fecha(c.get("fecha")), tipo=TIPOS[m.group(1)],
-                    proveedor="Guazzaroni", bajar=lambda: b"", numero=f"{m.group(2)}-{m.group(3)}",
+                    proveedor="Guazzaroni", bajar=lambda: b"",
+                    numero=f"{m.group(2)}{m.group(3)}" if m.group(1) == "LC" else f"{m.group(2)}-{m.group(3)}",
                     detalle=f"{c['comprobante']} {(c.get('concepto') or '').strip(' -')}"[:200], id_contacto=ID_CONTACTO)
                 doc.bajar = self._bajador(sesion, c["link"], c["comprobante"])
                 docs.append(doc)
