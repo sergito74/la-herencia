@@ -2,11 +2,18 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
+import { Button } from "@/components/ui/Button";
+import { Callout } from "@/components/ui/Callout";
 import { ErrorState, LoadingState } from "@/components/ui/States";
+import { TiraIndicadores, type Indicador } from "@/components/ui/TiraIndicadores";
 import { formatCantidad, formatFecha, formatNumero } from "@/lib/format";
 import { fetchFormularioResultados, marcarLiquidacionTerminada, type FormularioResultados as Datos, type ParMonto } from "@/services/resultadoCultivoApi";
 
-import { ar, celdaNum, Dato, TablaCostosDirectos, Titulo, us } from "./FormularioAccess";
+import { ar, celdaNum, TablaCostosDirectos, Titulo, us } from "./FormularioAccess";
+
+const neg = (v: number | undefined, t: string) => <span className={v != null && v < 0 ? "text-status-danger" : undefined}>{t}</span>;
+const par = (m: ParMonto | undefined) => <>{neg(m?.pesos, ar(m?.pesos))} · {neg(m?.dolares, us(m?.dolares))}</>;
+const parPct = (m: ParMonto | undefined) => <>{neg(m?.pesos, pct(m?.pesos))} · {neg(m?.dolares, pct(m?.dolares))}</>;
 
 const pct = (v: number | undefined) => (v == null ? "—" : `${formatNumero(v * 100, { min: 2, max: 2 })} %`);
 const kg = (v: number | undefined) => (v == null ? "—" : `${formatNumero(v, { max: 0 })} kg`);
@@ -47,26 +54,53 @@ function AvisoNoLiquidado({ d, idCultivo, idCampania }: { d: Datos; idCultivo: n
     : v?.criterio === "sinPrecio"
       ? "sin precio: no hay ventas propias ni pizarra de Rosario para este grano"
       : `al precio neto de las ventas propias de la campaña, ${us(d.precioNetoTn)}/tn`;
-  return (
-    <div className={`flex flex-wrap items-center gap-x-4 gap-y-1 rounded-md border px-3 py-2 text-sm ${estimado ? "border-status-warning bg-status-warning/10" : "border-border bg-surface"}`}>
-      {estimado ? (
-        <span>
-          <strong>{kg(n.kg)} sin liquidar ({pct(n.porcentaje)} de lo cosechado)</strong>: en silo o en liquidación, valorizados {precio} (estimado). El margen económico los incluye; el realizado, no. Al liquidarse se reemplazan por el precio real.
-        </span>
-      ) : (
-        <span>
-          <strong>Liquidación terminada{n.fechaLiquidacionTerminada ? ` el ${formatFecha(n.fechaLiquidacionTerminada)}` : ""}</strong>:
-          los {kg(n.kg)} que nunca se liquidaron quedan como consumo de la hacienda (costo de alimentación de ganadería), valorizados {precio}.
-        </span>
-      )}
-      {(estimado || n.motivoTerminada === "marcada") && (
-        <button type="button" disabled={m.isPending} onClick={() => m.mutate(estimado)}
-          className="ml-auto rounded-md border border-border bg-surface px-2 py-1 text-xs font-medium hover:bg-surface-sunken disabled:opacity-50">
-          {estimado ? "Liquidación terminada (silo en cero)" : "Deshacer: todavía queda por liquidar"}
-        </button>
-      )}
-    </div>
+  const boton = (estimado || n.motivoTerminada === "marcada") && (
+    <Button size="sm" disabled={m.isPending} onClick={() => m.mutate(estimado)}>
+      {estimado ? "Liquidación terminada (silo en cero)" : "Deshacer: todavía queda por liquidar"}
+    </Button>
   );
+  return estimado ? (
+    <Callout tono="aviso" titulo={`${kg(n.kg)} sin liquidar (${pct(n.porcentaje)} de lo cosechado)`}
+      resumen={`valorizados a ${us(d.precioNetoTn)}/tn (estimado)`} accion={boton}>
+      <p className="text-ink-secondary">En silo o en liquidación, valorizados {precio}. El margen económico los incluye; el realizado, no. Al liquidarse se reemplazan por el precio real.</p>
+    </Callout>
+  ) : (
+    <Callout tono="info" titulo={`Liquidación terminada${n.fechaLiquidacionTerminada ? ` el ${formatFecha(n.fechaLiquidacionTerminada)}` : ""}`}
+      resumen={`${kg(n.kg)} sin liquidar quedan como consumo de la hacienda`} accion={boton}>
+      <p className="text-ink-secondary">Los {kg(n.kg)} que nunca se liquidaron quedan como consumo de la hacienda (costo de alimentación de ganadería), valorizados {precio}.</p>
+    </Callout>
+  );
+}
+
+function produccion(d: Datos): Indicador[] {
+  const marca = d.superficieSembradaTeorica ? "teórica" : d.superficieSembradaSegunCosecha ? "según cosecha" : d.noSembrado ? "no sembrado" : undefined;
+  const sinLiq = d.noLiquidado?.estado === "consumoHacienda" ? "Consumo hacienda" : d.noLiquidado?.estado === "estimado" ? "Sin liquidar" : "Consumida";
+  return [
+    { titulo: "Cultivo", valor: <Titulo cultivo={d.cultivo} campania={d.campania} /> },
+    { titulo: "Período", valor: `${formatFecha(d.fechaInicio ?? null).slice(0, 5)} – ${formatFecha(d.fechaFin ?? null).slice(0, 5)}`, pie: `${d.ocupacionDias ?? "—"} días` },
+    { titulo: "Sup. afectada", valor: `${formatCantidad(d.superficieAfectada ?? 0)} ha` },
+    { titulo: "Sup. sembrada", valor: `${formatCantidad(d.superficieSembrada ?? 0)} ha`, pie: marca, aviso: !!marca },
+    ...(d.aprovechamiento != null ? [{ titulo: "Aprovechamiento", valor: `${formatCantidad(d.aprovechamiento * 100)} %` }] : []),
+    { titulo: "Sup. cosechada", valor: `${formatCantidad(d.superficieCosechada ?? 0)} ha` },
+    { titulo: "Sup. picada", valor: `${formatCantidad(d.superficiePicada ?? 0)} ha` },
+    { titulo: "Cosechado", valor: kg(d.cantidadCosechada) },
+    { titulo: "Vendido", valor: kg(d.cantidadVendida) },
+    { titulo: sinLiq, valor: kg(d.cantidadConsumida), aviso: d.noLiquidado?.estado === "estimado" },
+    { titulo: "Rinde", valor: `${kg(d.rinde)}/ha`, pie: `indiferencia ${kg(d.rindeIndiferencia)}/ha` },
+  ];
+}
+
+function resultado(d: Datos): Indicador[] {
+  const parcial = !!d.noLiquidado?.kg;
+  return [
+    { titulo: parcial ? "Margen bruto económico" : "Margen bruto", valor: par(d.margenBruto) },
+    ...(parcial ? [{ titulo: "Margen realizado", valor: par(d.margenRealizado) }] : []),
+    { titulo: "MB / ha", valor: par(d.margenBrutoHa) },
+    { titulo: "Rentabilidad", valor: parPct(d.rentabilidad) },
+    ...(parcial ? [{ titulo: "Rentab. realizada", valor: parPct(d.rentabilidadRealizada) }] : []),
+    { titulo: "Renta anual", valor: parPct(d.rentaAnual) },
+    { titulo: "Vol. indiferencia", valor: kg(d.volumenIndiferencia) },
+  ];
 }
 
 /** Resultado de un cultivo con el diseño y los cálculos del formulario FrmResultados de Access. */
@@ -81,55 +115,10 @@ export function FormularioResultados({ idCultivo, idCampania }: { idCultivo: num
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-x-8 gap-y-1 rounded-md border border-border bg-surface px-3 py-2 text-sm">
-        <Titulo cultivo={d.cultivo} campania={d.campania} />
-        <Dato label="Inicio">{formatFecha(d.fechaInicio ?? null)}</Dato>
-        <Dato label="Fin">{formatFecha(d.fechaFin ?? null)}</Dato>
-        <Dato label="Ocupación lote (días)">{d.ocupacionDias ?? "Indefinido"}</Dato>
-      </div>
-
       <AvisoNoLiquidado d={d} idCultivo={idCultivo} idCampania={idCampania} />
 
-      {/* Indicadores: superficies, cantidades, rindes, margen y rentabilidad (fila superior de Access). */}
-      <div className="grid gap-3 lg:grid-cols-[1fr_1fr_1fr_1.1fr_1.1fr]">
-        <Bloque className="px-3 py-2 text-sm">
-          <Dato label="Superficie afectada">{formatCantidad(d.superficieAfectada ?? 0)} ha</Dato>
-          <Dato label="Superficie sembrada">{formatCantidad(d.superficieSembrada ?? 0)} ha{d.superficieSembradaTeorica && <span className="ml-1 text-xs font-normal text-status-warning" title="Sin factura de siembra: es la superficie planificada">(teórica)</span>}{d.superficieSembradaSegunCosecha && <span className="ml-1 text-xs font-normal text-status-warning" title="Se cosechó más de lo que figura sembrado: faltan registros de siembra">(según cosecha)</span>}{d.noSembrado && <span className="ml-1 text-xs font-normal text-status-warning" title="El plan lo marca como no sembrado: su costo es hundido y no tiene valor por hectárea">(no sembrado)</span>}</Dato>
-              {d.aprovechamiento != null && <Dato label="Aprovechamiento del lote"><span title="Superficie sembrada sobre superficie de los lotes: cabeceras, bajos y caminos no se siembran. El costo por ha se calcula sobre la sembrada.">{formatCantidad(d.aprovechamiento * 100)} %</span></Dato>}
-          <Dato label="Superficie cosechada">{formatCantidad(d.superficieCosechada ?? 0)} ha</Dato>
-          <Dato label="Superficie picada">{formatCantidad(d.superficiePicada ?? 0)} ha</Dato>
-        </Bloque>
-        <Bloque className="px-3 py-2 text-sm">
-          <Dato label="Cantidad cosechada">{kg(d.cantidadCosechada)}</Dato>
-          <Dato label="Cantidad vendida">{kg(d.cantidadVendida)}</Dato>
-          <Dato label={d.noLiquidado?.estado === "consumoHacienda" ? "Consumo hacienda" : d.noLiquidado?.estado === "estimado" ? "Sin liquidar (estimado)" : "Cantidad consumida"}>{kg(d.cantidadConsumida)}</Dato>
-        </Bloque>
-        <Bloque className="px-3 py-2 text-sm">
-          <Dato label="Rinde">{kg(d.rinde)}/ha</Dato>
-          <Dato label="Rinde indiferencia">{kg(d.rindeIndiferencia)}/ha</Dato>
-          <Dato label="Vol. indiferencia">{kg(d.volumenIndiferencia)}</Dato>
-        </Bloque>
-        <Bloque>
-          <table className="w-full text-sm">
-            <thead className="text-xs text-ink-secondary"><tr><th /><th className="px-2 py-1 text-right font-medium">AR$</th><th className="px-2 py-1 text-right font-medium">US$</th></tr></thead>
-            <tbody>
-              <tr><td className="px-2 py-1 font-medium" title="Incluye lo cosechado y no liquidado">Margen Bruto{d.noLiquidado?.kg ? " económico" : ""}</td><td className={celdaNum}>{ar(d.margenBruto?.pesos)}</td><td className={celdaNum}>{us(d.margenBruto?.dolares)}</td></tr>
-              {!!d.noLiquidado?.kg && <tr className="text-ink-secondary"><td className="px-2 py-1" title="Solo lo liquidado">Margen realizado</td><td className={celdaNum}>{ar(d.margenRealizado?.pesos)}</td><td className={celdaNum}>{us(d.margenRealizado?.dolares)}</td></tr>}
-              <tr><td className="px-2 py-1 font-medium">MB / HA</td><td className={celdaNum}>{ar(d.margenBrutoHa?.pesos)}</td><td className={celdaNum}>{us(d.margenBrutoHa?.dolares)}</td></tr>
-            </tbody>
-          </table>
-        </Bloque>
-        <Bloque>
-          <table className="w-full text-sm">
-            <thead className="text-xs text-ink-secondary"><tr><th /><th className="px-2 py-1 text-right font-medium">AR$</th><th className="px-2 py-1 text-right font-medium">US$</th></tr></thead>
-            <tbody>
-              <tr><td className="px-2 py-1 font-medium">Rentabilidad</td><td className={celdaNum}>{pct(d.rentabilidad?.pesos)}</td><td className={celdaNum}>{pct(d.rentabilidad?.dolares)}</td></tr>
-              {!!d.noLiquidado?.kg && <tr className="text-ink-secondary"><td className="px-2 py-1" title="Solo lo liquidado">Rentab. realizada</td><td className={celdaNum}>{pct(d.rentabilidadRealizada?.pesos)}</td><td className={celdaNum}>{pct(d.rentabilidadRealizada?.dolares)}</td></tr>}
-              <tr><td className="px-2 py-1 font-medium">Renta anual</td><td className={celdaNum}>{pct(d.rentaAnual?.pesos)}</td><td className={celdaNum}>{pct(d.rentaAnual?.dolares)}</td></tr>
-            </tbody>
-          </table>
-        </Bloque>
-      </div>
+      <TiraIndicadores items={produccion(d)} />
+      <TiraIndicadores items={resultado(d)} />
 
       <div className="grid gap-3 xl:grid-cols-2">
         <TablaCostosDirectos filas={d.costosDirectos ?? []} totales={[
