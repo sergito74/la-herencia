@@ -72,7 +72,7 @@ def _refrescar_inicio() -> None:
     inicio.resumen(forzar=True)
 
 
-# 18/11/2026: órdenes de pulverización desde la planilla de Matías (solapa "orden pulv LH").
+# 18/11/2026: órdenes de pulverización de Matías. Desde 30/12/2026 se leen de las fotos de WhatsApp.
 @router.get("/planilla-matias")
 async def planilla_matias_ultima():
     from src.features.ordenes import planilla_matias
@@ -88,8 +88,20 @@ async def planilla_matias_leer():
         r = await run_in_threadpool(planilla_matias.leer_y_cargar)
         _refrescar_inicio()
         return r
-    except FileNotFoundError as exc:
-        raise HTTPException(404, "No se encontró la planilla de presupuesto en Dropbox") from exc
+    except RuntimeError as exc:
+        raise HTTPException(500, str(exc)) from exc
+
+
+@router.get("/planilla-matias/foto/{nombre}")
+async def planilla_matias_foto(nombre: str):
+    from fastapi.responses import FileResponse
+
+    from src.features.ordenes import fotos_matias
+
+    foto = next((f for f in fotos_matias.fotos() if f.name == nombre), None)
+    if not foto:
+        raise HTTPException(404, "No se encontró la foto")
+    return FileResponse(foto)
 
 
 @router.post("/planilla-matias/resuelta/{fecha}")
@@ -100,8 +112,8 @@ async def planilla_matias_resuelta(fecha: str):
         r = await run_in_threadpool(planilla_matias.marcar_resuelta, fecha)
         _refrescar_inicio()
         return r
-    except FileNotFoundError as exc:
-        raise HTTPException(404, "No se encontró la planilla de presupuesto en Dropbox") from exc
+    except RuntimeError as exc:
+        raise HTTPException(500, str(exc)) from exc
 
 
 @router.get("/exportar")

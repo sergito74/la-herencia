@@ -7,7 +7,7 @@ import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Button } from "@/components/ui/Button";
 import { Callout } from "@/components/ui/Callout";
 import { formatCantidad, formatFecha } from "@/lib/format";
-import { fetchPlanillaMatias, leerPlanillaMatias, resolverAvisoMatias, type LecturaPlanillaMatias } from "@/services/ordenesApi";
+import { fetchPlanillaMatias, leerPlanillaMatias, resolverAvisoMatias, urlFotoMatias, type LecturaPlanillaMatias } from "@/services/ordenesApi";
 
 const CULTIVO: Record<string, string> = {
   G: "Girasol", GR: "Girasol", T: "Trigo", S1: "Soja 1ª", S2: "Soja 2ª", M: "Maíz", M1: "Maíz", MZDIF: "Maíz diferido",
@@ -47,8 +47,14 @@ function Tarjeta({ fecha, estado, tono, momentos, children }: { fecha: string; e
   </article>;
 }
 
-/** 18/11/2026: órdenes de pulverización de la planilla de Matías (solapa "orden pulv LH"). Se lee a pedido, cuando
- * Matías manda la orden por WhatsApp. Las nuevas se crean Planificadas con los productos del stock elegidos por FIFO. */
+/** 18/11/2026: órdenes de pulverización de Matías. Desde 30/12/2026 se leen de las fotos que manda por WhatsApp
+ * (carpeta "Ordenes fumigaciones"), a pedido. Las nuevas se crean Planificadas con los productos del stock elegidos por FIFO. */
+function Fotos({ fotos }: { fotos?: string[] }) {
+  if (!fotos?.length) return null;
+  return <p className="mt-2 flex flex-wrap gap-x-3">{fotos.map((f, n) => <a key={f} href={urlFotoMatias(f)} target="_blank" rel="noreferrer"
+    className="text-finance underline">{fotos.length === 1 ? "Ver la foto" : `Ver la foto ${n + 1}`}</a>)}</p>;
+}
+
 export function PlanillaMatias() {
   const qc = useQueryClient();
   const [ocupado, setOcupado] = useState(false);
@@ -60,7 +66,7 @@ export function PlanillaMatias() {
     try {
       qc.setQueryData<LecturaPlanillaMatias>(["planilla-matias"], await leerPlanillaMatias());
       await qc.invalidateQueries({ queryKey: ["ordenes"] });
-    } catch (e) { setError(e instanceof Error ? e.message : "No se pudo leer la planilla"); }
+    } catch (e) { setError(e instanceof Error ? e.message : "No se pudieron leer las fotos"); }
     finally { setOcupado(false); }
   }
 
@@ -77,13 +83,13 @@ export function PlanillaMatias() {
 
   const tono = revisar.length ? "error" : creadas.some(c => c.faltantes.length) || cambiadas.length ? "aviso" : "info";
   const resumen = revisar.length
-    ? `${revisar.length === 1 ? "1 orden" : `${revisar.length} órdenes`} para corregir en la planilla`
+    ? `${revisar.length === 1 ? "1 orden" : `${revisar.length} órdenes`} para revisar`
     : creadas.length ? `${creadas.length === 1 ? "1 orden cargada" : `${creadas.length} órdenes cargadas`}${creadas.some(c => c.faltantes.length) ? " · falta stock" : ""}`
-    : data?.leida ? "sin órdenes nuevas" : "todavía no se leyó la planilla";
+    : data?.leida ? "sin órdenes nuevas" : "todavía no se leyeron las fotos";
   const hayDetalle = creadas.length > 0 || revisar.length > 0 || cambiadas.length > 0;
   return <Callout tono={tono} titulo="Órdenes de Matías"
     resumen={`${resumen}${data?.leida ? ` · última lectura ${formatFecha(data.leida)} ${data.leida.slice(11, 16)} h` : ""}${error ? ` · ${error}` : ""}`}
-    accion={<SoloLectura><Button size="sm" variant="primary" disabled={ocupado} onClick={leer}>{ocupado ? "Leyendo…" : "Leer la planilla"}</Button></SoloLectura>}>
+    accion={<SoloLectura><Button size="sm" variant="primary" disabled={ocupado} onClick={leer}>{ocupado ? "Leyendo…" : "Leer las fotos"}</Button></SoloLectura>}>
     {hayDetalle ? <div className="grid gap-3 lg:grid-cols-2">
       {creadas.map(c => <Tarjeta key={c.fecha} fecha={c.fecha} momentos={c.momentos} estado={c.faltantes.length ? "Cargada · falta stock" : "Cargada"} tono={c.faltantes.length ? "warning" : "success"}>
         {c.idOrden && <p>Quedó como <Link className="font-medium text-finance underline" href={`/produccion/ordenes/${c.idOrden}/editar`}>orden {c.idOrden}</Link>, planificada.</p>}
@@ -93,14 +99,16 @@ export function PlanillaMatias() {
             <span>{f.producto}</span><span className="font-data tabular-nums">{formatCantidad(f.falta)} {f.unidad?.toLowerCase() ?? ""}</span></li>)}</ul>
         </div>}
       </Tarjeta>)}
-      {revisar.map(r => <Tarjeta key={r.fecha} fecha={r.fecha} momentos={r.momentos} estado="Para corregir en la planilla" tono="danger">
-        <p className="mb-2">No se cargó: la planilla tiene datos que no cierran. Cuando Matías los corrija, volvé a leerla.</p>
+      {revisar.map(r => <Tarjeta key={r.fecha} fecha={r.fecha} momentos={r.momentos} estado="Para revisar" tono="danger">
+        <p className="mb-2">No se cargó: la orden tiene datos que no cierran o que no se pudieron leer en la foto. Si Matías manda la foto corregida, guardala en la carpeta y volvé a leer.</p>
         <ul className="space-y-1.5">{r.problemas.map(p => <li key={p} className="flex gap-2"><span aria-hidden className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-status-danger" /><span>{p}</span></li>)}</ul>
+        <Fotos fotos={r.fotos} />
         <BotonResuelta fecha={r.fecha} />
       </Tarjeta>)}
-      {cambiadas.map(c => <Tarjeta key={c.fecha} fecha={c.fecha} estado="Cambió en la planilla" tono="neutral">
-        {c.idOrden ? <p>Matías la modificó después de cargarla como <Link className="font-medium text-finance underline" href={`/produccion/ordenes/${c.idOrden}/editar`}>orden {c.idOrden}</Link>. Revisá si hay que ajustarla.</p>
-          : <p>Matías la modificó después de que la diste por resuelta. Revisá si hay que ajustar la orden.</p>}
+      {cambiadas.map(c => <Tarjeta key={c.fecha} fecha={c.fecha} estado="Llegó otra foto" tono="neutral">
+        {c.idOrden ? <p>Llegó una foto distinta de esta orden después de cargarla como <Link className="font-medium text-finance underline" href={`/produccion/ordenes/${c.idOrden}/editar`}>orden {c.idOrden}</Link>. Revisá si hay que ajustarla.</p>
+          : <p>Llegó una foto distinta de esta orden después de que la diste por resuelta. Revisá si hay que ajustar la orden.</p>}
+        <Fotos fotos={c.fotos} />
         <BotonResuelta fecha={c.fecha} />
       </Tarjeta>)}
     </div> : null}

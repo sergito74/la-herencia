@@ -1,6 +1,7 @@
-"""Órdenes de pulverización desde la planilla de Matías (18/11/2026).
+"""Órdenes de pulverización de Matías (18/11/2026).
 
-Fuente: solapa "orden pulv LH" de la planilla de presupuesto agrícola (Dropbox). Columnas: CAMPO, POTRERO, CULTIVO,
+Fuente (desde 30/12/2026): las fotos que Matías manda por WhatsApp, guardadas en la carpeta "Ordenes fumigaciones"
+(ver fotos_matias.py; ya no se lee la planilla de Excel). Cada foto es una captura de la solapa "orden pulv LH". Columnas: CAMPO, POTRERO, CULTIVO,
 FECHA, SUP, PRODUCT/LABOR, DOSIS, TOT UNIDADES, Moment. Cada FECHA es una orden; "PULV" es la labor (pulverización
 terrestre), el resto son insumos con su nombre genérico.
 
@@ -11,7 +12,7 @@ Cada orden nueva se crea "Planificada" (el stock se descuenta al ejecutarla):
   - nombre genérico → productos por principio activo (catálogo SENASA) y concentración; entre los que tienen stock se
     elige por FIFO de remitos (la entrada más vieja primero), descontando lo comprometido por otras órdenes
     planificadas; si no alcanza se reparte entre productos y el faltante queda informado.
-Si la planilla no cierra (superficie × dosis distinto del total, lote repetido, potrero o producto desconocido) la
+Si la orden no cierra o la foto no se pudo leer bien (superficie × dosis distinto del total, lote repetido, potrero o producto desconocido) la
 orden NO se crea: queda en el resultado con el motivo, para que Matías corrija la planilla.
 """
 
@@ -24,19 +25,16 @@ import re
 import threading
 from collections import defaultdict
 from datetime import date, datetime
-from pathlib import Path
 
 from src.db.connection import execute_write, fetch_all, fetch_one
 
 _log = logging.getLogger(__name__)
 
-PLANILLA = Path(r"C:\Users\Sergio\Dropbox\La Herencia\presupuest Agri 26-27 LH.xlsx")
-SOLAPA = "orden pulv LH"
 TIPO_LABOR_PULVERIZACION = 1
 TOLERANCIA_TOTAL = 0.02  # 2% entre superficie × dosis y el total de la planilla
 
 CULTIVOS = {"TR": "Trigo", "GR": "Girasol", "MZ": "Maiz", "MZ DIF": "Maiz diferido", "AV": "Avena", "PAST": "Pastura",
-            "PI": "Pastura", "SG": "Sorgo", "SO": "Sorgo", "CB": "Cebada"}
+            "PI": "Pastura", "SG": "Sorgo", "SORGO": "Sorgo", "SO": "Sorgo", "CB": "Cebada"}
 
 # Nombre genérico de la planilla → cómo reconocer el producto (principio activo del catálogo, nombre, concentración).
 PRODUCTOS = {
@@ -77,23 +75,33 @@ def _dia(v) -> date:
 
 # ------------------------------------------------------------------ lectura
 
-def leer_planilla(path: Path = PLANILLA) -> dict[date, list[dict]]:
-    import openpyxl
+# Nombres que Matías usa y que no están en PRODUCTOS: se reconocen tal cual (la foto corta los nombres largos).
+OTROS_NOMBRES = ["PULV", "24D ENLIST COLEX-D", "GLIFOSATO PANZER GC", "ACTIVATE TOTAL MIX", "CONVEY", "KATRIN", "LAMBDA"]
 
-    wb = openpyxl.load_workbook(path, data_only=True, read_only=True)
-    try:
-        ws = wb[SOLAPA]
-        ordenes: dict[date, list[dict]] = defaultdict(list)
-        for n, r in enumerate(ws.iter_rows(min_row=2, values_only=True), start=2):
-            campo, potrero, cultivo, fecha, sup, prod, dosis, total, momento = (list(r[1:10]) + [None] * 9)[:9]
-            if not campo or _norm(campo) == "CAMPO" or not prod or not fecha:
-                continue
-            ordenes[_dia(fecha)].append({"fila": n, "potrero": _norm(potrero), "cultivo": _norm(cultivo), "sup": float(sup or 0),
-                                         "producto": _norm(prod), "dosis": float(dosis or 0), "total": float(total or 0),
-                                         "momento": str(momento or "").strip()})
-        return dict(ordenes)
-    finally:
-        wb.close()
+
+def _todos_los_lotes() -> list[str]:
+    return [f["l"] for f in fetch_all("SELECT DISTINCT l.[Numero Lote] AS l FROM dbo.PlanAgricola p JOIN dbo.Lotes l ON l.IdLote = p.IdLote")]
+
+
+def leer_fotos() -> tuple[dict[date, list[dict]], dict[date, list[str]], dict[date, list[str]]]:
+    """Órdenes de las fotos: (filas por fecha, avisos de lectura por fecha, fotos por fecha)."""
+    from src.features.ordenes import fotos_matias as F
+
+    lotes = _todos_los_lotes()
+    es_valido = lambda v: bool(potreros_a_lotes(v, lotes))  # noqa: E731
+    conocidos = list(PRODUCTOS) + OTROS_NOMBRES
+    crudos: dict[date, list[dict]] = defaultdict(list)
+    for foto in F.fotos():
+        for r in F.leer_foto(foto):
+            crudos[date.fromisoformat(r["fecha"])].append(r)
+    ordenes, avisos, fotos = {}, {}, {}
+    for fecha, rs in crudos.items():
+        filas, av = F.armar_filas(rs, es_valido, conocidos)
+        ordenes[fecha] = [{**f, "potrero": _norm(f["potrero"]), "cultivo": _norm(f["cultivo"]), "producto": _norm(f["producto"])}
+                          for f in filas]
+        avisos[fecha] = av
+        fotos[fecha] = sorted({r["foto"] for r in rs})
+    return ordenes, avisos, fotos
 
 
 def huella(filas: list[dict]) -> str:
@@ -301,12 +309,12 @@ def armar_orden(fecha: date, filas: list[dict]) -> dict:
             continue
         nombre_cultivo = cultivo_de(f["cultivo"], f["momento"])
         if not nombre_cultivo or nombre_cultivo not in cultivos:
-            problemas.append(f"fila {f['fila']}: cultivo '{f['cultivo']}' desconocido")
+            problemas.append(f"En el potrero {f['potrero']} no se reconoce el cultivo '{f['cultivo']}'.")
             continue
         id_cultivo = cultivos[nombre_cultivo]
         res = _campania_para(id_cultivo, fecha, f["potrero"])
         if not res:
-            problemas.append(f"fila {f['fila']}: el potrero {f['potrero']} no está en el plan de {nombre_cultivo} para esa fecha")
+            problemas.append(f"El potrero {f['potrero']} no está en el plan de {nombre_cultivo} para esa fecha.")
             continue
         ca, lotes = res
         sup_lotes = sum(float(l["sup"]) for l in lotes) or 1.0
@@ -339,7 +347,7 @@ def armar_orden(fecha: date, filas: list[dict]) -> dict:
                             "AND IdContratistaContacto IS NOT NULL ORDER BY FechaPedido DESC", (TIPO_LABOR_PULVERIZACION,))
     momentos = sorted({f["momento"] for f in filas if f["momento"]})
     datos = {"fecha": fecha, "idTipoLabor": TIPO_LABOR_PULVERIZACION, "idContratistaContacto": (contratista or {}).get("c"),
-             "observaciones": f"Orden de Matías del {fecha:%d/%m/%Y} (planilla de presupuesto): {', '.join(momentos)}"[:500],
+             "observaciones": f"Orden de Matías del {fecha:%d/%m/%Y} (foto de WhatsApp): {', '.join(momentos)}"[:500],
              "renglones": renglones}
     return {"datos": datos, "faltantes": faltantes, "problemas": problemas}
 
@@ -354,12 +362,12 @@ def _importadas() -> dict[date, dict]:
     return {_dia(f["Fecha"]): f for f in fetch_all("SELECT Fecha, IdOrdenTrabajo, Huella FROM dbo.OrdenesPlanillaMatias")}
 
 
-def leer_y_cargar(path: Path = PLANILLA, solo_ver: bool = False) -> dict:
-    """Lee la planilla y crea las órdenes nuevas. Devuelve lo hecho y lo que quedó para revisar."""
+def leer_y_cargar(solo_ver: bool = False) -> dict:
+    """Lee las fotos y crea las órdenes nuevas. Devuelve lo hecho y lo que quedó para revisar."""
     from src.features.ordenes import repository
 
     with _lock:
-        ordenes = leer_planilla(path)
+        ordenes, avisos, fotos = leer_fotos()
         hechas = _importadas()
         resultado = {"leida": datetime.now().isoformat(timespec="seconds"), "creadas": [], "paraRevisar": [], "cambiadas": []}
         for fecha, filas in sorted(ordenes.items()):
@@ -368,11 +376,11 @@ def leer_y_cargar(path: Path = PLANILLA, solo_ver: bool = False) -> dict:
             if previa:
                 if previa["Huella"] and previa["Huella"] != h:
                     resultado["cambiadas"].append({"fecha": fecha.isoformat(), "idOrden": previa["IdOrdenTrabajo"],
-                                                   "detalle": "Matías cambió esta orden en la planilla después de cargarla"})
+                                                   "detalle": "Llegó otra foto de esta orden, distinta de la que se cargó", "fotos": fotos[fecha]})
                 continue
-            armado = armar_orden(fecha, filas)
+            armado = armar_orden(fecha, filas) if not avisos[fecha] else {"problemas": avisos[fecha]}
             if armado["problemas"] or not armado["datos"]["renglones"]:
-                resultado["paraRevisar"].append({"fecha": fecha.isoformat(), "momentos": _momentos(filas),
+                resultado["paraRevisar"].append({"fecha": fecha.isoformat(), "momentos": _momentos(filas), "fotos": fotos[fecha],
                                                  "problemas": armado["problemas"] or ["La orden no tiene insumos."]})
                 continue
             if solo_ver:
@@ -395,12 +403,12 @@ def ultima_lectura() -> dict | None:
     return json.loads(f["r"]) if f else None
 
 
-def marcar_resuelta(fecha_iso: str, path: Path = PLANILLA) -> dict:
+def marcar_resuelta(fecha_iso: str) -> dict:
     """19/11/2026 (Sergio): un aviso de la planilla que ya se resolvió a mano (orden cargada en el sistema, o el cambio
     ya revisado) se deja de mostrar. Se registra con la huella actual: si Matías la vuelve a cambiar, avisa de nuevo."""
     fecha = date.fromisoformat(fecha_iso[:10])
     with _lock:
-        filas = leer_planilla(path).get(fecha)
+        filas = leer_fotos()[0].get(fecha)
         h = huella(filas) if filas else None
         if _importadas().get(fecha):
             execute_write("UPDATE dbo.OrdenesPlanillaMatias SET Huella = ? WHERE Fecha = ?", (h, fecha))

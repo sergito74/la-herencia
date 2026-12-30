@@ -145,7 +145,7 @@ PENDIENTES = [
     ("bancos", _bancos_sin_conciliar, ("movimiento de banco sin conciliar", "movimientos de banco sin conciliar"), "/finanzas/tesoreria"),
     ("pagar", _facturas_a_pagar, ("factura a pagar, vencida o que vence esta semana", "facturas a pagar, vencidas o que vencen esta semana"), "/finanzas/ordenes-pago"),
     ("esperadas", _facturas_esperadas, ("factura esperada que no llegó", "facturas esperadas que no llegaron"), "/finanzas/facturas-esperadas"),
-    ("matias", _planilla_matias, ("orden de Matías para corregir en la planilla", "órdenes de Matías para corregir en la planilla"), "/produccion/ordenes"),
+    ("matias", _planilla_matias, ("orden de Matías para revisar", "órdenes de Matías para revisar"), "/produccion/ordenes"),
     ("trabajos", _trabajos_sin_pagar, ("trabajo eventual sin pagar", "trabajos eventuales sin pagar"), "/personal/trabajos-eventuales"),
     ("costo", _costo_pendiente, ("producto en depósito con costo pendiente", "productos en depósito con costo pendiente"), "/produccion/stock"),
     ("portales", _portales, ("portal con error", "portales con error"), "/boveda"),

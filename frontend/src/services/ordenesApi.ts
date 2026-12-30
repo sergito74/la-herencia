@@ -333,13 +333,14 @@ export interface RenglonSinOrden {
 export const fetchFacturasSinOrden = () => apiGet<RenglonSinOrden[]>("/api/ordenes/contratistas/sin-orden");
 export const urlExportarFacturasSinOrden = () => new URL("/api/ordenes/contratistas/sin-orden/exportar", API_BASE_URL).toString();
 
-// 18/11/2026: órdenes de pulverización desde la planilla de Matías.
+// 18/11/2026: órdenes de pulverización de Matías (desde 30/12/2026, de las fotos de WhatsApp).
 export interface LecturaPlanillaMatias {
   leida?: string;
   creadas?: { fecha: string; idOrden: number | null; momentos?: string[]; faltantes: { producto: string; falta: number; unidad?: string | null }[] }[];
-  paraRevisar?: { fecha: string; momentos?: string[]; problemas: string[] }[];
-  cambiadas?: { fecha: string; idOrden: number; detalle: string }[];
+  paraRevisar?: { fecha: string; momentos?: string[]; problemas: string[]; fotos?: string[] }[];
+  cambiadas?: { fecha: string; idOrden: number; detalle: string; fotos?: string[] }[];
 }
+export const urlFotoMatias = (nombre: string) => new URL(`/api/ordenes/planilla-matias/foto/${encodeURIComponent(nombre)}`, API_BASE_URL).toString();
 export const fetchPlanillaMatias = () => apiGet<LecturaPlanillaMatias>("/api/ordenes/planilla-matias");
 export const leerPlanillaMatias = () => apiPost<LecturaPlanillaMatias>("/api/ordenes/planilla-matias/leer", {});
 export const resolverAvisoMatias = (fecha: string) => apiPost<LecturaPlanillaMatias>(`/api/ordenes/planilla-matias/resuelta/${fecha.slice(0, 10)}`, {});
