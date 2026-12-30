@@ -55,20 +55,38 @@ function Fotos({ fotos }: { fotos?: string[] }) {
     className="text-finance underline">{fotos.length === 1 ? "Ver la foto" : `Ver la foto ${n + 1}`}</a>)}</p>;
 }
 
+/** Botón de la barra de la página: lee las fotos y deja el resultado en la franja (que solo aparece si hay algo). */
+export function LeerOrdenesMatias() {
+  const qc = useQueryClient();
+  const [ocupado, setOcupado] = useState(false);
+  const [nota, setNota] = useState("");
+
+  async function leer() {
+    setOcupado(true); setNota("");
+    try {
+      const r = await leerPlanillaMatias();
+      qc.setQueryData<LecturaPlanillaMatias>(["planilla-matias"], r);
+      await qc.invalidateQueries({ queryKey: ["ordenes"] });
+      await qc.invalidateQueries({ queryKey: ["inicio"] });
+      if (!r.creadas?.length && !r.paraRevisar?.length && !r.cambiadas?.length) {
+        setNota("Sin órdenes nuevas");
+        setTimeout(() => setNota(""), 5000);
+      }
+    } catch (e) { setNota(e instanceof Error ? e.message : "No se pudieron leer las fotos"); }
+    finally { setOcupado(false); }
+  }
+  return <SoloLectura><span className="inline-flex items-center gap-2">
+    {nota && <span className="text-sm text-ink-secondary">{nota}</span>}
+    <button type="button" disabled={ocupado} onClick={leer}
+      className="rounded border border-border px-3 py-1.5 text-sm hover:bg-surface-sunken disabled:opacity-60">{ocupado ? "Leyendo…" : "Leer las órdenes"}</button>
+  </span></SoloLectura>;
+}
+
 export function PlanillaMatias() {
   const qc = useQueryClient();
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState("");
   const { data } = useQuery({ queryKey: ["planilla-matias"], queryFn: fetchPlanillaMatias });
-
-  async function leer() {
-    setOcupado(true); setError("");
-    try {
-      qc.setQueryData<LecturaPlanillaMatias>(["planilla-matias"], await leerPlanillaMatias());
-      await qc.invalidateQueries({ queryKey: ["ordenes"] });
-    } catch (e) { setError(e instanceof Error ? e.message : "No se pudieron leer las fotos"); }
-    finally { setOcupado(false); }
-  }
 
   async function resuelta(fecha: string) {
     setOcupado(true); setError("");
@@ -85,11 +103,11 @@ export function PlanillaMatias() {
   const resumen = revisar.length
     ? `${revisar.length === 1 ? "1 orden" : `${revisar.length} órdenes`} para revisar`
     : creadas.length ? `${creadas.length === 1 ? "1 orden cargada" : `${creadas.length} órdenes cargadas`}${creadas.some(c => c.faltantes.length) ? " · falta stock" : ""}`
-    : data?.leida ? "sin órdenes nuevas" : "todavía no se leyeron las fotos";
+    : "";
   const hayDetalle = creadas.length > 0 || revisar.length > 0 || cambiadas.length > 0;
+  if (!hayDetalle) return null;
   return <Callout tono={tono} titulo="Órdenes de Matías"
-    resumen={`${resumen}${data?.leida ? ` · última lectura ${formatFecha(data.leida)} ${data.leida.slice(11, 16)} h` : ""}${error ? ` · ${error}` : ""}`}
-    accion={<SoloLectura><Button size="sm" variant="primary" disabled={ocupado} onClick={leer}>{ocupado ? "Leyendo…" : "Leer las órdenes"}</Button></SoloLectura>}>
+    resumen={`${resumen}${data?.leida ? ` · última lectura ${formatFecha(data.leida)} ${data.leida.slice(11, 16)} h` : ""}${error ? ` · ${error}` : ""}`}>
     {hayDetalle ? <div className="grid gap-3 lg:grid-cols-2">
       {creadas.map(c => <Tarjeta key={c.fecha} fecha={c.fecha} momentos={c.momentos} estado={c.faltantes.length ? "Cargada · falta stock" : "Cargada"} tono={c.faltantes.length ? "warning" : "success"}>
         {c.idOrden && <p>Quedó como <Link className="font-medium text-finance underline" href={`/produccion/ordenes/${c.idOrden}/editar`}>orden {c.idOrden}</Link>, planificada.</p>}

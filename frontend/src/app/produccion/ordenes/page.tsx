@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { OrdenesListado } from "@/components/ordenes/OrdenesListado";
-import { PlanillaMatias } from "@/components/ordenes/PlanillaMatias";
+import { LeerOrdenesMatias, PlanillaMatias } from "@/components/ordenes/PlanillaMatias";
 import { TipoLaborAdmin } from "@/components/ordenes/TipoLaborAdmin";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { SideDrawer } from "@/components/ui/SideDrawer";
@@ -18,7 +18,8 @@ export default function OrdenesPage() {
 
   return (
     <main className="mx-auto flex max-w-none flex-col px-4 py-3">
-      <PageHeader titulo="Órdenes de trabajo" volver="/" ayuda="Tocá una fila para ver el resumen de la orden; 'Abrir' lleva a la orden completa.">
+      <PageHeader titulo="Órdenes de trabajo" volver="/" ayuda="Tocá una fila para ver el resumen de la orden; 'Abrir' lleva a la orden completa. 'Leer las órdenes' lee las fotos de Matías de la carpeta Ordenes fumigaciones.">
+        <LeerOrdenesMatias />
         <button type="button" onClick={() => setMostrarLabores(true)} className="rounded border border-border px-3 py-1.5 text-sm hover:bg-surface-sunken">
           Tipos de labor
         </button>
