@@ -117,8 +117,8 @@ export function FormularioResultados({ idCultivo, idCampania }: { idCultivo: num
     <div className="space-y-3">
       <AvisoNoLiquidado d={d} idCultivo={idCultivo} idCampania={idCampania} />
 
-      <TiraIndicadores items={produccion(d)} />
-      <TiraIndicadores items={resultado(d)} />
+      <TiraIndicadores ajustar items={produccion(d)} />
+      <TiraIndicadores ajustar items={resultado(d)} />
 
       <div className="grid gap-3 xl:grid-cols-2">
         <TablaCostosDirectos filas={d.costosDirectos ?? []} totales={[
