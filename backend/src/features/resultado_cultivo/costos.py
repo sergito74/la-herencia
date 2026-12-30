@@ -316,10 +316,10 @@ def costos_contratista(id_cultivo: int, id_campania: int) -> list[dict]:
         LEFT JOIN dbo.Contactos ct ON ct.IdContacto = o.IdContratistaContacto
         LEFT JOIN dbo.Lotes lo ON lo.IdLote = p.IdLote
         -- 30/12/2026: hectáreas trabajadas = superficie del lote registrada en la orden (para el precio por ha)
-        OUTER APPLY (SELECT MAX(d.Superficie) AS ha FROM dbo.Ordenes_Trabajo_Distrib d
-                     JOIN dbo.Ordenes_Trabajo_Insumos i ON i.IdOrdenInsumo = d.IdOrdenInsumo
-                     WHERE i.IdOrdenTrabajo = p.IdOrdenTrabajo AND d.IdLote = p.IdLote
-                       AND d.IdCultivo = p.IdCultivo AND d.IdCampania = p.IdCampania AND d.Aplicar = 1) sup
+        OUTER APPLY (SELECT MAX(od.Superficie) AS ha FROM dbo.Ordenes_Trabajo_Distrib od
+                     JOIN dbo.Ordenes_Trabajo_Insumos oi ON oi.IdOrdenInsumo = od.IdOrdenInsumo
+                     WHERE oi.IdOrdenTrabajo = p.IdOrdenTrabajo AND od.IdLote = p.IdLote
+                       AND od.IdCultivo = p.IdCultivo AND od.IdCampania = p.IdCampania AND od.Aplicar = 1) sup
         WHERE p.IdCultivo = ? AND p.IdCampania = ? AND p.IdOrdenTrabajo IS NOT NULL
         """, (id_cultivo, id_campania),
     )
