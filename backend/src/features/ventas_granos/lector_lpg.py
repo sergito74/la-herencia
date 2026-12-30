@@ -98,6 +98,13 @@ def leer_lpg(texto: str) -> dict | None:
     if not m:
         return None
     kilos, subtotal, alicuota, iva, total_op = _num(m.group(1)), _num(m.group(3)), _num(m.group(4)), _num(m.group(5)), _num(m.group(6))
+    # Cargill: si la mercadería sale de otro grado que el pactado, descuenta un % por grado («Grado: -3250,6» en Datos
+    # adicionales) antes de aplicar el factor. Se lleva al factor efectivo (92,6 × 0,99 = 91,674) para que cierre.
+    mg = re.search(r"Precio:\s*[\d.,]+\$/TN\s+Grado:\s*-\s*([\d.,]+)", t)
+    if mg and precio_tn and factor:
+        desc_grado = _num(mg.group(1).replace(".", "").replace(",", "."))
+        if desc_grado:
+            factor = round(factor * (1 - desc_grado / precio_tn), 4)
     # Guazzaroni no descuenta el flete del precio (precio/kg = precio/tn × factor): lo cobra como deducción
     # («Otros Fletes Realizados por Terceros»). Para no restarlo dos veces, el flete por tonelada queda en 0.
     precio_kg = subtotal / kilos if subtotal and kilos else None  # el precio/kg impreso («$322,725») es ambiguo
