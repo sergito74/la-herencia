@@ -286,5 +286,14 @@
     "valorCuota": 86.595211,
     "suscripciones": 0,
     "rescates": 10600000.0
+  },
+  "2026-11-30": {
+    "periodo": "2026-11",
+    "fecha": "2026-11-30",
+    "saldo": 50721189.64,
+    "cuotas": "5 7 7 . 1 3 1 , 1 9",
+    "valorCuota": 87.885026,
+    "suscripciones": 0,
+    "rescates": 19100000.0
   }
 }

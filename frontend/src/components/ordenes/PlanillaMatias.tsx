@@ -89,7 +89,7 @@ export function PlanillaMatias() {
   const hayDetalle = creadas.length > 0 || revisar.length > 0 || cambiadas.length > 0;
   return <Callout tono={tono} titulo="Órdenes de Matías"
     resumen={`${resumen}${data?.leida ? ` · última lectura ${formatFecha(data.leida)} ${data.leida.slice(11, 16)} h` : ""}${error ? ` · ${error}` : ""}`}
-    accion={<SoloLectura><Button size="sm" variant="primary" disabled={ocupado} onClick={leer}>{ocupado ? "Leyendo…" : "Leer las fotos"}</Button></SoloLectura>}>
+    accion={<SoloLectura><Button size="sm" variant="primary" disabled={ocupado} onClick={leer}>{ocupado ? "Leyendo…" : "Leer las órdenes"}</Button></SoloLectura>}>
     {hayDetalle ? <div className="grid gap-3 lg:grid-cols-2">
       {creadas.map(c => <Tarjeta key={c.fecha} fecha={c.fecha} momentos={c.momentos} estado={c.faltantes.length ? "Cargada · falta stock" : "Cargada"} tono={c.faltantes.length ? "warning" : "success"}>
         {c.idOrden && <p>Quedó como <Link className="font-medium text-finance underline" href={`/produccion/ordenes/${c.idOrden}/editar`}>orden {c.idOrden}</Link>, planificada.</p>}
