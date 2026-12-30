@@ -302,7 +302,8 @@ def costos_contratista(id_cultivo: int, id_campania: int) -> list[dict]:
         SELECT 'Contratista' AS concepto, r.Rubro AS rubro, r.IdRubro AS idRubro, p.Importe AS montoPesos,
                {_USD_SQL} AS montoDolares,
                'OrdenTrabajo' AS origen, p.IdDetalleCompra AS idCompra, NULL AS idDetalleCompra,
-               p.IdOrdenTrabajo AS idOrdenTrabajo
+               p.IdOrdenTrabajo AS idOrdenTrabajo, sup.ha AS cantidad,
+               tl.Labor AS labor, ct.[Razon Social] AS contratista, lo.[Numero Lote] AS lote
         FROM dbo.ImputacionPropuestas p
         JOIN {_REPARTO_VIGENTE} v ON v.idCorrida = p.IdCorrida
         JOIN dbo.Compras c ON c.IdDeuda = p.IdDetalleCompra
@@ -311,6 +312,14 @@ def costos_contratista(id_cultivo: int, id_campania: int) -> list[dict]:
         -- 17/11/2026: el rubro de la labor sale de la orden o, si no lo tiene, de su tipo de labor (Siembra, Pulverización…)
         LEFT JOIN dbo.Map_Rubro_TipoLabor mtl ON mtl.IdLabor = o.IdTipoLabor
         LEFT JOIN dbo.Rubros r ON r.IdRubro = COALESCE(o.IdRubro, mtl.IdRubro)
+        LEFT JOIN dbo.[Tipo Labores] tl ON tl.IdLabor = o.IdTipoLabor
+        LEFT JOIN dbo.Contactos ct ON ct.IdContacto = o.IdContratistaContacto
+        LEFT JOIN dbo.Lotes lo ON lo.IdLote = p.IdLote
+        -- 30/12/2026: hectáreas trabajadas = superficie del lote registrada en la orden (para el precio por ha)
+        OUTER APPLY (SELECT MAX(d.Superficie) AS ha FROM dbo.Ordenes_Trabajo_Distrib d
+                     JOIN dbo.Ordenes_Trabajo_Insumos i ON i.IdOrdenInsumo = d.IdOrdenInsumo
+                     WHERE i.IdOrdenTrabajo = p.IdOrdenTrabajo AND d.IdLote = p.IdLote
+                       AND d.IdCultivo = p.IdCultivo AND d.IdCampania = p.IdCampania AND d.Aplicar = 1) sup
         WHERE p.IdCultivo = ? AND p.IdCampania = ? AND p.IdOrdenTrabajo IS NOT NULL
         """, (id_cultivo, id_campania),
     )
@@ -413,7 +422,8 @@ def lineas_clasificadas(id_cultivo: int, id_campania: int) -> list[dict]:
             l.setdefault("item", f"Maquinaria propia (orden {l.get('idOrdenTrabajo')})")
         elif l.get("concepto") == "Contratista":
             id_rubro = id_rubro or RUBRO_FUMIGACION
-            l["item"] = f"Labor según orden {l.get('idOrdenTrabajo')}"
+            partes = [x for x in (l.get("labor"), l.get("contratista"), f"lote {l['lote']}" if l.get("lote") else None) if x]
+            l["item"] = f"{' · '.join(partes) or 'Labor'} (orden {l.get('idOrdenTrabajo')})"
         r = rubros.get(id_rubro) or {}
         clasif = l.get("clasif") or r.get("IdClasifCostoCultivo")
         if clasif not in (1, 2, 3, 4):
