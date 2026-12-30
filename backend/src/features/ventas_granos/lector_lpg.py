@@ -187,6 +187,13 @@ def tc_estimado(fecha: date, dolar_rate_portal: float | None = None) -> tuple[fl
                   "WHERE Fecha < ? AND Comp_Divisa > 0 ORDER BY Fecha DESC", (fecha,))
     if not f:
         return None, "Sin cotización BNA cargada para estimar el TC"
+    # La tabla repite la última cotización en fines de semana y feriados: el día real es el primero de esa racha.
+    o = fetch_one("SELECT TOP 1 CONVERT(date, Fecha) AS f FROM dbo.[Dolar BNA] WHERE Fecha < ? AND Comp_Divisa <> ? "
+                  "ORDER BY Fecha DESC", (f["f"], f["c"]))
+    if o:
+        p = fetch_one("SELECT TOP 1 CONVERT(date, Fecha) AS f FROM dbo.[Dolar BNA] WHERE Fecha > ? ORDER BY Fecha", (o["f"],))
+        if p:
+            f = {"f": p["f"], "c": f["c"]}
     return float(f["c"]), f"TC estimado: BNA comprador divisa del {datetime.strptime(str(f['f'])[:10], '%Y-%m-%d'):%d/%m/%Y} (día hábil anterior)"
 
 
