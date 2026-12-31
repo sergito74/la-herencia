@@ -5,12 +5,15 @@ falla, lanza: el llamador no debe escribir."""
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import PureWindowsPath
 
 import pyodbc
 
 from src.db.connection import CONNECTION_STRING, _assert_target_is_wc
+
+
+DIAS_RETENCION = 14
 
 
 def backup_verificado(etiqueta: str) -> str:
@@ -27,6 +30,11 @@ def backup_verificado(etiqueta: str) -> str:
         while cursor.nextset():
             pass
         cursor.execute("RESTORE VERIFYONLY FROM DISK = ? WITH CHECKSUM", (ruta,))
+        while cursor.nextset():
+            pass
+        # 31/12/2026 (Sergio): se conservan solo los backups de los últimos 14 días (se habían juntado 175 GB).
+        limite = (datetime.now() - timedelta(days=DIAS_RETENCION)).strftime("%Y-%m-%dT00:00:00")
+        cursor.execute("EXEC master.sys.xp_delete_file 0, ?, N'bak', ?, 0", (directorio, limite))
         while cursor.nextset():
             pass
     return ruta
