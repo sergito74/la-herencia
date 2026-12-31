@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { Button } from "@/components/ui/Button";
 import { Callout } from "@/components/ui/Callout";
+import { NotaLinea } from "@/components/ui/NotaLinea";
 import { ErrorState, LoadingState } from "@/components/ui/States";
 import { TiraIndicadores, type Indicador } from "@/components/ui/TiraIndicadores";
 import { formatCantidad, formatFecha, formatNumero } from "@/lib/format";
@@ -49,7 +50,11 @@ function AvisoNoLiquidado({ d, idCultivo, idCampania }: { d: Datos; idCultivo: n
   if (!n || !n.kg) return null;
   const estimado = n.estado === "estimado";
   const v = d.valorizacionNoLiquidado;
-  const precio = v?.criterio === "mercado"
+  const acop = (a: string) => a.charAt(0).toUpperCase() + a.slice(1);
+  const contratos = v?.criterio === "contrato" ? v.contratos ?? [] : [];
+  const precio = contratos.length
+    ? `${contratos.map((c) => `${formatCantidad(c.kg)} kg al precio del contrato ${c.contrato} de ${acop(c.acopiador)} (${us(c.precioTn)}/tn${c.lugar ? ` en ${c.lugar}` : ""}) menos gastos de comercialización = ${us(c.netoTn)}/tn`).join("; ")}${n.kg > contratos.reduce((t, c) => t + c.kg, 0) ? `; el resto al precio neto de las ventas propias, ${us(d.precioNetoTn)}/tn` : ""}`
+    : v?.criterio === "mercado"
     ? `a precio de mercado: pizarra Rosario del ${formatFecha(v.fechaPizarra ?? null)} ${us(v.pizarraDolaresTn)}/tn (BNA ${formatNumero(v.tc ?? 0, { min: 2, max: 2 })}) menos ${pct(v.gastosComercializacion)} de gastos de comercialización (historia de ${v.gastosBase}) = ${us(d.precioNetoTn)}/tn`
     : v?.criterio === "sinPrecio"
       ? "sin precio: no hay ventas propias ni pizarra de Rosario para este grano"
@@ -61,7 +66,7 @@ function AvisoNoLiquidado({ d, idCultivo, idCampania }: { d: Datos; idCultivo: n
   );
   return estimado ? (
     <Callout tono="aviso" titulo={`${kg(n.kg)} sin liquidar (${pct(n.porcentaje)} de lo cosechado)`}
-      resumen={`valorizados a ${us(d.precioNetoTn)}/tn (estimado)`} accion={boton}>
+      resumen={contratos.length ? `al precio de ${contratos.length === 1 ? "su contrato" : "sus contratos"}, neto ${contratos.map((c) => `${us(c.netoTn)}/tn`).join(" y ")} (estimado)` : `valorizados a ${us(d.precioNetoTn)}/tn (estimado)`} accion={boton}>
       <p className="text-ink-secondary">En silo o en liquidación, valorizados {precio}. El margen económico los incluye; el realizado, no. Al liquidarse se reemplazan por el precio real.</p>
     </Callout>
   ) : (
@@ -119,12 +124,15 @@ export function FormularioResultados({ idCultivo, idCampania }: { idCultivo: num
 
       <TiraIndicadores ajustar items={produccion(d)} />
       <TiraIndicadores ajustar items={resultado(d)} />
+      {d.cosechaEstimada && (
+        <NotaLinea>{`Cosecha estimada, falta la factura: ${us(d.cosechaEstimada.dolaresHa)}/ha (promedio de ${d.cosechaEstimada.campanias.map((c) => c.campania).reverse().join(", ")}) × ${formatCantidad(d.cosechaEstimada.ha)} ha${d.superficieCosechada ? "" : " sembradas"}. Se reemplaza al cargar la factura.`}</NotaLinea>
+      )}
 
-      <div className="grid gap-3 xl:grid-cols-2">
+      <div className="grid gap-3 xl:grid-cols-[minmax(0,6fr)_minmax(0,5fr)]">
         <TablaCostosDirectos filas={d.costosDirectos ?? []} totales={[
           { label: "Costos Implantación", monto: d.implantacion },
           { label: "Costo Implantación Silo", monto: d.silo, sinHa: true },
-          { label: "Costos Cosecha", monto: d.cosecha },
+          { label: d.cosechaEstimada ? "Costos Cosecha (estimado)" : "Costos Cosecha", monto: d.cosecha },
           { label: "Totales Costos Cultivo Agrícola", monto: d.totalCostos, fuerte: true },
         ]} />
 

@@ -6,7 +6,8 @@ Ingresa por el login Okta de mycargill.com y usa la misma API que la página
 (PDF de un documento; es una descarga, no envía nada) y `POST
 /accountbalance/currency` (libro de cuenta corriente). Nunca usa
 `sendAccountBalance` ni ninguna opción que mande mails, firme contratos o
-acepte documentos. 058: `GET /movements` (descargas de grano, solo consulta). Relevamiento: specs/042-boveda-portales/relevamientos/cargill.md.
+acepte documentos. 058: `GET /movements` (descargas de grano, solo consulta). 059: `GET /contracts` (contratos y
+precio fijado, solo consulta; autorización de Sergio 31/12/2026). Relevamiento: specs/042-boveda-portales/relevamientos/cargill.md.
 """
 
 from __future__ import annotations
@@ -221,6 +222,20 @@ class ConectorCargill:
             if not movimientos or offset >= ((data.get("metadata") or {}).get("totalCount") or 0):
                 return salida
 
+    def leer_contratos(self, sesion: _Sesion, desde: date) -> list[dict]:
+        """Contratos de venta de grano creados desde `desde` (059, solo consulta)."""
+        hasta, salida, offset = date.today(), [], 0
+        while True:
+            data = self._get(sesion, (
+                f"contracts?sortBy=deliveryEndDate&sort=desc&{PARAMS}&customerId={CUSTOMER_ID}&contractStatusCode=ALL"
+                f"&contractType=ALL&businessType=ALL&contractDateFrom={desde:%m/%d/%Y}&contractDateTo={hasta:%m/%d/%Y}"
+                f"&offset={offset}&limit=100"))
+            filas = data.get("Contracts") or []
+            salida += [c for c in (contrato_cargill(x) for x in filas) if c]
+            offset += len(filas)
+            if not filas or offset >= ((data.get("metadata") or {}).get("totalCount") or 0):
+                return salida
+
     def cerrar(self, sesion: _Sesion) -> None:
         sesion.browser.close()
 
@@ -253,3 +268,21 @@ def entrega_cargill(m: dict) -> EntregaPortal | None:
 
 
 registrar(ConectorCargill())
+
+
+def contrato_cargill(x: dict) -> dict | None:
+    h = x.get("contractHeader") or {}
+    if not h.get("contractNumber") or not h.get("productName"):
+        return None
+    moneda = (h.get("priceCurrency") or h.get("currencyCode") or "").lower()
+    return {
+        "nro": h["contractNumber"], "fecha": _fecha(h.get("contractDate") or h.get("creationDate")),
+        "campania": h.get("cropSeason"), "grano": h["productName"], "tipo": h.get("contractType"),
+        "kgTotal": _dec(h.get("totalContractQuantity")), "kgPendiente": _dec(h.get("contractPendingKilograms")),
+        "kgLiquidado": _dec(h.get("settledQuantity")), "kgFijado": _dec(h.get("fixedQuantity")),
+        "kgAFijar": _dec(h.get("toBeFixedQuantity")), "precioTn": _dec(h.get("price")) or None,
+        "moneda": "USD" if moneda.startswith("d") else "ARS" if moneda else None,
+        "lugar": (h.get("unloadPlace") or "").strip() or None,
+        "desde": _fecha(h.get("deliveryBeginningDate")), "hasta": _fecha(h.get("deliveryEndDate")),
+        "estado": h.get("contractStatus"), "datos": h,
+    }

@@ -351,6 +351,13 @@ def _procesar(portal: dict, conector, cred: Credencial, id_corrida: int) -> dict
                 except Exception as e:  # noqa: BLE001 — no corta la corrida
                     log.exception("Bóveda, entregas de %s", portal.get("nombre"))
                     errores.append(f"No se pudieron leer las entregas de granos: {_enmascarar(str(e), cred)}")
+            if hasattr(conector, "leer_contratos"):  # 059: contratos con precio fijado → valuación de lo no liquidado
+                try:
+                    from src.features.entregas_granos import contratos
+                    contratos.desde_corrida(conector, sesion)
+                except Exception as e:  # noqa: BLE001 — no corta la corrida
+                    log.exception("Bóveda, contratos de %s", portal.get("nombre"))
+                    errores.append(f"No se pudieron leer los contratos: {_enmascarar(str(e), cred)}")
         finally:
             if sesion is not None:
                 try:

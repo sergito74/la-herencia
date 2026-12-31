@@ -136,6 +136,9 @@ def resultado_cultivo(id_cultivo: int, id_campania: int) -> dict:
     nl = _no_liquidado(id_cultivo, id_campania)
     econ_pesos = round(margen_pesos + nl["pesos"], 2)
     econ_dolares = round(margen_dolares + nl["dolares"], 2)
+    if nl.get("cosechaEstimada"):  # 31/12/2026: costo de cosecha estimado mientras falta la factura (igual que Por cultivo)
+        costo_pesos = round(costo_pesos + nl["cosechaEstimada"]["pesos"], 2)
+        costo_dolares = round(costo_dolares + nl["cosechaEstimada"]["dolares"], 2)
     if nl.get("margen"):  # misma cifra que Por cultivo, al centavo (los gastos se redondean distinto en cada armado)
         margen_pesos, margen_dolares = nl["margenRealizado"]["pesos"], nl["margenRealizado"]["dolares"]
         econ_pesos, econ_dolares = nl["margen"]["pesos"], nl["margen"]["dolares"]
@@ -199,7 +202,8 @@ def _no_liquidado(id_cultivo: int, id_campania: int) -> dict:
     n = f.get("noLiquidado")
     if not n:
         return vacio
-    margenes = {"margen": f["margenBruto"], "margenRealizado": f["margenRealizado"]}
+    margenes = {"margen": f["margenBruto"], "margenRealizado": f["margenRealizado"],
+                "cosechaEstimada": f["cosecha"] if f.get("cosechaEstimada") else None}
     if not n["kg"]:
         return {**vacio, **margenes}
     return {"kg": n["kg"], "porcentaje": n["porcentaje"], "estado": n["estado"], "pesos": n["pesos"], "dolares": n["dolares"], **margenes}

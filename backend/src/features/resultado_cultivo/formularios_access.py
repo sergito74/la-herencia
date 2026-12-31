@@ -296,8 +296,20 @@ def formulario_resultados(id_cultivo: int, id_campania: int) -> dict:
     impl_ha_d = sum(c["haDolares"] for c in costos_directos)
 
     cos_p, cos_d = _sumar([l for l in lineas if l.get("clasif") == 2])
-    cos_ha_p = cos_p / sup_cosecha if sup_cosecha > 0 else 0.0
-    cos_ha_d = cos_d / sup_cosecha if sup_cosecha > 0 else 0.0
+    base_cos = sup_cosecha
+    cosecha_est = None
+    if cos_d == 0 and cant_cosecha > 0 and cultivo not in VERDEOS:
+        # 31/12/2026 (Sergio): falta la factura de la cosecha → promedio en dólares por ha de las últimas 5 campañas
+        # del cultivo, sobre la superficie cosechada (o la sembrada si todavía no se cargó). Se reemplaza al llegar la factura.
+        hist = cosecha_historica(id_cultivo, id_campania)
+        base_cos = sup_cosecha or (S["sembrada"] or 0.0)
+        tc = _tc_gestion()
+        if hist and base_cos > 0 and tc:
+            cos_d = round(hist["dolaresHa"] * base_cos, 2)
+            cos_p = round(cos_d * tc, 2)
+            cosecha_est = {**hist, "ha": base_cos, "tc": tc}
+    cos_ha_p = cos_p / base_cos if base_cos > 0 else 0.0
+    cos_ha_d = cos_d / base_cos if base_cos > 0 else 0.0
 
     deducciones = [{"detalle": d["Detalle"], "pesos": _f(d["Pesos"]), "dolares": _f(d["Dolares"])} for d in fetch_all(
         "SELECT Detalle, Pesos, Dolares FROM dbo.vw_ResultadosCultivo_Deducciones WHERE IdCultivo = ? AND Campaña = ? ORDER BY Detalle",
@@ -325,6 +337,35 @@ def formulario_resultados(id_cultivo: int, id_campania: int) -> dict:
             precio_tn = mercado["netoDolaresTn"]
             consumo_d = round(cant_cosecha / 1000 * mercado["netoDolaresTn"], 2)
             consumo_p = round(cant_cosecha / 1000 * mercado["netoPesosTn"], 2)
+
+    # 31/12/2026 (Sergio): lo entregado y no liquidado se valúa al precio fijado de los contratos del acopiador
+    # (leídos del portal), neto de los gastos de comercialización en la misma proporción que el resto; el sobrante
+    # sigue con el criterio anterior.
+    contratos_nl: list[dict] = []
+    kg_nl = max(cant_cosecha - cant_venta, 0.0)
+    if kg_nl > 0 and cultivo not in VERDEOS:
+        from src.features.entregas_granos.contratos import precio_fijado_pendiente
+        if cant_venta > 0 and tot_vta_d > 0:
+            factor = precio_tn / (tot_vta_d / cant_venta * 1000)
+        else:
+            from src.features.resultado_cultivo.precio_mercado import porcentaje_gastos_comercializacion
+            factor = 1 - porcentaje_gastos_comercializacion(cultivo)["porcentaje"]
+        resto, val_d = kg_nl, 0.0
+        for c in precio_fijado_pendiente(cultivo, camp):
+            kg = min(resto, c["kg"])
+            if kg <= 0 or c["moneda"] != "USD":
+                continue
+            neto = round(c["precioTn"] * factor, 2)
+            val_d += kg / 1000 * neto
+            resto -= kg
+            contratos_nl.append({"acopiador": c["acopiador"], "contrato": c["nro"], "kg": round(kg), "precioTn": c["precioTn"],
+                                 "netoTn": neto, "lugar": c["lugar"]})
+        tc = _tc_gestion() if contratos_nl else None
+        if contratos_nl and tc:
+            consumo_d = round(val_d + resto / 1000 * precio_tn, 2)
+            consumo_p = round(consumo_d * tc, 2)
+        else:
+            contratos_nl = []
 
     silo_p = _por_ha(impl_p, base_ha) * sup_picado
     silo_d = _por_ha(impl_d, base_ha) * sup_picado
@@ -374,10 +415,39 @@ def formulario_resultados(id_cultivo: int, id_campania: int) -> dict:
         **_bloque_no_liquidado(id_cultivo, id_campania, id_destino, cant_cosecha, cant_venta, mb_p, mb_d,
                                consumo_p, consumo_d, total_p, total_d),
         # Criterio de valorización de lo no liquidado: ventas propias de la campaña o mercado (pizarra Rosario − gastos).
-        "valorizacionNoLiquidado": ({"criterio": "mercado", **mercado} if mercado
+        "cosechaEstimada": cosecha_est,
+        "valorizacionNoLiquidado": ({"criterio": "contrato", "contratos": contratos_nl} if contratos_nl
+                                    else {"criterio": "mercado", **mercado} if mercado
                                     else {"criterio": "ventasPropias"} if cant_venta > 0
                                     else {"criterio": "sinPrecio"} if cant_cosecha > 0 and cultivo not in VERDEOS else None),
     }
+
+
+def _tc_gestion() -> float | None:
+    from src.features.cotizaciones.dolar_gestion import tc_pesos
+    return tc_pesos(date.today())
+
+
+def cosecha_historica(id_cultivo: int, id_campania: int, campanias: int = 5) -> dict | None:
+    """Costo de cosecha en dólares por ha cosechada de las últimas `campanias` campañas del cultivo que lo tienen
+    (suma de dólares / suma de ha, 31/12/2026)."""
+    actual = (fetch_one("SELECT Campaña AS c FROM dbo.Campañas WHERE IdCampaña = ?", (id_campania,)) or {}).get("c")
+    previas = fetch_all("SELECT IdCampaña AS id, Campaña AS c FROM dbo.Campañas WHERE Campaña LIKE '[0-9][0-9][0-9][0-9]/[0-9][0-9][0-9][0-9]' "
+                        "AND Campaña < ? ORDER BY Campaña DESC", (actual,)) if actual else []
+    usadas, dol, ha = [], 0.0, 0.0
+    for c in previas[:12]:
+        sup = _f((fetch_one("SELECT SuperficieCosechada AS s FROM dbo.ResultadoCultivo_Cierre WHERE IdCultivo = ? AND IdCampaña = ?",
+                            (id_cultivo, c["id"])) or {}).get("s"))
+        if sup <= 0:
+            continue
+        _, d = _sumar([l for l in _lineas(id_cultivo, c["id"]) if l.get("clasif") == 2])
+        if d <= 0:
+            continue
+        usadas.append({"campania": c["c"], "dolaresHa": round(d / sup, 2)})
+        dol, ha = dol + d, ha + sup
+        if len(usadas) == campanias:
+            break
+    return {"dolaresHa": round(dol / ha, 2), "campanias": usadas} if usadas else None
 
 
 # 20/11/2026 (Sergio): verdeos, no se comercializan; los come la hacienda en el campo. No se valoriza grano.

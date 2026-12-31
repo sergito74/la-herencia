@@ -189,8 +189,10 @@ export interface FormularioResultados {
   noLiquidado?: { kg: number; pesos: number; dolares: number; porcentaje: number; estado: "estimado" | "consumoHacienda" | null;
     liquidacionTerminada: boolean; fechaLiquidacionTerminada: string | null; motivoTerminada: string | null };
   margenRealizado?: ParMonto; rentabilidadRealizada?: ParMonto;
-  valorizacionNoLiquidado?: { criterio: "ventasPropias" | "mercado" | "sinPrecio"; fechaPizarra?: string; pizarraPesosTn?: number;
-    pizarraDolaresTn?: number; tc?: number; gastosComercializacion?: number; gastosBase?: string } | null;
+  valorizacionNoLiquidado?: { criterio: "ventasPropias" | "mercado" | "sinPrecio" | "contrato"; fechaPizarra?: string; pizarraPesosTn?: number;
+    pizarraDolaresTn?: number; tc?: number; gastosComercializacion?: number; gastosBase?: string;
+    contratos?: { acopiador: string; contrato: string; kg: number; precioTn: number; netoTn: number; lugar: string | null }[] } | null;
+  cosechaEstimada?: { dolaresHa: number; ha: number; tc: number; campanias: { campania: string; dolaresHa: number }[] } | null;
 }
 
 export const marcarLiquidacionTerminada = (idCultivo: number, idCampania: number, terminada: boolean) =>
