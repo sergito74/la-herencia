@@ -62,6 +62,7 @@ from src.features.vinculos.router import router as integridad_vinculos_router
 from src.features.facturas_faltantes.router import router as facturas_faltantes_router
 from src.features.cotizaciones.router import router as cotizaciones_router
 from src.features.boveda.router import router as boveda_router
+from src.features.whatsapp.router import router as whatsapp_router
 from src.features.documentos_nuevos.router import router as documentos_nuevos_router
 
 # Avisos y errores de la app (bóveda, rutina, conciliaciones) en un archivo que no se pisa al reabrir el sistema:
@@ -318,6 +319,7 @@ app.include_router(cuentas_corrientes_router)
 app.include_router(arca_router)
 app.include_router(descarga_peajes_router)
 app.include_router(boveda_router)
+app.include_router(whatsapp_router)
 app.include_router(documentos_nuevos_router)
 app.include_router(documentos_router)
 app.include_router(flujo_caja_router)

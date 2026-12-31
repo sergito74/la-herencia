@@ -63,6 +63,7 @@ const ICONS = {
   produccion: <path d="M12 3 4 9v12h16V9l-8-6Zm-4 18v-6h8v6" />,
   contactos: <path d="M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1" />,
   boveda: <path d="M6 11h12v10H6V11Zm2 0V7a4 4 0 1 1 8 0v4m-4 4v2" />,
+  mensajes: <path d="M4 5h16v11H9l-5 4V5Z" />,
   bell: <path d="M6 8a6 6 0 1 1 12 0c0 4 1.5 5.5 1.5 5.5H4.5S6 12 6 8Zm4.5 9.5a1.5 1.5 0 0 0 3 0" />,
   chevron: <path d="m6 9 6 6 6-6" />,
 };
@@ -190,6 +191,12 @@ const NAV_ITEMS: NavItem[] = [
     href: "/boveda",
     label: "Portales",
     icon: ICONS.boveda,
+    soloAdmin: true,
+  },
+  {
+    href: "/whatsapp",
+    label: "WhatsApp",
+    icon: ICONS.mensajes,
     soloAdmin: true,
   },
 ];
