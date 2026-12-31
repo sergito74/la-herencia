@@ -300,16 +300,29 @@ def formulario_resultados(id_cultivo: int, id_campania: int, estimar: bool = Tru
     cos_p, cos_d = _sumar([l for l in lineas if l.get("clasif") == 2])
     base_cos = sup_cosecha
     cosecha_est = None
-    if estimar and cos_d == 0 and cant_cosecha > 0 and cultivo not in VERDEOS:
+    contr_p, contr_d = _sumar([l for l in lineas if l.get("clasif") == 2 and not _es_control(l)])
+    hay_control = any(l.get("clasif") == 2 and _es_control(l) for l in lineas)
+    if estimar and contr_d == 0 and cant_cosecha > 0 and cultivo not in VERDEOS:
         # 31/12/2026 (Sergio): falta la factura de la cosecha → promedio en dólares por ha de las últimas 5 campañas
         # del cultivo, sobre la superficie cosechada (o la sembrada si todavía no se cargó). Se reemplaza al llegar la factura.
         hist = cosecha_historica(id_cultivo, id_campania)
         base_cos = sup_cosecha or (S["sembrada"] or 0.0)
         tc = _tc_gestion()
         if hist and base_cos > 0 and tc:
-            cos_d = round(hist["dolaresHa"] * base_cos, 2)
-            cos_p = round(cos_d * tc, 2)
+            cos_d = round(cos_d + hist["dolaresHa"] * base_cos, 2)
+            cos_p = round(cos_p + hist["dolaresHa"] * base_cos * tc, 2)
             cosecha_est = {**hist, "ha": base_cos, "tc": tc}
+    if estimar and not hay_control and cant_cosecha > 0 and cultivo not in VERDEOS:
+        # 31/12/2026 (Sergio): el control de cosecha lo factura siempre Fideicomiso La Esperanza (Juan Garay); mientras
+        # no llega la factura se estima con su última tarifa por ha. Se reemplaza al cargar la factura.
+        tarifa = tarifa_control_cosecha()
+        ha_ctrl = sup_cosecha or (S["sembrada"] or 0.0)
+        tc = _tc_gestion()
+        if tarifa and ha_ctrl > 0 and tc:
+            ctrl_p = round(tarifa["pesosHa"] * ha_ctrl, 2)
+            cos_p, cos_d = round(cos_p + ctrl_p, 2), round(cos_d + ctrl_p / tc, 2)
+            cosecha_est = {**(cosecha_est or {"ha": ha_ctrl, "tc": tc}),
+                           "control": {**tarifa, "ha": ha_ctrl, "pesos": ctrl_p, "dolares": round(ctrl_p / tc, 2)}}
     cos_ha_p = cos_p / base_cos if base_cos > 0 else 0.0
     cos_ha_d = cos_d / base_cos if base_cos > 0 else 0.0
 
@@ -437,6 +450,24 @@ def _tc_gestion() -> float | None:
     return tc_pesos(date.today())
 
 
+CONTROL_COSECHA = "Control Cosecha"
+
+
+def _es_control(linea: dict) -> bool:
+    return (linea.get("rubroNombre") or linea.get("rubro") or "").strip().lower() == CONTROL_COSECHA.lower()
+
+
+def tarifa_control_cosecha() -> dict | None:
+    """Última tarifa por ha de control de cosecha de Fideicomiso La Esperanza (renglones con cantidad = ha)."""
+    f = fetch_one(
+        "SELECT TOP 1 d.[Precio Unitario] AS p, c.Fecha AS f, c.[Nro Documento] AS nro FROM dbo.Det_Compras d "
+        "JOIN dbo.Compras c ON c.IdDeuda = d.IdCompra JOIN dbo.Rubros r ON r.IdRubro = d.IdRubro "
+        "JOIN dbo.Contactos ct ON ct.IdContacto = c.IdContacto "
+        "WHERE r.Rubro = ? AND ct.[Razon Social] = 'Fideicomiso La Esperanza' AND d.Cantidad > 1 ORDER BY c.Fecha DESC",
+        (CONTROL_COSECHA,))
+    return {"pesosHa": round(_f(f["p"]), 2), "fecha": _fecha(f["f"]), "factura": f["nro"]} if f else None
+
+
 def cosecha_historica(id_cultivo: int, id_campania: int, campanias: int = 5) -> dict | None:
     """Costo de cosecha en dólares por ha cosechada de las últimas `campanias` campañas del cultivo que lo tienen
     (suma de dólares / suma de ha, 31/12/2026)."""
@@ -449,7 +480,7 @@ def cosecha_historica(id_cultivo: int, id_campania: int, campanias: int = 5) -> 
                             (id_cultivo, c["id"])) or {}).get("s"))
         if sup <= 0:
             continue
-        _, d = _sumar([l for l in _lineas(id_cultivo, c["id"]) if l.get("clasif") == 2])
+        _, d = _sumar([l for l in _lineas(id_cultivo, c["id"]) if l.get("clasif") == 2 and not _es_control(l)])
         if d <= 0:
             continue
         usadas.append({"campania": c["c"], "dolaresHa": round(d / sup, 2)})

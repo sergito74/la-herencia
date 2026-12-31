@@ -194,7 +194,8 @@ export interface FormularioResultados {
     pizarraDolaresTn?: number; tc?: number; gastosComercializacion?: number; gastosBase?: string;
     contratos?: { acopiador: string; contrato: string; kg: number; precioTn: number; netoTn: number; lugar: string | null }[] } | null;
   proyectado?: boolean;
-  cosechaEstimada?: { dolaresHa: number; ha: number; tc: number; campanias: { campania: string; dolaresHa: number }[] } | null;
+  cosechaEstimada?: { dolaresHa?: number; ha: number; tc: number; campanias?: { campania: string; dolaresHa: number }[];
+    control?: { pesosHa: number; ha: number; pesos: number; dolares: number; factura: string | null } } | null;
 }
 
 export const marcarLiquidacionTerminada = (idCultivo: number, idCampania: number, terminada: boolean) =>
