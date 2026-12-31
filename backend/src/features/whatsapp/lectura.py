@@ -35,8 +35,12 @@ def _nombre_jid(user: str | None, server: str | None) -> str:
     if not user:
         return "—"
     if server == "lid":
+        lid = user
         user = _lids().get(user, user)
-        server = "s.whatsapp.net" if user.isdigit() else server
+        if user == lid:  # sin número conocido: el nombre que la persona puso en su perfil
+            perfil = _perfiles().get(lid)
+            return f"~ {perfil}" if perfil else "Sin número"
+        server = "s.whatsapp.net"
     if server == "s.whatsapp.net" and user.isdigit():
         return agenda.nombre(user) or f"+{user}"
     return user
@@ -53,6 +57,23 @@ def _lids_de(_marca: float) -> dict[str, str]:
         return {f["lid"]: f["tel"] for f in filas if f["tel"]}
     except sqlite3.Error:
         return {}
+
+
+@lru_cache(maxsize=1)
+def _perfiles_de(_marca: float) -> dict[str, str]:
+    try:
+        with _con() as c:
+            if not c.execute("SELECT 1 FROM sqlite_master WHERE name = 'lid_display_name'").fetchone():
+                return {}
+            filas = c.execute("SELECT l.user AS lid, d.display_name AS nombre FROM lid_display_name d "
+                              "JOIN jid l ON l._id = d.lid_row_id WHERE d.display_name <> ''").fetchall()
+        return {f["lid"]: f["nombre"] for f in filas}
+    except sqlite3.Error:
+        return {}
+
+
+def _perfiles() -> dict[str, str]:
+    return _perfiles_de(BASE.stat().st_mtime if BASE.exists() else 0.0)
 
 
 def _lids() -> dict[str, str]:
@@ -79,11 +100,12 @@ def _media(ruta: str | None) -> Path | None:
 def chats(texto: str | None = None) -> list[dict]:
     with _con() as c:
         filas = c.execute(
-            "SELECT ch._id AS id, ch.subject, j.user, j.server, "
-            " (SELECT MAX(m.timestamp) FROM message m WHERE m.chat_row_id = ch._id) AS ultimo, "
-            " (SELECT COUNT(*) FROM message m WHERE m.chat_row_id = ch._id) AS mensajes, "
-            " (SELECT COUNT(*) FROM message_media mm WHERE mm.chat_row_id = ch._id) AS archivos "
-            "FROM chat ch JOIN jid j ON j._id = ch.jid_row_id").fetchall()
+            "SELECT ch._id AS id, ch.subject, j.user, j.server, m.ultimo, m.mensajes, COALESCE(a.archivos, 0) AS archivos "
+            "FROM chat ch JOIN jid j ON j._id = ch.jid_row_id "
+            "JOIN (SELECT chat_row_id, MAX(timestamp) AS ultimo, COUNT(*) AS mensajes FROM message GROUP BY chat_row_id) m "
+            "  ON m.chat_row_id = ch._id "
+            "LEFT JOIN (SELECT chat_row_id, COUNT(*) AS archivos FROM message_media GROUP BY chat_row_id) a "
+            "  ON a.chat_row_id = ch._id").fetchall()
     salida = []
     for f in filas:
         if not f["mensajes"]:

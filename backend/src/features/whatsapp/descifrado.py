@@ -75,6 +75,12 @@ def descifrar() -> dict:
     c = sqlite3.connect(tmp)  # verifica que abra antes de reemplazar la anterior
     try:
         mensajes = c.execute("SELECT COUNT(*) FROM message").fetchone()[0]
+        # La copia de WhatsApp viene sin índices: sin ellos cada chat recorre todos los mensajes.
+        for sql in ("CREATE INDEX IF NOT EXISTS lh_message_chat ON message(chat_row_id, _id)",
+                    "CREATE INDEX IF NOT EXISTS lh_media_mensaje ON message_media(message_row_id)",
+                    "CREATE INDEX IF NOT EXISTS lh_media_chat ON message_media(chat_row_id)"):
+            c.execute(sql)
+        c.commit()
     finally:
         c.close()
     os.replace(tmp, BASE)

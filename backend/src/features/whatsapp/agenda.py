@@ -123,7 +123,10 @@ def importar(forzar: bool = False) -> dict | None:
         return None
     fecha = datetime.fromtimestamp(vcf.stat().st_mtime)
     ultima = (fetch_one("SELECT MAX(FechaImportacion) AS f, MAX(Archivo) AS a FROM dbo.WhatsappAgenda") or {})
-    if not forzar and ultima.get("f") and ultima["f"] >= fecha.replace(microsecond=0) and ultima.get("a") == vcf.name:
+    previa = ultima.get("f")
+    if isinstance(previa, str):
+        previa = datetime.fromisoformat(previa.replace("Z", ""))
+    if not forzar and previa and previa >= fecha.replace(microsecond=0) and ultima.get("a") == vcf.name:
         return {"archivo": vcf.name, "importados": None}
     filas = leer_vcf(vcf.read_text(encoding="utf-8", errors="replace"))
     stmts: list = [("DELETE FROM dbo.WhatsappAgenda", ())]
