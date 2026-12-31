@@ -126,12 +126,6 @@ export function ConsolidadoCampaniaView({
               label="Rentabilidad · dólares"
               value={datos.rentabilidadEconomicaDolares === null ? "—" : formatPorcentaje(datos.rentabilidadEconomicaDolares)}
             />
-            {proyectado && (datos.noLiquidadoPesos !== 0 || datos.noLiquidadoDolares !== 0) && (
-              <>
-                <KpiCard label="Margen realizado (solo lo liquidado) · pesos" value={formatMoneda(datos.margenBrutoPesos)} />
-                <KpiCard label="Margen realizado (solo lo liquidado) · dólares" value={formatMoneda(datos.margenBrutoDolares, "Dolares")} />
-              </>
-            )}
           </div>
 
           {proyectado && (datos.noLiquidadoPesos !== 0 || datos.noLiquidadoDolares !== 0) && (
@@ -140,7 +134,7 @@ export function ConsolidadoCampaniaView({
               {datos.hayNoLiquidadoEstimado
                 ? " (en silo o en liquidación: estimado al precio neto obtenido; se reemplaza por el real al liquidarse)."
                 : " (consumo de la hacienda: lo que nunca se liquidó)."}
-              {" "}El margen realizado muestra solo lo liquidado.
+              {" "}Para ver solo lo liquidado, elegí Realizado.
             </p>
           )}
 
@@ -189,15 +183,9 @@ export function ConsolidadoCampaniaView({
                     <td className="px-3 py-1.5 text-right font-data">{formatMoneda(cultivo.margenEconomicoPesos)}</td>
                     <td className="px-3 py-1.5 text-right font-data font-medium">
                       {formatMoneda(cultivo.margenEconomicoDolares, "Dolares")}
-                      {proyectado && !!cultivo.noLiquidadoKg && (
-                        <div className="text-xs font-normal text-ink-secondary" title="Solo lo liquidado">realizado {formatMoneda(cultivo.margenBrutoDolares, "Dolares")}</div>
-                      )}
                     </td>
                     <td className="px-3 py-1.5 text-right font-data">
                       {cultivo.rentabilidadEconomicaDolares == null ? "—" : formatPorcentaje(cultivo.rentabilidadEconomicaDolares)}
-                      {proyectado && !!cultivo.noLiquidadoKg && cultivo.rentabilidadDolares != null && (
-                        <div className="text-xs text-ink-secondary">realizado {formatPorcentaje(cultivo.rentabilidadDolares)}</div>
-                      )}
                     </td>
                     <td className="px-3 py-1.5">
                       <div className="flex flex-wrap gap-1">

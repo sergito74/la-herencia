@@ -67,7 +67,7 @@ function AvisoNoLiquidado({ d, idCultivo, idCampania }: { d: Datos; idCultivo: n
   return estimado ? (
     <Callout tono="aviso" titulo={`${kg(n.kg)} sin liquidar (${pct(n.porcentaje)} de lo cosechado)`}
       resumen={contratos.length ? `al precio de ${contratos.length === 1 ? "su contrato" : "sus contratos"}, neto ${contratos.map((c) => `${us(c.netoTn)}/tn`).join(" y ")} (estimado)` : `valorizados a ${us(d.precioNetoTn)}/tn (estimado)`} accion={boton}>
-      <p className="text-ink-secondary">En silo o en liquidación, valorizados {precio}. El margen económico los incluye; el realizado, no. Al liquidarse se reemplazan por el precio real.</p>
+      <p className="text-ink-secondary">En silo o en liquidación, valorizados {precio}. El margen proyectado los incluye; en Realizado no se cuentan. Al liquidarse se reemplazan por el precio real.</p>
     </Callout>
   ) : (
     <Callout tono="info" titulo={`Liquidación terminada${n.fechaLiquidacionTerminada ? ` el ${formatFecha(n.fechaLiquidacionTerminada)}` : ""}`}
@@ -99,10 +99,8 @@ function resultado(d: Datos): Indicador[] {
   const parcial = !!d.noLiquidado?.kg && d.proyectado !== false;
   return [
     { titulo: d.proyectado === false ? "Margen bruto realizado" : parcial || d.cosechaEstimada ? "Margen bruto proyectado" : "Margen bruto", valor: par(d.margenBruto) },
-    ...(parcial ? [{ titulo: "Margen realizado", valor: par(d.margenRealizado) }] : []),
     { titulo: "MB / ha", valor: par(d.margenBrutoHa) },
     { titulo: "Rentabilidad", valor: parPct(d.rentabilidad) },
-    ...(parcial ? [{ titulo: "Rentab. realizada", valor: parPct(d.rentabilidadRealizada) }] : []),
     { titulo: "Renta anual", valor: parPct(d.rentaAnual) },
     { titulo: "Vol. indiferencia", valor: kg(d.volumenIndiferencia) },
   ];
