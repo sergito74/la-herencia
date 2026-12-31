@@ -93,3 +93,12 @@ def telefonos_vincular(cuerpo: _Vinculos) -> dict:
 def telefonos_desvincular(id_contacto_telefono: int) -> dict:
     telefonos.desvincular(id_contacto_telefono)
     return {"ok": True}
+
+
+class _Telefonos(BaseModel):
+    telefonos: list[str]
+
+
+@router.post("/telefonos/no-vincular")
+def telefonos_no_vincular(cuerpo: _Telefonos) -> dict:
+    return {"descartados": telefonos.no_vincular(cuerpo.telefonos)}

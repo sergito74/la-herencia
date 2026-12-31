@@ -11,7 +11,7 @@ import { Segmentos } from "@/components/ui/Segmentos";
 import { ErrorState, LoadingState } from "@/components/ui/States";
 import { formatCantidad, formatFecha } from "@/lib/format";
 import {
-  desvincularTelefono, fetchTelefonosWhatsapp, vincularTelefonos,
+  desvincularTelefono, fetchTelefonosWhatsapp, noVincularTelefonos, vincularTelefonos,
   type PendienteTelefono, type VinculoTelefono,
 } from "@/services/whatsappApi";
 
@@ -73,6 +73,11 @@ export default function TelefonosContactosPage() {
   const refrescar = () => qc.invalidateQueries({ queryKey: ["whatsapp-telefonos"] });
   const vincular = useMutation({ mutationFn: vincularTelefonos, onSuccess: refrescar });
   const quitar = useMutation({ mutationFn: desvincularTelefono, onSuccess: refrescar });
+  const descartar = useMutation({ mutationFn: noVincularTelefonos, onSuccess: refrescar });
+  const botonNoVincular = (p: PendienteTelefono) => (
+    <Button size="sm" disabled={descartar.isPending} title="Es personal o no corresponde a ningún contacto: no se vuelve a proponer"
+      onClick={() => descartar.mutate(p.telefonos)}>No vincular</Button>
+  );
 
   const elegidos: VinculoTelefono[] = Object.entries(eleccion)
     .filter(([, c]) => c != null)
@@ -115,7 +120,7 @@ export default function TelefonosContactosPage() {
           {vista === "propuestas" && (
             <table className="w-full text-sm">
               <thead className="text-left text-xs text-ink-secondary">
-                <tr><th className="w-8 py-1" /><th>En la agenda</th><th>Teléfonos</th><th>Contacto del sistema</th></tr>
+                <tr><th className="w-8 py-1" /><th>En la agenda</th><th>Teléfonos</th><th>Contacto del sistema</th><th /></tr>
               </thead>
               <tbody>
                 {conPropuesta.filter(coincide).map((p) => {
@@ -146,6 +151,7 @@ export default function TelefonosContactosPage() {
                           ))}
                         </div>
                       </td>
+                      <td className="py-1.5 pl-2 text-right">{botonNoVincular(p)}</td>
                     </tr>
                   );
                 })}
@@ -158,7 +164,7 @@ export default function TelefonosContactosPage() {
               <p className="mb-2 text-xs text-ink-secondary">Ningún contacto del sistema se parece a estos nombres. La mayoría son contactos personales; vinculá solo los que correspondan.</p>
               <table className="w-full text-sm">
                 <thead className="text-left text-xs text-ink-secondary">
-                  <tr><th className="py-1">En la agenda</th><th>Teléfonos</th><th className="w-96">Contacto del sistema</th></tr>
+                  <tr><th className="py-1">En la agenda</th><th>Teléfonos</th><th className="w-96">Contacto del sistema</th><th /></tr>
                 </thead>
                 <tbody>
                   {sinPropuesta.filter(coincide).slice(0, 200).map((p) => (
@@ -169,6 +175,7 @@ export default function TelefonosContactosPage() {
                         <ContactoSelect value={null} ariaLabel={`Contacto para ${p.nombre}`} inputClassName="h-7 text-sm"
                           onChange={(id) => { if (id != null) vincular.mutate([{ idContacto: id, nombreAgenda: p.nombre, telefonos: p.telefonos }]); }} />
                       </td>
+                      <td className="py-1 pl-2 text-right">{botonNoVincular(p)}</td>
                     </tr>
                   ))}
                 </tbody>

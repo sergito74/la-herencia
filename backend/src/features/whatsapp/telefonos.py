@@ -97,7 +97,13 @@ def listado() -> dict:
                   t.Telefono, t.NombreAgenda
            FROM dbo.ContactoTelefonos t JOIN dbo.Contactos c ON c.IdContacto = t.IdContacto
            ORDER BY c.[Razon Social], t.Telefono""")
-    ya = {v["Telefono"] for v in vinculados}
+    descartes = fetch_all("SELECT Telefono, IdContacto FROM dbo.ContactoTelefonosDescartes")
+    nunca = {d["Telefono"] for d in descartes if d["IdContacto"] is None}
+    no_con: dict[str, set] = {}
+    for d in descartes:
+        if d["IdContacto"] is not None:
+            no_con.setdefault(d["Telefono"], set()).add(d["IdContacto"])
+    ya = {v["Telefono"] for v in vinculados} | nunca
     agenda: dict[str, dict] = {}
     for r in fetch_all("SELECT Nombre, Telefono, Empresa, Email, Cargo, Notas, Direccion FROM dbo.WhatsappAgenda ORDER BY Nombre"):
         if r["Telefono"] in ya:
@@ -109,7 +115,9 @@ def listado() -> dict:
             a["telefonos"].append(r["Telefono"])
     pendientes = []
     for a in agenda.values():
-        a["candidatos"] = [detalle(c) for c in _candidatos(a["nombre"], contactos, a["empresa"], a["email"])]
+        descartados = set.intersection(*(no_con.get(t, set()) for t in a["telefonos"]))
+        a["candidatos"] = [detalle(c) for c in _candidatos(a["nombre"], contactos, a["empresa"], a["email"])
+                           if c["idContacto"] not in descartados]
         pendientes.append(a)
     # Primero los que tienen propuesta firme, después por cuántos datos de trabajo traen.
     pendientes.sort(key=lambda p: (not any(c["fuerte"] for c in p["candidatos"]), not p["candidatos"],
@@ -142,8 +150,24 @@ def vincular(vinculos: list[dict]) -> int:
 
 
 def desvincular(id_contacto_telefono: int) -> None:
-    execute_write_transaction([("DELETE FROM dbo.ContactoTelefonos WHERE IdContactoTelefono = ?",
-                                (id_contacto_telefono,))])
+    """Quita el vínculo y lo recuerda, para que no se vuelva a proponer ni a vincular solo."""
+    execute_write_transaction([
+        ("""INSERT INTO dbo.ContactoTelefonosDescartes (Telefono, IdContacto)
+            SELECT Telefono, IdContacto FROM dbo.ContactoTelefonos WHERE IdContactoTelefono = ?""",
+         (id_contacto_telefono,)),
+        ("DELETE FROM dbo.ContactoTelefonos WHERE IdContactoTelefono = ?", (id_contacto_telefono,)),
+    ])
+
+
+def no_vincular(telefonos: list[str]) -> int:
+    """Estos teléfonos no se vinculan con ningún contacto (ej. personales)."""
+    ops = [("""INSERT INTO dbo.ContactoTelefonosDescartes (Telefono, IdContacto)
+               SELECT ?, NULL WHERE NOT EXISTS
+               (SELECT 1 FROM dbo.ContactoTelefonosDescartes WHERE Telefono = ? AND IdContacto IS NULL)""", (t, t))
+           for t in {re.sub(r"\D", "", x) for x in telefonos} if t]
+    if ops:
+        execute_write_transaction(ops)
+    return len(ops)
 
 
 def vincular_seguros() -> int:

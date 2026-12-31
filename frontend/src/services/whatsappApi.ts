@@ -34,3 +34,5 @@ export const fetchTelefonosWhatsapp = () =>
 export const vincularTelefonos = (vinculos: VinculoTelefono[]) =>
   apiPost<{ vinculados: number }>("/api/whatsapp/telefonos", { vinculos });
 export const desvincularTelefono = (id: number) => apiDelete(`/api/whatsapp/telefonos/${id}`);
+export const noVincularTelefonos = (telefonos: string[]) =>
+  apiPost<{ descartados: number }>("/api/whatsapp/telefonos/no-vincular", { telefonos });
