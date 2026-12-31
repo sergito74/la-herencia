@@ -36,7 +36,11 @@ def _desplegar(texto: str) -> list[str]:
 def _valor(linea: str) -> str:
     cab, _, val = linea.partition(":")
     if "QUOTED-PRINTABLE" in cab.upper():
-        val = quopri.decodestring(val.encode("ascii", "ignore")).decode("utf-8", "replace")
+        crudo = quopri.decodestring(val.encode("ascii", "ignore"))
+        try:
+            val = crudo.decode("utf-8")
+        except UnicodeDecodeError:
+            val = crudo.decode("latin-1")
     return val.replace("\\,", ",").replace("\\;", ";").strip()
 
 
@@ -49,15 +53,17 @@ def normalizar(digitos: str) -> str:
     if digitos.startswith("00") and not t.startswith("54"):
         return t
     if t.startswith("54"):
-        t = t[2:]
+        t = t[2:].lstrip("0")  # «+54 0 2314…»: el 0 de la característica sobra
         t = t[1:] if t.startswith("9") else t
     if len(t) == 12:  # característica (2 a 4 dígitos) + 15 + número
         for i in (2, 3, 4):
             if t[i:i + 2] == "15":
                 t = t[:i] + t[i + 2:]
                 break
-    elif len(t) == 8 and t.startswith("15"):  # 15 + número, sin característica
+    elif len(t) == 8 and t.startswith("15"):  # 15 + número de 6, sin característica: Bolívar
         t = CARACTERISTICA_LOCAL + t[2:]
+    elif len(t) == 10 and t.startswith("15"):  # 15 + número de 8, sin característica: Buenos Aires (11)
+        t = "11" + t[2:]
     return f"549{t}" if len(t) == 10 else t
 
 

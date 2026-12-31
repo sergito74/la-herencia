@@ -65,6 +65,8 @@ def test_normalizar_numeros_argentinos():
     assert normalizar("0111523456789") == "5491123456789"
     assert normalizar("15411234") == "5492314411234"
     assert normalizar("0034612345678") == "34612345678"
+    assert normalizar("1544123456") == "5491144123456"
+    assert normalizar("5402314411234") == "5492314411234"
 
 
 def test_nombre_de_agenda_en_los_chats(tmp_path, monkeypatch):
