@@ -116,15 +116,17 @@ export function ConsolidadoCampaniaView({
             />
             <KpiCard label="Venta neta · pesos" value={formatMoneda(datos.ventaNetaPesos)} />
             <KpiCard label="Venta neta · dólares" value={formatMoneda(datos.ventaNetaDolares, "Dolares")} />
-            <KpiCard label="Margen bruto · pesos" value={formatMoneda(datos.margenEconomicoPesos)} />
-            <KpiCard label="Margen bruto · dólares" value={formatMoneda(datos.margenEconomicoDolares, "Dolares")} />
+            <KpiCard label="Margen bruto · pesos" value={formatMoneda(datos.margenEconomicoPesos)} tone={(datos.margenEconomicoPesos ?? 0) < 0 ? "danger" : "neutral"} />
+            <KpiCard label="Margen bruto · dólares" value={formatMoneda(datos.margenEconomicoDolares, "Dolares")} tone={(datos.margenEconomicoDolares ?? 0) < 0 ? "danger" : "neutral"} />
             <KpiCard
               label="Rentabilidad · pesos"
               value={datos.rentabilidadEconomicaPesos === null ? "—" : formatPorcentaje(datos.rentabilidadEconomicaPesos)}
+              tone={(datos.rentabilidadEconomicaPesos ?? 0) < 0 ? "danger" : "neutral"}
             />
             <KpiCard
               label="Rentabilidad · dólares"
               value={datos.rentabilidadEconomicaDolares === null ? "—" : formatPorcentaje(datos.rentabilidadEconomicaDolares)}
+              tone={(datos.rentabilidadEconomicaDolares ?? 0) < 0 ? "danger" : "neutral"}
             />
           </div>
 
@@ -132,7 +134,7 @@ export function ConsolidadoCampaniaView({
             <p role="note" className="mt-3 rounded border border-border bg-surface-sunken p-3 text-sm">
               El margen incluye {formatMoneda(datos.noLiquidadoDolares, "Dolares")} de grano cosechado y no liquidado
               {datos.hayNoLiquidadoEstimado
-                ? " (en silo o en liquidación: estimado al precio neto obtenido; se reemplaza por el real al liquidarse)."
+                ? " (en silo o en liquidación: estimado al precio del contrato con el acopiador o, si no hay, al precio neto obtenido; se reemplaza por el real al liquidarse)."
                 : " (consumo de la hacienda: lo que nunca se liquidó)."}
               {" "}Para ver solo lo liquidado, elegí Realizado.
             </p>
@@ -180,11 +182,11 @@ export function ConsolidadoCampaniaView({
                     <td className="px-3 py-1.5 text-right font-data">{formatMoneda(cultivo.ventaNetaPesos)}</td>
                     <td className="px-3 py-1.5 text-right font-data">{formatMoneda(cultivo.ventaNetaDolares, "Dolares")}</td>
                     <td className="px-3 py-1.5 text-right font-data">{proyectado && cultivo.noLiquidadoKg ? formatMoneda(cultivo.noLiquidadoDolares, "Dolares") : "—"}</td>
-                    <td className="px-3 py-1.5 text-right font-data">{formatMoneda(cultivo.margenEconomicoPesos)}</td>
-                    <td className="px-3 py-1.5 text-right font-data font-medium">
+                    <td className={`px-3 py-1.5 text-right font-data${(cultivo.margenEconomicoPesos ?? 0) < 0 ? " text-status-danger" : ""}`}>{formatMoneda(cultivo.margenEconomicoPesos)}</td>
+                    <td className={`px-3 py-1.5 text-right font-data font-medium${(cultivo.margenEconomicoDolares ?? 0) < 0 ? " text-status-danger" : ""}`}>
                       {formatMoneda(cultivo.margenEconomicoDolares, "Dolares")}
                     </td>
-                    <td className="px-3 py-1.5 text-right font-data">
+                    <td className={`px-3 py-1.5 text-right font-data${(cultivo.rentabilidadEconomicaDolares ?? 0) < 0 ? " text-status-danger" : ""}`}>
                       {cultivo.rentabilidadEconomicaDolares == null ? "—" : formatPorcentaje(cultivo.rentabilidadEconomicaDolares)}
                     </td>
                     <td className="px-3 py-1.5">
