@@ -1,7 +1,9 @@
 """Lectura de la base descifrada (solo lectura). Esquema de WhatsApp para Android: chat, jid, message, message_media."""
 from __future__ import annotations
 
+import re
 import sqlite3
+import time
 from datetime import datetime
 from functools import lru_cache
 from pathlib import Path
@@ -86,7 +88,12 @@ def _lids() -> dict[str, str]:
 def _indice_media(_marca: float) -> dict[str, Path]:
     """Nombre de archivo → ruta, de todo lo copiado en la carpeta de Drive (Media/…). Se rehace si cambia la carpeta."""
     media = CARPETA / "Media"
-    return {p.name.lower(): p for p in media.rglob("*") if p.is_file()} if media.exists() else {}
+    return {nombre_archivo(p.name): p for p in media.rglob("*") if p.is_file()} if media.exists() else {}
+
+
+def nombre_archivo(nombre: str) -> str:
+    """Nombre tal como queda en Windows/Drive (sin caracteres prohibidos ni espacios o puntos en los bordes)."""
+    return re.sub(r'[<>:"|?*\x00-\x1f]', "_", nombre).strip().rstrip(".").lower()
 
 
 def _media(ruta: str | None) -> Path | None:
@@ -95,8 +102,8 @@ def _media(ruta: str | None) -> Path | None:
     directa = CARPETA / ruta.replace("\\", "/").lstrip("/")
     if directa.is_file():
         return directa
-    marca = (CARPETA / "Media").stat().st_mtime if (CARPETA / "Media").exists() else 0.0
-    return _indice_media(marca).get(Path(ruta).name.lower())
+    # se rehace cada 5 minutos: las subcarpetas nuevas no cambian la fecha de «Media»
+    return _indice_media(int(time.time() // 300)).get(nombre_archivo(Path(ruta.replace("\\", "/")).name))
 
 
 def chats(texto: str | None = None) -> list[dict]:
