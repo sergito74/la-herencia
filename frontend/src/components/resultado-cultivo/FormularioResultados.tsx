@@ -126,16 +126,11 @@ export function FormularioResultados({ idCultivo, idCampania, alcance = "proyect
 
       <TiraIndicadores ajustar items={produccion(d)} />
       <TiraIndicadores ajustar items={resultado(d)} />
-      {d.cosechaEstimada && (
-        <NotaLinea>{[
-          d.cosechaEstimada.dolaresHa != null && d.cosechaEstimada.campanias
-            ? `Cosecha estimada, falta la factura: ${us(d.cosechaEstimada.dolaresHa)}/ha (promedio de ${d.cosechaEstimada.campanias.map((c) => c.campania).reverse().join(", ")}) × ${formatCantidad(d.cosechaEstimada.ha)} ha${d.superficieCosechada ? "" : " sembradas"}.`
-            : null,
-          d.cosechaEstimada.control
-            ? `Control de cosecha estimado, falta la factura de Fideicomiso La Esperanza: ${formatMoneda(d.cosechaEstimada.control.pesosHa)}/ha (última tarifa) × ${formatCantidad(d.cosechaEstimada.control.ha)} ha = ${formatMoneda(d.cosechaEstimada.control.pesos)}.`
-            : null,
-          "Se reemplaza al cargar la factura.",
-        ].filter(Boolean).join(" ")}</NotaLinea>
+      {d.cosechaEstimada?.dolaresHa != null && d.cosechaEstimada.campanias && (
+        <NotaLinea>{`Cosecha estimada, falta la factura: ${us(d.cosechaEstimada.dolaresHa)}/ha (promedio de ${d.cosechaEstimada.campanias.map((c) => c.campania).reverse().join(", ")}) × ${formatCantidad(d.cosechaEstimada.ha)} ha${d.superficieCosechada ? "" : " sembradas"}. Se reemplaza al cargar la factura.`}</NotaLinea>
+      )}
+      {d.cosechaEstimada?.control && (
+        <NotaLinea>{`Control de cosecha estimado, falta la factura de Fideicomiso La Esperanza: ${formatMoneda(d.cosechaEstimada.control.pesosHa)}/ha (última tarifa) × ${formatCantidad(d.cosechaEstimada.control.ha)} ha = ${formatMoneda(d.cosechaEstimada.control.pesos)}. Se reemplaza al cargar la factura.`}</NotaLinea>
       )}
 
       <div className="grid gap-3 xl:grid-cols-[minmax(0,6fr)_minmax(0,5fr)]">
