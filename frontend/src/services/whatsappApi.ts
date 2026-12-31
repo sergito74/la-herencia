@@ -1,4 +1,4 @@
-import { API_BASE_URL, apiGet, apiPost } from "./apiClient";
+import { API_BASE_URL, apiDelete, apiGet, apiPost } from "./apiClient";
 
 export interface EstadoWhatsapp {
   copia?: string; fechaCopia?: string; descifrada?: string; mensajes?: number;
@@ -17,3 +17,14 @@ export const fetchMensajesWhatsapp = (idChat: number, antes?: number, soloArchiv
   apiGet<MensajeWhatsapp[]>(`/api/whatsapp/chats/${idChat}/mensajes`, { antes, soloArchivos: String(soloArchivos) });
 export const buscarWhatsapp = (texto: string, idChat?: number) => apiGet<MensajeWhatsapp[]>("/api/whatsapp/buscar", { texto, idChat });
 export const urlArchivoWhatsapp = (idMensaje: number) => new URL(`/api/whatsapp/archivo/${idMensaje}`, API_BASE_URL).toString();
+
+export interface CandidatoTelefono { idContacto: number; razonSocial: string; tipo: string; fuerte: boolean }
+export interface PendienteTelefono { nombre: string; telefonos: string[]; candidatos: CandidatoTelefono[] }
+export interface TelefonoVinculado { idContactoTelefono: number; idContacto: number; razonSocial: string; telefono: string; nombreAgenda: string | null }
+export interface VinculoTelefono { idContacto: number; nombreAgenda: string; telefonos: string[] }
+
+export const fetchTelefonosWhatsapp = () =>
+  apiGet<{ pendientes: PendienteTelefono[]; vinculados: TelefonoVinculado[] }>("/api/whatsapp/telefonos");
+export const vincularTelefonos = (vinculos: VinculoTelefono[]) =>
+  apiPost<{ vinculados: number }>("/api/whatsapp/telefonos", { vinculos });
+export const desvincularTelefono = (id: number) => apiDelete(`/api/whatsapp/telefonos/${id}`);

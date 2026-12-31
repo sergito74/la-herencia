@@ -76,3 +76,14 @@ def test_nombre_de_agenda_en_los_chats(tmp_path, monkeypatch):
     monkeypatch.setattr(lectura, "CARPETA", carpeta)
     monkeypatch.setattr(agenda, "_nombres", lambda: {"14000000": "Perez fumigaciones"})
     assert [c["nombre"] for c in lectura.chats()] == ["Campo La Herencia", "Perez fumigaciones"]
+
+
+def test_candidatos_telefonos():
+    from src.features.whatsapp.telefonos import _candidatos, palabras
+    cs = [(1, "Castillo, Belisario", "Proveedor", palabras("Castillo, Belisario")),
+          (2, "Ortiz, Dario", "Empleado", palabras("Ortiz, Dario")),
+          (3, "Agropecuaria Fal SA", "Comprador", palabras("Agropecuaria Fal SA"))]
+    assert [c["idContacto"] for c in _candidatos("Belisario Castillo", cs)] == [1]
+    assert _candidatos("Belisario Castillo", cs)[0]["fuerte"]
+    assert not _candidatos("Ortiz", cs)[0]["fuerte"]
+    assert _candidatos("Mamá", cs) == []

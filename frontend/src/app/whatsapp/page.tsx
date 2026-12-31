@@ -3,7 +3,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 
-import { Button } from "@/components/ui/Button";
+import Link from "next/link";
+
+import { Button, buttonClass } from "@/components/ui/Button";
 import { Callout } from "@/components/ui/Callout";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Segmentos } from "@/components/ui/Segmentos";
@@ -40,6 +42,7 @@ export default function WhatsappPage() {
         <Button size="sm" disabled={actualizar.isPending || !estado.data?.copiaDisponible} onClick={() => actualizar.mutate()}>
           {actualizar.isPending ? "Leyendo la copia…" : "Leer la copia más nueva"}
         </Button>
+        <Link href="/whatsapp/telefonos" className={buttonClass("secondary", "sm")}>Teléfonos de los contactos</Link>
       </PageHeader>
 
       {estado.isLoading ? <LoadingState /> : estado.isError ? <ErrorState message="No se pudo leer el estado." onRetry={() => estado.refetch()} /> : (

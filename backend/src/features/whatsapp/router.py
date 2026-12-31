@@ -7,7 +7,9 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import FileResponse
 
 from src.features.boveda.router import exigir_admin
-from src.features.whatsapp import descifrado, lectura
+from pydantic import BaseModel
+
+from src.features.whatsapp import descifrado, lectura, telefonos
 
 router = APIRouter(prefix="/api/whatsapp", tags=["whatsapp"], dependencies=[Depends(exigir_admin)])
 
@@ -65,3 +67,29 @@ def archivo(id_mensaje: int) -> FileResponse:
         raise HTTPException(status_code=404, detail="El archivo no está en la carpeta de WhatsApp de Drive.")
     ruta, mime = r
     return FileResponse(ruta, media_type=mime or None, filename=ruta.name, content_disposition_type="inline")
+
+
+class _Vinculo(BaseModel):
+    idContacto: int
+    nombreAgenda: str | None = None
+    telefonos: list[str]
+
+
+class _Vinculos(BaseModel):
+    vinculos: list[_Vinculo]
+
+
+@router.get("/telefonos")
+def telefonos_listado() -> dict:
+    return telefonos.listado()
+
+
+@router.post("/telefonos")
+def telefonos_vincular(cuerpo: _Vinculos) -> dict:
+    return {"vinculados": telefonos.vincular([v.model_dump() for v in cuerpo.vinculos])}
+
+
+@router.delete("/telefonos/{id_contacto_telefono}")
+def telefonos_desvincular(id_contacto_telefono: int) -> dict:
+    telefonos.desvincular(id_contacto_telefono)
+    return {"ok": True}
