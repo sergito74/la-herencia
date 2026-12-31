@@ -75,7 +75,7 @@ export default function WhatsappPage() {
                           <span className="truncate">{c.nombre}</span>
                           <span className="shrink-0 text-[11px] text-ink-muted">{formatFecha(c.ultimo)}</span>
                         </span>
-                        <span className="text-[11px] text-ink-secondary">{c.grupo ? "Grupo · " : ""}{formatCantidad(c.mensajes)} mensajes{c.archivos ? ` · ${formatCantidad(c.archivos)} archivos` : ""}</span>
+                        <span className="text-[11px] text-ink-secondary">{c.grupo ? "Grupo · " : ""}{formatCantidad(c.mensajes)} {c.mensajes === 1 ? "mensaje" : "mensajes"}{c.archivos ? ` · ${formatCantidad(c.archivos)} ${c.archivos === 1 ? "archivo" : "archivos"}` : ""}</span>
                       </button>
                     </li>
                   ))}
