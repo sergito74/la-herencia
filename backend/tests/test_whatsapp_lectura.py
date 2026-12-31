@@ -53,9 +53,9 @@ def test_vcf_con_acentos_y_varios_telefonos():
            "BEGIN:VCARD\r\nVERSION:3.0\r\nFN:Bay\\, Juan\r\nTEL;TYPE=CELL:2314-555666\r\nEND:VCARD\r\n")
     filas = agenda.leer_vcf(vcf)
     # el mismo celular escrito de dos formas queda una sola vez, en formato WhatsApp
-    assert filas[0] == {"nombre": "Juan Pérez fumigaciones", "telefono": "5492314411234"}
+    assert (filas[0]["nombre"], filas[0]["telefono"]) == ("Juan Pérez fumigaciones", "5492314411234")
     assert len([f for f in filas if f["nombre"].startswith("Juan")]) == 1
-    assert filas[1] == {"nombre": "Bay, Juan", "telefono": "5492314555666"}
+    assert (filas[1]["nombre"], filas[1]["telefono"]) == ("Bay, Juan", "5492314555666")
 
 
 def test_normalizar_numeros_argentinos():
@@ -87,3 +87,23 @@ def test_candidatos_telefonos():
     assert _candidatos("Belisario Castillo", cs)[0]["fuerte"]
     assert not _candidatos("Ortiz", cs)[0]["fuerte"]
     assert _candidatos("Mamá", cs) == []
+
+
+def test_candidatos_por_empresa_y_mail():
+    from src.features.whatsapp.telefonos import _candidatos, dominio, palabras
+    cs = [(226, "Enrique Baya Casal S.A.", "Proveedor", palabras("Enrique Baya Casal S.A.")),
+          (258, "Cargill", "Comprador", palabras("Cargill")),
+          (386, "Giamigli de Bolivar", "Multiple", palabras("Giamigli de Bolivar"))]
+    c = _candidatos("Mercedes", cs, empresa="Baya Casal")
+    assert [x["idContacto"] for x in c] == [226] and c[0]["fuerte"] and c[0]["motivos"] == ["empresa"]
+    c = _candidatos("Diego", cs, email="diego_marcos@cargill.com")
+    assert c[0]["idContacto"] == 258 and "mail" in c[0]["motivos"] and c[0]["fuerte"]
+    assert _candidatos("Pepe", cs, empresa="Giamigli") == []  # la propia empresa no identifica
+    assert dominio("x@gmail.com") is None and dominio("a@ebayacasal.com.ar") == "ebayacasal"
+
+
+def test_vcf_con_empresa_y_mail():
+    from src.features.whatsapp.agenda import leer_vcf
+    vcf = "BEGIN:VCARD\r\nFN:Diego Marcos\r\nORG:Cargill;\r\nEMAIL;TYPE=WORK:Diego_Marcos@cargill.com\r\nTEL:+54 9 11 5555-1234\r\nEND:VCARD\r\n"
+    f = leer_vcf(vcf)[0]
+    assert f["empresa"] == "Cargill" and f["email"] == "diego_marcos@cargill.com" and f["telefono"] == "5491155551234"

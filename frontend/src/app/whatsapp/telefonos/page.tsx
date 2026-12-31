@@ -9,7 +9,7 @@ import { ContactoSelect } from "@/components/ui/ContactoSelect";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Segmentos } from "@/components/ui/Segmentos";
 import { ErrorState, LoadingState } from "@/components/ui/States";
-import { formatCantidad } from "@/lib/format";
+import { formatCantidad, formatFecha } from "@/lib/format";
 import {
   desvincularTelefono, fetchTelefonosWhatsapp, vincularTelefonos,
   type PendienteTelefono, type VinculoTelefono,
@@ -24,6 +24,26 @@ function formatTelefono(t: string): string {
     return `+54 9 ${n.slice(0, area)} ${resto.slice(0, resto.length - 4)}-${resto.slice(-4)}`;
   }
   return t;
+}
+
+function formatCuit(c: string | null): string | null {
+  return c && c.length === 11 ? `${c.slice(0, 2)}-${c.slice(2, 10)}-${c.slice(10)}` : c;
+}
+
+const MOTIVO: Record<string, string> = { nombre: "nombre", empresa: "empresa", mail: "mail" };
+
+/** Nombre de la agenda con los datos de la tarjeta que ayudan a reconocerlo. */
+function DatosAgenda({ p }: { p: PendienteTelefono }) {
+  const linea1 = [p.empresa, p.cargo].filter(Boolean).join(" · ");
+  return (
+    <div className="flex flex-col">
+      <span>{p.nombre}</span>
+      {linea1 && linea1 !== p.nombre && <span className="text-xs text-ink-secondary">{linea1}</span>}
+      {p.email && <span className="text-xs text-ink-secondary">{p.email}</span>}
+      {p.notas && <span className="text-xs text-ink-muted">{p.notas}</span>}
+      {p.direccion && <span className="text-xs text-ink-muted">{p.direccion}</span>}
+    </div>
+  );
 }
 
 type Vista = "propuestas" | "sin" | "vinculados";
@@ -62,7 +82,7 @@ export default function TelefonosContactosPage() {
     }));
 
   const texto = filtro.trim().toLowerCase();
-  const coincide = (p: PendienteTelefono) => !texto || p.nombre.toLowerCase().includes(texto) || p.telefonos.some((t) => t.includes(texto));
+  const coincide = (p: PendienteTelefono) => !texto || p.nombre.toLowerCase().includes(texto) || (p.empresa ?? "").toLowerCase().includes(texto) || (p.email ?? "").includes(texto) || p.telefonos.some((t) => t.includes(texto));
   const vinculados = (datos.data?.vinculados ?? []).filter((v) =>
     !texto || v.razonSocial.toLowerCase().includes(texto) || (v.nombreAgenda ?? "").toLowerCase().includes(texto) || v.telefono.includes(texto));
 
@@ -81,8 +101,8 @@ export default function TelefonosContactosPage() {
               { id: "sin", label: `Sin propuesta (${formatCantidad(sinPropuesta.length)})` },
               { id: "vinculados", label: `Vinculados (${formatCantidad(datos.data?.vinculados.length ?? 0)})` },
             ]} />
-            <input value={filtro} onChange={(e) => setFiltro(e.target.value)} placeholder="Buscar nombre o número…"
-              aria-label="Buscar nombre o número" className="h-8 w-64 rounded border border-border px-2 text-sm" />
+            <input value={filtro} onChange={(e) => setFiltro(e.target.value)} placeholder="Buscar nombre, empresa o número…"
+              aria-label="Buscar nombre, empresa o número" className="h-8 w-64 rounded border border-border px-2 text-sm" />
             {vista === "propuestas" && (
               <Button variant="primary" size="sm" disabled={elegidos.length === 0 || vincular.isPending}
                 onClick={() => vincular.mutate(elegidos)}>
@@ -107,16 +127,21 @@ export default function TelefonosContactosPage() {
                           onChange={(e) => setEleccion({ ...eleccion, [p.nombre]: e.target.checked
                             ? { id: p.candidatos[0].idContacto, rs: p.candidatos[0].razonSocial } : null })} />
                       </td>
-                      <td className="py-1.5 pr-3">{p.nombre}</td>
+                      <td className="py-1.5 pr-3"><DatosAgenda p={p} /></td>
                       <td className="whitespace-nowrap py-1.5 pr-3 tabular-nums">{p.telefonos.map(formatTelefono).join(" · ")}</td>
                       <td className="py-1.5">
                         <div className="flex flex-col gap-0.5">
                           {p.candidatos.map((c) => (
-                            <label key={c.idContacto} className="flex items-center gap-1.5">
-                              <input type="radio" name={`c-${p.nombre}`} checked={sel?.id === c.idContacto}
+                            <label key={c.idContacto} className="flex items-start gap-1.5">
+                              <input type="radio" className="mt-1" name={`c-${p.nombre}`} checked={sel?.id === c.idContacto}
                                 onChange={() => setEleccion({ ...eleccion, [p.nombre]: { id: c.idContacto, rs: c.razonSocial } })} />
-                              <span>{c.razonSocial}</span>
-                              <span className="text-xs text-ink-secondary">{c.tipo}{c.fuerte ? "" : " · coincide una palabra"}</span>
+                              <span className="flex flex-col">
+                                <span>{c.razonSocial} <span className="text-xs text-ink-secondary">· {c.tipo}{c.cuit ? ` · ${formatCuit(c.cuit)}` : ""}</span></span>
+                                <span className="text-xs text-ink-secondary">
+                                  Coincide por {c.motivos.map((m) => MOTIVO[m]).join(" y ")}{c.fuerte ? "" : " (una palabra)"}
+                                  {" · "}{c.movimientos > 0 ? `último movimiento ${formatFecha(c.ultimoMovimiento)} (${formatCantidad(c.movimientos)})` : "sin movimientos"}
+                                </span>
+                              </span>
                             </label>
                           ))}
                         </div>
@@ -138,7 +163,7 @@ export default function TelefonosContactosPage() {
                 <tbody>
                   {sinPropuesta.filter(coincide).slice(0, 200).map((p) => (
                     <tr key={p.nombre} className="border-t border-border">
-                      <td className="py-1 pr-3">{p.nombre}</td>
+                      <td className="py-1 pr-3"><DatosAgenda p={p} /></td>
                       <td className="whitespace-nowrap py-1 pr-3 tabular-nums">{p.telefonos.map(formatTelefono).join(" · ")}</td>
                       <td className="py-1">
                         <ContactoSelect value={null} ariaLabel={`Contacto para ${p.nombre}`} inputClassName="h-7 text-sm"
@@ -159,7 +184,7 @@ export default function TelefonosContactosPage() {
               <tbody>
                 {vinculados.map((v) => (
                   <tr key={v.idContactoTelefono} className="border-t border-border">
-                    <td className="py-1 pr-3">{v.razonSocial}</td>
+                    <td className="py-1 pr-3">{v.razonSocial} <span className="text-xs text-ink-secondary">· {v.tipo}</span></td>
                     <td className="whitespace-nowrap py-1 pr-3 tabular-nums">{formatTelefono(v.telefono)}</td>
                     <td className="py-1 pr-3">{v.nombreAgenda}</td>
                     <td className="py-1 text-right">

@@ -18,9 +18,15 @@ export const fetchMensajesWhatsapp = (idChat: number, antes?: number, soloArchiv
 export const buscarWhatsapp = (texto: string, idChat?: number) => apiGet<MensajeWhatsapp[]>("/api/whatsapp/buscar", { texto, idChat });
 export const urlArchivoWhatsapp = (idMensaje: number) => new URL(`/api/whatsapp/archivo/${idMensaje}`, API_BASE_URL).toString();
 
-export interface CandidatoTelefono { idContacto: number; razonSocial: string; tipo: string; fuerte: boolean }
-export interface PendienteTelefono { nombre: string; telefonos: string[]; candidatos: CandidatoTelefono[] }
-export interface TelefonoVinculado { idContactoTelefono: number; idContacto: number; razonSocial: string; telefono: string; nombreAgenda: string | null }
+export interface CandidatoTelefono {
+  idContacto: number; razonSocial: string; tipo: string; fuerte: boolean; motivos: ("nombre" | "empresa" | "mail")[];
+  cuit: string | null; ultimoMovimiento: string | null; movimientos: number;
+}
+export interface PendienteTelefono {
+  nombre: string; telefonos: string[]; candidatos: CandidatoTelefono[];
+  empresa: string | null; email: string | null; cargo: string | null; notas: string | null; direccion: string | null;
+}
+export interface TelefonoVinculado { idContactoTelefono: number; idContacto: number; razonSocial: string; tipo: string; telefono: string; nombreAgenda: string | null }
 export interface VinculoTelefono { idContacto: number; nombreAgenda: string; telefonos: string[] }
 
 export const fetchTelefonosWhatsapp = () =>

@@ -68,26 +68,45 @@ def normalizar(digitos: str) -> str:
 
 
 def leer_vcf(texto: str) -> list[dict]:
-    """[{nombre, telefono(dígitos)}] por cada teléfono de cada tarjeta."""
-    salida, nombre, n, tels = [], None, None, []
+    """Un renglón por cada teléfono de cada tarjeta: nombre, teléfono (dígitos) y los
+    datos de la tarjeta que ayudan a reconocer al contacto (empresa, mail, cargo, notas, dirección)."""
+    salida: list[dict] = []
+    t: dict = {}
     for linea in _desplegar(texto):
         clave = linea.split(":", 1)[0].split(";", 1)[0].upper()
+        if "." in clave:  # «item1.EMAIL» (agrupado)
+            clave = clave.split(".", 1)[1]
         if clave == "BEGIN":
-            nombre, n, tels = None, None, []
+            t = {"tels": []}
         elif clave == "FN":
-            nombre = _valor(linea)
+            t["fn"] = _valor(linea)
         elif clave == "N":
             partes = [p for p in _valor(linea).split(";") if p]
-            n = " ".join(reversed(partes[:2])) if partes else None
+            t["n"] = " ".join(reversed(partes[:2])) if partes else None
+        elif clave == "ORG":
+            t.setdefault("empresa", " ".join(p for p in _valor(linea).split(";") if p).strip() or None)
+        elif clave == "EMAIL":
+            t.setdefault("email", _valor(linea).strip().lower() or None)
+        elif clave == "TITLE":
+            t.setdefault("cargo", _valor(linea).strip() or None)
+        elif clave == "NOTE":
+            t.setdefault("notas", _valor(linea).replace("\\n", " ").strip() or None)
+        elif clave == "ADR":
+            t.setdefault("direccion", ", ".join(p.strip() for p in _valor(linea).split(";") if p.strip()) or None)
         elif clave == "TEL":
             digitos = normalizar(re.sub(r"\D", "", _valor(linea)))
             if len(digitos) >= 8:
-                tels.append(digitos)
+                t.setdefault("tels", []).append(digitos)
         elif clave == "END":
-            nom = (nombre or n or "").strip()
-            for t in dict.fromkeys(tels):
+            nom = (t.get("fn") or t.get("n") or t.get("empresa") or "").strip()
+            for tel in dict.fromkeys(t.get("tels", [])):
                 if nom:
-                    salida.append({"nombre": nom[:200], "telefono": t[:40]})
+                    salida.append({"nombre": nom[:200], "telefono": tel[:40],
+                                   "empresa": (t.get("empresa") or None) and t["empresa"][:200],
+                                   "email": (t.get("email") or None) and t["email"][:200],
+                                   "cargo": (t.get("cargo") or None) and t["cargo"][:200],
+                                   "notas": (t.get("notas") or None) and t["notas"][:500],
+                                   "direccion": (t.get("direccion") or None) and t["direccion"][:300]})
     return salida
 
 
@@ -102,8 +121,10 @@ def importar(forzar: bool = False) -> dict | None:
         return {"archivo": vcf.name, "importados": None}
     filas = leer_vcf(vcf.read_text(encoding="utf-8", errors="replace"))
     stmts: list = [("DELETE FROM dbo.WhatsappAgenda", ())]
-    stmts += [("INSERT INTO dbo.WhatsappAgenda (Nombre, Telefono, Ultimos8, Archivo) VALUES (?, ?, ?, ?)",
-               (f["nombre"], f["telefono"], f["telefono"][-8:], vcf.name)) for f in filas]
+    stmts += [("INSERT INTO dbo.WhatsappAgenda (Nombre, Telefono, Ultimos8, Archivo, Empresa, Email, Cargo, Notas, Direccion)"
+               " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+               (f["nombre"], f["telefono"], f["telefono"][-8:], vcf.name, f.get("empresa"), f.get("email"),
+                f.get("cargo"), f.get("notas"), f.get("direccion"))) for f in filas]
     execute_write_transaction(stmts)
     _nombres.cache_clear()
     from src.features.whatsapp.telefonos import vincular_seguros
