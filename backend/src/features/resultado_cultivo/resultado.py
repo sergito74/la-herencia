@@ -104,7 +104,7 @@ def _costo_por_hectarea(costo: float, superficie: float | None) -> float | None:
     return round(costo / superficie, 2)
 
 
-def resultado_cultivo(id_cultivo: int, id_campania: int) -> dict:
+def resultado_cultivo(id_cultivo: int, id_campania: int, estimar: bool = True) -> dict:
     cultivo = fetch_one("SELECT Cultivo AS nombre FROM dbo.Cultivos WHERE IdCultivo = ?", (id_cultivo,))
     campania = fetch_one("SELECT Campaña AS nombre FROM dbo.Campañas WHERE IdCampaña = ?", (id_campania,))
     if cultivo is None:
@@ -133,7 +133,7 @@ def resultado_cultivo(id_cultivo: int, id_campania: int) -> dict:
     margen_dolares = round(venta["dolares"] - costo_dolares, 2)
     rentabilidad_pesos = round(margen_pesos / costo_pesos, 4) if costo_pesos else None
     rentabilidad_dolares = round(margen_dolares / costo_dolares, 4) if costo_dolares else None
-    nl = _no_liquidado(id_cultivo, id_campania)
+    nl = _no_liquidado(id_cultivo, id_campania, estimar)
     econ_pesos = round(margen_pesos + nl["pesos"], 2)
     econ_dolares = round(margen_dolares + nl["dolares"], 2)
     if nl.get("cosechaEstimada"):  # 31/12/2026: costo de cosecha estimado mientras falta la factura (igual que Por cultivo)
@@ -191,12 +191,12 @@ def _costo_silo(id_cultivo: int, id_campania: int) -> dict:
     return {"pesos": round(_f(s.get("pesos")), 2), "dolares": round(_f(s.get("dolares")), 2)}
 
 
-def _no_liquidado(id_cultivo: int, id_campania: int) -> dict:
+def _no_liquidado(id_cultivo: int, id_campania: int, estimar: bool = True) -> dict:
     """Mismo cálculo que la vista Por cultivo (formularios_access), para que ambas pantallas den igual."""
     from src.features.resultado_cultivo.formularios_access import formulario_resultados
     vacio = {"kg": 0, "porcentaje": 0.0, "estado": None, "pesos": 0.0, "dolares": 0.0}
     try:
-        f = formulario_resultados(id_cultivo, id_campania)
+        f = formulario_resultados(id_cultivo, id_campania, estimar)
     except ValueError:
         return vacio
     n = f.get("noLiquidado")
@@ -282,7 +282,7 @@ def costo_sin_clasificar(id_campania: int) -> dict | None:
             "valuacionDolaresIncompleta": incomplete, "motivo": motivo}
 
 
-def resultado_campania(id_campania: int) -> dict:
+def resultado_campania(id_campania: int, estimar: bool = True) -> dict:
     campania = fetch_one("SELECT Campaña AS nombre FROM dbo.Campañas WHERE IdCampaña = ?", (id_campania,))
     if campania is None:
         raise ValueError([f"La campaña {id_campania} no existe."])
@@ -290,7 +290,7 @@ def resultado_campania(id_campania: int) -> dict:
     # 052 FR-004 (Sergio 25/11/2026): Sorgo, Maíz diferido, Avena y Pastura son ganaderos; su costo y el del maíz
     # picado para silo pasan a Ganadería y no suman en el resultado agrícola.
     ganaderos = cultivos_ganaderos()
-    todos = [resultado_cultivo(idc, id_campania) for idc in _cultivos_con_datos(id_campania)]
+    todos = [resultado_cultivo(idc, id_campania, estimar) for idc in _cultivos_con_datos(id_campania)]
     cultivos = [c for c in todos if c["idCultivo"] not in ganaderos]
     pasa = pasa_a_ganaderia([c for c in todos if c["idCultivo"] in ganaderos], cultivos)
     sin_clasificar = costo_sin_clasificar(id_campania)

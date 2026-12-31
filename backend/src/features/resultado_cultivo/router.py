@@ -61,8 +61,9 @@ async def access_liquidacion_terminada(idCultivo: int, idCampania: int, terminad
 
 
 @router.get("/campania/{id_campania}")
-async def campania(id_campania: int) -> dict:
-    return await _ejecutar(resultado.resultado_campania, id_campania)
+async def campania(id_campania: int, proyectado: bool = True) -> dict:
+    """proyectado=False: solo lo realizado, sin cosecha estimada ni grano sin liquidar valorizado (31/12/2026)."""
+    return await _ejecutar(resultado.resultado_campania, id_campania, proyectado)
 
 
 @router.get("/campania/{id_campania}/cultivo/{id_cultivo}")

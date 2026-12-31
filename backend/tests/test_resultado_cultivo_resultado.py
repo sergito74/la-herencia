@@ -27,7 +27,7 @@ def test_resultado_campania_es_la_suma_de_sus_cultivos(monkeypatch):
     cultivos = [_stub_cultivo(1, 32), _stub_cultivo(2, 32, costoTotalPesos=200.0, ventaNetaPesos=300.0)]
     monkeypatch.setattr(resultado, "fetch_one", lambda sql, params: {"nombre": "2026/2027"})
     monkeypatch.setattr(resultado, "_cultivos_con_datos", lambda idcamp: [1, 2])
-    monkeypatch.setattr(resultado, "resultado_cultivo", lambda idc, idcamp: cultivos[0] if idc == 1 else cultivos[1])
+    monkeypatch.setattr(resultado, "resultado_cultivo", lambda idc, idcamp, estimar=True: cultivos[0] if idc == 1 else cultivos[1])
     sin_clasificar = {"montoPesos": 999.0, "montoDolares": 99.0, "motivo": "Sin clasificar"}
     monkeypatch.setattr(resultado, "costo_sin_clasificar", lambda idcamp: sin_clasificar)
     monkeypatch.setattr(resultado, "cultivos_ganaderos", lambda: set())
@@ -47,7 +47,7 @@ def test_cultivo_ganadero_no_suma_en_agricultura(monkeypatch):
     cultivos = [_stub_cultivo(1, 32), _stub_cultivo(2, 32, costoTotalPesos=200.0, ventaNetaPesos=0.0)]
     monkeypatch.setattr(resultado, "fetch_one", lambda sql, params: {"nombre": "2026/2027"})
     monkeypatch.setattr(resultado, "_cultivos_con_datos", lambda idcamp: [1, 2])
-    monkeypatch.setattr(resultado, "resultado_cultivo", lambda idc, idcamp: cultivos[0] if idc == 1 else cultivos[1])
+    monkeypatch.setattr(resultado, "resultado_cultivo", lambda idc, idcamp, estimar=True: cultivos[0] if idc == 1 else cultivos[1])
     monkeypatch.setattr(resultado, "costo_sin_clasificar", lambda idcamp: None)
     monkeypatch.setattr(resultado, "cultivos_ganaderos", lambda: {2})
     monkeypatch.setattr(resultado, "otros_ingresos", lambda camp: [])

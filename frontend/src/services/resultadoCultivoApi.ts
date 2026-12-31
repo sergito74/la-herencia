@@ -93,7 +93,8 @@ export interface ResultadoCampania {
   };
 }
 
-export const fetchResultadoCampania = (idCampania: number) => apiGet<ResultadoCampania>(`/api/resultado-cultivo/campania/${idCampania}`);
+export const fetchResultadoCampania = (idCampania: number, proyectado = true) =>
+  apiGet<ResultadoCampania>(`/api/resultado-cultivo/campania/${idCampania}?proyectado=${proyectado}`);
 
 export interface ResultadoCultivo {
   idCultivo: number;

@@ -16,12 +16,14 @@ export function ConsolidadoCampaniaView({
   error,
   onReintentar,
   idCultivoSeleccionado,
+  proyectado = true,
 }: {
   datos: ResultadoCampania | undefined;
   cargando: boolean;
   error: boolean;
   onReintentar: () => void;
   idCultivoSeleccionado: number | null;
+  proyectado?: boolean;
 }) {
   if (error) return <ErrorState message="No se pudo cargar el resultado de la campaña." onRetry={onReintentar} />;
   if (cargando) return <LoadingState rows={6} />;
@@ -124,7 +126,7 @@ export function ConsolidadoCampaniaView({
               label="Rentabilidad · dólares"
               value={datos.rentabilidadEconomicaDolares === null ? "—" : formatPorcentaje(datos.rentabilidadEconomicaDolares)}
             />
-            {(datos.noLiquidadoPesos !== 0 || datos.noLiquidadoDolares !== 0) && (
+            {proyectado && (datos.noLiquidadoPesos !== 0 || datos.noLiquidadoDolares !== 0) && (
               <>
                 <KpiCard label="Margen realizado (solo lo liquidado) · pesos" value={formatMoneda(datos.margenBrutoPesos)} />
                 <KpiCard label="Margen realizado (solo lo liquidado) · dólares" value={formatMoneda(datos.margenBrutoDolares, "Dolares")} />
@@ -132,7 +134,7 @@ export function ConsolidadoCampaniaView({
             )}
           </div>
 
-          {(datos.noLiquidadoPesos !== 0 || datos.noLiquidadoDolares !== 0) && (
+          {proyectado && (datos.noLiquidadoPesos !== 0 || datos.noLiquidadoDolares !== 0) && (
             <p role="note" className="mt-3 rounded border border-border bg-surface-sunken p-3 text-sm">
               El margen incluye {formatMoneda(datos.noLiquidadoDolares, "Dolares")} de grano cosechado y no liquidado
               {datos.hayNoLiquidadoEstimado
@@ -183,17 +185,17 @@ export function ConsolidadoCampaniaView({
                     <td className="px-3 py-1.5 text-right font-data">{formatMoneda(cultivo.costoTotalDolares, "Dolares")}</td>
                     <td className="px-3 py-1.5 text-right font-data">{formatMoneda(cultivo.ventaNetaPesos)}</td>
                     <td className="px-3 py-1.5 text-right font-data">{formatMoneda(cultivo.ventaNetaDolares, "Dolares")}</td>
-                    <td className="px-3 py-1.5 text-right font-data">{cultivo.noLiquidadoKg ? formatMoneda(cultivo.noLiquidadoDolares, "Dolares") : "—"}</td>
+                    <td className="px-3 py-1.5 text-right font-data">{proyectado && cultivo.noLiquidadoKg ? formatMoneda(cultivo.noLiquidadoDolares, "Dolares") : "—"}</td>
                     <td className="px-3 py-1.5 text-right font-data">{formatMoneda(cultivo.margenEconomicoPesos)}</td>
                     <td className="px-3 py-1.5 text-right font-data font-medium">
                       {formatMoneda(cultivo.margenEconomicoDolares, "Dolares")}
-                      {!!cultivo.noLiquidadoKg && (
+                      {proyectado && !!cultivo.noLiquidadoKg && (
                         <div className="text-xs font-normal text-ink-secondary" title="Solo lo liquidado">realizado {formatMoneda(cultivo.margenBrutoDolares, "Dolares")}</div>
                       )}
                     </td>
                     <td className="px-3 py-1.5 text-right font-data">
                       {cultivo.rentabilidadEconomicaDolares == null ? "—" : formatPorcentaje(cultivo.rentabilidadEconomicaDolares)}
-                      {!!cultivo.noLiquidadoKg && cultivo.rentabilidadDolares != null && (
+                      {proyectado && !!cultivo.noLiquidadoKg && cultivo.rentabilidadDolares != null && (
                         <div className="text-xs text-ink-secondary">realizado {formatPorcentaje(cultivo.rentabilidadDolares)}</div>
                       )}
                     </td>
