@@ -68,8 +68,10 @@ def _candidatos(nombre: str, contactos: list[tuple], empresa: str | None = None,
             elif any(len(w) >= 5 and w in dom for w in pc):
                 motivos.append("mail")
         if motivos:
-            salida[idc] = {"idContacto": idc, "razonSocial": rs, "tipo": tipo, "fuerte": fuerte, "motivos": motivos}
-    orden = sorted(salida.values(), key=lambda c: (not c["fuerte"], -len(c["motivos"]), c["razonSocial"]))
+            exacto = (len(pc) >= 2 or len(next(iter(pc))) >= 5) and (pc == pn or pc == pe)
+            salida[idc] = {"idContacto": idc, "razonSocial": rs, "tipo": tipo, "fuerte": fuerte or exacto,
+                           "exacto": exacto, "motivos": motivos}
+    orden = sorted(salida.values(), key=lambda c: (not c["exacto"], not c["fuerte"], -len(c["motivos"]), c["razonSocial"]))
     return orden[:5]
 
 
@@ -150,6 +152,11 @@ def vincular_seguros() -> int:
     - un único contacto coincide por empresa o mail de forma firme y ningún otro se le parece."""
     vinculos = []
     for p in listado()["pendientes"]:
+        exactos = [c for c in p["candidatos"] if c["exacto"]]
+        if len(exactos) == 1:  # el nombre o la empresa es exactamente la razón social
+            c = exactos[0]
+            vinculos.append({"idContacto": c["idContacto"], "nombreAgenda": p["nombre"], "telefonos": p["telefonos"]})
+            continue
         firmes = [c for c in p["candidatos"] if c["fuerte"]]
         if len(firmes) != 1:
             continue

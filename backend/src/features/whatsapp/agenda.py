@@ -48,6 +48,8 @@ CARACTERISTICA_LOCAL = "2314"  # Bolívar: para los celulares agendados sin cara
 
 
 def normalizar(digitos: str) -> str:
+    if re.match(r"0?8[01]0", digitos):  # 0800 / 0810: número de servicio, queda como está
+        return digitos.lstrip("0")
     """Número argentino al formato de WhatsApp (549 + característica + número, sin 0 ni 15). Los extranjeros quedan igual."""
     t = digitos.lstrip("0") if not digitos.startswith("00") else digitos[2:]
     if digitos.startswith("00") and not t.startswith("54"):
@@ -98,6 +100,10 @@ def leer_vcf(texto: str) -> list[dict]:
             if len(digitos) >= 8:
                 t.setdefault("tels", []).append(digitos)
         elif clave == "END":
+            for k in ("empresa", "email", "cargo", "notas", "direccion"):
+                v = t.get(k)
+                if v and (v.strip().lower() in ("null", "none") or not re.search(r"[0-9A-Za-zÁÉÍÓÚáéíóúñÑ]", v)):
+                    t[k] = None
             nom = (t.get("fn") or t.get("n") or t.get("empresa") or "").strip()
             for tel in dict.fromkeys(t.get("tels", [])):
                 if nom:
