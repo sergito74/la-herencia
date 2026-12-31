@@ -43,3 +43,34 @@ def test_chats_mensajes_y_archivo(tmp_path, monkeypatch):
     ruta, mime = lectura.archivo(2)
     assert ruta.name == "IMG-1.jpg" and mime == "image/jpeg"
     assert lectura.archivo(1) is None
+
+
+def test_vcf_con_acentos_y_varios_telefonos():
+    from src.features.whatsapp import agenda
+    vcf = ("BEGIN:VCARD\r\nVERSION:2.1\r\nN;CHARSET=UTF-8;ENCODING=QUOTED-PRINTABLE:P=C3=A9rez;Juan;;;\r\n"
+           "FN;CHARSET=UTF-8;ENCODING=QUOTED-PRINTABLE:Juan P=C3=A9rez fumiga=\r\nciones\r\n"
+           "TEL;CELL:+54 9 2314 41-1234\r\nTEL;HOME:02314 15411234\r\nEND:VCARD\r\n"
+           "BEGIN:VCARD\r\nVERSION:3.0\r\nFN:Bay\\, Juan\r\nTEL;TYPE=CELL:2314-555666\r\nEND:VCARD\r\n")
+    filas = agenda.leer_vcf(vcf)
+    # el mismo celular escrito de dos formas queda una sola vez, en formato WhatsApp
+    assert filas[0] == {"nombre": "Juan Pérez fumigaciones", "telefono": "5492314411234"}
+    assert len([f for f in filas if f["nombre"].startswith("Juan")]) == 1
+    assert filas[1] == {"nombre": "Bay, Juan", "telefono": "5492314555666"}
+
+
+def test_normalizar_numeros_argentinos():
+    from src.features.whatsapp.agenda import normalizar
+    assert normalizar("5492314411234") == "5492314411234"
+    assert normalizar("0231415411234") == "5492314411234"
+    assert normalizar("0111523456789") == "5491123456789"
+    assert normalizar("15411234") == "5492314411234"
+    assert normalizar("0034612345678") == "34612345678"
+
+
+def test_nombre_de_agenda_en_los_chats(tmp_path, monkeypatch):
+    from src.features.whatsapp import agenda
+    db, carpeta = _base(tmp_path)
+    monkeypatch.setattr(lectura, "BASE", db)
+    monkeypatch.setattr(lectura, "CARPETA", carpeta)
+    monkeypatch.setattr(agenda, "_nombres", lambda: {"14000000": "Perez fumigaciones"})
+    assert [c["nombre"] for c in lectura.chats()] == ["Campo La Herencia", "Perez fumigaciones"]

@@ -46,6 +46,8 @@ def estado() -> dict:
     datos["fechaCopiaDisponible"] = datetime.fromtimestamp(copia.stat().st_mtime).isoformat(timespec="minutes") if copia else None
     datos["hayBase"] = BASE.exists()
     datos["carpeta"] = str(CARPETA)
+    vcf = next(iter(sorted(CARPETA.glob("*.vcf"), key=lambda p: p.stat().st_mtime, reverse=True)), None) if CARPETA.exists() else None
+    datos["agendaDisponible"] = vcf.name if vcf else None
     datos["desactualizada"] = bool(copia) and datos.get("fechaCopia") != datos["fechaCopiaDisponible"]
     return datos
 
@@ -78,5 +80,7 @@ def descifrar() -> dict:
     os.replace(tmp, BASE)
     info = {"copia": copia.name, "fechaCopia": datetime.fromtimestamp(copia.stat().st_mtime).isoformat(timespec="minutes"),
             "descifrada": datetime.now().isoformat(timespec="minutes"), "mensajes": mensajes}
+    from src.features.whatsapp import agenda
+    info["agenda"] = agenda.importar()
     ESTADO.write_text(json.dumps(info, ensure_ascii=False), encoding="utf-8")
     return info

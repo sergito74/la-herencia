@@ -51,6 +51,10 @@ export default function WhatsappPage() {
           {estado.data?.copiaDisponible && estado.data.desactualizada && !actualizar.isPending && (
             <Callout tono="info" titulo="Hay una copia más nueva en Drive" resumen={`del ${formatFecha(estado.data.fechaCopiaDisponible)}: tocá «Leer la copia más nueva».`} />
           )}
+          {estado.data?.copiaDisponible && !estado.data.agendaDisponible && (
+            <Callout tono="info" titulo="Sin agenda: los chats se ven con el número"
+              resumen="Exportá los contactos del teléfono (app Contactos › Exportar a archivo .vcf) a la misma carpeta de Drive y volvé a leer la copia." />
+          )}
           {hayBase && (
             <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,2.4fr)]">
               <section className="flex max-h-[calc(100vh-170px)] flex-col rounded-lg border border-border bg-surface">

@@ -2,7 +2,7 @@ import { API_BASE_URL, apiGet, apiPost } from "./apiClient";
 
 export interface EstadoWhatsapp {
   copia?: string; fechaCopia?: string; descifrada?: string; mensajes?: number;
-  copiaDisponible: string | null; fechaCopiaDisponible: string | null; hayBase: boolean; desactualizada: boolean;
+  copiaDisponible: string | null; fechaCopiaDisponible: string | null; hayBase: boolean; desactualizada: boolean; agendaDisponible: string | null;
 }
 export interface ChatWhatsapp { id: number; nombre: string; grupo: boolean; ultimo: string | null; mensajes: number; archivos: number }
 export interface MensajeWhatsapp {

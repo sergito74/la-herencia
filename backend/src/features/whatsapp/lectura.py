@@ -6,6 +6,7 @@ from datetime import datetime
 from functools import lru_cache
 from pathlib import Path
 
+from src.features.whatsapp import agenda
 from src.features.whatsapp.descifrado import BASE, CARPETA
 
 TIPOS = {0: "texto", 1: "imagen", 2: "audio", 3: "video", 4: "contacto", 5: "ubicación", 7: "sistema", 9: "documento",
@@ -29,11 +30,33 @@ def _fecha(ms: int | None) -> str | None:
 
 
 def _nombre_jid(user: str | None, server: str | None) -> str:
+    """Nombre de la agenda del teléfono si está; si no, el número. Los «lid» (identificadores ocultos de las versiones
+    nuevas) se traducen al número con la tabla jid_map de la propia copia, cuando existe."""
     if not user:
         return "—"
+    if server == "lid":
+        user = _lids().get(user, user)
+        server = "s.whatsapp.net" if user.isdigit() else server
     if server == "s.whatsapp.net" and user.isdigit():
-        return f"+{user}"
+        return agenda.nombre(user) or f"+{user}"
     return user
+
+
+@lru_cache(maxsize=1)
+def _lids_de(_marca: float) -> dict[str, str]:
+    try:
+        with _con() as c:
+            if not c.execute("SELECT 1 FROM sqlite_master WHERE name = 'jid_map'").fetchone():
+                return {}
+            filas = c.execute("SELECT l.user AS lid, j.user AS tel FROM jid_map m JOIN jid l ON l._id = m.lid_row_id "
+                              "JOIN jid j ON j._id = m.jid_row_id").fetchall()
+        return {f["lid"]: f["tel"] for f in filas if f["tel"]}
+    except sqlite3.Error:
+        return {}
+
+
+def _lids() -> dict[str, str]:
+    return _lids_de(BASE.stat().st_mtime if BASE.exists() else 0.0)
 
 
 @lru_cache(maxsize=1)
