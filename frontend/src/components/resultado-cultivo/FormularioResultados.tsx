@@ -1,9 +1,11 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
 
 import { Button } from "@/components/ui/Button";
 import { Callout } from "@/components/ui/Callout";
+import { Segmentos } from "@/components/ui/Segmentos";
 import { NotaLinea } from "@/components/ui/NotaLinea";
 import { ErrorState, LoadingState } from "@/components/ui/States";
 import { TiraIndicadores, type Indicador } from "@/components/ui/TiraIndicadores";
@@ -96,9 +98,9 @@ function produccion(d: Datos): Indicador[] {
 }
 
 function resultado(d: Datos): Indicador[] {
-  const parcial = !!d.noLiquidado?.kg;
+  const parcial = !!d.noLiquidado?.kg && d.proyectado !== false;
   return [
-    { titulo: parcial ? "Margen bruto económico" : "Margen bruto", valor: par(d.margenBruto) },
+    { titulo: d.proyectado === false ? "Margen bruto realizado" : parcial || d.cosechaEstimada ? "Margen bruto proyectado" : "Margen bruto", valor: par(d.margenBruto) },
     ...(parcial ? [{ titulo: "Margen realizado", valor: par(d.margenRealizado) }] : []),
     { titulo: "MB / ha", valor: par(d.margenBrutoHa) },
     { titulo: "Rentabilidad", valor: parPct(d.rentabilidad) },
@@ -110,17 +112,34 @@ function resultado(d: Datos): Indicador[] {
 
 /** Resultado de un cultivo con el diseño y los cálculos del formulario FrmResultados de Access. */
 export function FormularioResultados({ idCultivo, idCampania }: { idCultivo: number; idCampania: number }) {
+  // 31/12/2026 (Sergio): ver lo realizado solo, o lo realizado más la estimación de lo pendiente (cosecha sin
+  // facturar, grano sin liquidar) para anticipar el resultado cuando esté todo facturado y liquidado.
+  const [alcance, setAlcance] = useState<"proyectado" | "realizado">("proyectado");
   const { data: d, isLoading, isError, refetch } = useQuery({
-    queryKey: ["access-resultados", idCultivo, idCampania],
-    queryFn: () => fetchFormularioResultados(idCultivo, idCampania),
+    queryKey: ["access-resultados", idCultivo, idCampania, alcance],
+    queryFn: () => fetchFormularioResultados(idCultivo, idCampania, alcance === "proyectado"),
   });
-  if (isLoading) return <LoadingState />;
+  const selector = (
+    <Segmentos etiqueta="Resultado" size="sm" valor={alcance} onChange={setAlcance}
+      opciones={[{ id: "proyectado", label: "Proyectado" }, { id: "realizado", label: "Realizado" }]} />
+  );
+  if (isLoading) return <div className="space-y-3">{selector}<LoadingState /></div>;
   if (isError || !d) return <ErrorState message="No se pudo calcular el resultado." onRetry={refetch} />;
   if (d.aviso) return <p className="text-sm text-status-warning">{d.aviso}</p>;
+  const pendiente = d.noLiquidado?.estado === "estimado" ? d.noLiquidado.kg : 0;
 
   return (
     <div className="space-y-3">
-      <AvisoNoLiquidado d={d} idCultivo={idCultivo} idCampania={idCampania} />
+      <div className="flex flex-wrap items-center gap-3">
+        {selector}
+        <span className="text-xs text-ink-secondary">
+          {alcance === "proyectado"
+            ? "Lo realizado más la estimación de lo pendiente: resultado esperado cuando esté todo facturado y liquidado."
+            : "Solo lo facturado y liquidado, sin estimaciones."}
+        </span>
+      </div>
+      {alcance === "proyectado" ? <AvisoNoLiquidado d={d} idCultivo={idCultivo} idCampania={idCampania} />
+        : pendiente > 0 && <Callout tono="info" titulo={`${kg(pendiente)} sin liquidar no se incluyen`} resumen="se ven valorizados en Proyectado" />}
 
       <TiraIndicadores ajustar items={produccion(d)} />
       <TiraIndicadores ajustar items={resultado(d)} />

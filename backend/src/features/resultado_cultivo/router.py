@@ -49,9 +49,9 @@ async def access_costos_detalle(idCultivo: int, idCampania: int, idRubro: int) -
 
 
 @router.get("/access/resultados")
-async def access_resultados(idCultivo: int, idCampania: int) -> dict:
-    """Formulario FrmResultados de Access."""
-    return await _ejecutar(formularios_access.formulario_resultados, idCultivo, idCampania)
+async def access_resultados(idCultivo: int, idCampania: int, proyectado: bool = True) -> dict:
+    """Formulario FrmResultados de Access. proyectado=False: solo lo realizado (sin estimaciones)."""
+    return await _ejecutar(formularios_access.formulario_resultados, idCultivo, idCampania, proyectado)
 
 
 @router.post("/access/liquidacion-terminada")

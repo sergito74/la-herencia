@@ -240,7 +240,9 @@ def detalle_rubro(id_cultivo: int, id_campania: int, id_rubro: int) -> list[dict
 
 # ------------------------------------------------------------------ FrmResultados
 
-def formulario_resultados(id_cultivo: int, id_campania: int) -> dict:
+def formulario_resultados(id_cultivo: int, id_campania: int, estimar: bool = True) -> dict:
+    """estimar=False (31/12/2026, Sergio): solo lo realizado, sin cosecha estimada ni grano sin liquidar valorizado.
+    estimar=True: lo realizado más la estimación de lo pendiente (resultado cuando esté todo facturado y liquidado)."""
     id_destino, cultivo = _destino(id_cultivo)
     camp = _campania(id_campania)
     base = {"cultivo": cultivo, "campania": camp, "idCultivo": id_cultivo, "idCampania": id_campania}
@@ -298,7 +300,7 @@ def formulario_resultados(id_cultivo: int, id_campania: int) -> dict:
     cos_p, cos_d = _sumar([l for l in lineas if l.get("clasif") == 2])
     base_cos = sup_cosecha
     cosecha_est = None
-    if cos_d == 0 and cant_cosecha > 0 and cultivo not in VERDEOS:
+    if estimar and cos_d == 0 and cant_cosecha > 0 and cultivo not in VERDEOS:
         # 31/12/2026 (Sergio): falta la factura de la cosecha → promedio en dólares por ha de las últimas 5 campañas
         # del cultivo, sobre la superficie cosechada (o la sembrada si todavía no se cargó). Se reemplaza al llegar la factura.
         hist = cosecha_historica(id_cultivo, id_campania)
@@ -367,6 +369,10 @@ def formulario_resultados(id_cultivo: int, id_campania: int) -> dict:
         else:
             contratos_nl = []
 
+    sin_valorar = not estimar and not liquidacion_terminada(id_cultivo, id_campania, id_destino)["terminada"]
+    if sin_valorar:
+        consumo_p = consumo_d = 0.0  # realizado: el grano que sigue en silo o en liquidación no suma
+        contratos_nl, mercado = [], None
     silo_p = _por_ha(impl_p, base_ha) * sup_picado
     silo_d = _por_ha(impl_d, base_ha) * sup_picado
     total_p = round(impl_p - silo_p + cos_p, 2)
@@ -415,8 +421,8 @@ def formulario_resultados(id_cultivo: int, id_campania: int) -> dict:
         **_bloque_no_liquidado(id_cultivo, id_campania, id_destino, cant_cosecha, cant_venta, mb_p, mb_d,
                                consumo_p, consumo_d, total_p, total_d),
         # Criterio de valorización de lo no liquidado: ventas propias de la campaña o mercado (pizarra Rosario − gastos).
-        "cosechaEstimada": cosecha_est,
-        "valorizacionNoLiquidado": ({"criterio": "contrato", "contratos": contratos_nl} if contratos_nl
+        "cosechaEstimada": cosecha_est, "proyectado": estimar,
+        "valorizacionNoLiquidado": None if sin_valorar else ({"criterio": "contrato", "contratos": contratos_nl} if contratos_nl
                                     else {"criterio": "mercado", **mercado} if mercado
                                     else {"criterio": "ventasPropias"} if cant_venta > 0
                                     else {"criterio": "sinPrecio"} if cant_cosecha > 0 and cultivo not in VERDEOS else None),

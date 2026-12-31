@@ -192,6 +192,7 @@ export interface FormularioResultados {
   valorizacionNoLiquidado?: { criterio: "ventasPropias" | "mercado" | "sinPrecio" | "contrato"; fechaPizarra?: string; pizarraPesosTn?: number;
     pizarraDolaresTn?: number; tc?: number; gastosComercializacion?: number; gastosBase?: string;
     contratos?: { acopiador: string; contrato: string; kg: number; precioTn: number; netoTn: number; lugar: string | null }[] } | null;
+  proyectado?: boolean;
   cosechaEstimada?: { dolaresHa: number; ha: number; tc: number; campanias: { campania: string; dolaresHa: number }[] } | null;
 }
 
@@ -204,8 +205,8 @@ export const fetchFormularioCostos = (idCultivo: number, idCampania: number) =>
   apiGet<FormularioCostos>(`/api/resultado-cultivo/access/costos?idCultivo=${idCultivo}&idCampania=${idCampania}`);
 export const fetchDetalleRubro = (idCultivo: number, idCampania: number, idRubro: number) =>
   apiGet<DetalleRubroItem[]>(`/api/resultado-cultivo/access/costos/detalle?idCultivo=${idCultivo}&idCampania=${idCampania}&idRubro=${idRubro}`);
-export const fetchFormularioResultados = (idCultivo: number, idCampania: number) =>
-  apiGet<FormularioResultados>(`/api/resultado-cultivo/access/resultados?idCultivo=${idCultivo}&idCampania=${idCampania}`);
+export const fetchFormularioResultados = (idCultivo: number, idCampania: number, proyectado = true) =>
+  apiGet<FormularioResultados>(`/api/resultado-cultivo/access/resultados?idCultivo=${idCultivo}&idCampania=${idCampania}&proyectado=${proyectado}`);
 
 // ------------------------------------------------------------------ 050: costo por parte de la estructura
 
