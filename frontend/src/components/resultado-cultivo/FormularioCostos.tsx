@@ -3,12 +3,13 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 
+import { TiraIndicadores } from "@/components/ui/TiraIndicadores";
 import { ErrorState, LoadingState } from "@/components/ui/States";
 import { formatCantidad, formatFecha } from "@/lib/format";
 import { fetchDetalleRubro, fetchFormularioCostos } from "@/services/resultadoCultivoApi";
 
 import { ResumenCampaniaCostos } from "./ResumenCampaniaCostos";
-import { ar, celdaNum, Dato, SelectorCultivoCampania, TablaCostosDirectos, Titulo, us } from "./FormularioAccess";
+import { ar, celdaNum, SelectorCultivoCampania, TablaCostosDirectos, Titulo, us } from "./FormularioAccess";
 
 /** Costos por cultivo / campaña con el diseño y los cálculos del formulario FrmCostos de Access. */
 export function FormularioCostos() {
@@ -30,6 +31,9 @@ export function FormularioCostos() {
     queryFn: () => fetchDetalleRubro(idCultivo as number, idCampania as number, rubro!.id), enabled: listo && !!rubro,
   });
 
+  const marca = data?.superficieSembradaTeorica ? "teórica" : data?.superficieSembradaSegunCosecha ? "según cosecha" : data?.noSembrado ? "no sembrado" : undefined;
+  const porLote = data?.sembradaPorLote?.filter(l => l.sembrada != null).map(l => `${l.lote} ${formatCantidad(l.sembrada ?? 0)}`).join(" · ");
+
   return (
     <div className="space-y-3">
       <SelectorCultivoCampania idCultivo={idCultivo} idCampania={idCampania}
@@ -45,16 +49,16 @@ export function FormularioCostos() {
       {data?.sinSuperficie && <p className="text-sm text-status-warning">No se encontró superficie sembrada para {data.cultivo} {data.campania}.</p>}
 
       {data && !data.sinSuperficie && (
-        <div className="grid gap-3 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+        <div className="grid gap-3 xl:grid-cols-[minmax(0,6fr)_minmax(0,5fr)]">
           <div className="space-y-3">
-            <div className="flex flex-wrap items-center gap-x-8 gap-y-1 rounded-md border border-border bg-surface px-3 py-2 text-sm">
-              <Titulo cultivo={data.cultivo} campania={data.campania} />
-              <Dato label="Superficie afectada">{formatCantidad(data.superficieAfectada ?? 0)} ha</Dato>
-              <Dato label="Superficie sembrada">{formatCantidad(data.superficieSembrada ?? 0)} ha{data.superficieSembradaTeorica && <span className="ml-1 text-xs font-normal text-status-warning" title="Sin factura de siembra: es la superficie planificada">(teórica)</span>}{data.superficieSembradaSegunCosecha && <span className="ml-1 text-xs font-normal text-status-warning" title="Se cosechó más de lo que figura sembrado: faltan registros de siembra">(según cosecha)</span>}{data.noSembrado && <span className="ml-1 text-xs font-normal text-status-warning" title="El plan lo marca como no sembrado: su costo es hundido y no tiene valor por hectárea">(no sembrado)</span>}</Dato>
-              {data.aprovechamiento != null && <Dato label="Aprovechamiento del lote"><span title="Superficie sembrada sobre superficie de los lotes: cabeceras, bajos y caminos no se siembran. El costo por ha se calcula sobre la sembrada.">{formatCantidad(data.aprovechamiento * 100)} %</span></Dato>}
-              {data.sembradaPorLote?.some(l => l.sembrada != null) && <Dato label="Sembrado por lote"><span title="La factura de siembra repartida entre los lotes en proporción a la orden de siembra">{data.sembradaPorLote.filter(l => l.sembrada != null).map(l => `${l.lote} ${formatCantidad(l.sembrada ?? 0)}`).join(" · ")} ha</span></Dato>}
-              <Dato label="Superficie picada">{formatCantidad(data.superficiePicada ?? 0)} ha</Dato>
-            </div>
+            <TiraIndicadores ajustar items={[
+              { titulo: "Cultivo", valor: <Titulo cultivo={data.cultivo} campania={data.campania} /> },
+              { titulo: "Sup. afectada", valor: `${formatCantidad(data.superficieAfectada ?? 0)} ha` },
+              { titulo: "Sup. sembrada", valor: `${formatCantidad(data.superficieSembrada ?? 0)} ha`, pie: marca, aviso: !!marca },
+              ...(data.aprovechamiento != null ? [{ titulo: "Aprovechamiento", valor: `${formatCantidad(data.aprovechamiento * 100)} %`, pie: "sembrada / lotes" }] : []),
+              ...(porLote ? [{ titulo: "Sembrado por lote", valor: `${porLote} ha` }] : []),
+              { titulo: "Sup. picada", valor: `${formatCantidad(data.superficiePicada ?? 0)} ha` },
+            ]} />
             <TablaCostosDirectos filas={data.costosDirectos ?? []} seleccionado={rubro?.id}
               onConcepto={(f) => setRubro({ id: f.idRubro, concepto: f.concepto })}
               totales={[

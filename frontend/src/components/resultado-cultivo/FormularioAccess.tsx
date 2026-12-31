@@ -92,7 +92,7 @@ export function TablaCostosDirectos({ filas, totales, seleccionado, onConcepto }
         <tfoot>
           {totales.map((t, i) => (
             <tr key={t.label} className={`${i === 0 ? "border-t-2 border-ink-secondary/40" : "border-t border-border"} ${t.fuerte ? "bg-surface-sunken font-semibold" : ""}`}>
-              <td className="px-2 py-1">{t.label}</td>
+              <td className="whitespace-nowrap px-2 py-1">{t.label}</td>
               <td className={celdaNum}>{ar(t.monto?.pesos)}</td>
               <td className={celdaNum}>{us(t.monto?.dolares)}</td>
               <td className={celdaNum}>{t.sinHa ? "" : ar(t.monto?.haPesos)}</td>
