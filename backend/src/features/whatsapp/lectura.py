@@ -34,7 +34,9 @@ def _nombre_jid(user: str | None, server: str | None) -> str:
     nuevas) se traducen al número con la tabla jid_map de la propia copia, cuando existe."""
     if not user:
         return "—"
-    if server == "lid":
+    if server == "broadcast":
+        return "Difusión"
+    if server in ("lid", "hosted.lid"):
         lid = user
         user = _lids().get(user, user)
         if user == lid:  # sin número conocido: el nombre que la persona puso en su perfil
