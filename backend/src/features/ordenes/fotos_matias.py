@@ -45,8 +45,53 @@ def reconocer(imagen: Path) -> list[dict]:
     return json.loads(texto) if texto else []
 
 
-def fotos(carpeta: Path = ORDENES_FOTOS) -> list[Path]:
+def fotos_carpeta(carpeta: Path = ORDENES_FOTOS) -> list[Path]:
     return sorted(p for p in carpeta.iterdir() if p.suffix.lower() in _EXT) if carpeta.exists() else []
+
+
+# 31/12/2026 (Sergio): las órdenes son fotos que Matías manda al grupo La Herencia; se toman de la copia de WhatsApp.
+# Solo desde marzo de 2026 (lo anterior se cargó a mano y no debe crear órdenes).
+WHATSAPP_DESDE = date(2026, 3, 1)
+
+
+def copiar_de_whatsapp(carpeta: Path = ORDENES_FOTOS) -> list[str]:
+    """31/12/2026 (Sergio): las fotos del grupo que son órdenes se guardan en la carpeta de órdenes (las demás no).
+    No repite una imagen que ya esté en la carpeta. Devuelve los nombres copiados."""
+    import shutil
+    from datetime import datetime
+
+    from src.features.whatsapp import lectura
+
+    ms = int(datetime.combine(WHATSAPP_DESDE, datetime.min.time()).timestamp() * 1000)
+    try:
+        enviadas = lectura.imagenes_de("Aramburu", "La Herencia", ms)
+    except Exception:  # sin copia de WhatsApp o sin Drive
+        return []
+    if not enviadas:
+        return []
+    carpeta.mkdir(parents=True, exist_ok=True)
+    hay = {hashlib.sha1(p.read_bytes()).hexdigest() for p in fotos_carpeta(carpeta)}
+    copiadas = []
+    for fecha, ruta in enviadas:
+        if ruta.suffix.lower() not in _EXT:
+            continue
+        clave = hashlib.sha1(ruta.read_bytes()).hexdigest()
+        if clave in hay or not leer_foto(ruta):
+            continue
+        nombre = f"WhatsApp Image {fecha[:10]} at {fecha[11:16].replace(':', '.')}{ruta.suffix.lower()}"
+        destino = carpeta / nombre
+        n = 1
+        while destino.exists():
+            destino = carpeta / f"{Path(nombre).stem} ({n}){ruta.suffix.lower()}"
+            n += 1
+        shutil.copy2(ruta, destino)
+        hay.add(clave)
+        copiadas.append(destino.name)
+    return copiadas
+
+
+def fotos(carpeta: Path = ORDENES_FOTOS) -> list[Path]:
+    return fotos_carpeta(carpeta)
 
 
 # ------------------------------------------------------------------ geometría de la tabla
@@ -261,7 +306,7 @@ def leer_foto(ruta: Path) -> list[dict]:
         cache[clave] = _leer_foto(ruta)
         _CACHE.parent.mkdir(parents=True, exist_ok=True)
         _CACHE.write_text(json.dumps(cache, ensure_ascii=False), encoding="utf-8")
-    return cache[clave]
+    return [{**r, "foto": ruta.name} for r in cache[clave]]  # la misma imagen puede estar con otro nombre
 
 
 # ------------------------------------------------------------------ corrección con lo conocido

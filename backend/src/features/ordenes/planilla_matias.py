@@ -367,6 +367,8 @@ def leer_y_cargar(solo_ver: bool = False) -> dict:
     from src.features.ordenes import repository
 
     with _lock:
+        from src.features.ordenes import fotos_matias
+        fotos_matias.copiar_de_whatsapp()  # 31/12/2026: las fotos del grupo La Herencia pasan a la carpeta de órdenes
         ordenes, avisos, fotos = leer_fotos()
         hechas = _importadas()
         resultado = {"leida": datetime.now().isoformat(timespec="seconds"), "creadas": [], "paraRevisar": [], "cambiadas": []}

@@ -172,6 +172,28 @@ def buscar(texto: str, limite: int = 200, id_chat: int | None = None) -> list[di
     return [_mensaje(f) for f in filas]
 
 
+def imagenes_de(remitente: str, chat: str, desde_ms: int = 0) -> list[tuple[str, Path]]:
+    """Imágenes (fecha, archivo) que mandó a un chat de grupo quien tenga `remitente` en el nombre de agenda.
+    31/12/2026: las órdenes de Matías llegan como fotos al grupo La Herencia."""
+    try:
+        con = _con()
+    except SinBase:
+        return []
+    with con as c:
+        filas = c.execute(
+            "SELECT m.timestamp, sj.user, sj.server, mm.file_path FROM message m JOIN chat ch ON ch._id = m.chat_row_id "
+            "JOIN message_media mm ON mm.message_row_id = m._id JOIN jid sj ON sj._id = m.sender_jid_row_id "
+            "WHERE m.message_type IN (1, 42) AND m.timestamp >= ? AND TRIM(LOWER(ch.subject)) = ? ORDER BY m.timestamp",
+            (desde_ms, chat.strip().lower())).fetchall()
+    salida = []
+    for f in filas:
+        if remitente.lower() in _nombre_jid(f["user"], f["server"]).lower():
+            ruta = _media(f["file_path"])
+            if ruta:
+                salida.append((_fecha(f["timestamp"]), ruta))
+    return salida
+
+
 def archivo(id_mensaje: int) -> tuple[Path, str | None] | None:
     with _con() as c:
         f = c.execute("SELECT file_path, mime_type FROM message_media WHERE message_row_id = ?", (id_mensaje,)).fetchone()
