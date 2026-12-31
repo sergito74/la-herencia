@@ -106,7 +106,8 @@ def importar(forzar: bool = False) -> dict | None:
                (f["nombre"], f["telefono"], f["telefono"][-8:], vcf.name)) for f in filas]
     execute_write_transaction(stmts)
     _nombres.cache_clear()
-    return {"archivo": vcf.name, "importados": len(filas)}
+    from src.features.whatsapp.telefonos import vincular_seguros
+    return {"archivo": vcf.name, "importados": len(filas), "vinculados": vincular_seguros()}
 
 
 @lru_cache(maxsize=1)

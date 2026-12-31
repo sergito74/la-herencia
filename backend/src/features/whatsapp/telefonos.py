@@ -79,3 +79,16 @@ def vincular(vinculos: list[dict]) -> int:
 def desvincular(id_contacto_telefono: int) -> None:
     execute_write_transaction([("DELETE FROM dbo.ContactoTelefonos WHERE IdContactoTelefono = ?",
                                 (id_contacto_telefono,))])
+
+
+def vincular_seguros() -> int:
+    """Vincula solo, sin preguntar, cuando no hay duda: un único contacto contiene
+    todas las palabras (2 o más) del nombre de la agenda. El resto queda como propuesta."""
+    vinculos = []
+    for p in listado()["pendientes"]:
+        pa = palabras(p["nombre"])
+        seguros = [c for c in p["candidatos"] if c["fuerte"]]
+        if len(seguros) == 1 and pa <= palabras(seguros[0]["razonSocial"]):
+            vinculos.append({"idContacto": seguros[0]["idContacto"], "nombreAgenda": p["nombre"],
+                             "telefonos": p["telefonos"]})
+    return vincular(vinculos) if vinculos else 0
