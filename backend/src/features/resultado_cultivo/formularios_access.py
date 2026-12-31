@@ -383,7 +383,10 @@ def formulario_resultados(id_cultivo: int, id_campania: int, estimar: bool = Tru
     mb_p, mb_d = round(neta_p - total_p, 2), round(neta_d - total_d, 2)
     rent_p = round(mb_p / total_p, 4) if total_p else 0.0
     rent_d = round(mb_d / total_d, 4) if total_d else 0.0
-    rinde_indif = round((total_d / sup_cosecha) / precio_tn * 1000) if precio_tn > 0 and sup_cosecha > 0 else 0
+    # 31/12/2026 (Sergio): el rinde de indiferencia usa el total de los ingresos netos (lo no liquidado ya valuado al
+    # precio del contrato) dividido por los kilos cosechados, no solo el precio de lo liquidado.
+    precio_indif = neta_d / cant_cosecha * 1000 if cant_cosecha > 0 else precio_tn
+    rinde_indif = round((total_d / sup_cosecha) / precio_indif * 1000) if precio_indif > 0 and sup_cosecha > 0 else 0
 
     return {
         **base,
